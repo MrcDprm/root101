@@ -8,12 +8,14 @@ interface PolyProps {
   readonly fill: string;
   readonly stroke?: string | undefined;
   readonly strokeWidth?: number | undefined;
+  readonly className?: string | undefined;
 }
 
-export function Poly({ pts, fill, stroke = INK, strokeWidth = 1.5 }: PolyProps) {
+export function Poly({ pts, fill, stroke = INK, strokeWidth = 1.5, className }: PolyProps) {
   const p = useProjection();
   return (
     <polygon
+      className={className}
       points={toPoints(pts, p)}
       fill={fill}
       stroke={stroke === 'none' ? 'none' : stroke}
@@ -87,21 +89,41 @@ export function Cable({ route, color }: CableProps) {
 
 export const cableLine = (route: readonly Vec3[]) => polyline(smoothPath(route));
 
+// Paket etiketinin genişliği; çakışma hesabı da aynısını kullanır.
+export const pillWidth = (label: string) => Math.round(16 + label.length * 6.4);
+export const PACKET_SIZE = 0.5;
+// Etiketin varsayılan yeri: paketin hemen üstü. Değer, etiket merkezinin küpün tepesine göre kaydırması.
+export const LABEL_ABOVE: readonly [number, number] = [0, -17];
+
 // Kablo üstünde yürüyen paket: küçük bir küp, istenirse üstünde etiket.
-export function Packet({ at, color, label, size = 0.5 }: { at: Vec3; color: string; label?: string; size?: number }) {
+export function Packet({
+  at,
+  color,
+  label,
+  scale = 1,
+  opacity = 1,
+  labelOffset = LABEL_ABOVE,
+}: {
+  at: Vec3;
+  color: string;
+  label?: string;
+  scale?: number;
+  opacity?: number;
+  labelOffset?: readonly [number, number];
+}) {
   const p = useProjection();
-  const e = size;
+  const e = PACKET_SIZE * scale;
   const box: Box = { x: at[0] - e / 2, y: at[1] - e / 2, z: at[2] + 0.12, w: e, d: e, h: e };
   const [gx, gy] = projectRounded([at[0], at[1], 0], p);
   const [tx, ty] = projectRounded([at[0], at[1], box.z + e], p);
   return (
-    <g data-packet>
+    <g data-packet opacity={opacity < 1 ? opacity.toFixed(2) : undefined}>
       <ellipse cx={gx} cy={gy} rx={8} ry={4} fill="rgba(38, 48, 58, 0.18)" />
       <IsoBox box={box} tones={[lighten(color, 1.12), color, lighten(color, 0.8)]} strokeWidth={1.4} />
       {label && (
-        <g transform={`translate(${tx.toFixed(1)} ${(ty - 14).toFixed(1)})`}>
-          <rect x={-22} y={-12} width={44} height={18} rx={9} fill={lighten(color, 1.25)} stroke={INK} strokeWidth={1.3} />
-          <text x={0} y={1.5} textAnchor="middle" fontSize={11} fontWeight={500} fill={INK} style={{ fontFamily: 'var(--font-ui)' }}>
+        <g transform={`translate(${(tx + labelOffset[0]).toFixed(1)} ${(ty + labelOffset[1]).toFixed(1)})`}>
+          <rect x={-pillWidth(label) / 2} y={-9} width={pillWidth(label)} height={18} rx={9} fill={lighten(color, 1.25)} stroke={INK} strokeWidth={1.3} />
+          <text x={0} y={4} textAnchor="middle" fontSize={11} fontWeight={500} fill={INK} style={{ fontFamily: 'var(--font-ui)' }}>
             {label}
           </text>
         </g>

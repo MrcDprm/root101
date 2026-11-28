@@ -35,9 +35,9 @@ function TopLabel({ x, y, z, text }: { x: number; y: number; z: number; text: st
     <text
       transform={`matrix(${c.toFixed(3)} ${s.toFixed(3)} ${(-c).toFixed(3)} ${s.toFixed(3)} ${ox.toFixed(1)} ${oy.toFixed(1)})`}
       y={-3}
-      fontSize={13}
+      fontSize={11.5}
       fontWeight={600}
-      letterSpacing={1}
+      letterSpacing={0.5}
       fill="#2b343d"
       style={{ fontFamily: 'var(--font-ui)' }}
     >
@@ -65,15 +65,20 @@ export function Switch8({ x, y, leds = [] }: { x: number; y: number; leds?: read
       <Shadow x={x} y={y} w={box.w} d={box.d} />
       <IsoBox box={box} tones={TONES.switch} />
       {vents}
-      <Poly pts={faceRect(box, 'top', 0.4, 2.7, 0.5, 1.4)} fill="#e9edf0" strokeWidth={1.1} />
-      <TopLabel x={x + 0.62} y={y + 1.2} z={box.h} text="SWITCH" />
+      <Poly pts={faceRect(box, 'top', 0.35, 2.95, 0.5, 1.4)} fill="#e9edf0" strokeWidth={1.1} />
+      <TopLabel x={x + 0.6} y={y + 1.18} z={box.h} text="SWITCH" />
       {Array.from({ length: 8 }, (_, i) => {
         const u = portU(i);
         return (
           <g key={i} data-port={i + 1}>
             <Poly pts={faceRect(box, 'front', u - 0.24, u + 0.24, 0.12, 0.5)} fill="#161b20" strokeWidth={1} />
             <Poly pts={faceRect(box, 'front', u - 0.15, u + 0.15, 0.44, 0.47)} fill="#d8ad3c" stroke="none" />
-            <Poly pts={faceRect(box, 'front', u - 0.22, u - 0.04, 0.58, 0.69)} fill={ledColor(leds[i] ?? 'off')} strokeWidth={0.9} />
+            <Poly
+              pts={faceRect(box, 'front', u - 0.22, u - 0.04, 0.58, 0.69)}
+              fill={ledColor(leds[i] ?? 'off')}
+              strokeWidth={0.9}
+              className={leds[i] === 'blink' ? 'led-blink' : undefined}
+            />
             <Poly pts={faceRect(box, 'front', u + 0.04, u + 0.22, 0.58, 0.69)} fill="#4a4026" strokeWidth={0.9} />
           </g>
         );

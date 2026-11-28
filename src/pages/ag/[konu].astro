@@ -1,0 +1,42 @@
+---
+import { getEntry } from 'astro:content';
+import AdimOynatici from '@/components/oynatici/AdimOynatici.tsx';
+import { ui } from '@/i18n/ui.ts';
+import Temel from '@/layouts/Temel.astro';
+import { topics } from '../../../icerik/index.ts';
+
+export function getStaticPaths() {
+  return topics.filter((t) => t.course === 'ag').map((topic) => ({ params: { konu: topic.slug }, props: { topic } }));
+}
+
+const { topic } = Astro.props;
+const entry = await getEntry('konuMetinleri', `${topic.textPath}/tr`);
+if (!entry) throw new Error(`Türkçe metin dosyası yok: ${topic.textPath}/tr.mdx`);
+const text = entry.data;
+const steps = topic.timeline.steps.map((s) => {
+  const t = text.adimlar[s.id];
+  if (!t) throw new Error(`${topic.textPath}/tr.mdx: adım metni eksik: ${s.id}`);
+  return { id: s.id, baslik: t.baslik, metin: t.metin };
+});
+const sceneTitle = `${text.baslik}: ${text.tanim}`;
+---
+
+<Temel title={`${text.baslik}, adım adım | Root 101`} description={text.tanim}>
+  <main class="sayfa">
+    <header class="konu-baslik">
+      <p class="terim"><span lang="en">{text.terim}</span>, {text.karsilik}</p>
+      <h1>{text.baslik}</h1>
+      <p class="tanim">{text.tanim}</p>
+    </header>
+    <AdimOynatici client:visible scene={topic.scene} timeline={topic.timeline} steps={steps} ui={ui.tr} sceneTitle={sceneTitle} />
+    <noscript>
+      <ol>
+        {steps.map((s) => (
+          <li>
+            <strong>{s.baslik}.</strong> {s.metin}
+          </li>
+        ))}
+      </ol>
+    </noscript>
+  </main>
+</Temel>

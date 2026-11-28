@@ -1,10 +1,15 @@
 import { IsoProvider } from './context.tsx';
 import { Desk, deviceOutline, Laptop, Mug, Notebook, Router, Server, Switch8, type DeviceKind, type LedState, type ScreenMode } from './devices.tsx';
 import { project, type Projection, type Rect, type Vec2, type Vec3 } from './iso.ts';
-import { outline, rectPolygon, strokeParts, type Shape } from './layout.ts';
+import { outline, rectPolygon, shapesIntersect, strokeParts, type Shape } from './layout.ts';
 import type { CableColor } from './palette.ts';
 import { pointAt, smoothPath, polyline } from './path.ts';
-import { Cable, Packet, Tag, tagWidth } from './primitives.tsx';
+import { Cable, LABEL_ABOVE, Packet, PACKET_SIZE, pillWidth, Tag, tagWidth } from './primitives.tsx';
+
+// Neredeyse tamamen saydam paketler çizilmez ve çakışma hesabına girmez.
+const visible = (pk: PacketSpec) => (pk.opacity ?? 1) > 0.01 && (pk.scale ?? 1) > 0.01;
+// Belirmekte ya da solmakta olan paketin etiketi gösterilmez; yalnızca tam görünen paket etiket taşır.
+const labelOf = (pk: PacketSpec) => ((pk.opacity ?? 1) >= 0.99 ? pk.label : undefined);
 
 export interface DeviceSpec {
   readonly id: string;
@@ -39,6 +44,8 @@ export interface PacketSpec {
   readonly t: number;
   readonly color: string;
   readonly label?: string;
+  readonly scale?: number;
+  readonly opacity?: number;
 }
 
 export interface SceneSpec {
@@ -81,6 +88,7 @@ export const cableOf = (spec: SceneSpec, id: string) => {
 
 // Sahne verisinden çizim. Sıra: masa, arkadaki cihazlar, kablolar, öndeki cihazlar, paketler, etiketler.
 export function Scene({ spec, title }: { spec: SceneSpec; title: string }) {
+  const labels = placeLabels(spec);
   const back = spec.devices.filter((d) => !drawnAfterCables(d.kind)).sort((a, b) => depth(a) - depth(b));
   const front = spec.devices.filter((d) => drawnAfterCables(d.kind)).sort((a, b) => depth(a) - depth(b));
   return (
@@ -96,8 +104,16 @@ export function Scene({ spec, title }: { spec: SceneSpec; title: string }) {
         {front.map((d) => (
           <DeviceView key={d.id} d={d} />
         ))}
-        {spec.packets.map((pk) => (
-          <Packet key={pk.id} at={pointAt(cableOf(spec, pk.cable), pk.t)} color={pk.color} {...(pk.label ? { label: pk.label } : {})} />
+        {spec.packets.filter(visible).map((pk) => (
+          <Packet
+            key={pk.id}
+            at={pointAt(cableOf(spec, pk.cable), pk.t)}
+            color={pk.color}
+            scale={pk.scale ?? 1}
+            opacity={pk.opacity ?? 1}
+            labelOffset={labels.get(pk.id) ?? LABEL_ABOVE}
+            {...(labelOf(pk) ? { label: labelOf(pk) as string } : {})}
+          />
         ))}
         {spec.tags.map((t) => (
           <Tag key={t.id} anchor={t.anchor} dx={t.dx ?? 0} dy={t.dy ?? 0} name={t.name} {...(t.ip ? { ip: t.ip } : {})} />
@@ -113,8 +129,8 @@ export function tagRect(t: TagSpec, p: Projection): Rect {
   return { x: ax + (t.dx ?? 0) - w / 2, y: ay + (t.dy ?? 0) - 11, width: w, height: 22 };
 }
 
-// Sahnenin çakışma hesabındaki şekilleri.
-export function sceneShapes(spec: SceneSpec): Shape[] {
+// Cihaz, kablo ve etiketlerin şekilleri: sahnenin hareket etmeyen kısmı.
+function fixedShapes(spec: SceneSpec): Shape[] {
   const p = spec.projection;
   const shapes: Shape[] = [];
   for (const d of spec.devices) shapes.push({ id: d.id, parts: [outline(deviceOutline(d.kind, d.x, d.y), p)] });
@@ -127,20 +143,68 @@ export function sceneShapes(spec: SceneSpec): Shape[] {
     );
     shapes.push({ id: c.id, parts: [...strokeParts(pts, 6.5), plug], allow: [c.from, c.to] });
   }
-  for (const pk of spec.packets) {
-    const at = pointAt(cableOf(spec, pk.cable), pk.t);
-    const cube = outline(
-      [-0.25, 0.25].flatMap((dx) => [-0.25, 0.25].flatMap((dy) => [0.12, 0.62].map((dz): Vec3 => [at[0] + dx, at[1] + dy, at[2] + dz]))),
-      p,
-    );
-    const parts: Vec2[][] = [cube];
-    if (pk.label) {
-      const [tx, ty] = project([at[0], at[1], at[2] + 0.62], p);
-      parts.push(rectPolygon({ x: tx - 22, y: ty - 26, width: 44, height: 18 }));
-    }
-    shapes.push({ id: pk.id, parts, allow: [pk.cable] });
-  }
   for (const t of spec.tags) shapes.push({ id: t.id, parts: [rectPolygon(tagRect(t, p), 2)] });
+  return shapes;
+}
+
+// Paket küpünün şekli ve etiketin yerleştiği tepe noktası.
+function packetGeometry(spec: SceneSpec, pk: PacketSpec): { shape: Shape; top: Vec2 } {
+  const p = spec.projection;
+  const cable = spec.cables.find((c) => c.id === pk.cable);
+  const at = pointAt(cableOf(spec, pk.cable), pk.t);
+  const e = (PACKET_SIZE * (pk.scale ?? 1)) / 2;
+  const cube = outline(
+    [-e, e].flatMap((dx) => [-e, e].flatMap((dy) => [0.12, 0.12 + 2 * e].map((dz): Vec3 => [at[0] + dx, at[1] + dy, at[2] + dz]))),
+    p,
+  );
+  // Paket kablonun ucunda cihazın yanında durabilir; etiketi ise hiçbir cihaza binemez.
+  const shape: Shape = { id: pk.id, parts: [cube], allow: [pk.cable, ...(cable ? [cable.from, cable.to] : [])] };
+  return { shape, top: project([at[0], at[1], at[2] + 0.12 + 2 * e], p) };
+}
+
+const PILL_HEIGHT = 18;
+
+function pillShape(pk: PacketSpec, top: Vec2, offset: readonly [number, number]): Shape {
+  const w = pillWidth(pk.label ?? '');
+  const rect = { x: top[0] + offset[0] - w / 2, y: top[1] + offset[1] - PILL_HEIGHT / 2, width: w, height: PILL_HEIGHT };
+  return { id: `${pk.id}-etiket`, parts: [rectPolygon(rect)], allow: [pk.id, pk.cable] };
+}
+
+// Paket etiketleri için aday yerler: üst, sağ, sol, alt ve çaprazlar.
+function labelCandidates(w: number): (readonly [number, number])[] {
+  const side = w / 2 + 12;
+  return [LABEL_ABOVE, [side, -4], [-side, -4], [0, 24], [side - 4, -22], [-(side - 4), -22], [side, 14], [-side, 14]];
+}
+
+// Her etiketli pakete, hiçbir şeye binmeyen ilk aday yeri seçer. Boş yer yoksa üstte kalır ve çakışma testi bunu yakalar.
+export function placeLabels(spec: SceneSpec): Map<string, readonly [number, number]> {
+  const packets = spec.packets.filter(visible).map((pk) => ({ pk, ...packetGeometry(spec, pk) }));
+  const obstacles: Shape[] = [...fixedShapes(spec), ...packets.map((x) => x.shape)];
+  const placed = new Map<string, readonly [number, number]>();
+  for (const { pk, top } of packets) {
+    const label = labelOf(pk);
+    if (!label) continue;
+    const fits = (offset: readonly [number, number]) => {
+      const pill = pillShape(pk, top, offset);
+      const inside = pill.parts.every((part) => part.every(([x, y]) => x >= 0 && y >= 0 && x <= spec.width && y <= spec.height));
+      return inside && obstacles.every((o) => pill.allow?.includes(o.id) || !shapesIntersect(pill, o));
+    };
+    const offset = labelCandidates(pillWidth(label)).find(fits) ?? LABEL_ABOVE;
+    placed.set(pk.id, offset);
+    obstacles.push(pillShape(pk, top, offset));
+  }
+  return placed;
+}
+
+// Sahnenin çakışma hesabındaki şekilleri.
+export function sceneShapes(spec: SceneSpec): Shape[] {
+  const labels = placeLabels(spec);
+  const shapes = fixedShapes(spec);
+  for (const pk of spec.packets.filter(visible)) {
+    const { shape, top } = packetGeometry(spec, pk);
+    shapes.push(shape);
+    if (labelOf(pk)) shapes.push(pillShape(pk, top, labels.get(pk.id) ?? LABEL_ABOVE));
+  }
   return shapes;
 }
 

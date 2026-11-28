@@ -1,0 +1,28 @@
+---
+baslik: ARP
+terim: Address Resolution Protocol
+karsilik: Address Resolution Protocol
+tanim: ARP is the protocol that finds the MAC address of a device on the same local network when its IP address is known.
+adimlar:
+  hazirlik:
+    baslik: The MAC address is unknown
+    metin: A wants to ping 192.168.1.20. To send the packet on the local network it needs the target's MAC address, and A does not know it.
+  istek:
+    baslik: Ask everyone
+    metin: A builds an ARP request, who has 192.168.1.20? The destination MAC is ff:ff:ff:ff:ff:ff, which means everyone on the network. The frame goes to the switch.
+  kopya:
+    baslik: The switch floods it
+    metin: The switch records A's MAC address together with port 3, where the frame came in. A broadcast frame has no single destination, so the switch copies it to every port except the one it came from.
+  eleme:
+    baslik: Only B cares
+    metin: The router and the server read the request and drop the frame, because the IP address is not theirs. B sees that the address is its own and stores A's address in its own cache.
+  cevap:
+    baslik: The reply goes to one target
+    metin: B sends a reply with its own MAC address straight to A's MAC address. As the reply passes, the switch adds B to its table with port 6.
+  teslim:
+    baslik: No flooding
+    metin: The switch already knows from its table which port A is on, so it forwards the reply to port 3 only. The router and the server never see this frame.
+  onbellek:
+    baslik: Saved to the cache
+    metin: A stores the IP to MAC mapping in its ARP cache and the ping goes out. The entry stays valid for a while, so A does not ask again for the same address.
+---
