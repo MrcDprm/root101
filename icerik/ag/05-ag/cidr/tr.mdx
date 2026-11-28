@@ -1,0 +1,92 @@
+---
+baslik: CIDR
+terim: Classless Inter-Domain Routing
+karsilik: Sınıfsız alanlar arası yönlendirme
+tanim: CIDR, bir IPv4 adresinin kaç bitinin ağı gösterdiğini /26 gibi bir önekle yazan adresleme yöntemidir. Önekten maske, ağ adresi, yayın adresi ve kullanılabilir adresler hesaplanır.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: Adres ve önek
+  ipucu: Örneğin 10.0.0.1/8 ya da 172.16.40.7/20 yaz. Hesapla deyince adımlar bu adresle yeniden üretilir.
+hatalar:
+  format: Adresi 192.168.10.77/26 biçiminde, araya eğik çizgi koyarak yaz.
+  ip: IPv4 adresi noktayla ayrılmış dört sayıdan oluşur, her sayı 0 ile 255 arasındadır.
+  prefix: Önek 0 ile 32 arasında bir tam sayıdır.
+satirlar:
+  ip: IP adresi
+  maske: Maske
+  ag: Ağ adresi
+  yayin: Yayın adresi
+cozumluSoru:
+  soru: Bir kuruma 200.23.16.0/20 bloğu verilmiş. Blok sekiz eşit alt ağa bölünürse her alt ağın öneki ne olur ve üçüncü alt ağın adres aralığı nedir?
+  adimlar:
+    - Sekiz eşit parça için 2 üzeri 3 eşittir 8 olduğundan ağ kısmına 3 bit eklenir. Önek /20'den /23'e çıkar.
+    - Her /23 bloğunda 32 eksi 23, yani 9 cihaz biti vardır. Her alt ağ 2 üzeri 9, yani 512 adres içerir.
+    - 512 adres, üçüncü sekizlinin 2 artması demektir. Alt ağlar 200.23.16.0, 200.23.18.0, 200.23.20.0 diye ilerler. Üçüncüsü 200.23.20.0/23 olur.
+    - Bu alt ağın yayın adresi bir sonraki alt ağdan hemen önceki adrestir, 200.23.21.255.
+  cevap: Önek /23 olur. Üçüncü alt ağ 200.23.20.0/23, kullanılabilir adresleri 200.23.20.1 ile 200.23.21.254 arasında, toplam 510 tane.
+sorular:
+  - soru: 192.168.1.130/25 adresinin ağ adresi nedir?
+    secenekler:
+      - 192.168.1.0
+      - 192.168.1.128
+      - 192.168.1.130
+      - 192.168.1.255
+    dogru: 1
+    aciklama: /25 ile son sekizlinin yalnızca ilk biti ağa aittir. 130 ikilikte 10000010 olduğu için ilk bit 1'dir, cihaz bitleri sıfırlanınca 128 kalır.
+  - soru: /27 öneki olan bir ağda kaç kullanılabilir cihaz adresi vardır?
+    secenekler:
+      - '32'
+      - '30'
+      - '27'
+      - '62'
+    dogru: 1
+    aciklama: 32 eksi 27, yani 5 cihaz biti 32 adres verir. Ağ adresi ve yayın adresi çıkınca 30 kalır.
+  - soru: 255.255.255.240 maskesi hangi öneke karşılık gelir?
+    secenekler:
+      - /24
+      - /26
+      - /28
+      - /30
+    dogru: 2
+    aciklama: 240 ikilikte 11110000, dört tane 1 içerir. İlk üç sekizlideki 24 bitle birlikte 28 eder.
+  - soru: 10.10.10.255/23 adresi için hangisi doğrudur?
+    secenekler:
+      - Yayın adresidir
+      - Bir cihaza verilebilir
+      - Ağ adresidir
+      - Geçersiz bir adrestir
+    dogru: 1
+    aciklama: Bu /23 bloğu 10.10.10.0 ile 10.10.11.255 arasındadır. 10.10.10.255 sonu 255 olsa da bloğun ortasındadır ve bir cihaza verilebilir. Yayın adresi 10.10.11.255'tir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '4.3.2'
+    baslik: IPv4 Addressing
+  - eser: RFC 4632
+    baslik: Classless Inter-domain Routing, The Internet Address Assignment and Aggregation Plan
+adimlar:
+  adres:
+    baslik: Adres 32 bittir
+    metin: '{ip} adresi 32 bitlik bir sayıdır. Noktalar arasındaki her sayı 8 biti, yani bir sekizliyi gösterir.'
+  onek:
+    baslik: Önek ağı ayırır
+    metin: /{onek} öneki, ilk {onek} bitin ağı, kalan {host} bitin bu ağdaki cihazı gösterdiğini söyler.
+  maske:
+    baslik: Maske
+    metin: Maske, ilk {onek} biti 1, kalan {host} biti 0 olan sayıdır. Ondalık yazılışı {maske}.
+  ag:
+    baslik: Ağ adresi
+    metin: Adres ile maske bit bit VE işleminden geçer, iki bit de 1 ise sonuç 1 olur. Cihaz bitleri sıfırlanır ve geriye ağ adresi {ag} kalır.
+  yayin:
+    baslik: Yayın adresi
+    metin: Cihaz bitlerinin hepsi 1 yapılınca yayın adresi çıkar, {yayin}. Bu adrese giden paket ağdaki bütün cihazlara ulaşır.
+  aralik:
+    baslik: Kullanılabilir adresler
+    metin: Ağ adresi ve yayın adresi cihazlara verilmez. Kullanılabilir adresler {ilk} ile {son} arasında, toplam {sayi} tane.
+  aralik-ozel:
+    baslik: Ayrılan adres yok
+    metin: /{onek} bloğunda ağ ve yayın adresi ayrılmaz. /31 iki cihazlı noktadan noktaya bağlantılarda, /32 tek bir cihazı göstermek için kullanılır. Kullanılabilir adres sayısı {sayi}.
+  ozet:
+    baslik: Özet
+    metin: '{ip}/{onek}, {ag} ağındadır ve bu ağda {sayi} kullanılabilir adres vardır. Terminaldeki ipcalc çıktısı aynı sonucu verir.'
+---

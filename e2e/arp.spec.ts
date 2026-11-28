@@ -101,3 +101,49 @@ test('sahnedeki parçaya tıklayınca bilgi kartı açılır, klavyeyle de seçi
   await expect(card).toContainText('Address Resolution Protocol (request)');
   await page.locator('.oynatici').screenshot({ path: `ekran/${test.info().project.name}/secim.png` });
 });
+
+test.describe('CIDR', () => {
+  test('örnek adresin adımları, kendin dene ve hatalı girdi', async ({ page }, info) => {
+    await page.goto('/ag/cidr/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cidr-${i + 1}.png` });
+    }
+    await expect(page.locator('.bit-deger')).toHaveText(['192.168.10.77', '255.255.255.192', '192.168.10.64', '192.168.10.127']);
+    await expect(page.locator('.panel.formul')).toContainText('= 62');
+
+    const input = page.locator('.deneme input');
+    await input.fill('192.168.1.300/24');
+    await page.locator('.deneme button').click();
+    await expect(page.locator('.deneme .hata')).toContainText('0 ile 255');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    await input.fill('10.37.200.9/13');
+    await page.locator('.deneme button').click();
+    await expect(page.locator('.deneme .hata')).toHaveCount(0);
+    await expect(page.locator('.sayac')).toContainText('1 / 7');
+    await bar.nth(6).click();
+    await expect(page.locator('.bit-deger').nth(2)).toHaveText('10.32.0.0');
+    await expect(page.locator('.aciklama')).toContainText('10.32.0.0');
+
+    await input.fill('192.168.1.5/32');
+    await page.locator('.deneme button').click();
+    await bar.nth(5).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Ayrılan adres yok');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await page.goto('/ag/cidr/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+    await page.locator('.adim-cubugu button').nth(3).click();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});

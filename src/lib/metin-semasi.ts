@@ -27,9 +27,13 @@ export const topicTextSchema = z.object({
   // Bölümü olmayan kaynaklarda, örneğin bir RFC'de, bolum yazılmaz.
   kaynaklar: z.array(z.object({ eser: required, bolum: required.optional(), baslik: required })).min(1),
   // Sahnedeki cihazların adı ve bu konudaki rolü; bilgi kartı ve ekran okuyucu bunları kullanır.
-  cihazlar: z.record(z.string(), z.object({ ad: required, rol: required })),
+  cihazlar: z.record(z.string(), z.object({ ad: required, rol: required })).default({}),
   // Paketlerin taşıdığı çerçevelerin adları, örneğin ARP isteği.
   cerceveler: z.record(z.string(), required).default({}),
+  // Hesaplanan konular: bit satırlarının adları, girdi kutusunun etiketi ve ipucu, hata mesajları.
+  satirlar: z.record(z.string(), required).default({}),
+  girdi: z.object({ etiket: required, ipucu: required }).optional(),
+  hatalar: z.record(z.string(), required).default({}),
 });
 
 export type TopicText = z.infer<typeof topicTextSchema>;

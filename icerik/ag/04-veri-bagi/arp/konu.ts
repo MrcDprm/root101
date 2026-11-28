@@ -30,6 +30,7 @@ const REQUEST_LINE = '12:00:01.104 ARP, Request who-has 192.168.1.20 tell 192.16
 const REPLY_LINE = '12:00:01.104 ARP, Reply 192.168.1.20 is-at 3c:52:82:1a:9e:07, length 28';
 
 export default defineTopic({
+  kind: 'masa',
   course: 'ag',
   slug: 'arp',
   textPath: 'ag/04-veri-bagi/arp',

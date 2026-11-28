@@ -8,8 +8,10 @@ import { findTopic, networkTopics, networkUnits } from '../icerik/ag/katalog.ts'
 import { topics } from '../icerik/index.ts';
 import { frameToScene, validateFrame } from '../src/lib/ag.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
-import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
+import { buildTimeline, generatorErrors, generators } from '../src/lib/hesap/index.ts';
+import type { ComputedTopic, NetworkTopic, SceneTopic } from '../src/lib/konu.ts';
 import { topicTextSchema } from '../src/lib/metin-semasi.ts';
+import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
 
 const LANGS = ['tr', 'en'] as const;
 
@@ -23,9 +25,12 @@ function readText(textPath: string, lang: string) {
 // Yazım kuralları: tırnak, parantez ve şapkalı harf kullanılmaz.
 const STYLE = /[()"“”«»âÂ]/;
 
-describe.each(topics.map((t) => [t.slug, t] as const))('%s', (_slug, topic) => {
-  const states = resolveStates(topic.timeline);
-  const ids = topic.timeline.steps.map((s) => s.id);
+// Konunun verebileceği bütün adım kimlikleri: elle yazılan konularda zaman çizelgesindekiler, hesaplananlarda üreticinin listesi.
+const stepIdsOf = (topic: NetworkTopic): readonly string[] =>
+  topic.kind === 'masa' ? topic.timeline.steps.map((s) => s.id) : generators[topic.generator].stepIds;
+
+describe.each(topics.map((t) => [t.slug, t] as const))('%s metinleri', (_slug, topic) => {
+  const ids = stepIdsOf(topic);
 
   it.each(LANGS)('%s metninde her adımın başlığı ve metni var, fazlası yok', (lang) => {
     const text = readText(topic.textPath, lang);
@@ -34,13 +39,19 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s', (_slug, topic) => {
 
   it.each(LANGS)('%s metni yazım kurallarına uyuyor', (lang) => {
     const text = readText(topic.textPath, lang);
-    const all = [text.baslik, text.tanim, ...Object.values(text.adimlar).flatMap((a) => [a.baslik, a.metin])];
+    const all = [
+      text.baslik,
+      text.tanim,
+      ...Object.values(text.adimlar).flatMap((a) => [a.baslik, a.metin]),
+      text.cozumluSoru.soru,
+      text.cozumluSoru.cevap,
+      ...text.cozumluSoru.adimlar,
+      ...text.sorular.flatMap((q) => [q.soru, q.aciklama, ...q.secenekler]),
+      ...Object.values(text.cihazlar).flatMap((c) => [c.ad, c.rol]),
+      ...Object.values(text.hatalar),
+      ...(text.girdi ? [text.girdi.etiket, text.girdi.ipucu] : []),
+    ];
     expect(all.filter((s) => STYLE.test(s))).toEqual([]);
-  });
-
-  it('her adımın verisi geçerli', () => {
-    const refs = Object.keys(topic.frames ?? {});
-    expect(states.flatMap((s, i) => validateFrame(topic.scene, s, refs).map((e) => `${ids[i]}: ${e}`))).toEqual([]);
   });
 
   it('konu katalogda var, önkoşul ve ilgili konular da katalogda', () => {
@@ -49,19 +60,28 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s', (_slug, topic) => {
     expect(missing).toEqual([]);
   });
 
-  it('çerçeveler baytlara hatasız çevriliyor', () => {
-    for (const f of Object.values(topic.frames ?? {})) expect(() => encodeFrame(f)).not.toThrow();
+  it('iki dilde soru ve seçenek sayıları ile doğru cevaplar aynı', () => {
+    const tr = readText(topic.textPath, 'tr');
+    const en = readText(topic.textPath, 'en');
+    expect(en.sorular.map((q) => [q.secenekler.length, q.dogru])).toEqual(tr.sorular.map((q) => [q.secenekler.length, q.dogru]));
+    expect(en.cozumluSoru.adimlar.length).toBe(tr.cozumluSoru.adimlar.length);
+  });
+});
+
+const sceneTopics = topics.filter((t): t is SceneTopic => t.kind === 'masa');
+const computedTopics = topics.filter((t): t is ComputedTopic => t.kind === 'hesap');
+
+describe.each(sceneTopics.map((t) => [t.slug, t] as const))('%s sahnesi', (_slug, topic) => {
+  const states = resolveStates(topic.timeline);
+  const ids = topic.timeline.steps.map((s) => s.id);
+
+  it('her adımın verisi geçerli', () => {
+    const refs = Object.keys(topic.frames ?? {});
+    expect(states.flatMap((s, i) => validateFrame(topic.scene, s, refs).map((e) => `${ids[i]}: ${e}`))).toEqual([]);
   });
 
-  it.each(LANGS)('%s metnindeki sorular ve çözüm de yazım kurallarına uyuyor', (lang) => {
-    const text = readText(topic.textPath, lang);
-    const all = [
-      text.cozumluSoru.soru,
-      text.cozumluSoru.cevap,
-      ...text.cozumluSoru.adimlar,
-      ...text.sorular.flatMap((q) => [q.soru, q.aciklama, ...q.secenekler]),
-    ];
-    expect(all.filter((s) => STYLE.test(s))).toEqual([]);
+  it('çerçeveler baytlara hatasız çevriliyor', () => {
+    for (const f of Object.values(topic.frames ?? {})) expect(() => encodeFrame(f)).not.toThrow();
   });
 
   it.each(LANGS)('%s metninde sahnedeki her cihazın adı ve rolü, her çerçevenin adı var', (lang) => {
@@ -69,21 +89,12 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s', (_slug, topic) => {
     const devices = topic.scene.devices.filter((d) => d.kind !== 'notebook' && d.kind !== 'mug').map((d) => d.id);
     expect(devices.filter((id) => !text.cihazlar[id])).toEqual([]);
     expect(Object.keys(topic.frames ?? {}).filter((ref) => !text.cerceveler[ref])).toEqual([]);
-    const all = Object.values(text.cihazlar).flatMap((c) => [c.ad, c.rol]);
-    expect(all.filter((s) => STYLE.test(s))).toEqual([]);
   });
 
   it('her kablonun switch portu yazılı ve portlar tekrar etmiyor', () => {
     const ports = topic.scene.cables.map((c) => c.port);
     expect(ports.every((p) => typeof p === 'number' && p >= 1 && p <= 8)).toBe(true);
     expect(new Set(ports).size).toBe(ports.length);
-  });
-
-  it('iki dilde soru ve seçenek sayıları ile doğru cevaplar aynı', () => {
-    const tr = readText(topic.textPath, 'tr');
-    const en = readText(topic.textPath, 'en');
-    expect(en.sorular.map((q) => [q.secenekler.length, q.dogru])).toEqual(tr.sorular.map((q) => [q.secenekler.length, q.dogru]));
-    expect(en.cozumluSoru.adimlar.length).toBe(tr.cozumluSoru.adimlar.length);
   });
 
   it.each(ids.map((id, i) => [id, i] as const))('%s adımında telefonda da çakışma yok, odaktaki etiketler görüntüde', (_id, i) => {
@@ -110,6 +121,28 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s', (_slug, topic) => {
     const shapes = sceneShapes(spec);
     expect(findOverlaps(shapes)).toEqual([]);
     expect(outOfBounds(spec, shapes)).toEqual([]);
+  });
+});
+
+describe.each(computedTopics.map((t) => [t.slug, t] as const))('%s hesabı', (_slug, topic) => {
+  it('örnek girdi geçerli ve adımlar üretiliyor', () => {
+    expect(buildTimeline(topic.generator, topic.input).ok).toBe(true);
+  });
+
+  it.each(LANGS)('%s metninde girdi kutusu ve her hata kodu için mesaj var', (lang) => {
+    const text = readText(topic.textPath, lang);
+    expect(text.girdi).toBeDefined();
+    expect(generatorErrors[topic.generator].filter((code) => !text.hatalar[code])).toEqual([]);
+  });
+
+  it.each(LANGS)('%s metnindeki her {yer} üreticinin verdiği bir değer', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const built = buildTimeline(topic.generator, topic.input);
+    if (!built.ok) throw new Error('örnek girdi geçersiz');
+    const states = resolveStates(built.timeline);
+    const vars = Object.values(states[states.length - 1] ?? {}).find((e) => e.kind === 'vars') ?? {};
+    const used = Object.values(text.adimlar).flatMap((a) => [...`${a.baslik} ${a.metin}`.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
+    expect(used.filter((k) => !k || !(k in vars))).toEqual([]);
   });
 });
 
