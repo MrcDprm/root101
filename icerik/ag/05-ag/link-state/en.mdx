@@ -1,0 +1,78 @@
+---
+baslik: Link state and OSPF
+terim: Link-State Routing, Open Shortest Path First
+karsilik: Link-state routing
+tanim: In link-state routing every router knows the full map of the network and uses Dijkstra's algorithm to compute the shortest paths from itself to every destination. OSPF is the routing protocol that uses this method.
+zorluk: orta
+sure: 12
+girdi:
+  etiket: Link costs
+  ipucu: Change the costs or the source and press Calculate to rebuild the steps for the new network. Costs must be whole numbers from 1 to 99.
+hatalar:
+  format: Enter a cost for every link and leave no box empty.
+  source: The source node must be u, v, w, x, y or z.
+  cost: Costs must be whole numbers from 1 to 99.
+cozumluSoru:
+  soru: In the network on this page, if the cost of the link between x and w drops from 3 to 1, what is the shortest path from u to w and its cost?
+  adimlar:
+    - The shortest path from u to x is the direct link, with cost 1.
+    - The link from x to w now costs 1, so the path u, x, w costs 1 plus 1, which is 2.
+    - The previous best path was u, x, y, w with cost 3. The direct link u, w costs 5 and the path u, v, w costs 5.
+    - 2 is smaller than every other path, so in the x round Dijkstra sets the D value of w to 2 and its previous node to x.
+  cevap: The shortest path becomes u, x, w with cost 2. Set the x to w box to 1 on this page and press Calculate to see the same result in the table.
+sorular:
+  - soru: Which node does Dijkstra add to N′ in each round?
+    secenekler:
+      - The nearest neighbour of the source
+      - The node outside N′ with the smallest D value
+      - The node with the most links
+      - The next node in alphabetical order
+    dogru: 1
+    aciklama: In each round the algorithm picks, among the nodes outside N′, the one with the shortest known distance. No shorter path to it can be found later, so it becomes final.
+  - soru: In link-state routing, what does a router need to know to compute shortest paths?
+    secenekler:
+      - Only the addresses of its neighbours
+      - Every link in the network and its cost
+      - The routing tables of its neighbours
+      - The first router on the way to the destination
+    dogru: 1
+    aciklama: Link state is a global method. Every router learns the full map from link-state advertisements and does the computation itself. The method that relies on neighbours' tables is distance vector.
+  - soru: In which case can Dijkstra's algorithm give a wrong result?
+    secenekler:
+      - If the network has a loop
+      - If one of the link costs is negative
+      - If two paths have the same cost
+      - If the network has more than six routers
+    dogru: 1
+    aciklama: Dijkstra assumes that no shorter path to a finalized node will be found later. A negative cost breaks that assumption. Link costs in networks are always positive, and with equal costs one of the paths is chosen.
+  - soru: In the network on this page, which neighbour does u first send a packet for z to?
+    secenekler:
+      - v
+      - w
+      - x
+      - z
+    dogru: 2
+    aciklama: The shortest path is u, x, y, z with cost 4. The forwarding table keeps only the first hop, so u forwards the packet to x.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '5.2.1'
+    baslik: The Link-State Routing Algorithm
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '5.3'
+    baslik: Intra-AS Routing in the Internet, OSPF
+  - eser: RFC 2328
+    baslik: OSPF Version 2
+adimlar:
+  baslangic:
+    baslik: Start
+    metin: The source is {kaynak}. The D values of its neighbours are the direct link costs, and every other node has D set to infinity because no path to it is known yet. N′ holds only {kaynak}.
+  tur:
+    baslik: '{secilen} is final'
+    metin: Outside N′ the smallest D value is at {secilen}, {mesafe}. {secilen} joins N′. Going through {secilen} is shorter for these neighbours, so their D values are updated, {guncellenen}.
+  sabit:
+    baslik: '{secilen} is final'
+    metin: Outside N′ the smallest D value is at {secilen}, {mesafe}. {secilen} joins N′. Going through {secilen} is not shorter for any neighbour, so the D values stay the same.
+  agac:
+    baslik: Shortest path tree
+    metin: Every node is in N′. The blue links are the shortest path tree from {kaynak}. For example the shortest path to {hedef} is {yol}, with cost {maliyet}.
+---

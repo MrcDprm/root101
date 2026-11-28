@@ -8,7 +8,7 @@ import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
 import { resolveStates } from '@root101/cekirdek';
-import { buildTimeline, generatorErrors, generators } from '@/lib/hesap/index.ts';
+import { buildTimeline, generatorErrors, generators, textKeyOf } from '@/lib/hesap/index.ts';
 import { findTopic, networkTopics } from '../../../icerik/ag/katalog.ts';
 import { topics } from '../../../icerik/index.ts';
 
@@ -33,9 +33,14 @@ if (computed && !computed.ok) throw new Error(`${topic.slug}: örnek girdi geçe
 const timeline = topic.kind === 'masa' ? topic.timeline : computed && computed.ok ? computed.timeline : undefined;
 if (!timeline) throw new Error(`${topic.slug}: adımlar üretilemedi`);
 const states = resolveStates(timeline);
-const lastVars = Object.values(states[states.length - 1] ?? {}).find((e) => e.kind === 'vars') ?? {};
-const vars = Object.fromEntries(Object.entries(lastVars).map(([k, v]) => [k, String(v)]));
-const steps = timeline.steps.map((s) => ({ id: s.id, baslik: fill(stepText(s.id).baslik, vars), metin: fill(stepText(s.id).metin, vars) }));
+const varsAt = (i: number) => {
+  const v = Object.values(states[i] ?? {}).find((e) => e.kind === 'vars') ?? {};
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x)]));
+};
+const steps = timeline.steps.map((s, i) => {
+  const st = stepText(textKeyOf(s.id));
+  return { id: s.id, baslik: fill(st.baslik, varsAt(i)), metin: fill(st.metin, varsAt(i)) };
+});
 const allStepTexts =
   topic.kind === 'hesap' ? Object.fromEntries(generators[topic.generator].stepIds.map((id) => [id, stepText(id)])) : {};
 const errorTexts =
