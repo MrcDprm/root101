@@ -3,6 +3,55 @@ baslik: ARP
 terim: Address Resolution Protocol
 karsilik: Adres Çözümleme Protokolü
 tanim: ARP, aynı yerel ağdaki bir cihazın IP adresi bilindiğinde MAC adresini bulan protokoldür.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Aynı switch'e bağlı A ve B'nin ARP önbellekleri ve switch'in MAC tablosu boş. A, B'ye bir ping gönderiyor. Ping'in ilk paketi B'ye ulaşana kadar kaç çerçeve gönderilir ve switch kaç kez bir çerçeveyi bütün portlara kopyalar?
+  adimlar:
+    - A, B'nin MAC adresini bilmediği için önce bir ARP isteği gönderir. İsteğin hedef MAC adresi yayın adresidir.
+    - Switch yayın çerçevesini geldiği port dışındaki bütün portlara kopyalar. Bu ilk ve tek kopyalamadır. Bu sırada A'nın portunu da öğrenir.
+    - B, ARP cevabını tek hedefli olarak A'nın MAC adresine gönderir. Switch A'nın portunu bildiği için kopyalamaz, B'nin portunu öğrenir.
+    - A artık B'nin MAC adresini bildiği için ping çerçevesini B'ye gönderir. Switch B'nin portunu bildiği için yine kopyalamaz.
+  cevap: Üç çerçeve gönderilir, ARP isteği, ARP cevabı ve ping. Switch yalnızca bir kez, ARP isteğinde bütün portlara kopyalar.
+sorular:
+  - soru: ARP isteğini taşıyan Ethernet çerçevesinin hedef MAC adresi nedir?
+    secenekler:
+      - 'ff:ff:ff:ff:ff:ff'
+      - '00:00:00:00:00:00'
+      - Hedef cihazın MAC adresi
+      - Router'ın MAC adresi
+    dogru: 0
+    aciklama: A hedefin MAC adresini bilmediği için isteği yayın adresine gönderir, ağdaki bütün cihazlar alır. 00:00:00:00:00:00 ise ARP başlığındaki hedef MAC alanına konan boş değerdir.
+  - soru: ARP cevabı nasıl gönderilir?
+    secenekler:
+      - Yayın olarak, bütün cihazlara
+      - Tek hedefli olarak, isteği gönderen cihaza
+      - Router üzerinden
+      - Gönderilmez, isteğin ulaşması yeterlidir
+    dogru: 1
+    aciklama: Cevap veren cihaz isteği kimin gönderdiğini isteğin içindeki gönderen alanlarından öğrenir, bu yüzden cevabı doğrudan ona gönderir.
+  - soru: ARP hangi iki adres arasında eşleme yapar?
+    secenekler:
+      - IP adresi ile MAC adresi
+      - MAC adresi ile switch portu
+      - Alan adı ile IP adresi
+      - IP adresi ile port numarası
+    dogru: 0
+    aciklama: MAC adresi ile port eşlemesini switch tablosunda tutar, alan adı ile IP eşlemesini DNS yapar. ARP ise bilinen IP adresinden MAC adresini bulur.
+  - soru: A, başka bir ağdaki 8.8.8.8 adresine paket göndermek istiyor. A hangi IP adresi için ARP isteği gönderir?
+    secenekler:
+      - 8.8.8.8
+      - Varsayılan ağ geçidinin, yani router'ın IP adresi
+      - Kendi IP adresi
+      - Hiç ARP isteği göndermez
+    dogru: 1
+    aciklama: ARP yalnızca aynı yerel ağda çalışır. Başka ağa giden paket önce router'a gider, bu yüzden A router'ın MAC adresini sorar.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '6.4.1'
+    baslik: Link-Layer Addressing and ARP
+  - eser: RFC 826
+    baslik: An Ethernet Address Resolution Protocol
 adimlar:
   hazirlik:
     baslik: MAC adresi bilinmiyor

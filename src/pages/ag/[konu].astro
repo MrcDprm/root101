@@ -1,8 +1,12 @@
 ---
 import { getEntry } from 'astro:content';
+import CozumluSoru from '@/components/konu/CozumluSoru.tsx';
+import KendiniSina from '@/components/konu/KendiniSina.tsx';
 import AdimOynatici from '@/components/oynatici/AdimOynatici.tsx';
-import { ui } from '@/i18n/ui.ts';
+import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
+import { frameView } from '@/lib/cerceve.ts';
+import { findTopic, networkTopics } from '../../../icerik/ag/katalog.ts';
 import { topics } from '../../../icerik/index.ts';
 
 export function getStaticPaths() {
@@ -10,33 +14,116 @@ export function getStaticPaths() {
 }
 
 const { topic } = Astro.props;
+const t = ui.tr;
 const entry = await getEntry('konuMetinleri', `${topic.textPath}/tr`);
 if (!entry) throw new Error(`Türkçe metin dosyası yok: ${topic.textPath}/tr.mdx`);
 const text = entry.data;
 const steps = topic.timeline.steps.map((s) => {
-  const t = text.adimlar[s.id];
-  if (!t) throw new Error(`${topic.textPath}/tr.mdx: adım metni eksik: ${s.id}`);
-  return { id: s.id, baslik: t.baslik, metin: t.metin };
+  const st = text.adimlar[s.id];
+  if (!st) throw new Error(`${topic.textPath}/tr.mdx: adım metni eksik: ${s.id}`);
+  return { id: s.id, baslik: st.baslik, metin: st.metin };
 });
+
+const self = findTopic(topic.slug);
+if (!self) throw new Error(`Konu katalogda yok: ${topic.slug}`);
+const written = new Set(topics.map((x) => x.slug));
+const link = (slug: string) => {
+  const c = findTopic(slug);
+  if (!c) throw new Error(`${topic.slug}: katalogda olmayan konu: ${slug}`);
+  return { slug, name: c.tr, href: written.has(slug) ? `/ag/${slug}/` : undefined };
+};
+const requires = (topic.requires ?? []).map(link);
+const related = (topic.related ?? []).map(link);
+const prev = networkTopics[self.index - 1];
+const next = networkTopics[self.index + 1];
+const neighbours = [
+  prev && { label: t.previousTopic, ...link(prev.slug) },
+  next && { label: t.nextTopic, ...link(next.slug) },
+].filter((x) => !!x);
+
+const frames = Object.fromEntries(Object.entries(topic.frames ?? {}).map(([id, f]) => [id, frameView(f, 'tr')]));
+const difficulty = { kolay: t.easy, orta: t.medium, zor: t.hard }[text.zorluk];
 const sceneTitle = `${text.baslik}: ${text.tanim}`;
 ---
 
 <Temel title={`${text.baslik}, adım adım | Root 101`} description={text.tanim}>
   <main class="sayfa">
     <header class="konu-baslik">
-      <p class="terim"><span lang="en">{text.terim}</span>, {text.karsilik}</p>
+      <p class="konum">{self.unit.tr}</p>
       <h1>{text.baslik}</h1>
-      <p class="tanim">{text.tanim}</p>
+      <p class="terim"><span lang="en">{text.terim}</span>, {text.karsilik}</p>
+      <ul class="kunye">
+        <li>{difficulty}</li>
+        <li>{fill(t.minutes, { n: text.sure })}</li>
+        <li>{fill(t.stepCount, { n: steps.length })}</li>
+      </ul>
     </header>
-    <AdimOynatici client:visible scene={topic.scene} timeline={topic.timeline} steps={steps} ui={ui.tr} sceneTitle={sceneTitle} />
+
+    {
+      requires.length > 0 && (
+        <nav class="onkosul" aria-label={t.prerequisites}>
+          <h2>{t.prerequisites}</h2>
+          <ul>
+            {requires.map((r) => (
+              <li>{r.href ? <a href={r.href}>{r.name}</a> : <span>{r.name}</span>}</li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+
+    <p class="tanim">{text.tanim}</p>
+
+    <AdimOynatici client:visible scene={topic.scene} timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} frames={frames} />
     <noscript>
       <ol>
-        {steps.map((s) => (
-          <li>
-            <strong>{s.baslik}.</strong> {s.metin}
-          </li>
-        ))}
+        {
+          steps.map((s) => (
+            <li>
+              <strong>{s.baslik}.</strong> {s.metin}
+            </li>
+          ))
+        }
       </ol>
     </noscript>
+
+    <section class="bolum">
+      <h2>{t.workedTitle}</h2>
+      <CozumluSoru client:visible soru={text.cozumluSoru.soru} adimlar={text.cozumluSoru.adimlar} cevap={text.cozumluSoru.cevap} ui={t} />
+    </section>
+
+    <section class="bolum">
+      <h2>{t.quizTitle}</h2>
+      <KendiniSina client:visible sorular={text.sorular} ui={t} />
+    </section>
+
+    <section class="bolum">
+      <h2>{t.bookTitle}</h2>
+      <ul class="kaynaklar">
+        {
+          text.kaynaklar.map((k) => (
+            <li>
+              {k.eser}, {k.bolum && `${t.section} ${k.bolum}, `}<span lang="en">{k.baslik}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <nav class="bolum ilgili" aria-label={t.related}>
+      <h2>{t.related}</h2>
+      <ul>
+        {related.map((r) => <li>{r.href ? <a href={r.href}>{r.name}</a> : <span>{r.name}</span>}</li>)}
+      </ul>
+      <ul class="komsular">
+        {
+          neighbours.map((n) => (
+            <li>
+              <span class="yon">{n.label}</span> {n.href ? <a href={n.href}>{n.name}</a> : <span>{n.name}</span>}
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
   </main>
 </Temel>

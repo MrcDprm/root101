@@ -250,3 +250,294 @@ body {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Konu başlığı ve bölümler */
+.konu-baslik .konum {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.kunye {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.kunye li {
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-size: 0.85rem;
+  background: var(--panel);
+}
+
+.sayfa > .tanim {
+  font-size: 1.1rem;
+  margin: 20px 0;
+}
+
+.onkosul {
+  margin-top: 20px;
+}
+
+.onkosul h2,
+.bolum h2 {
+  font-size: 1.15rem;
+  margin: 0 0 8px;
+}
+
+.onkosul ul,
+.ilgili ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.onkosul li a,
+.onkosul li span,
+.ilgili li a,
+.ilgili li > span:not(.yon) {
+  display: inline-block;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 10px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.onkosul li a,
+.ilgili li a {
+  border-color: var(--ink);
+  color: var(--text);
+  background: var(--panel);
+}
+
+.bolum {
+  margin-top: 36px;
+}
+
+.cozumlu,
+.soru-kart {
+  background: var(--panel);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.cozumlu .soru {
+  margin: 0 0 8px;
+  font-weight: 500;
+}
+
+.cozum {
+  margin: 0 0 8px;
+  padding-left: 1.3em;
+}
+
+.cozum li {
+  margin-bottom: 6px;
+}
+
+.cozumlu .cevap {
+  background: #eaf6ee;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.satir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.cozumlu button,
+.soru-kart button {
+  font: inherit;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cozumlu button:hover,
+.soru-kart button:hover {
+  background: #e9edf1;
+}
+
+.cozumlu button.ikincil {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.sinav {
+  display: grid;
+  gap: 12px;
+}
+
+.soru-kart legend {
+  font-weight: 500;
+  padding: 0 4px;
+}
+
+.secenek {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 4px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.secenek input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--ink);
+}
+
+.hata {
+  color: #a32d2d;
+  font-size: 0.9rem;
+}
+
+.sonuc {
+  margin-top: 10px;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.sonuc.dogru {
+  background: #eaf6ee;
+}
+
+.sonuc.yanlis {
+  background: #fbeeee;
+}
+
+.kaynaklar {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.komsular {
+  margin-top: 12px !important;
+}
+
+.komsular .yon {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-right: 4px;
+}
+
+/* Wireshark paneli */
+.panel.wireshark {
+  grid-column: 1 / -1;
+}
+
+.panel h3 .olcu {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.panel .bos {
+  margin: 0;
+  padding: 12px 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.ws-govde {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+}
+
+.ws-agac {
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.ws-agac summary {
+  cursor: pointer;
+  font-weight: 500;
+  padding: 4px 2px;
+}
+
+.ws-agac ul {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0 0 0 14px;
+}
+
+.ws-agac button {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-align: left;
+  width: 100%;
+  min-height: 30px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.ws-agac button:hover {
+  background: #e9edf1;
+}
+
+.ws-agac button[aria-pressed='true'] {
+  background: #fde7b0;
+}
+
+.ws-not {
+  margin: 6px 2px 2px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.ws-dokum {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--terminal);
+  color: var(--terminal-text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.7;
+  white-space: pre;
+}
+
+.ws-dokum .ofset {
+  color: #7d8c99;
+}
+
+.ws-dokum .secili {
+  background: #f2b134;
+  color: #17212b;
+}
+
+@media (max-width: 720px) {
+  .ws-govde {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ws-dokum {
+    overflow-x: auto;
+  }
+}
