@@ -35,7 +35,7 @@ export {
 } from './iso.ts';
 export { CABLE, INK, SHADOW, SIGNAL, TONES, type CableColor, type Tones } from './palette.ts';
 export { pointAt, polyline, smoothPath, type Polyline } from './path.ts';
-export { Cable, cableLine, IsoBox, lighten, OutlinedLine, Packet, Poly, Shadow, Tag, tagWidth } from './primitives.tsx';
+export { Cable, cableLine, IsoBox, LABEL_ABOVE, lighten, OutlinedLine, Packet, PACKET_SIZE, pillWidth, Poly, Shadow, Tag, tagWidth } from './primitives.tsx';
 export { deviceOutline, type DeviceKind } from './devices.tsx';
 export { convexHull, findOverlaps, outline, polygonsIntersect, rectPolygon, shapesIntersect, strokeParts, type Shape } from './layout.ts';
-export { cableOf, outOfBounds, Scene, sceneShapes, tagRect, type CableSpec, type DeviceSpec, type PacketSpec, type SceneSpec, type TagSpec } from './scene.tsx';
+export { cableOf, outOfBounds, placeLabels, Scene, sceneShapes, tagRect, type CableSpec, type DeviceSpec, type PacketSpec, type SceneSpec, type TagSpec } from './scene.tsx';
