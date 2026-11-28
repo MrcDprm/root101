@@ -1,0 +1,28 @@
+---
+const title = 'Root 101';
+const description =
+  'Bilgisayar ağları, kriptografi, sızma testleri ve işletim sistemleri için adım adım animasyonlu anlatım.';
+---
+
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+  </head>
+  <body>
+    <main>
+      <h1>{title}</h1>
+      <p>{description}</p>
+      <p>Site yapım aşamasında.</p>
+    </main>
+    <footer>© <span id="yil">2026</span> Miraç Deprem</footer>
+    <script>
+      const yil = document.getElementById('yil');
+      if (yil) yil.textContent = String(new Date().getFullYear());
+    </script>
+  </body>
+</html>
