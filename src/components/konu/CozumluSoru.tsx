@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useWorkedSolution } from '@root101/cekirdek/react';
 import type { UiStrings } from '@/i18n/ui.ts';
 
 interface Props {
@@ -10,8 +10,7 @@ interface Props {
 
 // Çözüm adım adım açılır; öğrenci her adımda bir sonrakini kendisi düşünmeye zaman bulur.
 export default function CozumluSoru({ soru, adimlar, cevap, ui }: Props) {
-  const [shown, setShown] = useState(0);
-  const done = shown > adimlar.length;
+  const { shown, answerShown, next, reveal, restart } = useWorkedSolution(adimlar.length);
 
   return (
     <div className="cozumlu">
@@ -21,19 +20,19 @@ export default function CozumluSoru({ soru, adimlar, cevap, ui }: Props) {
           <li key={i}>{a}</li>
         ))}
       </ol>
-      {done && (
+      {answerShown && (
         <p className="cevap">
           <strong>{ui.answer}:</strong> {cevap}
         </p>
       )}
       <div className="satir">
-        {!done && (
-          <button type="button" onClick={() => setShown(shown + 1)}>
-            {shown < adimlar.length ? ui.showNextStep : ui.showAnswer}
+        {next && (
+          <button type="button" onClick={reveal}>
+            {next === 'step' ? ui.showNextStep : ui.showAnswer}
           </button>
         )}
         {shown > 0 && (
-          <button type="button" className="ikincil" onClick={() => setShown(0)}>
+          <button type="button" className="ikincil" onClick={restart}>
             {ui.restart}
           </button>
         )}

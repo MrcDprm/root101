@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { useQuizQuestion } from '@root101/cekirdek/react';
+import { useId } from 'react';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 
 export interface QuizQuestion {
@@ -10,19 +11,7 @@ export interface QuizQuestion {
 
 function Soru({ q, index, ui }: { q: QuizQuestion; index: number; ui: UiStrings }) {
   const id = useId();
-  const [choice, setChoice] = useState<number | null>(null);
-  const [checked, setChecked] = useState(false);
-  const [error, setError] = useState(false);
-
-  const check = () => {
-    if (choice === null) {
-      setError(true);
-      return;
-    }
-    setChecked(true);
-  };
-
-  const correct = checked && choice === q.dogru;
+  const { choice, missingChoice, result, choose, check } = useQuizQuestion(q.dogru);
   return (
     <fieldset className="soru-kart">
       <legend>
@@ -34,11 +23,7 @@ function Soru({ q, index, ui }: { q: QuizQuestion; index: number; ui: UiStrings 
             type="radio"
             name={id}
             checked={choice === i}
-            onChange={() => {
-              setChoice(i);
-              setChecked(false);
-              setError(false);
-            }}
+            onChange={() => choose(i)}
           />
           <span>{s}</span>
         </label>
@@ -47,15 +32,15 @@ function Soru({ q, index, ui }: { q: QuizQuestion; index: number; ui: UiStrings 
         <button type="button" onClick={check}>
           {ui.check}
         </button>
-        {error && (
+        {missingChoice && (
           <span className="hata" role="alert">
             {ui.chooseFirst}
           </span>
         )}
       </div>
-      {checked && (
-        <div className={correct ? 'sonuc dogru' : 'sonuc yanlis'} role="status">
-          <strong>{correct ? ui.correct : fill(ui.wrong, { answer: q.secenekler[q.dogru] ?? '' })}</strong> {q.aciklama}
+      {result && (
+        <div className={result === 'correct' ? 'sonuc dogru' : 'sonuc yanlis'} role="status">
+          <strong>{result === 'correct' ? ui.correct : fill(ui.wrong, { answer: q.secenekler[q.dogru] ?? '' })}</strong> {q.aciklama}
         </div>
       )}
     </fieldset>

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { resolveStates } from '@root101/cekirdek';
+import { resolveStates, translationDiff } from '@root101/cekirdek';
 import { findOverlaps, outOfBounds, sceneShapes, tagRect } from '@root101/cizim';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -63,11 +63,9 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s metinleri', (_slug, t
     expect(missing).toEqual([]);
   });
 
-  it('iki dilde soru ve seçenek sayıları ile doğru cevaplar aynı', () => {
-    const tr = readText(topic.textPath, 'tr');
-    const en = readText(topic.textPath, 'en');
-    expect(en.sorular.map((q) => [q.secenekler.length, q.dogru])).toEqual(tr.sorular.map((q) => [q.secenekler.length, q.dogru]));
-    expect(en.cozumluSoru.adimlar.length).toBe(tr.cozumluSoru.adimlar.length);
+  // Çekirdeğin eksik çeviri kontrolü: anahtarlar, liste uzunlukları, doğru cevaplar ve süre iki dilde aynı olmalı.
+  it('İngilizce metin Türkçeyle aynı yapıda, eksik çeviri yok', () => {
+    expect(translationDiff(readText(topic.textPath, 'tr'), readText(topic.textPath, 'en'))).toEqual([]);
   });
 });
 
@@ -209,7 +207,7 @@ describe.each(sequenceTopics.map((t) => [t.slug, t] as const))('%s şeması', (_
         const shapes = sequenceShapes(topic.sequence, layout, sequenceView(s), names);
         return [
           ...findOverlaps(shapes).map((o) => `${ids[i]}: ${o.join(' ile ')}`),
-          ...sequenceOutOfBounds(topic.sequence, layout, shapes).map((id) => `${ids[i]}: ${id} dışarıda`),
+          ...sequenceOutOfBounds(layout, shapes).map((id) => `${ids[i]}: ${id} dışarıda`),
         ];
       });
       expect(problems).toEqual([]);

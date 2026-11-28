@@ -1,9 +1,60 @@
 {
   "name": "@root101/cekirdek",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "State-based step engine for step-by-step animated lessons: timeline, player logic, overlap checks, quiz logic and a missing translation check.",
+  "license": "MIT",
+  "author": "Miraç Deprem",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MrcDprm/root101.git",
+    "directory": "packages/cekirdek"
+  },
+  "homepage": "https://github.com/MrcDprm/root101/tree/main/packages/cekirdek#readme",
+  "bugs": "https://github.com/MrcDprm/root101/issues",
+  "keywords": [
+    "step engine",
+    "timeline",
+    "animation",
+    "education",
+    "overlap detection",
+    "react"
+  ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "README.tr.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -74,3 +74,12 @@ export function playerReducer(s: PlayerState, a: PlayerAction, c: PlayerConfig):
     }
   }
 }
+
+// Oynatıcının klavye kısayolları: sağ ok sonraki adım, sol ok önceki adım, boşluk oynat ya da durdur.
+// Kısayol değilse null döner; tarayıcının o tuşla yaptığı iş engellenmez.
+export function keyAction(key: string): PlayerAction | null {
+  if (key === 'ArrowRight') return { type: 'next' };
+  if (key === 'ArrowLeft') return { type: 'prev' };
+  if (key === ' ') return { type: 'toggle' };
+  return null;
+}

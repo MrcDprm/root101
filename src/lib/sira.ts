@@ -1,4 +1,5 @@
 import type { EntityState, SceneState } from '@root101/cekirdek';
+import { outOfView } from '@root101/cekirdek';
 import { deviceOutline, rectPolygon, screenBounds, strokeParts, type Projection, type Rect, type Shape, type Vec2 } from '@root101/cizim';
 
 // Sıra şeması: iki cihaz yan yana, aşağı doğru akan zaman ve aralarında giden mesaj okları.
@@ -226,10 +227,8 @@ export function sequenceShapes(spec: SequenceSpec, l: SequenceLayout, view: Sequ
   return shapes;
 }
 
-export function sequenceOutOfBounds(spec: SequenceSpec, l: SequenceLayout, shapes: readonly Shape[]): string[] {
-  return shapes
-    .filter((s) => s.parts.some((part) => part.some(([x, y]) => x < 0 || y < 0 || x > l.width || y > l.height)))
-    .map((s) => s.id);
+export function sequenceOutOfBounds(l: SequenceLayout, shapes: readonly Shape[]): string[] {
+  return outOfView(shapes, l.width, l.height);
 }
 
 // Konu dosyasındaki hataları yakalar: olmayan cihaz, ters zaman, tanımsız çerçeve.
