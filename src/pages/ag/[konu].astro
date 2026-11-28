@@ -74,7 +74,18 @@ const sceneTitle = `${text.baslik}: ${text.tanim}`;
 
     <p class="tanim">{text.tanim}</p>
 
-    <AdimOynatici client:visible scene={topic.scene} timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} frames={frames} />
+    <AdimOynatici
+      client:visible
+      scene={topic.scene}
+      timeline={topic.timeline}
+      steps={steps}
+      ui={t}
+      sceneTitle={sceneTitle}
+      frames={frames}
+      devices={text.cihazlar}
+      details={topic.details ?? {}}
+      frameNames={text.cerceveler}
+    />
     <noscript>
       <ol>
         {

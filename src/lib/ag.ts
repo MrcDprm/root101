@@ -98,6 +98,8 @@ export function validateFrame(base: SceneSpec, frame: SceneState, frameRefs: rea
       if (!cables.has(str(e, 'cable') ?? '')) errors.push(`${id}: kablo yok`);
       const t = num(e, 't');
       if (t === undefined || t < 0 || t > 1) errors.push(`${id}: t 0 ile 1 arasında olmalı`);
+      const ref = str(e, 'frame');
+      if (ref !== undefined && !frameRefs.includes(ref)) errors.push(`${id}: çerçeve tanımı yok`);
     } else if (kind === 'led') {
       if (!devices.has(str(e, 'device') ?? '')) errors.push(`${id}: cihaz yok`);
       const port = num(e, 'port');

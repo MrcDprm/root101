@@ -62,3 +62,42 @@ test('telefonda kamera adıma yaklaşır, masaüstünde sahnenin tamamı görün
     await expect.poll(width).toBe(680);
   }
 });
+
+// Kablonun ortasındaki noktaya gerçek fare tıklaması: ince çizgiye isabet edilebildiğini de sınar.
+async function clickCable(page: Page, id: string) {
+  const point = await page.locator(`[data-id="${id}"] path[data-hit]`).evaluate((el) => {
+    const path = el as SVGPathElement;
+    const p = path.getPointAtLength(path.getTotalLength() * 0.45);
+    const m = path.getScreenCTM();
+    if (!m) throw new Error('kablo ekranda değil');
+    return { x: p.x * m.a + p.y * m.c + m.e, y: p.x * m.b + p.y * m.d + m.f };
+  });
+  await page.mouse.click(point.x, point.y);
+}
+
+test('sahnedeki parçaya tıklayınca bilgi kartı açılır, klavyeyle de seçilir', async ({ page }) => {
+  await openPlayer(page);
+  // 3. adımda bütün cihazlar görünür; telefonda kamera sahnenin tamamını gösterir.
+  await page.locator('.adim-cubugu button').nth(2).click();
+  const card = page.locator('.panel.bilgi');
+  const hint = page.locator('.secim-ipucu');
+  await expect(card).toHaveCount(0);
+  await expect(hint).toBeVisible();
+  await page.locator('[data-id="switch"]').click();
+  await expect(card.locator('h3')).toHaveText('Switch');
+  await expect(card).toContainText('1 kayıt');
+  await expect(page.locator('[data-id="switch"]')).toHaveAttribute('aria-pressed', 'true');
+  await clickCable(page, 'kablo-sunucu');
+  await expect(card).toContainText('8. porta');
+  await clickCable(page, 'kablo-sunucu');
+  await expect(card).toHaveCount(0);
+  await expect(hint).toBeVisible();
+  await page.locator('[data-id="b"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(card.locator('h3')).toHaveText('Bilgisayar B');
+  await expect(card).toContainText('192.168.1.20');
+  await page.locator('[data-id="paket-b"] circle[data-hit]').click();
+  await expect(card.locator('h3')).toHaveText('ARP isteği');
+  await expect(card).toContainText('Address Resolution Protocol (request)');
+  await page.locator('.oynatici').screenshot({ path: `ekran/${test.info().project.name}/secim.png` });
+});

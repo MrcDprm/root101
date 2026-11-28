@@ -9,15 +9,18 @@ const SERVER = { x: 13, y: 2 } as const;
 
 const MAC_A = 'a4:83:e7:2c:10:5b';
 const MAC_B = '3c:52:82:1a:9e:07';
+const MAC_ROUTER = 'c8:d3:ff:41:7a:02';
+const MAC_SERVER = '00:1b:21:6e:4f:90';
 
 // Switch portları: router 1, A 3, B 6, sunucu 8.
 const led = (port: number, state: 'off' | 'on' | 'blink') => ({ kind: 'led', device: 'switch', port, state });
-const packet = (cable: string, t: number, color: string, opacity: number, label?: string) => ({
+const packet = (cable: string, t: number, color: string, opacity: number, frame: string, label?: string) => ({
   kind: 'packet',
   cable,
   t,
   color,
   opacity,
+  frame,
   ...(label ? { label } : {}),
 });
 
@@ -32,6 +35,12 @@ export default defineTopic({
   textPath: 'ag/04-veri-bagi/arp',
   requires: ['mac-ethernet', 'ipv4-adres', 'hub-switch'],
   related: ['mac-tablosu', 'dhcp', 'icmp-traceroute'],
+  details: {
+    a: { ip: '192.168.1.10', mac: MAC_A },
+    b: { ip: '192.168.1.20', mac: MAC_B },
+    router: { ip: '192.168.1.1', mac: MAC_ROUTER },
+    sunucu: { ip: '192.168.1.50', mac: MAC_SERVER },
+  },
   frames: {
     istek: [
       { layer: 'eth', values: { dst: 'ff:ff:ff:ff:ff:ff', src: MAC_A, type: 0x0806 } },
@@ -67,6 +76,7 @@ export default defineTopic({
         id: 'kablo-router',
         from: 'router',
         to: 'switch',
+        port: 1,
         color: 'green',
         route: [routerPort(ROUTER.x, ROUTER.y), [3.1, 4.8, 0], [3.8, 6.6, 0], [4.4, 7.9, 0], [5.6, 8.15, 0.05], switchPort(SW.x, SW.y, 0)],
       },
@@ -74,6 +84,7 @@ export default defineTopic({
         id: 'kablo-a',
         from: 'a',
         to: 'switch',
+        port: 3,
         color: 'blue',
         route: [laptopPort(A.x, A.y, 'right'), [5.4, 9.5, 0], [6.6, 9.0, 0], [7.0, 8.4, 0.05], switchPort(SW.x, SW.y, 2)],
       },
@@ -81,6 +92,7 @@ export default defineTopic({
         id: 'kablo-b',
         from: 'b',
         to: 'switch',
+        port: 6,
         color: 'yellow',
         route: [laptopPort(B.x, B.y, 'left'), [12.2, 11.4, 0], [10.2, 10.0, 0], [9.1, 8.6, 0.05], switchPort(SW.x, SW.y, 5)],
       },
@@ -88,6 +100,7 @@ export default defineTopic({
         id: 'kablo-sunucu',
         from: 'sunucu',
         to: 'switch',
+        port: 8,
         color: 'gray',
         route: [serverPort(SERVER.x, SERVER.y), [13.6, 5.4, 0], [11.6, 6.2, 0], [11.2, 7.75, 0], [10.5, 7.95, 0.05], switchPort(SW.x, SW.y, 7)],
       },
@@ -110,7 +123,7 @@ export default defineTopic({
       'ekran-b': { kind: 'screen', device: 'b', mode: 'idle' },
       'terminal-a': { kind: 'terminal', title: 'A', text: '$ ping -c 1 192.168.1.20', highlight: -1 },
       'terminal-b': { kind: 'terminal', title: 'B', text: DUMP, highlight: -1 },
-      'paket-istek': packet('kablo-a', 0, SIGNAL.request, 0, 'ARP ?'),
+      'paket-istek': packet('kablo-a', 0, SIGNAL.request, 0, 'istek', 'ARP ?'),
     },
     steps: [
       {
@@ -124,9 +137,9 @@ export default defineTopic({
           'paket-istek': { t: 0.8, opacity: 1 },
           cerceve: { kind: 'frame', ref: 'istek' },
           'led-3': { state: 'blink' },
-          'paket-router': packet('kablo-router', 1, SIGNAL.request, 0),
-          'paket-sunucu': packet('kablo-sunucu', 1, SIGNAL.request, 0),
-          'paket-b': packet('kablo-b', 1, SIGNAL.request, 0, 'ARP ?'),
+          'paket-router': packet('kablo-router', 1, SIGNAL.request, 0, 'istek'),
+          'paket-sunucu': packet('kablo-sunucu', 1, SIGNAL.request, 0, 'istek'),
+          'paket-b': packet('kablo-b', 1, SIGNAL.request, 0, 'istek', 'ARP ?'),
         },
       },
       {
@@ -154,7 +167,7 @@ export default defineTopic({
           'led-8': { state: 'on' },
           'ekran-b': { mode: 'busy' },
           'terminal-b': { text: `${DUMP}\n${REQUEST_LINE}`, highlight: 1 },
-          'paket-cevap-b': packet('kablo-b', 0.25, SIGNAL.reply, 0, 'cevap'),
+          'paket-cevap-b': packet('kablo-b', 0.25, SIGNAL.reply, 0, 'cevap', 'cevap'),
         },
       },
       {
@@ -166,7 +179,7 @@ export default defineTopic({
           'paket-b': null,
           'paket-cevap-b': { t: 0.8, opacity: 1 },
           cerceve: { ref: 'cevap' },
-          'paket-cevap-a': packet('kablo-a', 0.8, SIGNAL.reply, 0, 'cevap'),
+          'paket-cevap-a': packet('kablo-a', 0.8, SIGNAL.reply, 0, 'cevap', 'cevap'),
           'led-6': { state: 'blink' },
           'ekran-b': { mode: 'idle' },
           'terminal-b': { text: `${DUMP}\n${REQUEST_LINE}\n${REPLY_LINE}`, highlight: 2 },
