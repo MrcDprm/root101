@@ -7,7 +7,8 @@ import type { LedState, PacketSpec, ScreenMode, SceneSpec } from '@root101/cizim
 // screen:   dizüstü bilgisayarın ekran durumu
 // mac:      switch MAC tablosunun bir satırı
 // terminal: bir cihazın terminal paneli; satırlar \n ile ayrılır
-export type EntityKind = 'packet' | 'led' | 'screen' | 'mac' | 'terminal';
+// frame:    Wireshark panelinde gösterilen çerçeve; ref, konunun frames listesindeki ad
+export type EntityKind = 'packet' | 'led' | 'screen' | 'mac' | 'terminal' | 'frame';
 
 const str = (e: EntityState, k: string): string | undefined => (typeof e[k] === 'string' ? (e[k] as string) : undefined);
 const num = (e: EntityState, k: string): number | undefined => (typeof e[k] === 'number' ? (e[k] as number) : undefined);
@@ -80,8 +81,14 @@ export function terminals(frame: SceneState): TerminalView[] {
   }));
 }
 
+// Wireshark panelinde o an gösterilen çerçevenin adı. Değişim geçişin ortasında olur.
+export function currentFrameRef(frame: SceneState): string | undefined {
+  const found = ofKind(frame, 'frame').find(([, e]) => (num(e, 'opacity') ?? 1) >= 0.5);
+  return found ? str(found[1], 'ref') : undefined;
+}
+
 // Konu dosyasındaki hataları yakalar: bilinmeyen tür, olmayan kablo ya da cihaz, geçersiz değer.
-export function validateFrame(base: SceneSpec, frame: SceneState): string[] {
+export function validateFrame(base: SceneSpec, frame: SceneState, frameRefs: readonly string[] = []): string[] {
   const errors: string[] = [];
   const cables = new Set(base.cables.map((c) => c.id));
   const devices = new Set(base.devices.map((d) => d.id));
@@ -103,6 +110,8 @@ export function validateFrame(base: SceneSpec, frame: SceneState): string[] {
       if (!num(e, 'port') || !str(e, 'mac')) errors.push(`${id}: port ve mac gerekli`);
     } else if (kind === 'terminal') {
       if (str(e, 'text') === undefined) errors.push(`${id}: metin gerekli`);
+    } else if (kind === 'frame') {
+      if (!frameRefs.includes(str(e, 'ref') ?? '')) errors.push(`${id}: çerçeve tanımı yok`);
     } else {
       errors.push(`${id}: bilinmeyen tür ${String(kind)}`);
     }
