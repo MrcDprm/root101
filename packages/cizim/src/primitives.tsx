@@ -53,11 +53,13 @@ export function Shadow({ x, y, w, d }: { x: number; y: number; w: number; d: num
 }
 
 // İki katmanlı çizgi: altta koyu dış çizgi, üstte renk. Kablo ve anten bununla çizilir.
-export function OutlinedLine({ pts, color, width }: { pts: readonly Vec3[]; color: string; width: number }) {
+export function OutlinedLine({ pts, color, width, hitWidth }: { pts: readonly Vec3[]; color: string; width: number; hitWidth?: number }) {
   const p = useProjection();
   const d = 'M' + pts.map((pt) => projectRounded(pt, p).map((n) => n.toFixed(1)).join(' ')).join(' L');
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {/* İnce çizgiye tıklamak ve dokunmak zor; görünmeyen geniş bir alan tıklamayı yakalar. */}
+      {hitWidth && <path data-hit d={d} stroke="transparent" strokeWidth={hitWidth} pointerEvents="stroke" />}
       <path d={d} stroke={INK} strokeWidth={width + 2.9} />
       <path d={d} stroke={color} strokeWidth={width} />
     </g>
@@ -81,7 +83,7 @@ export function Cable({ route, color }: CableProps) {
   const end = route[route.length - 1];
   return (
     <g data-cable={color}>
-      <OutlinedLine pts={pts} color={CABLE[color]} width={3.6} />
+      <OutlinedLine pts={pts} color={CABLE[color]} width={3.6} hitWidth={18} />
       {end && <Plug at={end} />}
     </g>
   );
@@ -119,6 +121,7 @@ export function Packet({
   return (
     <g data-packet opacity={opacity < 1 ? opacity.toFixed(2) : undefined}>
       <ellipse cx={gx} cy={gy} rx={8} ry={4} fill="rgba(38, 48, 58, 0.18)" />
+      <circle data-hit cx={tx} cy={ty + 8} r={14} fill="transparent" />
       <IsoBox box={box} tones={[lighten(color, 1.12), color, lighten(color, 0.8)]} strokeWidth={1.4} />
       {label && (
         <g transform={`translate(${(tx + labelOffset[0]).toFixed(1)} ${(ty + labelOffset[1]).toFixed(1)})`}>

@@ -15,6 +15,8 @@ export interface NetworkTopic {
   // Önce bunları bil ve ilgili konular; ders kataloğundaki konu adları.
   readonly requires?: readonly string[];
   readonly related?: readonly string[];
+  // Cihazların adresleri; bilgi kartında gösterilir. Adlar ve roller dil dosyalarındadır.
+  readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
 }
 
 export const defineTopic = (topic: NetworkTopic): NetworkTopic => topic;

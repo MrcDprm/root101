@@ -1,3 +1,4 @@
+import type { KeyboardEvent, ReactNode } from 'react';
 import { IsoProvider } from './context.tsx';
 import { Desk, deviceOutline, Laptop, Mug, Notebook, Router, Server, Switch8, type DeviceKind, type LedState, type ScreenMode } from './devices.tsx';
 import { project, type Projection, type Rect, type Vec2, type Vec3 } from './iso.ts';
@@ -27,6 +28,8 @@ export interface CableSpec {
   readonly to: string;
   readonly route: readonly Vec3[];
   readonly color: CableColor;
+  // Kablonun takılı olduğu switch portu; bilgi kartında gösterilir.
+  readonly port?: number;
 }
 
 export interface TagSpec {
@@ -91,45 +94,130 @@ export const cableOf = (spec: SceneSpec, id: string) => {
 };
 
 // Sahne verisinden çizim. Sıra: masa, arkadaki cihazlar, kablolar, öndeki cihazlar, paketler, etiketler.
+// Masa eşyaları sahneye canlılık katar, seçilmez.
+const PROPS: readonly DeviceKind[] = ['notebook', 'mug'];
+export const isSelectable = (spec: SceneSpec, id: string): boolean =>
+  spec.devices.some((d) => d.id === id && !PROPS.includes(d.kind)) ||
+  spec.cables.some((c) => c.id === id) ||
+  spec.packets.some((p) => p.id === id && visible(p));
+
+export interface Selection {
+  readonly selected?: string | null | undefined;
+  readonly onSelect: (id: string) => void;
+  // Ekran okuyucunun okuyacağı adlar; adı olmayan parça seçilemez.
+  readonly names: Readonly<Record<string, string>>;
+}
+
+// Seçilebilir parça: tıklanır, Tab ile odaklanır, Enter ya da boşlukla seçilir.
+function Pick({ id, selection, children }: { id: string; selection: Selection | undefined; children: ReactNode }) {
+  const name = selection?.names[id];
+  if (!selection || !name) return <>{children}</>;
+  const choose = () => selection.onSelect(id);
+  const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    e.stopPropagation();
+    choose();
+  };
+  return (
+    <g
+      data-id={id}
+      className="secilebilir"
+      role="button"
+      tabIndex={0}
+      aria-label={name}
+      aria-pressed={selection.selected === id}
+      onClick={choose}
+      onKeyDown={onKeyDown}
+    >
+      {children}
+    </g>
+  );
+}
+
+// Seçili parçanın çevresindeki vurgu; parçanın üstüne, tıklamayı engellemeden çizilir.
+function Highlight({ spec, id }: { spec: SceneSpec; id: string }) {
+  const shape = sceneShapes(spec).find((s) => s.id === id);
+  if (!shape) return null;
+  const cable = spec.cables.find((c) => c.id === id);
+  if (cable) {
+    const d = 'M' + smoothPath(cable.route).map((pt) => project(pt, spec.projection).map((n) => n.toFixed(1)).join(' ')).join(' L');
+    return <path d={d} fill="none" stroke={HIGHLIGHT} strokeWidth={9} strokeOpacity={0.45} strokeLinecap="round" pointerEvents="none" />;
+  }
+  return (
+    <g pointerEvents="none">
+      {shape.parts.map((part, i) => (
+        <polygon
+          key={i}
+          points={part.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}
+          fill={HIGHLIGHT}
+          fillOpacity={0.1}
+          stroke={HIGHLIGHT}
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+        />
+      ))}
+    </g>
+  );
+}
+
+const HIGHLIGHT = '#2f6fd0';
+
 export function Scene({
   spec,
   title,
   view,
   tagScale = 1,
+  selection,
 }: {
   spec: SceneSpec;
   title: string;
   view?: Rect | undefined;
   tagScale?: number;
+  selection?: Selection | undefined;
 }) {
   const labels = placeLabels(spec, tagScale);
+  const selected = selection?.selected && isSelectable(spec, selection.selected) ? selection.selected : null;
   const box = view ?? { x: 0, y: 0, width: spec.width, height: spec.height };
   const back = spec.devices.filter((d) => !drawnAfterCables(d.kind)).sort((a, b) => depth(a) - depth(b));
   const front = spec.devices.filter((d) => drawnAfterCables(d.kind)).sort((a, b) => depth(a) - depth(b));
   return (
-    <svg viewBox={`${box.x.toFixed(1)} ${box.y.toFixed(1)} ${box.width.toFixed(1)} ${box.height.toFixed(1)}`} role="img" aria-label={title} style={{ display: 'block', width: '100%', height: 'auto' }}>
+    <svg
+      viewBox={`${box.x.toFixed(1)} ${box.y.toFixed(1)} ${box.width.toFixed(1)} ${box.height.toFixed(1)}`}
+      role={selection ? 'group' : 'img'}
+      aria-label={title}
+      style={{ display: 'block', width: '100%', height: 'auto' }}
+    >
       <IsoProvider projection={spec.projection}>
         <Desk w={spec.desk.w} d={spec.desk.d} />
         {back.map((d) => (
-          <DeviceView key={d.id} d={d} />
+          <Pick key={d.id} id={d.id} selection={selection}>
+            <DeviceView d={d} />
+          </Pick>
         ))}
         {spec.cables.map((c) => (
-          <Cable key={c.id} route={c.route} color={c.color} />
+          <Pick key={c.id} id={c.id} selection={selection}>
+            <Cable route={c.route} color={c.color} />
+          </Pick>
         ))}
         {front.map((d) => (
-          <DeviceView key={d.id} d={d} />
+          <Pick key={d.id} id={d.id} selection={PROPS.includes(d.kind) ? undefined : selection}>
+            <DeviceView d={d} />
+          </Pick>
         ))}
         {spec.packets.filter(visible).map((pk) => (
-          <Packet
-            key={pk.id}
-            at={pointAt(cableOf(spec, pk.cable), pk.t)}
-            color={pk.color}
-            scale={pk.scale ?? 1}
-            opacity={pk.opacity ?? 1}
-            labelOffset={labels.get(pk.id) ?? LABEL_ABOVE}
-            {...(labelOf(pk) ? { label: labelOf(pk) as string } : {})}
-          />
+          <Pick key={pk.id} id={pk.id} selection={selection}>
+            <Packet
+              at={pointAt(cableOf(spec, pk.cable), pk.t)}
+              color={pk.color}
+              scale={pk.scale ?? 1}
+              opacity={pk.opacity ?? 1}
+              labelOffset={labels.get(pk.id) ?? LABEL_ABOVE}
+              {...(labelOf(pk) ? { label: labelOf(pk) as string } : {})}
+            />
+          </Pick>
         ))}
+        {selected && <Highlight spec={spec} id={selected} />}
         {spec.tags.map((t) => {
           const [dx, dy] = tagOffset(t, tagScale);
           return <Tag key={t.id} anchor={t.anchor} dx={dx} dy={dy} name={t.name} scale={tagScale} {...(t.ip ? { ip: t.ip } : {})} />;

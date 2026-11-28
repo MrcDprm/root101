@@ -96,9 +96,13 @@ body {
 }
 
 @media (hover: none) {
-  .ipucu {
+  .ipucu.klavye {
     display: none;
   }
+}
+
+.secim-ipucu {
+  margin: 8px 4px 0;
 }
 
 .oynatici .aciklama {
@@ -135,9 +139,6 @@ body {
   cursor: pointer;
 }
 
-.oynatici button:hover {
-  background: #e9edf1;
-}
 
 .oynatici .oynat {
   min-width: 110px;
@@ -387,11 +388,6 @@ body {
   cursor: pointer;
 }
 
-.cozumlu button:hover,
-.soru-kart button:hover {
-  background: #e9edf1;
-}
-
 .cozumlu button.ikincil {
   border-color: var(--line);
   color: var(--muted);
@@ -514,9 +510,6 @@ body {
   overflow-wrap: anywhere;
 }
 
-.ws-agac button:hover {
-  background: #e9edf1;
-}
 
 .ws-agac button[aria-pressed='true'] {
   background: #fde7b0;
@@ -555,5 +548,101 @@ body {
 
   .ws-dokum {
     overflow-x: auto;
+  }
+}
+
+/* Sahnede seçilebilir parçalar ve bilgi kartı */
+.secilebilir {
+  cursor: pointer;
+}
+
+
+.secilebilir:focus {
+  outline: none;
+}
+
+.secilebilir:focus-visible > * {
+  filter: drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 2px var(--focus));
+}
+
+.panel.bilgi {
+  margin-top: 10px;
+}
+
+.panel.bilgi[hidden] {
+  display: none;
+}
+
+.bilgi-govde {
+  padding: 8px 12px 10px;
+}
+
+.bilgi-baslik {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel.bilgi h3 {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.bilgi-govde p {
+  margin: 4px 0;
+}
+
+.bilgi-govde dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 6px 0;
+  font-size: 0.9rem;
+}
+
+.bilgi-govde dt {
+  color: var(--muted);
+}
+
+.bilgi-govde dd {
+  margin: 0;
+}
+
+.bilgi-govde .mono {
+  font-family: var(--font-mono);
+}
+
+.bilgi-govde ul {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+  font-size: 0.85rem;
+}
+
+.bilgi .kapat {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+/* Dokunmatik ekranda dokunulan düğme gri kalmasın diye hover yalnızca fareli cihazlarda. */
+@media (hover: hover) {
+  .oynatici button:not([aria-current='step']):hover {
+    background: #e9edf1;
+  }
+  .cozumlu button:hover,
+  .soru-kart button:hover {
+    background: #e9edf1;
+  }
+  .ws-agac button:hover {
+    background: #e9edf1;
+  }
+  .secilebilir:hover {
+    filter: brightness(1.06);
   }
 }

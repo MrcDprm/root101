@@ -64,6 +64,21 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s', (_slug, topic) => {
     expect(all.filter((s) => STYLE.test(s))).toEqual([]);
   });
 
+  it.each(LANGS)('%s metninde sahnedeki her cihazın adı ve rolü, her çerçevenin adı var', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const devices = topic.scene.devices.filter((d) => d.kind !== 'notebook' && d.kind !== 'mug').map((d) => d.id);
+    expect(devices.filter((id) => !text.cihazlar[id])).toEqual([]);
+    expect(Object.keys(topic.frames ?? {}).filter((ref) => !text.cerceveler[ref])).toEqual([]);
+    const all = Object.values(text.cihazlar).flatMap((c) => [c.ad, c.rol]);
+    expect(all.filter((s) => STYLE.test(s))).toEqual([]);
+  });
+
+  it('her kablonun switch portu yazılı ve portlar tekrar etmiyor', () => {
+    const ports = topic.scene.cables.map((c) => c.port);
+    expect(ports.every((p) => typeof p === 'number' && p >= 1 && p <= 8)).toBe(true);
+    expect(new Set(ports).size).toBe(ports.length);
+  });
+
   it('iki dilde soru ve seçenek sayıları ile doğru cevaplar aynı', () => {
     const tr = readText(topic.textPath, 'tr');
     const en = readText(topic.textPath, 'en');

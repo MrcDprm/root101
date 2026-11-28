@@ -38,4 +38,4 @@ export { pointAt, polyline, smoothPath, type Polyline } from './path.ts';
 export { Cable, cableLine, IsoBox, LABEL_ABOVE, lighten, OutlinedLine, Packet, PACKET_SIZE, pillWidth, Poly, Shadow, Tag, tagWidth } from './primitives.tsx';
 export { deviceOutline, type DeviceKind } from './devices.tsx';
 export { convexHull, findOverlaps, outline, polygonsIntersect, rectPolygon, shapesIntersect, strokeParts, type Shape } from './layout.ts';
-export { cableOf, focusRect, outOfBounds, placeLabels, Scene, sceneShapes, tagOffset, tagRect, type FocusOptions, type CableSpec, type DeviceSpec, type PacketSpec, type SceneSpec, type TagSpec } from './scene.tsx';
+export { cableOf, focusRect, isSelectable, outOfBounds, placeLabels, Scene, sceneShapes, tagOffset, tagRect, type Selection, type FocusOptions, type CableSpec, type DeviceSpec, type PacketSpec, type SceneSpec, type TagSpec } from './scene.tsx';

@@ -70,5 +70,7 @@ describe('validateFrame', () => {
 
   it('doğru veride hata vermez', () => {
     expect(validateFrame(base, { p: { kind: 'packet', cable: 'k', t: 1, color: '#fff' } })).toEqual([]);
+    expect(validateFrame(base, { p: { kind: 'packet', cable: 'k', t: 1, color: '#fff', frame: 'istek' } }, ['istek'])).toEqual([]);
+    expect(validateFrame(base, { p: { kind: 'packet', cable: 'k', t: 1, color: '#fff', frame: 'yok' } }, ['istek'])).toEqual(['p: çerçeve tanımı yok']);
   });
 });

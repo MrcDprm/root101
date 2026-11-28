@@ -9,12 +9,13 @@ import {
   type PlayerConfig,
   type Timeline,
 } from '@root101/cekirdek';
-import { Scene, type SceneSpec } from '@root101/cizim';
+import { isSelectable, Scene, type SceneSpec } from '@root101/cizim';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { currentFrameRef, frameToScene, macRows, terminals } from '@/lib/ag.ts';
 import { lerpRect, NARROW_WIDTH, stepFocusRects, tagScaleFor } from '@/lib/odak.ts';
 import type { FrameView } from '@/lib/cerceve.ts';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
+import BilgiKarti, { type CardContent } from './BilgiKarti.tsx';
 import WiresharkPaneli from './WiresharkPaneli.tsx';
 
 export interface StepText {
@@ -31,6 +32,10 @@ interface Props {
   readonly sceneTitle: string;
   // Konunun çerçeveleri; boşsa Wireshark paneli gösterilmez.
   readonly frames?: Readonly<Record<string, FrameView>>;
+  // Sahnede tıklanan parçanın bilgi kartı için: cihaz adları ve rolleri, adresler, çerçeve adları.
+  readonly devices?: Readonly<Record<string, { readonly ad: string; readonly rol: string }>>;
+  readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
+  readonly frameNames?: Readonly<Record<string, string>>;
 }
 
 // Kendiliğinden oynarken bir adımın sonucu ekranda bu kadar kalır; metni okumaya zaman tanır.
@@ -63,7 +68,7 @@ function useNarrow(ref: { current: HTMLElement | null }): boolean {
   return narrow;
 }
 
-export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, frames = {} }: Props) {
+export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, frames = {}, devices = {}, details = {}, frameNames = {} }: Props) {
   const states = useMemo(() => resolveStates(timeline), [timeline]);
   const focus = useMemo(() => stepFocusRects(scene, timeline), [scene, timeline]);
   const rootRef = useRef<HTMLElement | null>(null);
@@ -82,6 +87,7 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, f
   configRef.current = config;
 
   const [player, setPlayer] = useState(initialPlayer);
+  const [selected, setSelected] = useState<string | null>(null);
   const dispatch = useCallback((a: PlayerAction) => setPlayer((s) => playerReducer(s, a, configRef.current)), []);
 
   const animating = player.playing || player.progress < 1;
@@ -104,6 +110,45 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, f
   const current = steps[player.step];
   const counter = fill(ui.stepOf, { n: player.step + 1, total: states.length });
   const frameRef = currentFrameRef(frame);
+  const packetFrame = (id: string) => {
+    const ref = frame[id]?.frame;
+    return typeof ref === 'string' ? ref : undefined;
+  };
+  const deviceName = (id: string) => devices[id]?.ad ?? id;
+  const names: Record<string, string> = {};
+  for (const d of scene.devices) if (devices[d.id]) names[d.id] = deviceName(d.id);
+  for (const c of scene.cables) names[c.id] = fill(ui.cableName, { from: deviceName(c.from) });
+  for (const p of spec.packets) {
+    const ref = packetFrame(p.id);
+    names[p.id] = (ref && frameNames[ref]) || ui.packetName;
+  }
+  // Seçilen paket bu adımda kaybolduysa seçim de görünmez olur.
+  const active = selected && isSelectable(spec, selected) && names[selected] ? selected : null;
+  const card = ((): CardContent | null => {
+    if (!active) return null;
+    const device = scene.devices.find((d) => d.id === active);
+    if (device) {
+      const info = details[active];
+      const extra = device.kind === 'switch' ? fill(ui.macCount, { n: rows.length }) : undefined;
+      return {
+        kind: 'device',
+        title: deviceName(active),
+        text: devices[active]?.rol ?? '',
+        ...(info?.ip ? { ip: info.ip } : {}),
+        ...(info?.mac ? { mac: info.mac } : {}),
+        ...(extra ? { extra } : {}),
+      };
+    }
+    const cable = scene.cables.find((c) => c.id === active);
+    if (cable) return { kind: 'cable', title: names[active] ?? '', from: deviceName(cable.from), port: cable.port ?? 0 };
+    const ref = packetFrame(active);
+    return { kind: 'packet', title: names[active] ?? '', layers: ref ? (frames[ref]?.layers.map((l) => l.title) ?? []) : [] };
+  })();
+  const selection = {
+    selected: active,
+    names,
+    onSelect: (id: string) => setSelected((s) => (s === id ? null : id)),
+  };
   const target = focus[player.step];
   const view =
     narrow && target ? lerpRect(focus[player.step - 1] ?? target, target, easeInOutCubic(player.progress)) : undefined;
@@ -120,8 +165,13 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, f
   return (
     <section ref={rootRef} className={narrow ? 'oynatici dar' : 'oynatici'} tabIndex={0} onKeyDown={onKeyDown} aria-label={sceneTitle}>
       <div className="sahne">
-        <Scene spec={spec} title={sceneTitle} view={view} tagScale={view ? tagScaleFor(view.width) : 1} />
+        <Scene spec={spec} title={sceneTitle} view={view} tagScale={view ? tagScaleFor(view.width) : 1} selection={selection} />
       </div>
+      {card ? (
+        <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} />
+      ) : (
+        <p className="ipucu secim-ipucu">{ui.selectHint}</p>
+      )}
 
       <div className="aciklama" aria-live="polite">
         <h2>{current?.baslik}</h2>
@@ -208,7 +258,7 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, f
         ))}
         {hasFrames && <WiresharkPaneli frame={frameRef ? frames[frameRef] : undefined} ui={ui} />}
       </div>
-      <p className="ipucu">{ui.keyboardHint}</p>
+      <p className="ipucu klavye">{ui.keyboardHint}</p>
     </section>
   );
 }

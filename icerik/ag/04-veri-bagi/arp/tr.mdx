@@ -52,6 +52,25 @@ kaynaklar:
     baslik: Link-Layer Addressing and ARP
   - eser: RFC 826
     baslik: An Ethernet Address Resolution Protocol
+cihazlar:
+  a:
+    ad: Bilgisayar A
+    rol: 192.168.1.20 adresine ping atmak istiyor ama o adresin MAC adresini bilmiyor. ARP isteğini o gönderir.
+  b:
+    ad: Bilgisayar B
+    rol: ARP isteğinde sorulan 192.168.1.20 adresi ona ait. Cevabı o verir.
+  switch:
+    ad: Switch
+    rol: Çerçeveleri MAC adreslerine bakarak portlara dağıtır. Hangi MAC adresinin hangi portta olduğunu tablosunda tutar.
+  router:
+    ad: Router
+    rol: Yerel ağı başka ağlara bağlar. ARP isteğini alır, sorulan IP kendisine ait olmadığı için cevap vermez.
+  sunucu:
+    ad: Sunucu
+    rol: Aynı ağdaki bir sunucu. İsteği o da alır ve atar. Yayın çerçevesinin herkese ulaştığını gösterir.
+cerceveler:
+  istek: ARP isteği
+  cevap: ARP cevabı
 adimlar:
   hazirlik:
     baslik: MAC adresi bilinmiyor

@@ -52,6 +52,25 @@ kaynaklar:
     baslik: Link-Layer Addressing and ARP
   - eser: RFC 826
     baslik: An Ethernet Address Resolution Protocol
+cihazlar:
+  a:
+    ad: Computer A
+    rol: Wants to ping 192.168.1.20 but does not know the MAC address for it. It sends the ARP request.
+  b:
+    ad: Computer B
+    rol: The address 192.168.1.20 asked about in the ARP request is its own. It sends the reply.
+  switch:
+    ad: Switch
+    rol: Delivers frames to ports by looking at MAC addresses. It keeps a table of which MAC address is on which port.
+  router:
+    ad: Router
+    rol: Connects the local network to other networks. It receives the ARP request and does not reply, because the IP is not its own.
+  sunucu:
+    ad: Server
+    rol: A server on the same network. It also receives the request and drops it. It shows that a broadcast frame reaches everyone.
+cerceveler:
+  istek: ARP request
+  cevap: ARP reply
 adimlar:
   hazirlik:
     baslik: The MAC address is unknown
