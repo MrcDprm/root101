@@ -139,13 +139,29 @@ export function lighten(hex: string, k: number): string {
   return `rgb(${ch(n >> 16)}, ${ch((n >> 8) & 255)}, ${ch(n & 255)})`;
 }
 
-// Cihaz etiketi: ad ve isteğe bağlı IP. Sahneyle küçülmez, ekran pikselinde çizilir.
-export function Tag({ anchor, dx = 0, dy = 0, name, ip }: { anchor: Vec3; dx?: number; dy?: number; name: string; ip?: string }) {
+// Cihaz etiketi: ad ve isteğe bağlı IP. scale, dar ekranda sahne küçüldüğünde etiketin okunur kalması için büyütmedir;
+// etiket kendi merkezi etrafında büyür.
+export function Tag({
+  anchor,
+  dx = 0,
+  dy = 0,
+  name,
+  ip,
+  scale = 1,
+}: {
+  anchor: Vec3;
+  dx?: number;
+  dy?: number;
+  name: string;
+  ip?: string;
+  scale?: number;
+}) {
   const p = useProjection();
   const [ax, ay] = projectRounded(anchor, p);
   const width = tagWidth(name, ip);
+  const grow = scale === 1 ? '' : ` scale(${scale.toFixed(3)})`;
   return (
-    <g data-tag={name} transform={`translate(${(ax + dx).toFixed(1)} ${(ay + dy).toFixed(1)})`}>
+    <g data-tag={name} transform={`translate(${(ax + dx).toFixed(1)} ${(ay + dy).toFixed(1)})${grow}`}>
       <rect x={-width / 2} y={-11} width={width} height={22} rx={5} fill="#ffffff" stroke={INK} strokeWidth={1.3} />
       <text x={0} y={4.5} textAnchor="middle" fontSize={12} fill={INK} style={{ fontFamily: 'var(--font-ui)' }}>
         <tspan fontWeight={500}>{name}</tspan>

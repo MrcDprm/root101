@@ -210,13 +210,13 @@ export function fieldLine(f: FieldDef, v: FieldValue): string {
   return `${f.name}: ${name ? `${name} (${v})` : v}`;
 }
 
-// Bayt dökümü satırları: 0000  ff ff ff ...
-export function hexRows(bytes: readonly number[]): { offset: string; cells: { index: number; hex: string }[] }[] {
+// Bayt dökümü satırları: 0000  ff ff ff ... Wireshark satır başına 16 bayt gösterir; dar ekranda 8 bayt sığar.
+export function hexRows(bytes: readonly number[], perRow = 16): { offset: string; cells: { index: number; hex: string }[] }[] {
   const rows = [];
-  for (let i = 0; i < bytes.length; i += 16) {
+  for (let i = 0; i < bytes.length; i += perRow) {
     rows.push({
       offset: i.toString(16).padStart(4, '0'),
-      cells: bytes.slice(i, i + 16).map((b, j) => ({ index: i + j, hex: b.toString(16).padStart(2, '0') })),
+      cells: bytes.slice(i, i + perRow).map((b, j) => ({ index: i + j, hex: b.toString(16).padStart(2, '0') })),
     });
   }
   return rows;

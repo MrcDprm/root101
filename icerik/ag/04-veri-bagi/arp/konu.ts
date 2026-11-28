@@ -4,7 +4,7 @@ import { defineTopic } from '@/lib/konu.ts';
 const SW = { x: 5, y: 5 } as const;
 const A = { x: 1, y: 8.6 } as const;
 const B = { x: 13.8, y: 10.6 } as const;
-const ROUTER = { x: 1, y: 1.5 } as const;
+const ROUTER = { x: 2, y: 0.8 } as const;
 const SERVER = { x: 13, y: 2 } as const;
 
 const MAC_A = 'a4:83:e7:2c:10:5b';
@@ -59,7 +59,7 @@ export default defineTopic({
       { id: 'switch', kind: 'switch', ...SW },
       { id: 'a', kind: 'laptop', ...A },
       { id: 'b', kind: 'laptop', ...B },
-      { id: 'defter', kind: 'notebook', x: 6.4, y: 10.9 },
+      { id: 'defter', kind: 'notebook', x: 8.2, y: 11.0 },
       { id: 'kupa', kind: 'mug', x: 7.4, y: 1.6 },
     ],
     cables: [
@@ -94,10 +94,10 @@ export default defineTopic({
     ],
     packets: [],
     tags: [
-      { id: 'etiket-router', anchor: [1, 3.5, 0.55], dx: -78, dy: -41, name: 'Router', ip: '192.168.1.1' },
-      { id: 'etiket-sunucu', anchor: [13.8, 3.3, 3.6], dx: 2, dy: -51, name: 'Sunucu', ip: '192.168.1.50' },
-      { id: 'etiket-a', anchor: [1, 10.8, 0], dx: 24, dy: 58, name: 'A', ip: '192.168.1.10' },
-      { id: 'etiket-b', anchor: [16.8, 12.8, 0], dx: 117, dy: -15, name: 'B', ip: '192.168.1.20' },
+      { id: 'etiket-router', anchor: [2, 2.8, 0.55], dx: -113, dy: -44, name: 'Router', ip: '192.168.1.1', for: 'router', narrow: { dx: -113, dy: -55 } },
+      { id: 'etiket-sunucu', anchor: [13.8, 3.3, 3.6], dx: 2, dy: -51, name: 'Sunucu', ip: '192.168.1.50', for: 'sunucu', narrow: { dx: -9, dy: -70 } },
+      { id: 'etiket-a', anchor: [1, 10.8, 0], dx: 24, dy: 58, name: 'A', ip: '192.168.1.10', for: 'a', narrow: { dx: 34, dy: 58 } },
+      { id: 'etiket-b', anchor: [16.8, 12.8, 0], dx: 117, dy: -15, name: 'B', ip: '192.168.1.20', for: 'b', narrow: { dx: 137, dy: -15 } },
     ],
   },
   timeline: {
