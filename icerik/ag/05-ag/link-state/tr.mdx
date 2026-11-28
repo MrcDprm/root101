@@ -1,0 +1,78 @@
+---
+baslik: Link state ve OSPF
+terim: Link-State Routing, Open Shortest Path First
+karsilik: Bağlantı durumu yönlendirmesi
+tanim: Link state yönlendirmede her router ağın bütün haritasını bilir ve Dijkstra algoritmasıyla kendinden her hedefe giden en kısa yolları hesaplar. OSPF bu yöntemi kullanan yönlendirme protokolüdür.
+zorluk: orta
+sure: 12
+girdi:
+  etiket: Bağlantı maliyetleri
+  ipucu: Maliyetleri ya da kaynağı değiştirip Hesapla de, adımlar yeni ağa göre yeniden üretilir. Maliyetler 1 ile 99 arasında tam sayı olmalı.
+hatalar:
+  format: Her bağlantı için bir maliyet yaz, boş kutu kalmasın.
+  source: Kaynak düğüm u, v, w, x, y ya da z olmalı.
+  cost: Maliyetler 1 ile 99 arasında bir tam sayı olmalı.
+cozumluSoru:
+  soru: Sayfadaki ağda x ile w arasındaki bağlantının maliyeti 3'ten 1'e düşerse u'dan w'ye en kısa yol ve maliyeti ne olur?
+  adimlar:
+    - u'dan x'e en kısa yol doğrudan bağlantıdır, maliyeti 1.
+    - x'ten w'ye artık maliyet 1 olduğu için u, x, w yolunun maliyeti 1 artı 1, yani 2 olur.
+    - Önceki en iyi yol u, x, y, w idi, maliyeti 3. Doğrudan u, w bağlantısı 5, u, v, w yolu 5.
+    - 2, diğer bütün yollardan küçük olduğu için Dijkstra x turunda w'nin D değerini 2, önceki düğümünü x yapar.
+  cevap: En kısa yol u, x, w olur, maliyeti 2. Sayfadaki maliyet kutusunda x ile w arasını 1 yapıp Hesapla dersen tabloda aynı sonucu görürsün.
+sorular:
+  - soru: Dijkstra her turda N′ kümesine hangi düğümü ekler?
+    secenekler:
+      - Kaynağa en yakın komşuyu
+      - N′ dışında D değeri en küçük olan düğümü
+      - En çok bağlantısı olan düğümü
+      - Alfabetik olarak sıradaki düğümü
+    dogru: 1
+    aciklama: Algoritma her turda N′ dışında kalanlar arasından bilinen en kısa mesafeye sahip düğümü seçer. Bu düğüme daha kısa bir yol artık bulunamaz, bu yüzden kesinleşir.
+  - soru: Link state yönlendirmede bir router en kısa yolları hesaplamak için neyi bilmek zorundadır?
+    secenekler:
+      - Yalnızca komşularının adreslerini
+      - Ağdaki bütün bağlantıları ve maliyetlerini
+      - Komşularının yönlendirme tablolarını
+      - Hedefe giden ilk router'ı
+    dogru: 1
+    aciklama: Link state yöntemi küreseldir. Her router bağlantı durumu duyurularıyla ağın bütün haritasını öğrenir ve hesabı kendisi yapar. Komşularının tablolarına dayanan yöntem distance vector'dür.
+  - soru: Dijkstra algoritması hangi durumda doğru sonuç vermeyebilir?
+    secenekler:
+      - Ağda döngü varsa
+      - Bağlantı maliyetlerinden biri negatifse
+      - İki yolun maliyeti eşitse
+      - Ağda altıdan fazla router varsa
+    dogru: 1
+    aciklama: Dijkstra, kesinleşen bir düğüme sonradan daha kısa yol bulunmayacağını varsayar. Negatif maliyet bu varsayımı bozar. Ağlarda maliyet her zaman pozitiftir, eşit maliyetlerde ise yollardan biri seçilir.
+  - soru: Sayfadaki ağda u'dan z'ye giden paket ilk olarak hangi komşuya gönderilir?
+    secenekler:
+      - v
+      - w
+      - x
+      - z
+    dogru: 2
+    aciklama: En kısa yol u, x, y, z, maliyeti 4. Yönlendirme tablosu yalnızca ilk adımı tutar, bu yüzden u bu paketi x'e iletir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '5.2.1'
+    baslik: The Link-State Routing Algorithm
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '5.3'
+    baslik: Intra-AS Routing in the Internet, OSPF
+  - eser: RFC 2328
+    baslik: OSPF Version 2
+adimlar:
+  baslangic:
+    baslik: Başlangıç
+    metin: Kaynak {kaynak}. Komşularına olan D değerleri doğrudan bağlantı maliyetleridir, öbür düğümlere henüz yol bilinmediği için D sonsuzdur. N′ kümesinde yalnızca {kaynak} var.
+  tur:
+    baslik: '{secilen} kesinleşti'
+    metin: N′ dışında en küçük D değeri {secilen} düğümünde, {mesafe}. {secilen} N′ kümesine girer. {secilen} üzerinden gitmek daha kısa olduğu için D değeri güncellenen komşular, {guncellenen}.
+  sabit:
+    baslik: '{secilen} kesinleşti'
+    metin: N′ dışında en küçük D değeri {secilen} düğümünde, {mesafe}. {secilen} N′ kümesine girer. Komşularından hiçbirine {secilen} üzerinden daha kısa yol çıkmadı, D değerleri değişmez.
+  agac:
+    baslik: En kısa yol ağacı
+    metin: Bütün düğümler N′ kümesinde. Mavi bağlantılar {kaynak} kaynaklı en kısa yol ağacıdır. Örneğin {hedef} düğümüne en kısa yol {yol}, maliyeti {maliyet}.
+---

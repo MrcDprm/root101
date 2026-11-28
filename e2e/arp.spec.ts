@@ -147,3 +147,42 @@ test.describe('CIDR', () => {
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
+
+test.describe('Link state ve Dijkstra', () => {
+  test('adımlar, tablo ve maliyet değiştirme', async ({ page }, info) => {
+    await page.goto('/ag/link-state/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dijkstra-${i + 1}.png` });
+    }
+    await expect(page.locator('.tablo-paneli tbody tr')).toHaveCount(6);
+    await expect(page.locator('.aciklama')).toContainText('u → x → y → z');
+
+    // Çözümlü sorudaki değişiklik: x ile w arası 1 olunca w'ye en kısa yol u, x, w ve maliyeti 2.
+    await page.locator('.deneme-ac summary').click();
+    await page.locator('.maliyet', { hasText: 'w – x' }).locator('input').fill('1');
+    await page.locator('.deneme button[type=submit]').click();
+    await bar.nth(1).click();
+    await expect(page.locator('.tablo-paneli tbody tr').nth(1)).toContainText('2,x');
+
+    await page.locator('.maliyet', { hasText: 'u – v' }).locator('input').fill('0');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('1 ile 99');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await page.goto('/ag/link-state/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+    await page.locator('.adim-cubugu button').nth(3).click();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});

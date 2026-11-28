@@ -818,3 +818,114 @@ body {
     gap: 6px 8px;
   }
 }
+
+/* Dijkstra: kaynak ve maliyet formu, algoritma tablosu */
+.graf-formu {
+  display: grid;
+  gap: 8px;
+}
+
+.graf-formu > label {
+  font-weight: 500;
+}
+
+.graf-formu select {
+  font: inherit;
+  min-height: 44px;
+  width: 96px;
+  padding: 0 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.graf-formu fieldset {
+  border: 0;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.graf-formu legend {
+  font-weight: 500;
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.maliyetler {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px 12px;
+}
+
+/* .deneme label kuralı etiketleri blok yapıyor; maliyet satırı yatay kalsın. */
+.deneme .maliyet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+.maliyet span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.maliyet input {
+  font: inherit;
+  width: 56px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.maliyet input[aria-invalid='true'] {
+  border-color: #a32d2d;
+}
+
+.panel.tablo-paneli {
+  grid-column: 1 / -1;
+}
+
+.kaydirma {
+  overflow-x: auto;
+}
+
+.tablo-paneli table {
+  min-width: 520px;
+}
+
+.tablo-paneli td {
+  white-space: nowrap;
+}
+
+.tablo-paneli tr.son td {
+  background: #fdf3dc;
+}
+
+.deneme-ac {
+  margin: 0 0 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  padding: 0 12px;
+}
+
+.deneme-ac summary {
+  cursor: pointer;
+  font-weight: 500;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.deneme-ac[open] {
+  padding-bottom: 12px;
+}
+
+.deneme-ac .deneme {
+  margin: 0;
+}

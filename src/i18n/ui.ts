@@ -54,6 +54,10 @@ export const ui = {
     hostPart: 'Cihaz kısmı',
     usableRange: 'Kullanılabilir aralık',
     addressCount: '{n} adres',
+    sourceNode: 'Kaynak düğüm',
+    algorithmTable: 'Dijkstra tablosu',
+    stepColumn: 'Adım',
+    editGraph: 'Kendin dene: maliyetleri ve kaynağı değiştir',
   },
   en: {
     play: 'Play',
@@ -108,6 +112,10 @@ export const ui = {
     hostPart: 'Host part',
     usableRange: 'Usable range',
     addressCount: '{n} addresses',
+    sourceNode: 'Source node',
+    algorithmTable: 'Dijkstra table',
+    stepColumn: 'Step',
+    editGraph: 'Try it: change the costs and the source',
   },
 } as const;
 

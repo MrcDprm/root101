@@ -8,7 +8,7 @@ import { findTopic, networkTopics, networkUnits } from '../icerik/ag/katalog.ts'
 import { topics } from '../icerik/index.ts';
 import { frameToScene, validateFrame } from '../src/lib/ag.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
-import { buildTimeline, generatorErrors, generators } from '../src/lib/hesap/index.ts';
+import { buildTimeline, generatorErrors, generators, textKeyOf } from '../src/lib/hesap/index.ts';
 import type { ComputedTopic, NetworkTopic, SceneTopic } from '../src/lib/konu.ts';
 import { topicTextSchema } from '../src/lib/metin-semasi.ts';
 import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
@@ -140,9 +140,34 @@ describe.each(computedTopics.map((t) => [t.slug, t] as const))('%s hesabı', (_s
     const built = buildTimeline(topic.generator, topic.input);
     if (!built.ok) throw new Error('örnek girdi geçersiz');
     const states = resolveStates(built.timeline);
-    const vars = Object.values(states[states.length - 1] ?? {}).find((e) => e.kind === 'vars') ?? {};
-    const used = Object.values(text.adimlar).flatMap((a) => [...`${a.baslik} ${a.metin}`.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
-    expect(used.filter((k) => !k || !(k in vars))).toEqual([]);
+    // Her metnin yerleri, o metni kullanan adımların değerlerinde bulunmalı.
+    const missing: string[] = [];
+    built.timeline.steps.forEach((s, i) => {
+      const vars = Object.values(states[i] ?? {}).find((e) => e.kind === 'vars') ?? {};
+      const text_ = text.adimlar[textKeyOf(s.id)];
+      const used = [...`${text_?.baslik ?? ''} ${text_?.metin ?? ''}`.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? '');
+      for (const k of used) if (!(k in vars)) missing.push(`${s.id}: {${k}}`);
+    });
+    expect(missing).toEqual([]);
+  });
+
+  it('sahnesi varsa her adımın sonunda çakışma yok, en büyük maliyetlerle de', () => {
+    for (const input of [topic.input, topic.input.replace(/=\d+/g, '=99')]) {
+      const built = buildTimeline(topic.generator, input);
+      if (!built.ok || !built.scene) return;
+      const states = resolveStates(built.timeline);
+      // Telefonda sahnenin tamamı görünür, etiketler okunur kalsın diye büyütülür; o boyutta da çakışma olmamalı.
+      const phoneScale = tagScaleFor(built.scene.width);
+      const problems = states.flatMap((s, i) =>
+        [1, phoneScale].flatMap((scale) => {
+          const spec = frameToScene(built.scene as NonNullable<typeof built.scene>, s);
+          const shapes = sceneShapes(spec, scale);
+          const where = `${i + 1}. adım, etiket ${scale.toFixed(2)} kat`;
+          return [...findOverlaps(shapes).map((o) => `${where}: ${o.join(' ile ')}`), ...outOfBounds(spec, shapes).map((id) => `${where}: ${id} dışarıda`)];
+        }),
+      );
+      expect(problems).toEqual([]);
+    }
   });
 });
 
