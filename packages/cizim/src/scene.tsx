@@ -43,6 +43,8 @@ export interface TagSpec {
   readonly for?: string;
   // Dar ekranda etiket büyüdüğü için yer değiştirmesi gerekirse kullanılan kaydırma.
   readonly narrow?: { readonly dx: number; readonly dy: number };
+  // Etiket bir kablonun üstüne yazılmışsa, örneğin bağlantı maliyeti, o kabloyla üst üste gelmesi doğaldır.
+  readonly on?: string;
 }
 
 export interface PacketSpec {
@@ -59,7 +61,12 @@ export interface SceneSpec {
   readonly width: number;
   readonly height: number;
   readonly projection: Projection;
-  readonly desk: { readonly w: number; readonly d: number };
+  // Masa yoksa cihazlar düz zeminde durur; birçok router'dan oluşan ağ haritalarında kullanılır.
+  readonly desk?: { readonly w: number; readonly d: number };
+  // Kablolar cihazların altından geçsin; cihazlar arasında doğrudan bağlantı olan ağlarda kablo uçları cihazın altında kalır.
+  readonly cablesUnder?: boolean;
+  // Cihazların durumu: current o an işlenen, done tamamlanan.
+  readonly marks?: Readonly<Record<string, 'current' | 'done'>>;
   readonly devices: readonly DeviceSpec[];
   readonly cables: readonly CableSpec[];
   readonly packets: readonly PacketSpec[];
@@ -136,13 +143,13 @@ function Pick({ id, selection, children }: { id: string; selection: Selection | 
 }
 
 // Seçili parçanın çevresindeki vurgu; parçanın üstüne, tıklamayı engellemeden çizilir.
-function Highlight({ spec, id }: { spec: SceneSpec; id: string }) {
+function Highlight({ spec, id, color = HIGHLIGHT }: { spec: SceneSpec; id: string; color?: string }) {
   const shape = sceneShapes(spec).find((s) => s.id === id);
   if (!shape) return null;
   const cable = spec.cables.find((c) => c.id === id);
   if (cable) {
     const d = 'M' + smoothPath(cable.route).map((pt) => project(pt, spec.projection).map((n) => n.toFixed(1)).join(' ')).join(' L');
-    return <path d={d} fill="none" stroke={HIGHLIGHT} strokeWidth={9} strokeOpacity={0.45} strokeLinecap="round" pointerEvents="none" />;
+    return <path d={d} fill="none" stroke={color} strokeWidth={9} strokeOpacity={0.45} strokeLinecap="round" pointerEvents="none" />;
   }
   return (
     <g pointerEvents="none">
@@ -150,9 +157,9 @@ function Highlight({ spec, id }: { spec: SceneSpec; id: string }) {
         <polygon
           key={i}
           points={part.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}
-          fill={HIGHLIGHT}
-          fillOpacity={0.1}
-          stroke={HIGHLIGHT}
+          fill={color}
+          fillOpacity={0.12}
+          stroke={color}
           strokeWidth={2.5}
           strokeLinejoin="round"
         />
@@ -162,6 +169,37 @@ function Highlight({ spec, id }: { spec: SceneSpec; id: string }) {
 }
 
 const HIGHLIGHT = '#2f6fd0';
+const MARK_COLORS = { current: '#e09b1a', done: '#2f9e57' } as const;
+
+// Cihazın durumu, altındaki zemine renkli bir taban olarak çizilir; cihazın kendisini örtmez.
+function Pad({ spec, id, state }: { spec: SceneSpec; id: string; state: 'current' | 'done' }) {
+  const d = spec.devices.find((x) => x.id === id);
+  if (!d) return null;
+  const pts = deviceOutline(d.kind, d.x, d.y);
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const m = 0.45;
+  const [x0, x1, y0, y1] = [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...ys) - m, Math.max(...ys) + m];
+  const corners: Vec3[] = [
+    [x0, y0, 0],
+    [x1, y0, 0],
+    [x1, y1, 0],
+    [x0, y1, 0],
+  ];
+  const color = MARK_COLORS[state];
+  return (
+    <polygon
+      data-isaret={state}
+      points={corners.map((c) => project(c, spec.projection).map((n) => n.toFixed(1)).join(',')).join(' ')}
+      fill={color}
+      fillOpacity={0.22}
+      stroke={color}
+      strokeWidth={2}
+      strokeLinejoin="round"
+      pointerEvents="none"
+    />
+  );
+}
 
 export function Scene({
   spec,
@@ -181,6 +219,11 @@ export function Scene({
   const box = view ?? { x: 0, y: 0, width: spec.width, height: spec.height };
   const back = spec.devices.filter((d) => !drawnAfterCables(d.kind)).sort((a, b) => depth(a) - depth(b));
   const front = spec.devices.filter((d) => drawnAfterCables(d.kind)).sort((a, b) => depth(a) - depth(b));
+  const cables = spec.cables.map((c) => (
+    <Pick key={c.id} id={c.id} selection={selection}>
+      <Cable route={c.route} color={c.color} />
+    </Pick>
+  ));
   return (
     <svg
       viewBox={`${box.x.toFixed(1)} ${box.y.toFixed(1)} ${box.width.toFixed(1)} ${box.height.toFixed(1)}`}
@@ -189,17 +232,17 @@ export function Scene({
       style={{ display: 'block', width: '100%', height: 'auto' }}
     >
       <IsoProvider projection={spec.projection}>
-        <Desk w={spec.desk.w} d={spec.desk.d} />
+        {spec.desk && <Desk w={spec.desk.w} d={spec.desk.d} />}
+        {Object.entries(spec.marks ?? {}).map(([id, state]) => (
+          <Pad key={`isaret-${id}`} spec={spec} id={id} state={state} />
+        ))}
+        {spec.cablesUnder && cables}
         {back.map((d) => (
           <Pick key={d.id} id={d.id} selection={selection}>
             <DeviceView d={d} />
           </Pick>
         ))}
-        {spec.cables.map((c) => (
-          <Pick key={c.id} id={c.id} selection={selection}>
-            <Cable route={c.route} color={c.color} />
-          </Pick>
-        ))}
+        {!spec.cablesUnder && cables}
         {front.map((d) => (
           <Pick key={d.id} id={d.id} selection={PROPS.includes(d.kind) ? undefined : selection}>
             <DeviceView d={d} />
@@ -255,7 +298,7 @@ function fixedShapes(spec: SceneSpec, tagScale = 1): Shape[] {
     );
     shapes.push({ id: c.id, parts: [...strokeParts(pts, 6.5), plug], allow: [c.from, c.to] });
   }
-  for (const t of spec.tags) shapes.push({ id: t.id, parts: [rectPolygon(tagRect(t, p, tagScale), 2)] });
+  for (const t of spec.tags) shapes.push({ id: t.id, parts: [rectPolygon(tagRect(t, p, tagScale), 2)], ...(t.on ? { allow: [t.on] } : {}) });
   return shapes;
 }
 
