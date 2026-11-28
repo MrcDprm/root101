@@ -4,6 +4,7 @@ import CozumluSoru from '@/components/konu/CozumluSoru.tsx';
 import KendiniSina from '@/components/konu/KendiniSina.tsx';
 import AdimOynatici from '@/components/oynatici/AdimOynatici.tsx';
 import HesapOynatici from '@/components/oynatici/HesapOynatici.tsx';
+import SiraOynatici from '@/components/oynatici/SiraOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -30,7 +31,7 @@ const stepText = (id: string) => {
 // Hesaplanan konularda örnek girdinin adımları derlemede de üretilir: adım sayısı ve JavaScript'siz liste için.
 const computed = topic.kind === 'hesap' ? buildTimeline(topic.generator, topic.input) : undefined;
 if (computed && !computed.ok) throw new Error(`${topic.slug}: örnek girdi geçersiz: ${topic.kind === 'hesap' ? topic.input : ''}`);
-const timeline = topic.kind === 'masa' ? topic.timeline : computed && computed.ok ? computed.timeline : undefined;
+const timeline = topic.kind !== 'hesap' ? topic.timeline : computed && computed.ok ? computed.timeline : undefined;
 if (!timeline) throw new Error(`${topic.slug}: adımlar üretilemedi`);
 const states = resolveStates(timeline);
 const varsAt = (i: number) => {
@@ -71,7 +72,7 @@ const neighbours = [
   next && { label: t.nextTopic, ...link(next.slug) },
 ].filter((x) => !!x);
 
-const frames = topic.kind === 'masa' ? Object.fromEntries(Object.entries(topic.frames ?? {}).map(([id, f]) => [id, frameView(f, 'tr')])) : {};
+const frames = topic.kind !== 'hesap' ? Object.fromEntries(Object.entries(topic.frames ?? {}).map(([id, f]) => [id, frameView(f, 'tr')])) : {};
 const difficulty = { kolay: t.easy, orta: t.medium, zor: t.hard }[text.zorluk];
 const sceneTitle = `${text.baslik}: ${text.tanim}`;
 ---
@@ -105,7 +106,21 @@ const sceneTitle = `${text.baslik}: ${text.tanim}`;
     <p class="tanim">{text.tanim}</p>
 
     {
-      topic.kind === 'masa' ? (
+      topic.kind === 'sira' ? (
+        <SiraOynatici
+          client:visible
+          sequence={topic.sequence}
+          timeline={topic.timeline}
+          steps={steps}
+          ui={t}
+          sceneTitle={sceneTitle}
+          frames={frames}
+          devices={text.cihazlar}
+          details={topic.details ?? {}}
+          frameNames={text.cerceveler}
+          stateTexts={text.durumlar}
+        />
+      ) : topic.kind === 'masa' ? (
         <AdimOynatici
           client:visible
           scene={topic.scene}

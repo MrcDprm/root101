@@ -30,6 +30,8 @@ export const topicTextSchema = z.object({
   cihazlar: z.record(z.string(), z.object({ ad: required, rol: required })).default({}),
   // Paketlerin taşıdığı çerçevelerin adları, örneğin ARP isteği.
   cerceveler: z.record(z.string(), required).default({}),
+  // Sıra şemalarında cihazların girdiği durumların açıklaması, örneğin SYN-SENT.
+  durumlar: z.record(z.string(), required).default({}),
   // Hesaplanan konular: bit satırlarının adları, girdi kutusunun etiketi ve ipucu, hata mesajları.
   satirlar: z.record(z.string(), required).default({}),
   girdi: z.object({ etiket: required, ipucu: required }).optional(),

@@ -188,6 +188,11 @@ body {
   margin-top: 12px;
 }
 
+/* Sıra şemasında tcpdump satırları uzundur; paneller alt alta, tam genişlikte durur. */
+.oynatici.sira .paneller {
+  grid-template-columns: 1fr;
+}
+
 .panel {
   border: 1.5px solid var(--ink);
   border-radius: 8px;
