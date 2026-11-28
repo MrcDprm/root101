@@ -70,4 +70,10 @@ describe('hexRows', () => {
     expect(rows.map((r) => r.offset)).toEqual(['0000', '0010', '0020']);
     expect(rows[2]?.cells).toHaveLength(10);
   });
+
+  it('dar ekran için satır başına 8 bayt verir', () => {
+    const rows = hexRows(encodeFrame(request).bytes, 8);
+    expect(rows.map((r) => r.offset)).toEqual(['0000', '0008', '0010', '0018', '0020', '0028']);
+    expect(rows[5]?.cells).toHaveLength(2);
+  });
 });

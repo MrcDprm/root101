@@ -85,6 +85,22 @@ body {
   max-height: max(300px, calc(100vh - 210px));
 }
 
+/* Dar ekranda kamera odak bölgesine yaklaştığı için sahne yükseklik sınırı olmadan genişliğe yayılır. */
+.oynatici.dar .sahne svg {
+  max-height: none;
+}
+
+.oynatici.dar .adim-cubugu {
+  flex-basis: 100%;
+  order: 5;
+}
+
+@media (hover: none) {
+  .ipucu {
+    display: none;
+  }
+}
+
 .oynatici .aciklama {
   min-height: 5.5em;
   padding: 12px 4px 4px;

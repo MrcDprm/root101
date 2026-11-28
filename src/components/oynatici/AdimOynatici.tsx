@@ -1,5 +1,6 @@
 import {
   DEFAULT_DURATION,
+  easeInOutCubic,
   frameAt,
   initialPlayer,
   playerReducer,
@@ -11,6 +12,7 @@ import {
 import { Scene, type SceneSpec } from '@root101/cizim';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { currentFrameRef, frameToScene, macRows, terminals } from '@/lib/ag.ts';
+import { lerpRect, NARROW_WIDTH, stepFocusRects, tagScaleFor } from '@/lib/odak.ts';
 import type { FrameView } from '@/lib/cerceve.ts';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import WiresharkPaneli from './WiresharkPaneli.tsx';
@@ -48,8 +50,24 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
+// Oynatıcı dar bir alana sığıyorsa, örneğin telefonda, kamera adımın cihazlarına yaklaşır.
+function useNarrow(ref: { current: HTMLElement | null }): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setNarrow((entry?.contentRect.width ?? Infinity) < NARROW_WIDTH));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return narrow;
+}
+
 export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, frames = {} }: Props) {
   const states = useMemo(() => resolveStates(timeline), [timeline]);
+  const focus = useMemo(() => stepFocusRects(scene, timeline), [scene, timeline]);
+  const rootRef = useRef<HTMLElement | null>(null);
+  const narrow = useNarrow(rootRef);
   const reduced = usePrefersReducedMotion();
   const config: PlayerConfig = useMemo(
     () => ({
@@ -86,6 +104,9 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, f
   const current = steps[player.step];
   const counter = fill(ui.stepOf, { n: player.step + 1, total: states.length });
   const frameRef = currentFrameRef(frame);
+  const target = focus[player.step];
+  const view =
+    narrow && target ? lerpRect(focus[player.step - 1] ?? target, target, easeInOutCubic(player.progress)) : undefined;
   const hasFrames = Object.keys(frames).length > 0;
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
@@ -97,9 +118,9 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, f
   };
 
   return (
-    <section className="oynatici" tabIndex={0} onKeyDown={onKeyDown} aria-label={sceneTitle}>
+    <section ref={rootRef} className={narrow ? 'oynatici dar' : 'oynatici'} tabIndex={0} onKeyDown={onKeyDown} aria-label={sceneTitle}>
       <div className="sahne">
-        <Scene spec={spec} title={sceneTitle} />
+        <Scene spec={spec} title={sceneTitle} view={view} tagScale={view ? tagScaleFor(view.width) : 1} />
       </div>
 
       <div className="aciklama" aria-live="polite">

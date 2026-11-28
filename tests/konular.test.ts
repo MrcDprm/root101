@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolveStates } from '@root101/cekirdek';
-import { findOverlaps, outOfBounds, sceneShapes } from '@root101/cizim';
+import { findOverlaps, outOfBounds, sceneShapes, tagRect } from '@root101/cizim';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { findTopic, networkTopics, networkUnits } from '../icerik/ag/katalog.ts';
 import { topics } from '../icerik/index.ts';
 import { frameToScene, validateFrame } from '../src/lib/ag.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
+import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
 import { topicTextSchema } from '../src/lib/metin-semasi.ts';
 
 const LANGS = ['tr', 'en'] as const;
@@ -68,6 +69,25 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s', (_slug, topic) => {
     const en = readText(topic.textPath, 'en');
     expect(en.sorular.map((q) => [q.secenekler.length, q.dogru])).toEqual(tr.sorular.map((q) => [q.secenekler.length, q.dogru]));
     expect(en.cozumluSoru.adimlar.length).toBe(tr.cozumluSoru.adimlar.length);
+  });
+
+  it.each(ids.map((id, i) => [id, i] as const))('%s adımında telefonda da çakışma yok, odaktaki etiketler görüntüde', (_id, i) => {
+    const view = stepFocusRects(topic.scene, topic.timeline)[i];
+    if (!view) throw new Error('odak bölgesi yok');
+    const scale = tagScaleFor(view.width);
+    const spec = frameToScene(topic.scene, states[i] ?? {});
+    const shapes = sceneShapes(spec, scale);
+    expect(findOverlaps(shapes)).toEqual([]);
+    expect(outOfBounds(spec, shapes)).toEqual([]);
+    const focused = focusIds(topic.scene, states[i - 1], states[i] ?? {}, Object.keys(topic.timeline.steps[i]?.patch ?? {}));
+    const cut = spec.tags
+      .filter((t) => t.for && focused.includes(t.for))
+      .filter((t) => {
+        const r = tagRect(t, spec.projection, scale);
+        return r.x < view.x || r.y < view.y || r.x + r.width > view.x + view.width || r.y + r.height > view.y + view.height;
+      })
+      .map((t) => t.id);
+    expect(cut).toEqual([]);
   });
 
   it.each(ids.map((id, i) => [id, i] as const))('%s adımının sonunda hiçbir şey üst üste binmiyor', (_id, i) => {
