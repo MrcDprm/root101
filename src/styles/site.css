@@ -646,3 +646,175 @@ body {
     filter: brightness(1.06);
   }
 }
+
+/* Hesaplanan konular: kendin dene kutusu, bit ızgarası, hesap kutusu */
+.deneme {
+  margin: 0 0 12px;
+}
+
+.deneme label {
+  display: block;
+  font-weight: 500;
+  margin: 0 0 6px;
+}
+
+.deneme .satir {
+  margin-top: 0;
+}
+
+.deneme input {
+  font: inherit;
+  font-family: var(--font-mono);
+  min-height: 44px;
+  width: min(320px, 100%);
+  padding: 0 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.deneme input[aria-invalid='true'] {
+  border-color: #a32d2d;
+}
+
+.deneme .hata,
+.deneme .ipucu {
+  margin: 6px 2px 0;
+}
+
+.bit-sahne {
+  padding: 16px 14px;
+}
+
+.bit-izgara {
+  display: grid;
+  gap: 14px;
+}
+
+.bit-satir {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+
+.bit-ad {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.bit-deger {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.bitler {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.oktet {
+  display: flex;
+  gap: 2px;
+}
+
+.bit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 26px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  transition: background-color 0.4s ease;
+}
+
+.bit.bir {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.bit.ag {
+  background: #dce8f6;
+}
+
+.bit.cihaz {
+  background: #fbe7c0;
+}
+
+.bit.sinir {
+  margin-left: 6px;
+}
+
+.bit-acik {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.ornek {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin: 0 4px 0 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  vertical-align: -2px;
+}
+
+.ornek:first-child {
+  margin-left: 0;
+}
+
+.ornek.ag {
+  background: #dce8f6;
+}
+
+.ornek.cihaz {
+  background: #fbe7c0;
+}
+
+.aralik {
+  margin: 14px 0 0;
+}
+
+.aralik span {
+  color: var(--muted);
+}
+
+.panel.formul p {
+  margin: 0;
+  padding: 10px;
+  font-size: 0.95rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bit {
+    transition: none;
+  }
+}
+
+/* Telefonda iki sekizli bir satıra sığsın. */
+@media (max-width: 560px) {
+  .bit-sahne {
+    padding: 12px 10px;
+  }
+
+  .bit {
+    width: 15px;
+    height: 24px;
+    font-size: 0.78rem;
+  }
+
+  .bitler {
+    gap: 6px 8px;
+  }
+}

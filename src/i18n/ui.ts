@@ -48,6 +48,12 @@ export const ui = {
     packetInfo: 'Bu paketin taşıdığı çerçevenin alanları aşağıdaki Wireshark görünümünde.',
     macCount: 'MAC tablosunda şu an {n} kayıt var.',
     closeCard: 'Seçimi kaldır',
+    calculate: 'Hesapla',
+    formula: 'Hesap',
+    networkPart: 'Ağ kısmı',
+    hostPart: 'Cihaz kısmı',
+    usableRange: 'Kullanılabilir aralık',
+    addressCount: '{n} adres',
   },
   en: {
     play: 'Play',
@@ -96,6 +102,12 @@ export const ui = {
     packetInfo: 'The fields of the frame this packet carries are in the Wireshark view below.',
     macCount: 'The MAC table has {n} entries right now.',
     closeCard: 'Clear selection',
+    calculate: 'Calculate',
+    formula: 'Calculation',
+    networkPart: 'Network part',
+    hostPart: 'Host part',
+    usableRange: 'Usable range',
+    addressCount: '{n} addresses',
   },
 } as const;
 
