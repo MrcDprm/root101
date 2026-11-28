@@ -1,0 +1,28 @@
+---
+baslik: ARP
+terim: Address Resolution Protocol
+karsilik: Adres Çözümleme Protokolü
+tanim: ARP, aynı yerel ağdaki bir cihazın IP adresi bilindiğinde MAC adresini bulan protokoldür.
+adimlar:
+  hazirlik:
+    baslik: MAC adresi bilinmiyor
+    metin: A, 192.168.1.20 adresine ping atmak istiyor. Paketi yerel ağda göndermek için hedefin MAC adresi gerekiyor, ama A bu adresi bilmiyor.
+  istek:
+    baslik: Herkese sor
+    metin: A bir ARP isteği hazırlar, 192.168.1.20 kimde? Hedef MAC adresi ff:ff:ff:ff:ff:ff, yani ağdaki herkes. Çerçeve switch'e gider.
+  kopya:
+    baslik: Switch kopyalar
+    metin: Switch, A'nın MAC adresini geldiği 3. portla birlikte tablosuna yazar. Yayın çerçevesi tek bir hedefe gitmediği için onu geldiği port dışındaki bütün portlara kopyalar.
+  eleme:
+    baslik: Yalnızca B ilgilenir
+    metin: Router ve sunucu isteği okur, sorulan IP kendilerine ait olmadığı için çerçeveyi atar. B adresin kendisine ait olduğunu görür ve A'nın adresini kendi önbelleğine yazar.
+  cevap:
+    baslik: Cevap tek hedefe gider
+    metin: B, kendi MAC adresini içeren cevabı doğrudan A'nın MAC adresine gönderir. Switch, cevap geçerken B'yi 6. portla tablosuna ekler.
+  teslim:
+    baslik: Kopyalama yok
+    metin: Switch, A'nın hangi portta olduğunu tablosundan bildiği için cevabı yalnızca 3. porta iletir. Router ve sunucu bu çerçeveyi hiç görmez.
+  onbellek:
+    baslik: Önbelleğe yazıldı
+    metin: A, IP ve MAC eşleşmesini ARP önbelleğine yazar ve ping gider. Önbellekteki kayıt bir süre geçerli kalır, A aynı adres için yeniden sormaz.
+---

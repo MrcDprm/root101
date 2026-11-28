@@ -1,0 +1,252 @@
+:root {
+  --font-ui: 'Figtree Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ink: #26303a;
+  --text: #1d2731;
+  --muted: #55616d;
+  --page: #f3f5f7;
+  --panel: #ffffff;
+  --line: #cfd6dc;
+  --request: #f2b134;
+  --reply: #43b86a;
+  --terminal: #17212b;
+  --terminal-text: #dbe5ee;
+  --focus: #3d7fd1;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  background: var(--page);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sayfa {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+}
+
+.konu-baslik h1 {
+  margin: 4px 0 8px;
+  font-size: 2.2rem;
+  line-height: 1.15;
+}
+
+.konu-baslik .terim {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.konu-baslik .tanim {
+  margin: 0 0 24px;
+  font-size: 1.1rem;
+}
+
+.alt-bilgi {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding: 24px 16px 32px;
+}
+
+/* Adım oynatıcı */
+.oynatici {
+  background: var(--panel);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.oynatici:focus-visible {
+  outline-offset: 4px;
+}
+
+.oynatici .sahne {
+  background: var(--page);
+  border-radius: 8px;
+}
+
+/* Sahne, açıklama ve düğmelerle birlikte tek ekrana sığsın; çok küçülüp etiketleri okunmaz hale getirmesin. */
+.oynatici .sahne svg {
+  max-height: max(300px, calc(100vh - 210px));
+}
+
+.oynatici .aciklama {
+  min-height: 5.5em;
+  padding: 12px 4px 4px;
+}
+
+.oynatici .aciklama h2 {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+}
+
+.oynatici .aciklama p {
+  margin: 0;
+}
+
+.oynatici .kontroller {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 4px;
+}
+
+.oynatici button {
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.oynatici button:hover {
+  background: #e9edf1;
+}
+
+.oynatici .oynat {
+  min-width: 110px;
+  font-weight: 500;
+}
+
+.oynatici .sayac {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.adim-cubugu {
+  display: flex;
+  flex: 1 1 240px;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.adim-cubugu li {
+  flex: 1;
+}
+
+.adim-cubugu button {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.adim-cubugu button[aria-current='step'] {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.adim-cubugu button.gecildi {
+  background: #e1e7ec;
+}
+
+.paneller {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.panel {
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.panel h3 {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border-bottom: 1.5px solid var(--ink);
+  background: #e9edf1;
+}
+
+.panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.panel th,
+.panel td {
+  text-align: left;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line);
+}
+
+.panel td.mono {
+  font-family: var(--font-mono);
+}
+
+.terminal pre {
+  margin: 0;
+  padding: 10px;
+  background: var(--terminal);
+  color: var(--terminal-text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 6.5em;
+}
+
+.terminal .vurgu {
+  color: #ffd166;
+}
+
+.ipucu {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 8px 4px 0;
+}
+
+.led-blink {
+  animation: led-blink 0.5s steps(1) infinite;
+}
+
+@keyframes led-blink {
+  50% {
+    fill: #24412d;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .led-blink {
+    animation: none;
+  }
+}
+
+.yazisiz {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
