@@ -1,0 +1,120 @@
+---
+baslik: TCP bağlantısı
+terim: TCP Three-Way Handshake and Connection Teardown
+karsilik: TCP üçlü el sıkışma ve bağlantının kapatılması
+tanim: TCP, veri göndermeden önce iki taraf arasında üç segmentle bir bağlantı kurar ve iş bitince bağlantıyı iki yönde ayrı ayrı kapatır.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir istemcinin ilk sıra numarası 1000, sunucununki 5000. İstemci bağlantıyı kurar, 200 baytlık tek bir veri segmenti gönderir ve bağlantıyı kapatır. Sunucu veri göndermez. İstemcinin FIN segmentinin sıra numarası nedir, sunucu bu FIN'i hangi onay numarasıyla onaylar?
+  adimlar:
+    - SYN veri taşımaz ama 1000 numarasını harcar. Bu yüzden istemcinin ilk veri baytı 1001 numarasını alır.
+    - 200 baytlık segment 1001 ile 1200 arasındaki baytları taşır. Sunucu onu ack=1201 ile onaylar.
+    - FIN, kullanılmamış ilk numarayı alır, yani 1201. FIN de SYN gibi bir numara harcar.
+    - Sunucu FIN'i bir sonraki beklediği numarayla onaylar, yani 1202.
+  cevap: FIN'in sıra numarası 1201, sunucunun onay numarası 1202. Sunucunun kendi numaraları bu hesabı etkilemez.
+sorular:
+  - soru: Üçlü el sıkışmanın ikinci segmentinde hangi bayraklar açıktır?
+    secenekler:
+      - Yalnızca SYN
+      - SYN ve ACK
+      - Yalnızca ACK
+      - SYN ve FIN
+    dogru: 1
+    aciklama: Sunucu aynı segmentte hem kendi SYN'ini gönderir hem istemcinin SYN'ini onaylar. El sıkışmanın dört değil üç segment olması bu yüzdendir.
+  - soru: İstemcinin SYN segmentinde seq=x ise sunucunun cevabındaki onay numarası nedir?
+    secenekler:
+      - x
+      - x+1
+      - y+1
+      - '0'
+    dogru: 1
+    aciklama: SYN veri taşımaz ama bir sıra numarası harcar. Sunucu bir sonraki beklediği numarayı, yani x+1'i yazar.
+  - soru: Bağlantıyı ilk kapatan taraf son ACK'i gönderdikten sonra hangi durumda bir süre bekler?
+    secenekler:
+      - CLOSE-WAIT
+      - LAST-ACK
+      - TIME-WAIT
+      - LISTEN
+    dogru: 2
+    aciklama: İlk FIN'i gönderen taraf TIME-WAIT'te 2MSL bekler. Son ACK kaybolur ve karşı taraf FIN'i yeniden gönderirse onu yeniden onaylayabilir.
+  - soru: Sunucu CLOSE-WAIT durumundaysa ne olmuştur?
+    secenekler:
+      - Sunucu FIN göndermiştir
+      - Sunucu istemcinin FIN'ini almıştır, kendi tarafını henüz kapatmamıştır
+      - Bağlantı iki yönde de kapanmıştır
+      - Sunucu yeni bir bağlantı bekliyordur
+    dogru: 1
+    aciklama: CLOSE-WAIT, karşı tarafın yönünün kapandığı ve bu taraftaki uygulamanın da kapatmasının beklendiği durumdur. Uygulama kapatınca sunucu FIN gönderir ve LAST-ACK olur.
+  - soru: İlk sıra numarası neden her bağlantıda yeniden ve tahmin edilemez biçimde seçilir?
+    secenekler:
+      - Aynı portlarla açılan eski bir bağlantının segmentleri yenisine karışmasın ve araya sahte segment eklemek zorlaşsın diye
+      - Bağlantı daha hızlı kurulsun diye
+      - Sunucu istemciyi tanısın diye
+      - Sağlama toplamı doğru çıksın diye
+    dogru: 0
+    aciklama: Sıra numarası tahmin edilebilseydi, bağlantının dışındaki biri doğru numaralı sahte bir segment gönderebilirdi. RFC 9293 ilk sıra numarasının zamana ve bağlantıya göre değişen bir yöntemle seçilmesini ister.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '3.5.2'
+    baslik: TCP Segment Structure
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '3.5.6'
+    baslik: TCP Connection Management
+  - eser: RFC 9293
+    baslik: Transmission Control Protocol
+cihazlar:
+  istemci:
+    ad: İstemci
+    rol: Bağlantıyı açan ve ilk kapatan taraf. İşletim sistemi bu bağlantı için geçici bir port seçti, 51514. Wireshark görünümü bu cihazda yakalanan çerçeveleri gösterir.
+  sunucu:
+    ad: Web sunucusu
+    rol: 80. portta bağlantı bekleyen bir web sunucusu. Başka bir ağda olduğu için gelen paketlerin TTL değeri yoldaki router'larda 64'ten 54'e düşmüş.
+cerceveler:
+  syn: SYN segmenti
+  synack: SYN, ACK segmenti
+  ack: El sıkışmanın ACK segmenti
+  fin1: İstemcinin FIN segmenti
+  ack-fin1: Sunucunun FIN onayı
+  fin2: Sunucunun FIN segmenti
+  ack-fin2: Son ACK
+durumlar:
+  CLOSED: Bağlantı yok. Cihaz bu adres ve port çifti için hiçbir bilgi tutmuyor.
+  LISTEN: Uygulama portu dinliyor, gelen SYN segmentlerini bekliyor.
+  SYN-SENT: SYN gönderildi, karşı tarafın SYN, ACK cevabı bekleniyor.
+  SYN-RECEIVED: SYN alındı ve SYN, ACK ile cevap verildi. El sıkışmanın son ACK'i bekleniyor.
+  ESTABLISHED: Bağlantı açık, iki yönde de veri gönderilebilir.
+  FIN-WAIT-1: Bu taraf FIN gönderdi ve onayını bekliyor.
+  FIN-WAIT-2: FIN onaylandı, bu taraftan gelen yön kapandı. Karşı tarafın FIN'i bekleniyor.
+  CLOSE-WAIT: Karşı taraf FIN gönderdi. Bu taraftaki uygulamanın da bağlantıyı kapatması bekleniyor.
+  LAST-ACK: Bu taraf da FIN gönderdi, son onayı bekliyor.
+  TIME-WAIT: Son ACK gönderildi. Kaybolursa yeniden gönderebilmek için 2MSL boyunca beklenir.
+adimlar:
+  dinleme:
+    baslik: Sunucu dinliyor
+    metin: Sunucudaki web uygulaması 80. portu dinliyor, sunucu LISTEN durumunda. İstemcide henüz bağlantı yok, durumu CLOSED. İstemcide çalışan nc komutu 203.0.113.80 adresinin 80. portuna bağlanacak.
+  syn:
+    baslik: İstemci SYN gönderir
+    metin: İstemci rastgele bir ilk sıra numarası seçer. Şemada x diye yazılan bu sayı gerçekte 3912500000. SYN bayrağı açık bir segment gönderir ve SYN-SENT durumuna geçer. Segment veri taşımaz, yalnızca 1460 baytlık MSS seçeneğini taşır.
+  syn-ack:
+    baslik: Sunucu SYN, ACK ile cevap verir
+    metin: Sunucu kendi ilk sıra numarasını seçer, y. Aynı segmentte hem SYN hem ACK bayrağı açıktır. ack=x+1, istemcinin SYN'inin alındığını söyler, çünkü SYN veri taşımasa da bir sıra numarası harcar. Sunucu SYN-RECEIVED durumuna geçer.
+  ack:
+    baslik: Bağlantı kuruldu
+    metin: İstemci ack=y+1 ile sunucunun SYN'ini onaylar ve ESTABLISHED olur. Bu ACK sunucuya varınca sunucu da ESTABLISHED olur. Üç segment gitti, artık iki taraf da veri gönderebilir. nc bağlantının kurulduğunu yazar.
+  fin1:
+    baslik: İstemci kapatır
+    metin: nc veri göndermeden işini bitirdi ve bağlantıyı kapatıyor. İstemci sıra numarası x+1 olan bir FIN segmenti gönderir ve FIN-WAIT-1 durumuna geçer. Bu segmentte ACK bayrağı da açıktır, Wireshark'ta FIN, ACK görünür.
+  ack-fin1:
+    baslik: Sunucu FIN'i onaylar
+    metin: Sunucu FIN'i alır, CLOSE-WAIT durumuna geçer ve ack=x+2 ile onaylar. FIN de SYN gibi bir sıra numarası harcar. Bu ACK varınca istemci FIN-WAIT-2 olur. İstemciden sunucuya giden yön kapandı, diğer yön hala açık.
+  fin2:
+    baslik: Sunucu da kapatır
+    metin: Sunucudaki uygulama da kendi tarafını kapatır. Sunucu sıra numarası y+1 olan bir FIN gönderir ve LAST-ACK durumuna geçer. Artık yalnızca bu FIN'in onayını bekliyor.
+  ack-fin2:
+    baslik: Son onay
+    metin: İstemci son FIN'i ack=y+2 ile onaylar ve TIME-WAIT durumuna geçer. ACK sunucuya varınca sunucu CLOSED olur. İstemcide ss komutu bağlantının TIME-WAIT durumunda beklediğini gösterir.
+  kapanis:
+    baslik: TIME-WAIT biter
+    metin: İstemci 2MSL boyunca bekler. Son ACK yolda kaybolursa sunucu FIN'i yeniden gönderir, istemci de yeniden onaylar. Bekleme, bu bağlantıdan gecikmiş segmentlerin aynı portlarla açılacak yeni bir bağlantıya karışmasını da önler. RFC 9293 MSL için 2 dakika önerir, Linux ise bu beklemeyi 60 saniyede bitirir. Süre dolunca istemci de CLOSED olur.
+---

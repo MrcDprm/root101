@@ -1,0 +1,120 @@
+---
+baslik: TCP connection
+terim: TCP Three-Way Handshake and Connection Teardown
+karsilik: opening a TCP connection with three segments and closing it in both directions
+tanim: Before sending data, TCP sets up a connection between two hosts with three segments, and when the work is done it closes the connection in each direction separately.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A client's initial sequence number is 1000 and the server's is 5000. The client sets up the connection, sends a single 200-byte data segment and closes the connection. The server sends no data. What is the sequence number of the client's FIN segment, and with which acknowledgment number does the server acknowledge it?
+  adimlar:
+    - The SYN carries no data but uses up number 1000. So the client's first data byte gets number 1001.
+    - The 200-byte segment carries bytes 1001 through 1200. The server acknowledges it with ack=1201.
+    - The FIN takes the first unused number, 1201. Like the SYN, the FIN uses up one number.
+    - The server acknowledges the FIN with the next number it expects, 1202.
+  cevap: The FIN's sequence number is 1201 and the server's acknowledgment number is 1202. The server's own numbers do not affect this calculation.
+sorular:
+  - soru: Which flags are set in the second segment of the three-way handshake?
+    secenekler:
+      - Only SYN
+      - SYN and ACK
+      - Only ACK
+      - SYN and FIN
+    dogru: 1
+    aciklama: In one segment the server both sends its own SYN and acknowledges the client's SYN. That is why the handshake takes three segments and not four.
+  - soru: If the client's SYN has seq=x, what is the acknowledgment number in the server's reply?
+    secenekler:
+      - x
+      - x+1
+      - y+1
+      - '0'
+    dogru: 1
+    aciklama: The SYN carries no data but uses up one sequence number. The server writes the next number it expects, x+1.
+  - soru: After sending the last ACK, in which state does the side that closed first wait for a while?
+    secenekler:
+      - CLOSE-WAIT
+      - LAST-ACK
+      - TIME-WAIT
+      - LISTEN
+    dogru: 2
+    aciklama: The side that sent the first FIN waits 2MSL in TIME-WAIT. If the last ACK is lost and the other side resends its FIN, it can acknowledge it again.
+  - soru: If the server is in CLOSE-WAIT, what has happened?
+    secenekler:
+      - The server has sent a FIN
+      - The server has received the client's FIN but has not closed its own side yet
+      - The connection is closed in both directions
+      - The server is waiting for a new connection
+    dogru: 1
+    aciklama: CLOSE-WAIT means the other side's direction is closed and the application on this side is expected to close too. When it does, the server sends a FIN and moves to LAST-ACK.
+  - soru: Why is the initial sequence number chosen anew and unpredictably for every connection?
+    secenekler:
+      - So that segments of an old connection on the same ports do not mix into the new one, and injecting forged segments gets harder
+      - So that the connection is set up faster
+      - So that the server recognises the client
+      - So that the checksum comes out right
+    dogru: 0
+    aciklama: If sequence numbers could be guessed, someone outside the connection could send a forged segment with a valid number. RFC 9293 asks for the initial sequence number to be chosen with a method that changes over time and per connection.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '3.5.2'
+    baslik: TCP Segment Structure
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '3.5.6'
+    baslik: TCP Connection Management
+  - eser: RFC 9293
+    baslik: Transmission Control Protocol
+cihazlar:
+  istemci:
+    ad: Client
+    rol: The side that opens the connection and closes it first. The operating system picked a temporary port for this connection, 51514. The Wireshark view shows frames captured on this device.
+  sunucu:
+    ad: Web server
+    rol: A web server waiting for connections on port 80. It is on another network, so the routers on the way lowered the TTL of arriving packets from 64 to 54.
+cerceveler:
+  syn: SYN segment
+  synack: SYN, ACK segment
+  ack: Handshake ACK segment
+  fin1: Client's FIN segment
+  ack-fin1: Server's FIN acknowledgment
+  fin2: Server's FIN segment
+  ack-fin2: Last ACK
+durumlar:
+  CLOSED: No connection. The device keeps nothing for this address and port pair.
+  LISTEN: The application listens on the port and waits for incoming SYN segments.
+  SYN-SENT: A SYN was sent and the other side's SYN, ACK reply is awaited.
+  SYN-RECEIVED: A SYN arrived and was answered with SYN, ACK. The last ACK of the handshake is awaited.
+  ESTABLISHED: The connection is open and data can flow in both directions.
+  FIN-WAIT-1: This side sent a FIN and waits for its acknowledgment.
+  FIN-WAIT-2: The FIN was acknowledged and the direction from this side is closed. The other side's FIN is awaited.
+  CLOSE-WAIT: The other side sent a FIN. The application on this side is expected to close the connection too.
+  LAST-ACK: This side has also sent a FIN and waits for the last acknowledgment.
+  TIME-WAIT: The last ACK was sent. This side waits 2MSL so it can resend it if it is lost.
+adimlar:
+  dinleme:
+    baslik: The server listens
+    metin: The web application on the server listens on port 80, and the server is in LISTEN. The client has no connection yet, its state is CLOSED. The nc command on the client will connect to port 80 of 203.0.113.80.
+  syn:
+    baslik: The client sends SYN
+    metin: The client picks a random initial sequence number. Written as x in the diagram, it is really 3912500000. It sends a segment with the SYN flag set and moves to SYN-SENT. The segment carries no data, only the MSS option of 1460 bytes.
+  syn-ack:
+    baslik: The server answers with SYN, ACK
+    metin: The server picks its own initial sequence number, y. Both the SYN and ACK flags are set in the same segment. ack=x+1 says the client's SYN arrived, because the SYN uses up one sequence number even though it carries no data. The server moves to SYN-RECEIVED.
+  ack:
+    baslik: The connection is set up
+    metin: The client acknowledges the server's SYN with ack=y+1 and becomes ESTABLISHED. When this ACK reaches the server, the server becomes ESTABLISHED too. Three segments went out, and now both sides can send data. nc reports that the connection succeeded.
+  fin1:
+    baslik: The client closes
+    metin: nc finished without sending data and closes the connection. The client sends a FIN segment with sequence number x+1 and moves to FIN-WAIT-1. The ACK flag is also set in this segment, so Wireshark shows FIN, ACK.
+  ack-fin1:
+    baslik: The server acknowledges the FIN
+    metin: The server receives the FIN, moves to CLOSE-WAIT and acknowledges it with ack=x+2. Like the SYN, the FIN uses up one sequence number. When this ACK arrives, the client becomes FIN-WAIT-2. The direction from client to server is closed, the other direction is still open.
+  fin2:
+    baslik: The server closes too
+    metin: The application on the server closes its side as well. The server sends a FIN with sequence number y+1 and moves to LAST-ACK. Now it only waits for the acknowledgment of this FIN.
+  ack-fin2:
+    baslik: The last acknowledgment
+    metin: The client acknowledges the last FIN with ack=y+2 and moves to TIME-WAIT. When the ACK reaches the server, the server becomes CLOSED. On the client, the ss command shows the connection waiting in TIME-WAIT.
+  kapanis:
+    baslik: TIME-WAIT ends
+    metin: The client waits for 2MSL. If the last ACK is lost on the way, the server resends its FIN and the client acknowledges it again. The wait also keeps delayed segments of this connection out of a new connection on the same ports. RFC 9293 suggests 2 minutes for the MSL, while Linux ends this wait after 60 seconds. When the time is up, the client becomes CLOSED as well.
+---

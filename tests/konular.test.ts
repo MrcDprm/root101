@@ -9,7 +9,8 @@ import { topics } from '../icerik/index.ts';
 import { frameToScene, validateFrame } from '../src/lib/ag.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
 import { buildTimeline, generatorErrors, generators, textKeyOf } from '../src/lib/hesap/index.ts';
-import type { ComputedTopic, NetworkTopic, SceneTopic } from '../src/lib/konu.ts';
+import type { ComputedTopic, NetworkTopic, SceneTopic, SequenceTopic } from '../src/lib/konu.ts';
+import { NARROW, sequenceLayout, sequenceOutOfBounds, sequenceShapes, sequenceView, stateNames, validateSequence } from '../src/lib/sira.ts';
 import { topicTextSchema } from '../src/lib/metin-semasi.ts';
 import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
 
@@ -27,7 +28,7 @@ const STYLE = /[()"“”«»âÂ]/;
 
 // Konunun verebileceği bütün adım kimlikleri: elle yazılan konularda zaman çizelgesindekiler, hesaplananlarda üreticinin listesi.
 const stepIdsOf = (topic: NetworkTopic): readonly string[] =>
-  topic.kind === 'masa' ? topic.timeline.steps.map((s) => s.id) : generators[topic.generator].stepIds;
+  topic.kind === 'hesap' ? generators[topic.generator].stepIds : topic.timeline.steps.map((s) => s.id);
 
 describe.each(topics.map((t) => [t.slug, t] as const))('%s metinleri', (_slug, topic) => {
   const ids = stepIdsOf(topic);
@@ -49,6 +50,8 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s metinleri', (_slug, t
       ...text.sorular.flatMap((q) => [q.soru, q.aciklama, ...q.secenekler]),
       ...Object.values(text.cihazlar).flatMap((c) => [c.ad, c.rol]),
       ...Object.values(text.hatalar),
+      ...Object.values(text.durumlar),
+      ...Object.values(text.cerceveler),
       ...(text.girdi ? [text.girdi.etiket, text.girdi.ipucu] : []),
     ];
     expect(all.filter((s) => STYLE.test(s))).toEqual([]);
@@ -168,6 +171,54 @@ describe.each(computedTopics.map((t) => [t.slug, t] as const))('%s hesabı', (_s
       );
       expect(problems).toEqual([]);
     }
+  });
+});
+
+const sequenceTopics = topics.filter((t): t is SequenceTopic => t.kind === 'sira');
+
+describe.each(sequenceTopics.map((t) => [t.slug, t] as const))('%s şeması', (_slug, topic) => {
+  const states = resolveStates(topic.timeline);
+  const ids = topic.timeline.steps.map((s) => s.id);
+  const refs = Object.keys(topic.frames ?? {});
+
+  it('her adımın verisi geçerli, çerçeveler baytlara hatasız çevriliyor', () => {
+    expect(states.flatMap((s, i) => validateSequence(topic.sequence, s, refs).map((e) => `${ids[i]}: ${e}`))).toEqual([]);
+    for (const f of Object.values(topic.frames ?? {})) expect(() => encodeFrame(f)).not.toThrow();
+  });
+
+  it.each(LANGS)('%s metninde her cihazın, çerçevenin ve durumun açıklaması var', (lang) => {
+    const text = readText(topic.textPath, lang);
+    expect(topic.sequence.lanes.filter((l) => !text.cihazlar[l.id]).map((l) => l.id)).toEqual([]);
+    expect(refs.filter((ref) => !text.cerceveler[ref])).toEqual([]);
+    expect(stateNames(states).filter((s) => !text.durumlar[s])).toEqual([]);
+  });
+
+  it('her mesaj oku bir adımda çizilir ve bir sonraki adımda yerinde kalır', () => {
+    const last = sequenceView(states.at(-1) ?? {});
+    expect(last.messages.filter((m) => m.t < 1).map((m) => m.id)).toEqual([]);
+  });
+
+  // Durum ve cihaz adları dile göre değişir; çakışma her iki dilin adlarıyla, geniş ve dar düzende denetlenir.
+  it.each(LANGS.flatMap((lang) => [false, true].map((narrow) => [lang, narrow] as const)))(
+    '%s metniyle, dar düzen %s, hiçbir adımda üst üste binme yok',
+    (lang, narrow) => {
+      const text = readText(topic.textPath, lang);
+      const names = Object.fromEntries(Object.entries(text.cihazlar).map(([id, c]) => [id, c.ad]));
+      const layout = sequenceLayout(topic.sequence, narrow);
+      const problems = states.flatMap((s, i) => {
+        const shapes = sequenceShapes(topic.sequence, layout, sequenceView(s), names);
+        return [
+          ...findOverlaps(shapes).map((o) => `${ids[i]}: ${o.join(' ile ')}`),
+          ...sequenceOutOfBounds(topic.sequence, layout, shapes).map((id) => `${ids[i]}: ${id} dışarıda`),
+        ];
+      });
+      expect(problems).toEqual([]);
+    },
+  );
+
+  it('dar düzen telefon genişliğine yakın, yazılar küçülmüyor', () => {
+    expect(NARROW.width).toBeLessThanOrEqual(360);
+    expect(NARROW.font).toBeGreaterThanOrEqual(10.5);
   });
 });
 
