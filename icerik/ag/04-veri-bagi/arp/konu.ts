@@ -30,6 +30,24 @@ export default defineTopic({
   course: 'ag',
   slug: 'arp',
   textPath: 'ag/04-veri-bagi/arp',
+  requires: ['mac-ethernet', 'ipv4-adres', 'hub-switch'],
+  related: ['mac-tablosu', 'dhcp', 'icmp-traceroute'],
+  frames: {
+    istek: [
+      { layer: 'eth', values: { dst: 'ff:ff:ff:ff:ff:ff', src: MAC_A, type: 0x0806 } },
+      {
+        layer: 'arp',
+        values: { htype: 1, ptype: 0x0800, hlen: 6, plen: 4, opcode: 1, sha: MAC_A, spa: '192.168.1.10', tha: '00:00:00:00:00:00', tpa: '192.168.1.20' },
+      },
+    ],
+    cevap: [
+      { layer: 'eth', values: { dst: MAC_A, src: MAC_B, type: 0x0806 } },
+      {
+        layer: 'arp',
+        values: { htype: 1, ptype: 0x0800, hlen: 6, plen: 4, opcode: 2, sha: MAC_B, spa: '192.168.1.20', tha: MAC_A, tpa: '192.168.1.10' },
+      },
+    ],
+  },
   scene: {
     width: 680,
     height: 430,
@@ -104,6 +122,7 @@ export default defineTopic({
         duration: 1400,
         patch: {
           'paket-istek': { t: 0.8, opacity: 1 },
+          cerceve: { kind: 'frame', ref: 'istek' },
           'led-3': { state: 'blink' },
           'paket-router': packet('kablo-router', 1, SIGNAL.request, 0),
           'paket-sunucu': packet('kablo-sunucu', 1, SIGNAL.request, 0),
@@ -146,6 +165,7 @@ export default defineTopic({
           'paket-sunucu': null,
           'paket-b': null,
           'paket-cevap-b': { t: 0.8, opacity: 1 },
+          cerceve: { ref: 'cevap' },
           'paket-cevap-a': packet('kablo-a', 0.8, SIGNAL.reply, 0, 'cevap'),
           'led-6': { state: 'blink' },
           'ekran-b': { mode: 'idle' },
@@ -167,6 +187,7 @@ export default defineTopic({
         id: 'onbellek',
         patch: {
           'paket-cevap-a': null,
+          cerceve: null,
           'led-3': { state: 'on' },
           'ekran-a': { mode: 'done' },
           'terminal-a': {

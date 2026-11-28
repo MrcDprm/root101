@@ -10,8 +10,10 @@ import {
 } from '@root101/cekirdek';
 import { Scene, type SceneSpec } from '@root101/cizim';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { frameToScene, macRows, terminals } from '@/lib/ag.ts';
-import type { UiStrings } from '@/i18n/ui.ts';
+import { currentFrameRef, frameToScene, macRows, terminals } from '@/lib/ag.ts';
+import type { FrameView } from '@/lib/cerceve.ts';
+import { fill, type UiStrings } from '@/i18n/ui.ts';
+import WiresharkPaneli from './WiresharkPaneli.tsx';
 
 export interface StepText {
   readonly id: string;
@@ -25,6 +27,8 @@ interface Props {
   readonly steps: readonly StepText[];
   readonly ui: UiStrings;
   readonly sceneTitle: string;
+  // Konunun çerçeveleri; boşsa Wireshark paneli gösterilmez.
+  readonly frames?: Readonly<Record<string, FrameView>>;
 }
 
 // Kendiliğinden oynarken bir adımın sonucu ekranda bu kadar kalır; metni okumaya zaman tanır.
@@ -44,7 +48,7 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle }: Props) {
+export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, frames = {} }: Props) {
   const states = useMemo(() => resolveStates(timeline), [timeline]);
   const reduced = usePrefersReducedMotion();
   const config: PlayerConfig = useMemo(
@@ -80,7 +84,9 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle }:
   const terms = terminals(frame);
   const hasMacTable = useMemo(() => states.some((s) => macRows(s).length > 0), [states]);
   const current = steps[player.step];
-  const counter = ui.stepOf.replace('{n}', String(player.step + 1)).replace('{total}', String(states.length));
+  const counter = fill(ui.stepOf, { n: player.step + 1, total: states.length });
+  const frameRef = currentFrameRef(frame);
+  const hasFrames = Object.keys(frames).length > 0;
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'ArrowRight') dispatch({ type: 'next' });
@@ -179,6 +185,7 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle }:
             </pre>
           </div>
         ))}
+        {hasFrames && <WiresharkPaneli frame={frameRef ? frames[frameRef] : undefined} ui={ui} />}
       </div>
       <p className="ipucu">{ui.keyboardHint}</p>
     </section>

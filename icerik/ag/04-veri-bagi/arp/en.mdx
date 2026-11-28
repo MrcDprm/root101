@@ -3,6 +3,55 @@ baslik: ARP
 terim: Address Resolution Protocol
 karsilik: Address Resolution Protocol
 tanim: ARP is the protocol that finds the MAC address of a device on the same local network when its IP address is known.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: A and B are on the same switch. Their ARP caches and the switch's MAC table are empty. A sends a ping to B. How many frames are sent before the first ping packet reaches B, and how many times does the switch copy a frame to every port?
+  adimlar:
+    - A does not know B's MAC address, so it first sends an ARP request. The destination MAC of the request is the broadcast address.
+    - The switch copies the broadcast frame to every port except the one it came in on. This is the first and only flood. It also learns A's port.
+    - B sends the ARP reply as a unicast frame to A's MAC address. The switch knows A's port, so it does not flood, and it learns B's port.
+    - A now knows B's MAC address and sends the ping frame to B. The switch knows B's port, so again it does not flood.
+  cevap: Three frames are sent, the ARP request, the ARP reply and the ping. The switch floods only once, for the ARP request.
+sorular:
+  - soru: What is the destination MAC address of the Ethernet frame that carries an ARP request?
+    secenekler:
+      - 'ff:ff:ff:ff:ff:ff'
+      - '00:00:00:00:00:00'
+      - The MAC address of the target device
+      - The MAC address of the router
+    dogru: 0
+    aciklama: A does not know the target's MAC address, so it sends the request to the broadcast address and every device on the network receives it. 00:00:00:00:00:00 is the empty value placed in the target MAC field of the ARP header.
+  - soru: How is an ARP reply sent?
+    secenekler:
+      - As a broadcast, to every device
+      - As a unicast, to the device that sent the request
+      - Through the router
+      - It is not sent, the request arriving is enough
+    dogru: 1
+    aciklama: The replying device learns who sent the request from the sender fields inside it, so it sends the reply straight to that device.
+  - soru: ARP maps between which two addresses?
+    secenekler:
+      - An IP address and a MAC address
+      - A MAC address and a switch port
+      - A domain name and an IP address
+      - An IP address and a port number
+    dogru: 0
+    aciklama: The switch keeps the MAC to port mapping in its table, and DNS maps domain names to IP addresses. ARP finds the MAC address for a known IP address.
+  - soru: A wants to send a packet to 8.8.8.8, which is on another network. For which IP address does A send an ARP request?
+    secenekler:
+      - 8.8.8.8
+      - The default gateway, which is the router's IP address
+      - Its own IP address
+      - It sends no ARP request
+    dogru: 1
+    aciklama: ARP only works within the same local network. A packet for another network goes to the router first, so A asks for the router's MAC address.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '6.4.1'
+    baslik: Link-Layer Addressing and ARP
+  - eser: RFC 826
+    baslik: An Ethernet Address Resolution Protocol
 adimlar:
   hazirlik:
     baslik: The MAC address is unknown
