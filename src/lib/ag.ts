@@ -1,5 +1,5 @@
 import type { EntityState, SceneState } from '@root101/cekirdek';
-import type { LedState, PacketSpec, ScreenMode, SceneSpec } from '@root101/cizim';
+import type { CableColor, LedState, PacketSpec, ScreenMode, SceneSpec } from '@root101/cizim';
 
 // Ağ sahnelerinde adımların değiştirdiği varlıklar. Her varlığın kind özelliği türünü söyler.
 // packet:   bir kablo üstündeki paket; t=0 kablonun başladığı cihazda, t=1 switch portunda
@@ -8,7 +8,12 @@ import type { LedState, PacketSpec, ScreenMode, SceneSpec } from '@root101/cizim
 // mac:      switch MAC tablosunun bir satırı
 // terminal: bir cihazın terminal paneli; satırlar \n ile ayrılır
 // frame:    Wireshark panelinde gösterilen çerçeve; ref, konunun frames listesindeki ad
-export type EntityKind = 'packet' | 'led' | 'screen' | 'mac' | 'terminal' | 'frame';
+// link:     bir kablonun durumu; tree en kısa yol ağacında, check bu turda kontrol edilen, idle diğerleri
+// mark:     bir cihazın durumu; current işlenen, done tamamlanan, none işaretsiz
+// label:    bir etiketin ikinci satırı, örneğin bir router'ın D değeri
+// table:    tablo paneli; json, başlık ve satırları taşır
+// vars:     adım metinlerindeki {yer}lerin değerleri
+export type EntityKind = 'packet' | 'led' | 'screen' | 'mac' | 'terminal' | 'frame' | 'link' | 'mark' | 'label' | 'table' | 'vars';
 
 const str = (e: EntityState, k: string): string | undefined => (typeof e[k] === 'string' ? (e[k] as string) : undefined);
 const num = (e: EntityState, k: string): number | undefined => (typeof e[k] === 'number' ? (e[k] as number) : undefined);
@@ -16,6 +21,8 @@ const ofKind = (frame: SceneState, kind: EntityKind) =>
   Object.entries(frame).filter(([, e]) => e.kind === kind) as [string, EntityState][];
 
 const LED_STATES: readonly string[] = ['off', 'on', 'blink'];
+const LINK_COLORS: Readonly<Record<string, CableColor>> = { tree: 'blue', check: 'yellow', idle: 'gray' };
+const MARK_STATES: readonly string[] = ['current', 'done', 'none'];
 const SCREEN_MODES: readonly string[] = ['idle', 'busy', 'done'];
 
 // Sabit sahnenin üstüne o anki kareyi giydirir: paketler, LED'ler, ekranlar.
@@ -48,7 +55,37 @@ export function frameToScene(base: SceneSpec, frame: SceneState): SceneSpec {
     const mode = screen && str(screen, 'mode');
     return mode && SCREEN_MODES.includes(mode) ? { ...d, screen: mode as ScreenMode } : d;
   });
-  return { ...base, devices, packets };
+  const linkState = new Map(ofKind(frame, 'link').map(([, e]) => [str(e, 'cable'), str(e, 'state')]));
+  const cables = base.cables.map((c) => {
+    const color = LINK_COLORS[linkState.get(c.id) ?? ''];
+    return color ? { ...c, color } : c;
+  });
+  const marks: Record<string, 'current' | 'done'> = {};
+  for (const [, e] of ofKind(frame, 'mark')) {
+    const device = str(e, 'device');
+    const state = str(e, 'state');
+    if (device && (state === 'current' || state === 'done')) marks[device] = state;
+  }
+  const labelText = new Map(ofKind(frame, 'label').map(([, e]) => [str(e, 'tag'), str(e, 'ip')]));
+  const tags = base.tags.map((t) => {
+    const ip = labelText.get(t.id);
+    return ip ? { ...t, ip } : t;
+  });
+  return { ...base, devices, packets, cables, tags, ...(Object.keys(marks).length ? { marks } : {}) };
+}
+
+export interface TableView {
+  readonly header: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+}
+
+// Tablo paneli; satır sayısı adım adım artar.
+export function tableOf(frame: SceneState): TableView | null {
+  const found = ofKind(frame, 'table')[0];
+  const json = found && str(found[1], 'json');
+  if (!json) return null;
+  const parsed = JSON.parse(json) as TableView;
+  return Array.isArray(parsed.header) && Array.isArray(parsed.rows) ? parsed : null;
 }
 
 export interface MacRow {
@@ -114,6 +151,16 @@ export function validateFrame(base: SceneSpec, frame: SceneState, frameRefs: rea
       if (str(e, 'text') === undefined) errors.push(`${id}: metin gerekli`);
     } else if (kind === 'frame') {
       if (!frameRefs.includes(str(e, 'ref') ?? '')) errors.push(`${id}: çerçeve tanımı yok`);
+    } else if (kind === 'link') {
+      if (!cables.has(str(e, 'cable') ?? '')) errors.push(`${id}: kablo yok`);
+      if (!((str(e, 'state') ?? '') in LINK_COLORS)) errors.push(`${id}: bağlantı durumu geçersiz`);
+    } else if (kind === 'mark') {
+      if (!devices.has(str(e, 'device') ?? '')) errors.push(`${id}: cihaz yok`);
+      if (!MARK_STATES.includes(str(e, 'state') ?? '')) errors.push(`${id}: işaret durumu geçersiz`);
+    } else if (kind === 'label') {
+      if (!base.tags.some((t) => t.id === str(e, 'tag'))) errors.push(`${id}: etiket yok`);
+    } else if (kind === 'table' || kind === 'vars') {
+      // Tablo ve değerler sahneye çizilmez; panel ve metinler kullanır.
     } else {
       errors.push(`${id}: bilinmeyen tür ${String(kind)}`);
     }
