@@ -186,3 +186,50 @@ test.describe('Link state ve Dijkstra', () => {
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
+
+test.describe('TCP bağlantısı', () => {
+  async function open(page: Page) {
+    await page.goto('/ag/tcp-baglanti/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('adımlar, durumlar, Wireshark ve seçim', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(9);
+    for (let i = 0; i < 9; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(150);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tcp-${i + 1}.png` });
+    }
+    // El sıkışmanın ikinci adımı: SYN, ACK segmenti 58 bayt, sıra numarası gerçek değeriyle.
+    await bar.nth(2).click();
+    await expect(page.locator('.wireshark h3')).toContainText('58 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('Flags: 0x012 (SYN, ACK)');
+    await expect(page.locator('.terminal').nth(1)).toContainText('Flags [S.], seq 1062400000, ack 3912500001');
+
+    // Oka tıklayınca segmentin katmanları, duruma tıklayınca durumun açıklaması açılır.
+    await page.locator('.sahne [data-id="ok-synack"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('SYN, ACK segmenti');
+    await page.locator('.sahne [data-id="durum-sunucu-syn-received"]').click();
+    await expect(page.locator('.panel.bilgi')).toContainText('son ACK');
+    await page.locator('.sahne [data-id="istemci"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.panel.bilgi')).toContainText('192.168.1.10:51514');
+
+    await bar.nth(8).click();
+    await expect(page.locator('.wireshark')).toContainText('Bu adımda kabloda çerçeve yok');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const width = Number((await page.locator('.sahne svg').getAttribute('viewBox'))?.split(' ')[2]);
+    expect(width).toBe(info.project.name === 'telefon' ? 350 : 680);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await open(page);
+    await page.locator('.adim-cubugu button').nth(3).click();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});

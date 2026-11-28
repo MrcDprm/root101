@@ -2,6 +2,7 @@ import type { Timeline } from '@root101/cekirdek';
 import type { SceneSpec } from '@root101/cizim';
 import type { FrameSpec } from './cerceve.ts';
 import type { GeneratorId } from './hesap/index.ts';
+import type { SequenceSpec } from './sira.ts';
 
 // Her konunun ortak kısmı. Metinler aynı klasördeki tr.mdx ve en.mdx'tedir.
 interface BaseTopic {
@@ -33,6 +34,15 @@ export interface ComputedTopic extends BaseTopic {
   readonly input: string;
 }
 
-export type NetworkTopic = SceneTopic | ComputedTopic;
+// İki cihaz arasındaki mesajların sırasıyla anlatılan konu, örneğin TCP bağlantısı; adımlar elle yazılır.
+export interface SequenceTopic extends BaseTopic {
+  readonly kind: 'sira';
+  readonly sequence: SequenceSpec;
+  readonly timeline: Timeline;
+  readonly frames?: Readonly<Record<string, FrameSpec>>;
+  readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
+}
+
+export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

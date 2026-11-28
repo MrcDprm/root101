@@ -58,6 +58,9 @@ export const ui = {
     algorithmTable: 'Dijkstra tablosu',
     stepColumn: 'Adım',
     editGraph: 'Kendin dene: maliyetleri ve kaynağı değiştir',
+    sequenceHint: 'Şemada bir cihaza, oka ya da duruma tıklayınca ne olduğu burada açılır.',
+    stateName: '{device}: {state}',
+    portInfo: 'Bu bağlantıda kullandığı adres ve port: {address}.',
   },
   en: {
     play: 'Play',
@@ -116,6 +119,9 @@ export const ui = {
     algorithmTable: 'Dijkstra table',
     stepColumn: 'Step',
     editGraph: 'Try it: change the costs and the source',
+    sequenceHint: 'Click a device, an arrow or a state in the diagram to see what it is here.',
+    stateName: '{device}: {state}',
+    portInfo: 'Address and port it uses in this connection: {address}.',
   },
 } as const;
 

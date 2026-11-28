@@ -116,7 +116,7 @@ export interface Selection {
 }
 
 // Seçilebilir parça: tıklanır, Tab ile odaklanır, Enter ya da boşlukla seçilir.
-function Pick({ id, selection, children }: { id: string; selection: Selection | undefined; children: ReactNode }) {
+export function Pick({ id, selection, children }: { id: string; selection: Selection | undefined; children: ReactNode }) {
   const name = selection?.names[id];
   if (!selection || !name) return <>{children}</>;
   const choose = () => selection.onSelect(id);

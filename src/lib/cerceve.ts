@@ -12,6 +12,10 @@ export interface FieldDef {
   readonly format: FieldFormat;
   // Bilinen değerlerin adları, örneğin Opcode 1 = request.
   readonly names?: Readonly<Record<number, string>>;
+  // Değeri elle yazılmaz, çerçevenin baytlarından hesaplanır: uzunluk, sağlama toplamı gibi.
+  readonly compute?: 'ipv4-length' | 'ipv4-checksum' | 'tcp-offset-flags' | 'tcp-checksum';
+  // Wireshark'taki satırın iki noktadan sonraki kısmı; verilmezse değer ve adı yazılır.
+  readonly show?: (value: number) => string;
   readonly tr: string;
   readonly en: string;
 }
@@ -143,7 +147,177 @@ const ARP: LayerDef = {
   ],
 };
 
-export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP };
+const hex = (n: number, bytes: number) => `0x${n.toString(16).padStart(bytes * 2, '0')}`;
+
+const IPV4: LayerDef = {
+  key: 'ipv4',
+  title: (v) => `Internet Protocol Version 4, Src: ${v.src}, Dst: ${v.dst}`,
+  fields: [
+    {
+      key: 'verihl',
+      name: 'Version',
+      bytes: 1,
+      format: 'hex',
+      show: (n) => `${n >> 4}, Header Length: ${(n & 15) * 4} bytes`,
+      tr: 'İlk dört bit sürüm, yani 4. Son dört bit başlık uzunluğunu 4 baytlık birimlerle verir, 5 birim 20 bayt eder.',
+      en: 'The first four bits are the version, 4. The last four bits give the header length in 4-byte units, 5 units is 20 bytes.',
+    },
+    {
+      key: 'tos',
+      name: 'Differentiated Services Field',
+      bytes: 1,
+      format: 'hex',
+      tr: 'Paketin öncelik sınıfı. Sıradan trafikte 0 kalır.',
+      en: 'The priority class of the packet. It stays 0 for ordinary traffic.',
+    },
+    {
+      key: 'totlen',
+      name: 'Total Length',
+      bytes: 2,
+      format: 'uint',
+      compute: 'ipv4-length',
+      tr: 'IP başlığı ile içindeki TCP segmentinin toplam bayt sayısı. Ethernet başlığı sayılmaz.',
+      en: 'The total number of bytes of the IP header and the TCP segment inside it. The Ethernet header is not counted.',
+    },
+    {
+      key: 'id',
+      name: 'Identification',
+      bytes: 2,
+      format: 'hex',
+      tr: 'Paketin kimliği. Paket parçalanırsa parçalar bu değerle yeniden birleştirilir.',
+      en: 'The packet identifier. If the packet is fragmented, the pieces are reassembled by this value.',
+    },
+    {
+      key: 'flagsfrag',
+      name: 'Flags',
+      bytes: 2,
+      format: 'hex',
+      show: (n) => `0x${(n >> 13).toString(16)}${n & 0x4000 ? ", Don't fragment" : ''}, Fragment Offset: ${n & 0x1fff}`,
+      tr: 'Parçalama bayrakları. Don\'t fragment, yolda paketin bölünmemesini ister.',
+      en: "Fragmentation flags. Don't fragment asks that the packet is not split on the way.",
+    },
+    {
+      key: 'ttl',
+      name: 'Time to Live',
+      bytes: 1,
+      format: 'uint',
+      tr: 'Her router bu sayıyı bir azaltır, sıfır olunca paket atılır. Gelen paketin TTL değeri yolda kaç router geçtiğini ele verir.',
+      en: 'Every router lowers this number by one, and the packet is dropped at zero. The TTL of an arriving packet hints at how many routers it passed.',
+    },
+    {
+      key: 'proto',
+      name: 'Protocol',
+      bytes: 1,
+      format: 'uint',
+      names: { 1: 'ICMP', 6: 'TCP', 17: 'UDP' },
+      tr: 'İçerideki protokol. 6, TCP demektir.',
+      en: 'The protocol inside. 6 means TCP.',
+    },
+    {
+      key: 'csum',
+      name: 'Header Checksum',
+      bytes: 2,
+      format: 'hex',
+      compute: 'ipv4-checksum',
+      tr: 'Yalnızca IP başlığının sağlama toplamı. Başlığın 16 bitlik sözcükleri birler tümleyeniyle toplanır.',
+      en: "The checksum of the IP header only. The header's 16-bit words are added with ones' complement arithmetic.",
+    },
+    { key: 'src', name: 'Source Address', bytes: 4, format: 'ipv4', tr: 'Gönderenin IP adresi.', en: 'IP address of the sender.' },
+    { key: 'dst', name: 'Destination Address', bytes: 4, format: 'ipv4', tr: 'Alıcının IP adresi.', en: 'IP address of the receiver.' },
+  ],
+};
+
+const TCP_FLAGS: readonly [number, string][] = [
+  [0x01, 'FIN'],
+  [0x02, 'SYN'],
+  [0x04, 'RST'],
+  [0x08, 'PSH'],
+  [0x10, 'ACK'],
+];
+export const tcpFlagNames = (flags: number): string =>
+  TCP_FLAGS.filter(([bit]) => flags & bit)
+    .map(([, name]) => name)
+    .join(', ');
+
+const tcpFields = (withMss: boolean): FieldDef[] => [
+  { key: 'sport', name: 'Source Port', bytes: 2, format: 'uint', tr: 'Gönderen uygulamanın portu.', en: 'Port of the sending application.' },
+  { key: 'dport', name: 'Destination Port', bytes: 2, format: 'uint', tr: 'Alıcı uygulamanın portu. 80, web sunucusudur.', en: 'Port of the receiving application. 80 is a web server.' },
+  {
+    key: 'seq',
+    name: 'Sequence Number (raw)',
+    bytes: 4,
+    format: 'uint',
+    tr: 'Bu segmentin ilk baytının sıra numarası. SYN de bir bayt sayılır, bu yüzden karşı taraf bir fazlasını bekler.',
+    en: 'The sequence number of the first byte of this segment. SYN also counts as one byte, so the other side expects one more.',
+  },
+  {
+    key: 'ack',
+    name: 'Acknowledgment Number (raw)',
+    bytes: 4,
+    format: 'uint',
+    tr: 'Karşı taraftan beklenen bir sonraki bayt. ACK bayrağı yoksa anlamı yoktur ve 0 olur.',
+    en: 'The next byte expected from the other side. Without the ACK flag it has no meaning and is 0.',
+  },
+  {
+    key: 'offflags',
+    name: 'Header Length',
+    bytes: 2,
+    format: 'hex',
+    compute: 'tcp-offset-flags',
+    show: (n) => `${(n >> 12) * 4} bytes, Flags: ${hex(n & 0x1ff, 2).replace('0x0', '0x')} (${tcpFlagNames(n & 0x1ff)})`,
+    tr: 'İlk dört bit TCP başlık uzunluğu, kalan bitler bayraklar: SYN bağlantı açar, ACK onaylar, FIN kapatır.',
+    en: 'The first four bits are the TCP header length and the rest are flags: SYN opens a connection, ACK acknowledges, FIN closes.',
+  },
+  {
+    key: 'win',
+    name: 'Window',
+    bytes: 2,
+    format: 'uint',
+    tr: 'Gönderenin şu an alabileceği bayt sayısı. Akış kontrolü bu değerle yapılır.',
+    en: 'How many bytes the sender can receive right now. Flow control works with this value.',
+  },
+  {
+    key: 'csum',
+    name: 'Checksum',
+    bytes: 2,
+    format: 'hex',
+    compute: 'tcp-checksum',
+    tr: 'TCP sağlama toplamı. IP adreslerini içeren bir sahte başlıkla birlikte bütün segment üzerinden hesaplanır.',
+    en: 'The TCP checksum. It is computed over the whole segment together with a pseudo header that holds the IP addresses.',
+  },
+  { key: 'urg', name: 'Urgent Pointer', bytes: 2, format: 'uint', tr: 'Acil veri göstergesi, pratikte kullanılmaz.', en: 'Urgent data pointer, unused in practice.' },
+  ...(withMss
+    ? [
+        {
+          key: 'opt',
+          name: 'Options',
+          bytes: 4,
+          format: 'hex' as const,
+          show: (n: number) => `Maximum segment size: ${n & 0xffff} bytes`,
+          tr: 'Seçenekler. MSS, bu tarafın tek segmentte alabileceği en büyük veri miktarıdır ve yalnızca SYN segmentlerinde gönderilir.',
+          en: 'Options. The MSS is the largest amount of data this side accepts in one segment and is only sent in SYN segments.',
+        },
+      ]
+    : []),
+];
+
+const tcpTitle = (v: Readonly<Record<string, FieldValue>>) =>
+  `Transmission Control Protocol, Src Port: ${v.sport}, Dst Port: ${v.dport}, Flags: ${tcpFlagNames(Number(v.flags ?? 0))}`;
+
+const TCP: LayerDef = { key: 'tcp', title: tcpTitle, fields: tcpFields(false) };
+const TCP_MSS: LayerDef = { key: 'tcp-mss', title: tcpTitle, fields: tcpFields(true) };
+
+export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, tcp: TCP, 'tcp-mss': TCP_MSS };
+
+// Birler tümleyeni toplamı: 16 bitlik sözcükler toplanır, taşan bitler başa eklenir, sonuç ters çevrilir.
+export function onesComplementSum(bytes: readonly number[]): number {
+  let sum = 0;
+  for (let i = 0; i < bytes.length; i += 2) sum += ((bytes[i] ?? 0) << 8) + (bytes[i + 1] ?? 0);
+  while (sum > 0xffff) sum = (sum & 0xffff) + (sum >>> 16);
+  return sum;
+}
+
+const checksumOf = (bytes: readonly number[]) => ~onesComplementSum(bytes) & 0xffff;
 
 export class FrameError extends Error {
   override name = 'FrameError';
@@ -178,17 +352,22 @@ export interface FieldSpan {
 export interface EncodedFrame {
   readonly bytes: readonly number[];
   readonly spans: readonly FieldSpan[];
+  // Hesaplanan alanların bulunan değerleri, katman.alan anahtarıyla.
+  readonly computed: Readonly<Record<string, number>>;
 }
 
 export function encodeFrame(frame: FrameSpec): EncodedFrame {
   const bytes: number[] = [];
   const spans: FieldSpan[] = [];
+  const layerStart: number[] = [];
   frame.forEach((spec, layer) => {
     const def = LAYERS[spec.layer];
     if (!def) throw new FrameError(`Bilinmeyen katman: ${spec.layer}`);
+    layerStart.push(bytes.length);
     for (const f of def.fields) {
-      const v = spec.values[f.key];
       const where = `${spec.layer}.${f.key}`;
+      // Hesaplanan alan önce sıfırla doldurulur, bütün baytlar yerleşince yazılır.
+      const v = f.compute ? 0 : spec.values[f.key];
       if (v === undefined) throw new FrameError(`${where}: değer eksik`);
       const part = f.format === 'mac' ? macBytes(v, where) : f.format === 'ipv4' ? ipv4Bytes(v, where) : uintBytes(v, f.bytes, where);
       if (part.length !== f.bytes) throw new FrameError(`${where}: ${f.bytes} bayt olmalı`);
@@ -196,11 +375,45 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
       bytes.push(...part);
     }
   });
-  return { bytes, spans };
+  layerStart.push(bytes.length);
+
+  const computed: Record<string, number> = {};
+  const write = (layer: number, key: string, value: number) => {
+    const span = spans.find((s) => s.layer === layer && s.field === key) as FieldSpan;
+    uintBytes(value, span.end - span.start, key).forEach((b, i) => (bytes[span.start + i] = b));
+    computed[`${layer}.${key}`] = value;
+  };
+  const layerBytes = (layer: number) => bytes.slice(layerStart[layer], layerStart[layer + 1]);
+  // Sıra önemli: uzunluk ve bayraklar önce, sağlama toplamları en son yazılır.
+  const order = ['ipv4-length', 'tcp-offset-flags', 'tcp-checksum', 'ipv4-checksum'] as const;
+  for (const kind of order) {
+    frame.forEach((spec, layer) => {
+      const def = LAYERS[spec.layer] as LayerDef;
+      for (const f of def.fields.filter((x) => x.compute === kind)) {
+        const start = layerStart[layer] as number;
+        if (kind === 'ipv4-length') write(layer, f.key, bytes.length - start);
+        if (kind === 'ipv4-checksum') write(layer, f.key, checksumOf(layerBytes(layer)));
+        if (kind === 'tcp-offset-flags') {
+          const flags = Number(spec.values.flags ?? 0);
+          if (!Number.isInteger(flags) || flags < 0 || flags > 0x1ff) throw new FrameError(`${spec.layer}.flags: geçersiz bayrak ${flags}`);
+          write(layer, f.key, ((layerBytes(layer).length / 4) << 12) | flags);
+        }
+        if (kind === 'tcp-checksum') {
+          const ip = frame[layer - 1];
+          if (ip?.layer !== 'ipv4') throw new FrameError(`${spec.layer}: TCP'nin önünde IPv4 katmanı olmalı`);
+          const segment = bytes.slice(start);
+          const pseudo = [...ipv4Bytes(ip.values.src ?? '', 'ipv4.src'), ...ipv4Bytes(ip.values.dst ?? '', 'ipv4.dst'), 0, 6, ...uintBytes(segment.length, 2, 'length')];
+          write(layer, f.key, checksumOf([...pseudo, ...segment]));
+        }
+      }
+    });
+  }
+  return { bytes, spans, computed };
 }
 
 // Alanın Wireshark'taki satırı: Type: ARP (0x0806), Opcode: request (1) gibi.
 export function fieldLine(f: FieldDef, v: FieldValue): string {
+  if (f.show && typeof v === 'number') return `${f.name}: ${f.show(v)}`;
   const name = typeof v === 'number' ? f.names?.[v] : undefined;
   if (f.format === 'hex' && typeof v === 'number') {
     const hex = `0x${v.toString(16).padStart(f.bytes * 2, '0')}`;
@@ -232,14 +445,15 @@ export interface FrameView {
 }
 
 export function frameView(frame: FrameSpec, lang: 'tr' | 'en'): FrameView {
-  const { bytes, spans } = encodeFrame(frame);
+  const { bytes, spans, computed } = encodeFrame(frame);
   const layers = frame.map((spec, layer) => {
     const def = LAYERS[spec.layer] as LayerDef;
     return {
       title: def.title(spec.values),
       fields: def.fields.map((f) => {
         const span = spans.find((s) => s.layer === layer && s.field === f.key) as FieldSpan;
-        return { id: `${layer}.${f.key}`, line: fieldLine(f, spec.values[f.key] as FieldValue), note: f[lang], start: span.start, end: span.end };
+        const value = computed[`${layer}.${f.key}`] ?? (spec.values[f.key] as FieldValue);
+        return { id: `${layer}.${f.key}`, line: fieldLine(f, value), note: f[lang], start: span.start, end: span.end };
       }),
     };
   });
