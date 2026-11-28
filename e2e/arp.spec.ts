@@ -233,3 +233,32 @@ test.describe('TCP bağlantısı', () => {
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
+
+test('çözümlü soru adım adım açılır, sorular kontrol edilir', async ({ page }) => {
+  await openPlayer(page);
+  const worked = page.locator('.cozumlu');
+  await worked.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => !document.querySelector('astro-island:has(.cozumlu)')?.hasAttribute('ssr'));
+  for (let i = 1; i <= 4; i++) {
+    await worked.getByRole('button', { name: 'Sonraki adımı göster' }).click();
+    await expect(worked.locator('.cozum li')).toHaveCount(i);
+  }
+  await worked.getByRole('button', { name: 'Cevabı göster' }).click();
+  await expect(worked.locator('.cevap')).toContainText('Üç çerçeve');
+  await expect(worked.getByRole('button', { name: 'Sonraki adımı göster' })).toHaveCount(0);
+  await worked.getByRole('button', { name: 'Baştan başla' }).click();
+  await expect(worked.locator('.cozum li')).toHaveCount(0);
+
+  await page.waitForFunction(() => !document.querySelector('astro-island:has(.sinav)')?.hasAttribute('ssr'));
+  const first = page.locator('.soru-kart').first();
+  await first.getByRole('button', { name: 'Kontrol et' }).click();
+  await expect(first.getByRole('alert')).toHaveText('Önce bir seçenek seç.');
+  await first.locator('.secenek').nth(1).click();
+  await expect(first.getByRole('alert')).toHaveCount(0);
+  await first.getByRole('button', { name: 'Kontrol et' }).click();
+  await expect(first.locator('.sonuc')).toContainText('Yanlış. Doğru cevap: ff:ff:ff:ff:ff:ff.');
+  await first.locator('.secenek').nth(0).click();
+  await expect(first.locator('.sonuc')).toHaveCount(0);
+  await first.getByRole('button', { name: 'Kontrol et' }).click();
+  await expect(first.locator('.sonuc')).toContainText('Doğru.');
+});

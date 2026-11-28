@@ -1,6 +1,7 @@
 import type { SceneState } from '@root101/cekirdek';
 import { Scene } from '@root101/cizim';
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useInputBox } from '@root101/cekirdek/react';
+import { useId, useRef, type FormEvent } from 'react';
 import BitIzgarasi, { bitRows, prefixOf } from '@/components/sahneler/BitIzgarasi.tsx';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { frameToScene, tableOf, terminals } from '@/lib/ag.ts';
@@ -33,15 +34,12 @@ const varsOf = (frame: SceneState): Record<string, string | number> => {
 export default function HesapOynatici({ generator, input, stepTexts, rowLabels, inputLabel, inputHint, errors, ui, title }: Props) {
   const inputId = useId();
   const errorId = useId();
-  const [draft, setDraft] = useState(input);
-  const [committed, setCommitted] = useState(input);
-  const [error, setError] = useState<string | null>(null);
-
-  const built = useMemo(() => {
-    const result = buildTimeline(generator, committed);
-    if (!result.ok) throw new Error(`Örnek girdi geçersiz: ${committed}`);
-    return result;
-  }, [generator, committed]);
+  const box = useInputBox(input, (text) => {
+    const r = buildTimeline(generator, text);
+    return r.ok ? { ok: true, value: r } : { ok: false, error: r.error };
+  });
+  const built = box.result;
+  const error = box.error === null ? null : (errors[box.error] ?? box.error);
   const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(built.timeline);
   const rootRef = useRef<HTMLElement | null>(null);
   const narrow = useNarrow(rootRef);
@@ -58,13 +56,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const result = buildTimeline(generator, draft);
-    if (!result.ok) {
-      setError(errors[result.error] ?? result.error);
-      return;
-    }
-    setError(null);
-    setCommitted(draft.trim());
+    box.submit();
   };
 
   const form = generators[generator].form;
@@ -76,11 +68,8 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
           <div className="satir">
             <input
               id={inputId}
-              value={draft}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                setError(null);
-              }}
+              value={box.draft}
+              onChange={(e) => box.setDraft(e.target.value)}
               inputMode="decimal"
               autoComplete="off"
               spellCheck={false}
@@ -93,11 +82,8 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
       ) : (
         <>
           <GrafFormu
-            value={draft}
-            onChange={(next) => {
-              setDraft(next);
-              setError(null);
-            }}
+            value={box.draft}
+            onChange={box.setDraft}
             sourceLabel={ui.sourceNode}
             costsLabel={inputLabel}
             invalid={!!error}

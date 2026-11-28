@@ -6,7 +6,9 @@
     "jsx": "react-jsx",
     "jsxImportSource": "react",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@root101/cekirdek": ["./packages/cekirdek/src/index.ts"],
+      "@root101/cekirdek/react": ["./packages/cekirdek/src/react.ts"]
     }
   }
 }
