@@ -1,0 +1,103 @@
+---
+baslik: Email
+terim: Electronic Mail, SMTP and IMAP
+karsilik: how a message travels between mail servers and is read
+tanim: Email works by the sender's mail server delivering the message to the recipient's mail server with SMTP, and the recipient reading it from their own server with a protocol such as IMAP.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Ayşe sends a message to Mehmet with the mail app on her phone. Mehmet reads it on his laptop. Which protocols carry the message on its way, and in what order?
+  adimlar:
+    - Ayşe's app sends the message to her own mail server, mail.example.org, with SMTP. Usually port 587 and a password are used.
+    - mail.example.org finds the mail server of the example.com domain from its MX record in DNS, mx.example.com.
+    - mail.example.org delivers the message to mx.example.com with SMTP on port 25. That is the conversation on this page.
+    - Mehmet's app reads the message from mx.example.com with IMAP. The message stays on the server, so Mehmet can see it from other devices too.
+  cevap: In order SMTP, an MX query in DNS, SMTP between the servers, and IMAP for reading. SMTP only pushes the message towards a server; pulling it from the server needs IMAP or POP3.
+sorular:
+  - soru: How does the sending server find the recipient's mail server?
+    secenekler:
+      - It asks DNS for the domain's MX record
+      - It reads the recipient's IP address from the message
+      - It broadcasts to all servers
+      - Every domain's mail server is fixed
+    dogru: 0
+    aciklama: For example.com the MX record points to mx.example.com. The 10 in front is the priority; if there are several servers, the lower one is tried first.
+  - soru: How does the receiving server know where the message ends?
+    secenekler:
+      - From a line containing only a dot
+      - When the connection closes
+      - From the Subject line
+      - From the QUIT command
+    dogru: 0
+    aciklama: Everything after DATA is the message, and a line containing only a dot ends it. The 354 reply says so.
+  - soru: What do SMTP reply codes starting with 2 mean?
+    secenekler:
+      - The command succeeded
+      - More data is expected
+      - A temporary error, try again later
+      - A permanent error
+    dogru: 0
+    aciklama: Codes starting with 2 mean success, with 3 continue, with 4 a temporary error and with 5 a permanent error. 354 is a 3 code saying the message may be sent.
+  - soru: Why is SMTP not used for the recipient to read the message?
+    secenekler:
+      - SMTP only pushes messages towards a server and has no command to pull them
+      - SMTP is not encrypted
+      - SMTP uses UDP
+      - SMTP carries only text
+    dogru: 0
+    aciklama: SMTP is a push protocol. The recipient's app pulls the message from the server with IMAP or POP3.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '2.3'
+    baslik: Electronic Mail in the Internet
+  - eser: RFC 5321
+    baslik: Simple Mail Transfer Protocol
+  - eser: RFC 9051
+    baslik: Internet Message Access Protocol, Version 4rev2
+cihazlar:
+  gonderen:
+    ad: Sending mail server
+    rol: The mail server of Ayşe's domain, mail.example.org. It tries to deliver the message it got from Ayşe's app to the recipient's server. If it cannot, it keeps the message in a queue and tries again later.
+  alici:
+    ad: Receiving mail server
+    rol: The mail server of the example.com domain, mx.example.com. It accepts SMTP connections on port 25 and puts the message into Mehmet's mailbox.
+cerceveler:
+  karsilama: 220 greeting
+  ehlo: EHLO command
+  ehlo-250: EHLO reply with the server's features
+  mail: MAIL FROM command
+  mail-250: 250 Ok
+  rcpt: RCPT TO command
+  rcpt-250: 250 Ok
+  data: DATA command
+  data-354: 354 reply
+  ileti: The message itself
+  ileti-250: 250, queued
+  quit: QUIT command
+  quit-221: 221 Bye
+adimlar:
+  karsilama:
+    baslik: The MX record and the greeting
+    metin: The sending server finds the mail server of example.com from the MX record in DNS, mx.example.com. It opens a TCP connection to it on port 25. Once connected, the receiver speaks first, with a greeting line with the code 220.
+  ehlo:
+    baslik: EHLO, introduce yourself
+    metin: The sender gives its name with EHLO. The receiver answers with 250 and lists the features it supports line by line. Lines with a dash after 250 continue, and the last line with a space ends the list.
+  mail:
+    baslik: MAIL FROM, who is sending
+    metin: The sender gives the message's sender address with MAIL FROM. If delivery fails, the error message goes back to this address. The receiver accepts with 250 Ok.
+  rcpt:
+    baslik: RCPT TO, who is receiving
+    metin: The sender gives the recipient's address with RCPT TO. For several recipients this command is repeated for each. The receiving server knows this address and says 250 Ok.
+  data:
+    baslik: DATA, you may send the message
+    metin: The sender gives the DATA command. The receiver answers with 354 and says the message must end with a line containing only a dot.
+  ileti:
+    baslik: The message itself
+    metin: The message goes as plain text. First the From, To and Subject headers, an empty line, then the body and the dot that ends the message. These From and To lines are part of the message and do not have to match MAIL FROM and RCPT TO on the envelope. The receiver says with 250 that it queued the message.
+  quit:
+    baslik: QUIT and the log entry
+    metin: The sender ends the conversation with QUIT, the receiver answers with 221 and the TCP connection closes. The sending server's log shows the message delivered with status=sent.
+  okuma:
+    baslik: Mehmet reads the message
+    metin: The message is now on mx.example.com, in Mehmet's mailbox. Mehmet's mail app connects to the server with IMAP and reads it. SMTP only pushes messages forward; pulling them from the server is IMAP's job.
+---
