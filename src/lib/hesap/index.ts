@@ -4,6 +4,7 @@ import { CIDR_STEP_IDS, cidrTimeline, parseCidr } from './cidr.ts';
 import { DIJKSTRA_STEP_IDS, dijkstraScene, dijkstraTimeline, parseGraph } from './dijkstra.ts';
 import { FRAG_STEP_IDS, fragTimeline, MIN_MTU, MIN_SIZE, parseFragInput } from './parcalama.ts';
 import { LINE_STEP_IDS, lineTimeline, parseBits } from './hatkodlama.ts';
+import { CONGESTION_STEP_IDS, congestionTimeline, MAX_THRESHOLD, MIN_THRESHOLD, parseCongestionInput, ROUNDS } from './tikaniklik.ts';
 
 // Adımları kullanıcının girdisinden üreten konular. Tarayıcıya fonksiyon gönderilemediği için konu, üreticisini adıyla seçer.
 // form: girdi kutusunun türü; text tek satırlık metin, graph bağlantı maliyetleri ve kaynak düğüm,
@@ -25,6 +26,16 @@ export const generators = {
     stepIds: LINE_STEP_IDS as readonly string[],
     form: 'text',
     table: { title: 'signalTable', first: 'codeColumn' },
+  },
+  tikaniklik: {
+    stepIds: CONGESTION_STEP_IDS as readonly string[],
+    form: 'numbers',
+    fields: [
+      { key: 'esik', min: MIN_THRESHOLD, max: MAX_THRESHOLD },
+      { key: 'ack', min: 0, max: ROUNDS - 1 },
+      { key: 'zaman', min: 0, max: ROUNDS - 1 },
+    ] as readonly NumberField[],
+    table: { title: 'phaseTable', first: 'roundColumn' },
   },
   parcalama: {
     stepIds: FRAG_STEP_IDS as readonly string[],
@@ -53,6 +64,10 @@ export function buildTimeline(id: GeneratorId, input: string): BuildResult {
       const parsed = parseBits(input);
       return parsed.ok ? { ok: true, timeline: lineTimeline(parsed.value) } : { ok: false, error: parsed.error };
     }
+    case 'tikaniklik': {
+      const parsed = parseCongestionInput(input);
+      return parsed.ok ? { ok: true, timeline: congestionTimeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
     case 'parcalama': {
       const parsed = parseFragInput(input);
       return parsed.ok ? { ok: true, timeline: fragTimeline(parsed.value) } : { ok: false, error: parsed.error };
@@ -72,6 +87,7 @@ export const generatorErrors: Readonly<Record<GeneratorId, readonly string[]>> =
   dijkstra: ['format', 'source', 'cost'],
   parcalama: ['format', 'boy', 'mtu', 'cok'],
   hatkodlama: ['format', 'uzunluk'],
+  tikaniklik: ['format', 'esik', 'tur', 'yakin'],
 };
 
 // Aynı türden tekrar eden adımlar tek metni paylaşır: tur-3 adımı tur metnini kullanır.
