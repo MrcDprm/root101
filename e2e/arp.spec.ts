@@ -800,3 +800,73 @@ test.describe('E-posta', () => {
     await noViolations(page);
   });
 });
+
+test.describe('Yönlendirme tablosu', () => {
+  test('her satır denenir, farklı bit işaretlenir, en uzun eşleşme seçilir', async ({ page }, info) => {
+    await openTopic(page, 'yonlendirme-tablosu');
+    const bar = await shootSteps(page, 'yonlendirme', 7, info.project.name);
+    await bar.nth(5).click();
+    // Ayrılan bit hem hedef satırında hem tablo satırında işaretlenir.
+    await expect(page.locator('.bit.fark')).toHaveCount(2);
+    await expect(page.locator('.aciklama h2')).toContainText('192.168.1.0/24');
+    await bar.nth(6).click();
+    await expect(page.locator('.tablo-paneli tbody tr').nth(3)).toContainText('Seçildi');
+    await expect(page.locator('.terminal')).toContainText('10.20.30.77 dev eth3 src 10.20.30.1 uid 0');
+
+    await openTab(page, 'Kendin dene');
+    const input = page.locator('.deneme input');
+    await input.fill('10.20.30');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('IPv4');
+    await input.fill('8.8.8.8');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toHaveCount(0);
+    await closeSheet(page);
+    await bar.last().click();
+    await expect(page.locator('.terminal')).toContainText('via 203.0.113.1 dev eth0');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'yonlendirme-tablosu');
+    await page.locator('.adim-cubugu button').nth(5).click();
+    await noViolations(page);
+  });
+});
+
+test.describe('Alt ağlar', () => {
+  test('ödünç bitler, alt ağ tablosu ve kendin dene', async ({ page }, info) => {
+    await openTopic(page, 'alt-aglar');
+    const bar = await shootSteps(page, 'altaglar', 7, info.project.name);
+    await bar.nth(1).click();
+    await expect(page.locator('.bit.odunc')).toHaveCount(2);
+    await expect(page.locator('.aciklama')).toContainText('/26');
+    await bar.nth(6).click();
+    await expect(page.locator('.tablo-paneli tbody tr')).toHaveCount(4);
+    await expect(page.locator('.tablo-paneli tbody tr').nth(1)).toContainText('192.168.10.127');
+    await expect(page.locator('.aciklama h2')).toHaveText('Her alt ağda 62 cihaz');
+
+    await openTab(page, 'Kendin dene');
+    const input = page.locator('.deneme input');
+    await input.fill('192.168.10.5/24 4');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('ağ adresi değil');
+    await input.fill('172.16.0.0/16 6');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toHaveCount(0);
+    await closeSheet(page);
+    await bar.last().click();
+    await expect(page.locator('.tablo-paneli tbody tr')).toHaveCount(6);
+    await expect(page.locator('.tablo-paneli tbody tr').last()).toContainText('172.16.160.0/19');
+    await expect(page.locator('.aciklama')).toContainText('8190');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'alt-aglar');
+    await page.locator('.adim-cubugu button').nth(1).click();
+    await noViolations(page);
+  });
+});

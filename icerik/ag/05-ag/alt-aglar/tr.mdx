@@ -1,0 +1,85 @@
+---
+baslik: Alt ağlara bölme
+terim: Subnetting
+karsilik: Alt ağlara bölme
+tanim: Alt ağlara bölme, bir ağın cihaz kısmından bit ödünç alıp öneki uzatarak ağı eşit büyüklükte daha küçük ağlara ayırmaktır.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Kendin dene: ağ ve alt ağ sayısı'
+  ipucu: Ağ adresi, önek ve boşluktan sonra alt ağ sayısı yaz, örneğin 10.0.0.0/16 8. Alt ağ sayısı 2 ile 8 arasında olabilir.
+hatalar:
+  format: Ağı, öneki ve alt ağ sayısını 192.168.10.0/24 4 biçiminde yaz.
+  ip: Her sayı 0 ile 255 arasında olmalı.
+  prefix: Önek en fazla 30 olabilir.
+  ag: Bu bir ağ adresi değil, cihaz kısmındaki bitler sıfır olmalı. Örneğin 192.168.10.5/24 yerine 192.168.10.0/24 yaz.
+  sayi: Alt ağ sayısı 2 ile 8 arasında olmalı.
+  kucuk: Bu ağ bu kadar alt ağa bölünemez, her alt ağda en az iki cihaz adresi kalmalı.
+satirlar:
+  ag: Ağ adresi
+  alt: Alt ağ
+  yayin: Yayın
+cozumluSoru:
+  soru: 172.16.0.0/16 ağı 6 alt ağa bölünecek. Kaç bit ödünç alınır, yeni önek ne olur, kaç alt ağ boş kalır ve 6. alt ağın adresi nedir?
+  adimlar:
+    - 6 alt ağ için 2'nin 6'dan büyük ya da eşit en küçük kuvveti gerekir, 2 üzeri 3 eşittir 8. 3 bit ödünç alınır.
+    - Önek /16'dan /19'a çıkar. 8 alt ağdan 6'sı kullanılır, 2'si boş kalır.
+    - Her alt ağ 2 üzeri 13, yani 8192 adres. Üçüncü baytta bu 32'lik adımlar demektir, 0, 32, 64, 96, 128, 160.
+    - 6. alt ağ 172.16.160.0/19. Her alt ağda 8192 eksi 2, yani 8190 cihaz adresi var.
+  cevap: 3 bit ödünç alınır, yeni önek /19 olur, 2 alt ağ boş kalır ve 6. alt ağ 172.16.160.0/19'dur. Kendin dene kutusuna 172.16.0.0/16 6 yazarak kontrol edebilirsin.
+sorular:
+  - soru: Bir ağı 4 eşit alt ağa bölmek için kaç bit ödünç alınır?
+    secenekler:
+      - '1'
+      - '2'
+      - '4'
+      - '8'
+    dogru: 1
+    aciklama: k bit, 2 üzeri k alt ağ verir. 2 üzeri 2 eşittir 4.
+  - soru: 192.168.10.0/24 dört alt ağa bölününce ikinci alt ağın yayın adresi nedir?
+    secenekler:
+      - 192.168.10.63
+      - 192.168.10.127
+      - 192.168.10.128
+      - 192.168.10.191
+    dogru: 1
+    aciklama: Her alt ağ 64 adres. İkinci alt ağ 192.168.10.64 ile başlar, 192.168.10.127 ile biter. Son adres yayın adresidir.
+  - soru: 5 alt ağ istenirse ne olur?
+    secenekler:
+      - 3 bit ödünç alınır, 8 alt ağdan 3'ü boş kalır
+      - Ağ 5 eşit parçaya bölünür
+      - 5 bit ödünç alınır
+      - Bölünemez
+    dogru: 0
+    aciklama: Alt ağlar 2'nin kuvveti kadar olur. 5'i karşılayan en küçük kuvvet 8'dir, 2 üzeri 3. Fazla alt ağlar daha sonra kullanılmak üzere boş kalır.
+  - soru: Önek uzadıkça ne olur?
+    secenekler:
+      - Alt ağ sayısı artar, her alt ağdaki cihaz sayısı azalır
+      - Alt ağ sayısı ve cihaz sayısı birlikte artar
+      - Hiçbir şey değişmez
+      - Cihaz sayısı artar
+    dogru: 0
+    aciklama: Ödünç alınan her bit alt ağ sayısını iki katına çıkarır, her alt ağın adres sayısını yarıya indirir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '4.3.2'
+    baslik: IPv4 Addressing
+  - eser: RFC 950
+    baslik: Internet Standard Subnetting Procedure
+adimlar:
+  ag:
+    baslik: '{ag} ağı'
+    metin: Elimizdeki ağ {ag}. İlk {onek} bit ağı, kalan {kalan} bit ise bu ağdaki cihazları gösterir. Ağ {sayi} alt ağa bölünecek.
+  odunc:
+    baslik: '{odunc} bit ödünç alınır'
+    metin: '{sayi} alt ağ için cihaz kısmından {odunc} bit ödünç alınır, çünkü {odunc} bit 2 üzeri {odunc}, yani {parca} farklı değer alabilir. Mor bitler ödünç alınan bitlerdir. Önek /{onek}''dan /{yeni}''ya uzar.'
+  alt:
+    baslik: '{sira}. alt ağ, {altag}'
+    metin: Ödünç bitlere {ikili} yazılınca {sira}. alt ağ çıkar, {altag}. İlk cihaz adresi {ilk}, son cihaz adresi {son}, yayın adresi {yayin}. Tablo her alt ağda bir satır büyür.
+  ozet:
+    baslik: Her alt ağda {cihaz} cihaz
+    metin: Yeni önek /{yeni}, her alt ağda {kalan} cihaz biti ve {cihaz} kullanılabilir adres var. Ağ adresi ile yayın adresi cihazlara verilmez, ilk cihaz ağ adresinden bir sonraki, son cihaz yayın adresinden bir önceki adrestir. Kullanılmayan {bos} alt ağ daha sonra eklenecek ağlar için boş kalır.
+  ozet-tam:
+    baslik: Her alt ağda {cihaz} cihaz
+    metin: Yeni önek /{yeni}, her alt ağda {kalan} cihaz biti ve {cihaz} kullanılabilir adres var. Ağ adresi ile yayın adresi cihazlara verilmez, ilk cihaz ağ adresinden bir sonraki, son cihaz yayın adresinden bir önceki adrestir. {sayi} alt ağın hepsi kullanılır, boş alt ağ kalmaz.
+---

@@ -1,0 +1,85 @@
+---
+baslik: Subnetting
+terim: Subnetting
+karsilik: splitting a network into equal smaller networks
+tanim: Subnetting means borrowing bits from a network's host part and lengthening the prefix to split the network into smaller networks of equal size.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Try it: network and number of subnets'
+  ipucu: Enter the network address, the prefix and, after a space, the number of subnets, for example 10.0.0.0/16 8. The number of subnets can be 2 to 8.
+hatalar:
+  format: Enter the network, prefix and number of subnets as 192.168.10.0/24 4.
+  ip: Each number must be between 0 and 255.
+  prefix: The prefix can be at most 30.
+  ag: This is not a network address; the bits in the host part must be zero. For example, enter 192.168.10.0/24 instead of 192.168.10.5/24.
+  sayi: The number of subnets must be between 2 and 8.
+  kucuk: This network cannot be split into that many subnets; each subnet must keep at least two host addresses.
+satirlar:
+  ag: Network address
+  alt: Subnet
+  yayin: Broadcast
+cozumluSoru:
+  soru: The network 172.16.0.0/16 is to be split into 6 subnets. How many bits are borrowed, what is the new prefix, how many subnets stay empty and what is the address of the 6th subnet?
+  adimlar:
+    - 6 subnets need the smallest power of 2 that is 6 or more, 2 to the 3rd is 8. 3 bits are borrowed.
+    - The prefix grows from /16 to /19. 6 of the 8 subnets are used and 2 stay empty.
+    - Each subnet is 2 to the 13th, 8192 addresses. In the third byte that means steps of 32, 0, 32, 64, 96, 128, 160.
+    - The 6th subnet is 172.16.160.0/19. Each subnet has 8192 minus 2, which is 8190 host addresses.
+  cevap: 3 bits are borrowed, the new prefix is /19, 2 subnets stay empty and the 6th subnet is 172.16.160.0/19. You can check this by entering 172.16.0.0/16 6 in the try-it box.
+sorular:
+  - soru: How many bits are borrowed to split a network into 4 equal subnets?
+    secenekler:
+      - '1'
+      - '2'
+      - '4'
+      - '8'
+    dogru: 1
+    aciklama: k bits give 2 to the k subnets. 2 to the 2nd is 4.
+  - soru: When 192.168.10.0/24 is split into four subnets, what is the broadcast address of the second subnet?
+    secenekler:
+      - 192.168.10.63
+      - 192.168.10.127
+      - 192.168.10.128
+      - 192.168.10.191
+    dogru: 1
+    aciklama: Each subnet has 64 addresses. The second subnet starts at 192.168.10.64 and ends at 192.168.10.127. The last address is the broadcast address.
+  - soru: What happens if 5 subnets are wanted?
+    secenekler:
+      - 3 bits are borrowed and 3 of the 8 subnets stay empty
+      - The network is split into 5 equal parts
+      - 5 bits are borrowed
+      - It cannot be split
+    dogru: 0
+    aciklama: Subnets come in powers of 2. The smallest power that covers 5 is 8, 2 to the 3rd. The extra subnets stay empty for later use.
+  - soru: What happens as the prefix grows longer?
+    secenekler:
+      - The number of subnets grows and the number of hosts in each subnet shrinks
+      - Both the number of subnets and the number of hosts grow
+      - Nothing changes
+      - The number of hosts grows
+    dogru: 0
+    aciklama: Every borrowed bit doubles the number of subnets and halves the number of addresses in each subnet.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '4.3.2'
+    baslik: IPv4 Addressing
+  - eser: RFC 950
+    baslik: Internet Standard Subnetting Procedure
+adimlar:
+  ag:
+    baslik: 'The network {ag}'
+    metin: The network we have is {ag}. The first {onek} bits show the network and the remaining {kalan} bits show the hosts on it. The network will be split into {sayi} subnets.
+  odunc:
+    baslik: '{odunc} bits are borrowed'
+    metin: 'For {sayi} subnets, {odunc} bits are borrowed from the host part, because {odunc} bits can take 2 to the {odunc}, which is {parca}, different values. The purple bits are the borrowed bits. The prefix grows from /{onek} to /{yeni}.'
+  alt:
+    baslik: 'Subnet {sira}, {altag}'
+    metin: Writing {ikili} into the borrowed bits gives subnet {sira}, {altag}. The first host address is {ilk}, the last host address {son} and the broadcast address {yayin}. The table grows by one row for each subnet.
+  ozet:
+    baslik: '{cihaz} hosts in each subnet'
+    metin: The new prefix is /{yeni}, and each subnet has {kalan} host bits and {cihaz} usable addresses. The network address and the broadcast address are not given to hosts; the first host is the address right after the network address and the last host the one right before the broadcast address. The {bos} unused subnets stay empty for networks added later.
+  ozet-tam:
+    baslik: '{cihaz} hosts in each subnet'
+    metin: The new prefix is /{yeni}, and each subnet has {kalan} host bits and {cihaz} usable addresses. The network address and the broadcast address are not given to hosts; the first host is the address right after the network address and the last host the one right before the broadcast address. All {sayi} subnets are used and none stay empty.
+---

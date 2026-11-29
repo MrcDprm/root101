@@ -1,0 +1,88 @@
+---
+baslik: Routing table
+terim: Forwarding Table and Longest Prefix Match
+karsilik: how a router picks the outgoing interface
+tanim: A router compares an arriving packet's destination address with the networks in its forwarding table and picks the outgoing interface of the matching row with the longest prefix.
+zorluk: orta
+sure: 8
+girdi:
+  etiket: 'Try it: destination IP address'
+  ipucu: For example 10.20.99.1, 192.168.1.40 or 8.8.8.8.
+hatalar:
+  format: Enter an IPv4 address of four numbers, for example 10.20.30.77.
+  ip: Each number must be between 0 and 255.
+satirlar:
+  hedef: Destination
+  rota: Table row
+  ag: Destination network
+  cikis: Out
+  durum: Result
+  esit: Matches
+  farkli: No match
+  secildi: Chosen
+cozumluSoru:
+  soru: A router's table has the rows 0.0.0.0/0, 172.16.0.0/12, 172.16.4.0/22 and 172.16.5.0/24. Which row do packets to 172.16.5.200 and 172.16.6.9 leave through?
+  adimlar:
+    - The first 24 bits of 172.16.5.200 equal 172.16.5, so the /24 row matches. The /22, /12 and /0 rows match too.
+    - For 172.16.6.9, the /22 block covers 172.16.4.0 to 172.16.7.255, and 6 is in that range. The /24 row only covers addresses starting with 172.16.5, so it does not match.
+    - For each packet, the matching row with the longest prefix is chosen.
+  cevap: 172.16.5.200 leaves through the /24 row and 172.16.6.9 through the /22 row. The table in the try-it box is different, so solve this one by comparing the rows yourself.
+sorular:
+  - soru: If the destination matches several rows, which one does the router pick?
+    secenekler:
+      - The one with the longest prefix
+      - The first one in the table
+      - The one with the shortest prefix
+      - A random one
+    dogru: 0
+    aciklama: A longer prefix means a smaller, more specific network. Thanks to this rule a general row and a specific subnet inside it can sit in the same table.
+  - soru: Why does the 0.0.0.0/0 row match every address?
+    secenekler:
+      - Its prefix is 0, so there are no bits to compare
+      - Because all its bits are 0
+      - Because it is the router's own address
+      - It only matches private addresses
+    dogru: 0
+    aciklama: The prefix says how many bits are compared. With /0 no bits are compared, so this row is the default route and is used when no other row matches.
+  - soru: If the destination is 10.21.0.5, why does the 10.20.0.0/16 row not match?
+    secenekler:
+      - The second bytes are 20 and 21, one bit within the first 16 differs
+      - Because the destination is an odd number
+      - Because /16 is too long a prefix
+      - It does match
+    dogru: 0
+    aciklama: 20 is 00010100 in binary and 21 is 00010101. Their last bits, bit 16 of the address, differ. That bit is inside the prefix, so the row does not match.
+  - soru: What does the ip route get command show?
+    secenekler:
+      - Which row and interface a packet to an address leaves through
+      - All rows of the table
+      - How many routers are on the way
+      - The destination's MAC address
+    dogru: 0
+    aciklama: The command prints the choice the kernel makes for that address. The outgoing interface appears as dev, the next router as via and the source address used as src.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '4.2.1'
+    baslik: Input Port Processing and Destination-Based Forwarding
+  - eser: RFC 1812
+    baslik: Requirements for IP Version 4 Routers
+adimlar:
+  hedef:
+    baslik: Destination {hedef}
+    metin: A packet for {hedef} reaches the router. The router decides which interface to send it on by looking at its table. The table has {satir} rows, each made of a network and a prefix.
+  varsayilan:
+    baslik: The default route matches
+    metin: The first row is {ag}. Its prefix is 0, so there are no bits to compare and this row matches every address. If no better row is found, the packet goes to the internet through {cikis}.
+  esit:
+    baslik: '{ag} matches'
+    metin: This row's prefix is {onek}. The first {onek} bits of the destination equal the first {onek} bits of the row's network. The row matches. {eslesen} rows have matched so far.
+  farkli:
+    baslik: '{ag} does not match'
+    metin: This row's prefix is {onek}. The destination and the row's network part ways inside the prefix, at bit {fark}, the bit marked in red. A single different bit is enough, the row does not match.
+  secim-yonlendir:
+    baslik: Longest match {ag}
+    metin: Among the {eslesen} matching rows, the one with the longest prefix is {ag}. The packet is sent out of {cikis} to the next router, {gecit}. The ip route get command prints the same choice.
+  secim-dogrudan:
+    baslik: Longest match {ag}
+    metin: Among the {eslesen} matching rows, the one with the longest prefix is {ag}. This network is directly connected to the router, so the packet is sent out of {cikis} to the destination. More general rows matched too, but the more specific one wins. The ip route get command prints the same choice.
+---

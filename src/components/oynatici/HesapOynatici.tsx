@@ -5,7 +5,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import BaslikYapisi from '@/components/sahneler/BaslikYapisi.tsx';
 import SinyalSahnesi from '@/components/sahneler/SinyalSahnesi.tsx';
 import GrafikSahnesi, { LEGEND_IDS } from '@/components/sahneler/GrafikSahnesi.tsx';
-import BitIzgarasi, { bitRows, prefixOf } from '@/components/sahneler/BitIzgarasi.tsx';
+import BitIzgarasi, { bitRows, borrowOf, diffOf, prefixOf } from '@/components/sahneler/BitIzgarasi.tsx';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { frameToScene, tableOf, terminals } from '@/lib/ag.ts';
 import { HEADER_NARROW, HEADER_WIDE, headerCells } from '@/lib/baslik.ts';
@@ -213,7 +213,16 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
     </div>
   ) : (
     <div className="sahne bit-sahne">
-      <BitIzgarasi rows={bitRows(frame)} prefix={prefixOf(frame)} labels={rowLabels} netLabel={ui.networkPart} hostLabel={ui.hostPart} />
+      <BitIzgarasi
+        rows={bitRows(frame)}
+        prefix={prefixOf(frame)}
+        diff={diffOf(frame)}
+        borrow={borrowOf(frame)}
+        labels={rowLabels}
+        netLabel={ui.networkPart}
+        hostLabel={ui.hostPart}
+        borrowLabel={ui.borrowedBits}
+      />
       {range && (
         <p className="aralik" style={typeof range.opacity === 'number' ? { opacity: range.opacity } : undefined}>
           <span>{ui.usableRange}</span> <strong className="mono">{String(range.first)}</strong> –{' '}

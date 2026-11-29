@@ -760,6 +760,17 @@ body {
   margin-left: 6px;
 }
 
+/* Ödünç alınan bitler ve iki satırın ayrıldığı ilk bit. Ödünç rengi ağ ve cihaz renklerinden ayrı durur. */
+.bit.odunc,
+.ornek.odunc {
+  background: #e4d8f6;
+  border-color: #6b4aa6;
+}
+
+.bit.fark {
+  box-shadow: 0 0 0 2.5px #d9534f;
+}
+
 .bit-acik {
   margin: 0;
   font-size: 0.85rem;
@@ -945,11 +956,22 @@ body {
 }
 
 .tablo-paneli table {
-  min-width: 520px;
+  width: 100%;
 }
 
 .tablo-paneli td {
   white-space: nowrap;
+}
+
+/* Tek ekran düzeninde tablo dar sağ panele kaydırmasız sığsın diye satırlar sık tutulur. */
+.tablo-paneli th,
+.tablo-paneli td {
+  padding: 4px 6px;
+  line-height: 1.35;
+}
+
+.tablo-paneli table {
+  font-size: 0.8rem;
 }
 
 .tablo-paneli tr.son td {
