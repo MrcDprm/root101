@@ -431,3 +431,61 @@ test.describe('Hat kodlama', () => {
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
+
+test.describe('Tıkanıklık kontrolü', () => {
+  async function open(page: Page) {
+    await page.goto('/ag/tikaniklik-kontrolu/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('grafik adım adım ilerler, kayıplar, kartlar ve kendin dene', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(8);
+    for (let i = 0; i < 8; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(150);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tikaniklik-${i + 1}.png` });
+    }
+    const dots = page.locator('.grafik-sahne circle');
+    await bar.nth(0).click();
+    await expect(dots).toHaveCount(1);
+    await bar.nth(3).click();
+    await expect(dots).toHaveCount(9);
+    await expect(page.locator('.terminal')).toContainText('cwnd:9 ssthresh:6');
+    await expect(page.locator('.tablo-paneli tbody tr').nth(2)).toContainText('3 ACK');
+    await expect(page.locator('.tablo-paneli tbody tr').nth(2)).toContainText('12 → 9');
+
+    await page.locator('.sahne [data-id="olay-8"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('3 yinelenen ACK');
+    await page.locator('.sahne [data-id="lejant-esik"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Yavaş başlangıç eşiği, ssthresh');
+
+    // Çözümlü sorunun değerleri: 8. turda 12, 10. turda 14.
+    const inputs = page.locator('.sayi-formu input');
+    await inputs.nth(0).fill('16');
+    await inputs.nth(1).fill('7');
+    await inputs.nth(2).fill('0');
+    await page.locator('.deneme button[type=submit]').click();
+    await bar.nth(3).click();
+    await expect(page.locator('.terminal')).toContainText('cwnd:12 ssthresh:9');
+    await inputs.nth(2).fill('10');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('en az 7 tur');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const width = Number((await page.locator('.grafik-sahne svg').getAttribute('viewBox'))?.split(' ')[2]);
+    expect(width).toBe(info.project.name === 'telefon' ? 350 : 680);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await open(page);
+    await page.locator('.adim-cubugu button').nth(5).click();
+    await page.locator('.sahne [data-id="olay-16"]').click();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});

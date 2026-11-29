@@ -1,0 +1,111 @@
+---
+baslik: Congestion control
+terim: TCP Congestion Control
+karsilik: how TCP grows and shrinks its sending window
+tanim: Congestion control is how a TCP sender grows and shrinks the amount of data it puts on the network at once, the congestion window, based on losses, so that it does not overload the network.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Try it: threshold and losses'
+  ipucu: The initial ssthresh can be 2 to 32. A loss round is 1 to 19, and 0 means that loss does not happen. The two losses must be at least 7 rounds apart.
+  alanlar:
+    esik: Initial ssthresh, MSS
+    ack: Round of 3 duplicate ACKs
+    zaman: Round of the timeout
+hatalar:
+  format: Enter a whole number in all three boxes.
+  esik: The initial ssthresh must be between 2 and 32.
+  tur: A loss round must be between 0 and 19.
+  yakin: The two losses must be at least 7 rounds apart.
+satirlar:
+  cwnd: cwnd, MSS
+  esik: ssthresh
+  yavas: Slow start
+  kacinma: Congestion avoidance
+  uc-ack: 3 dup ACKs
+  zaman: Timeout
+  tur: Round, RTT
+  durum: State
+cihazlar:
+  cwnd:
+    ad: Congestion window, cwnd
+    rol: The amount of data the sender may put on the network without waiting for an ACK, in MSS. The blue line on the chart is the number of segments sent in each round.
+  esik:
+    ad: Slow start threshold, ssthresh
+    rol: Below this value slow start applies, at or above it congestion avoidance. At every loss it drops to half of cwnd. The dashed red line on the chart.
+  yavas:
+    ad: Slow start
+    rol: While cwnd is below ssthresh, every ACK grows the window by one MSS, so the window doubles every round. Rounds with a blue background are slow start.
+  uc-ack:
+    ad: 3 duplicate ACKs
+    rol: When the sender gets the same ACK three more times, it knows a segment was lost but the ones behind it arrived. Reno halves ssthresh, sets cwnd to ssthresh plus 3 and keeps growing linearly.
+  zaman:
+    ad: Timeout
+    rol: When the ACK of a segment does not arrive in time, the sender assumes serious congestion. ssthresh is halved, cwnd drops to 1 and slow start begins again.
+cozumluSoru:
+  soru: In TCP Reno the initial ssthresh is 16 and cwnd starts at 1. At the end of round 7, three duplicate ACKs arrive. What is cwnd in rounds 8 and 10, in MSS?
+  adimlar:
+    - In slow start the window doubles every round and goes 1, 2, 4, 8, 16. In round 5 cwnd reaches 16, which is ssthresh.
+    - After that it grows by one per round. 17 in round 6, 18 in round 7.
+    - At the end of round 7 three duplicate ACKs arrive. ssthresh becomes half of 18, which is 9. cwnd becomes 9 plus 3, which is 12.
+    - In round 8 cwnd is 12. Linear growth continues, 13 in round 9 and 14 in round 10.
+  cevap: cwnd is 12 MSS in round 8 and 14 MSS in round 10. ssthresh is 9. You can check this by entering 16, 7 and 0 in the try-it box.
+sorular:
+  - soru: How does cwnd change each round in slow start?
+    secenekler:
+      - It grows by one MSS
+      - It doubles
+      - It halves
+      - It does not change
+    dogru: 1
+    aciklama: The ACK of every segment in the round grows the window by one MSS. cwnd segments are sent and cwnd ACKs come back, so the window doubles every round. Despite its name, the growth is exponential.
+  - soru: Why are three duplicate ACKs a milder sign of congestion than a timeout?
+    secenekler:
+      - The segments behind the lost one still arrive, so the network keeps carrying packets
+      - Duplicate ACKs show no loss at all
+      - A timeout only happens when the receiver shuts down
+      - Both are equally serious
+    dogru: 0
+    aciklama: The receiver sends the last in-order ACK again for every new segment. Three duplicate ACKs show that at least three segments behind the loss arrived. In a timeout no ACK came at all.
+  - soru: What does AIMD describe?
+    secenekler:
+      - Without loss the window grows by one per round, at a loss it halves
+      - The window doubles every round and drops to 1 at a loss
+      - The window follows the receiver's window
+      - The window is fixed and only the RTT changes
+    dogru: 0
+    aciklama: Additive Increase Multiplicative Decrease. This rule gives the sawtooth shape on the chart.
+  - soru: In TCP Reno, if a timeout happens while cwnd is 20 MSS, what are the new ssthresh and cwnd?
+    secenekler:
+      - ssthresh 10, cwnd 1
+      - ssthresh 10, cwnd 13
+      - ssthresh 20, cwnd 1
+      - ssthresh 5, cwnd 1
+    dogru: 0
+    aciklama: At every loss ssthresh becomes half of cwnd. On a timeout cwnd drops to 1 and slow start begins again. 13 is the ssthresh plus 3 value used after three duplicate ACKs.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '3.7'
+    baslik: TCP Congestion Control
+  - eser: RFC 5681
+    baslik: TCP Congestion Control
+adimlar:
+  baslangic:
+    baslik: Start, cwnd 1
+    metin: The connection was just set up and the sender does not know how much load the network can take. So the congestion window cwnd starts at 1 MSS and a single segment goes out in the first round. The initial threshold ssthresh is {esik}. The chart has {tur} rounds, each round is one RTT.
+  yavas:
+    baslik: Slow start, round {bas} to round {son}
+    metin: Every ACK grows the window by one MSS, so the window doubles every round. cwnd went from {cwndBas} to {cwndSon}. Despite its name, the growth is exponential. Slow start ends when cwnd reaches ssthresh, which is {esikSon}.
+  kacinma:
+    baslik: Congestion avoidance, round {bas} to round {son}
+    metin: cwnd is now at or above ssthresh. The window grows by only one MSS per round, from {cwndBas} to {cwndSon}. The sender assumes it is close to the network's limit and moves carefully. This linear growth is the additive increase part of AIMD.
+  uc-ack:
+    baslik: 'Three duplicate ACKs in round {bas}'
+    metin: The sender got the same ACK three more times. One segment was lost but the ones behind it arrive, so the network still carries packets and the congestion is mild. Reno lowers ssthresh to half of {cwndBas}, at least 2, which is now {esikSon}. cwnd becomes {esikSon} plus 3, which is {cwndSon}, and linear growth continues. This halving is the multiplicative decrease part of AIMD.
+  zaman:
+    baslik: 'Timeout in round {bas}'
+    metin: The ACK of a segment did not arrive in time and there are no duplicate ACKs either. This points to serious congestion in the network. ssthresh drops to half of {cwndBas}, at least 2, which is now {esikSon}. cwnd drops to 1 and slow start begins again. That is why a timeout is much more costly than three duplicate ACKs.
+  ozet:
+    baslik: The sawtooth and AIMD
+    metin: The chart shows the well-known sawtooth shape of TCP Reno. The window grows linearly and halves at a loss. The highest cwnd was {tepe}, and in the last round cwnd is {sonCwnd} and ssthresh {sonEsik}. Linux uses CUBIC by default today; the sysctl command in the terminal switches the connection to Reno.
+---
