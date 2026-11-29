@@ -7,9 +7,11 @@ interface Props {
   title: string;
   description: string;
   lang?: 'tr' | 'en';
+  // Konu sayfaları tek ekranlık bir uygulama gibi açılır: sayfa kaymaz, her şey görüntüye yerleşir.
+  app?: boolean;
 }
 
-const { title, description, lang = 'tr' } = Astro.props;
+const { title, description, lang = 'tr', app = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -22,7 +24,7 @@ const { title, description, lang = 'tr' } = Astro.props;
     <title>{title}</title>
     <meta name="description" content={description} />
   </head>
-  <body>
+  <body class={app ? 'uygulama' : undefined}>
     <slot />
     <footer class="alt-bilgi">© <span id="yil">2026</span> Miraç Deprem</footer>
     <script>

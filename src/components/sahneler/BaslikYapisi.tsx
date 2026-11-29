@@ -96,7 +96,7 @@ export default function BaslikYapisi({
 
       {cells.map((c) => (
         <Pick key={c.id} id={c.id} selection={selection}>
-          <g>
+          <g data-odak={c.id === changed[0] ? '' : undefined}>
             {boxes
               .filter((b) => b.id === c.id)
               .map((b, i) => (
@@ -174,7 +174,7 @@ export default function BaslikYapisi({
       )}
 
       {bar && (
-        <g>
+        <g data-odak={changed.length === 0 ? '' : undefined}>
           <text x={l.left} y={barY - 8} fontFamily={UI} fontSize={11.5} fill={MUTED}>
             {dataLabel}
           </text>

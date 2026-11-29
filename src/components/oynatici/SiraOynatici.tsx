@@ -6,6 +6,7 @@ import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { DRAWN, sequenceLayout, sequenceView, type SequenceSpec } from '@/lib/sira.ts';
 import SiraSemasi from '../sahneler/SiraSemasi.tsx';
 import BilgiKarti, { type CardContent } from './BilgiKarti.tsx';
+import Duzen, { extraTabs, type Tab, type TopicExtras } from './Duzen.tsx';
 import Kontroller, { type StepText } from './Kontroller.tsx';
 import TerminalPaneli from './TerminalPaneli.tsx';
 import { useNarrow, useStepPlayer } from './usePlayer.ts';
@@ -23,6 +24,8 @@ interface Props {
   readonly frameNames?: Readonly<Record<string, string>>;
   // Durum adlarının açıklamaları, örneğin SYN-SENT için.
   readonly stateTexts?: Readonly<Record<string, string>>;
+  // Çözümlü soru, sorular ve konu hakkında; sekme olarak görünür.
+  readonly extras: TopicExtras;
 }
 
 // İki cihaz arasındaki mesaj sırasıyla anlatılan konuların oynatıcısı, örneğin TCP bağlantısı.
@@ -37,8 +40,9 @@ export default function SiraOynatici({
   details = {},
   frameNames = {},
   stateTexts = {},
+  extras,
 }: Props) {
-  const { player, dispatch, frame, onKeyDown } = useStepPlayer(timeline);
+  const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(timeline);
   const rootRef = useRef<HTMLElement | null>(null);
   const narrow = useNarrow(rootRef);
   const [selected, setSelected] = useState<string | null>(null);
@@ -85,27 +89,34 @@ export default function SiraOynatici({
   const selection = { selected: active, names, onSelect: (id: string) => setSelected((s) => (s === id ? null : id)) };
   const hasFrames = Object.keys(frames).length > 0;
 
+
+  const terminalIds = [...new Set(states.flatMap((s) => terminals(s).map((x) => x.id)))];
+  const terminalTabs: Tab[] = terminalIds.map((tid) => {
+    const term = terms.find((x) => x.id === tid);
+    const title = term?.title ?? states.flatMap((s) => terminals(s)).find((x) => x.id === tid)?.title ?? '';
+    return { id: tid, label: `${ui.terminal} ${title}`, empty: !term, node: term ? <TerminalPaneli term={term} ui={ui} /> : <p className="bos">{ui.notYet}</p> };
+  });
+  const wiresharkTab: Tab[] = Object.keys(frames).length > 0 ? [{ id: 'wireshark', label: ui.wireshark, empty: !frameRef, node: <WiresharkPaneli frame={frameRef ? frames[frameRef] : undefined} ui={ui} /> }] : [];
+
   return (
-    <section ref={rootRef} className={narrow ? 'oynatici sira dar' : 'oynatici sira'} tabIndex={0} onKeyDown={onKeyDown} aria-label={sceneTitle}>
-      <div className="sahne">
-        <SiraSemasi spec={sequence} layout={layout} view={view} names={headers} title={sceneTitle} selection={selection} />
-      </div>
-      {card ? <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} /> : <p className="ipucu secim-ipucu">{ui.sequenceHint}</p>}
-
-      <div className="aciklama" aria-live="polite">
-        <h2>{current?.baslik}</h2>
-        <p>{current?.metin}</p>
-      </div>
-
-      <Kontroller player={player} dispatch={dispatch} steps={steps} ui={ui} />
-
-      <div className="paneller">
-        {terms.map((t) => (
-          <TerminalPaneli key={t.id} term={t} ui={ui} />
-        ))}
-        {hasFrames && <WiresharkPaneli frame={frameRef ? frames[frameRef] : undefined} ui={ui} />}
-      </div>
-      <p className="ipucu klavye">{ui.keyboardHint}</p>
-    </section>
+    <Duzen
+      rootRef={rootRef}
+      className={narrow ? 'oynatici sira dar' : 'oynatici sira'}
+      label={sceneTitle}
+      onKeyDown={onKeyDown}
+      scene={
+        <div className="sahne">
+          <SiraSemasi spec={sequence} layout={layout} view={view} names={headers} title={sceneTitle} selection={selection} />
+        </div>
+      }
+      card={card ? <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} /> : <p className="ipucu secim-ipucu">{ui.sequenceHint}</p>}
+      step={current}
+      controls={<Kontroller player={player} dispatch={dispatch} steps={steps} ui={ui} />}
+      selectedId={active}
+      stepIndex={player.step}
+      focusKey={`${player.step}-${player.progress > 0.5 ? 1 : 0}`}
+      tabs={[...wiresharkTab, ...terminalTabs, ...extraTabs(extras, ui)]}
+      ui={ui}
+    />
   );
 }

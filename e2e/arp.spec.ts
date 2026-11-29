@@ -10,6 +10,18 @@ async function openPlayer(page: Page) {
   await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
 }
 
+// Sekmedeki bir paneli açar; telefonda panel alttan açılır.
+async function openTab(page: Page, name: string) {
+  const tab = page.getByRole('tab', { name, exact: true });
+  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+}
+
+// Telefonda alttan açılan panel sahneyi ve düğmeleri örter; kullanıcı gibi önce kapatılır.
+async function closeSheet(page: Page) {
+  const close = page.locator('.sayfa-alti-baslik .kapat');
+  if (await close.isVisible()) await close.click();
+}
+
 test('her adımın görüntüsü kaydedilir', async ({ page }, info) => {
   await openPlayer(page);
   await page.screenshot({ path: `ekran/${info.project.name}/sayfa.png`, fullPage: true });
@@ -82,7 +94,7 @@ test('sahnedeki parçaya tıklayınca bilgi kartı açılır, klavyeyle de seçi
   const card = page.locator('.panel.bilgi');
   const hint = page.locator('.secim-ipucu');
   await expect(card).toHaveCount(0);
-  await expect(hint).toBeVisible();
+  if (test.info().project.name !== 'telefon') await expect(hint).toBeVisible();
   await page.locator('[data-id="switch"]').click();
   await expect(card.locator('h3')).toHaveText('Switch');
   await expect(card).toContainText('1 kayıt');
@@ -91,7 +103,7 @@ test('sahnedeki parçaya tıklayınca bilgi kartı açılır, klavyeyle de seçi
   await expect(card).toContainText('8. porta');
   await clickCable(page, 'kablo-sunucu');
   await expect(card).toHaveCount(0);
-  await expect(hint).toBeVisible();
+  if (test.info().project.name !== 'telefon') await expect(hint).toBeVisible();
   await page.locator('[data-id="b"]').focus();
   await page.keyboard.press('Enter');
   await expect(card.locator('h3')).toHaveText('Bilgisayar B');
@@ -116,6 +128,7 @@ test.describe('CIDR', () => {
     await expect(page.locator('.bit-deger')).toHaveText(['192.168.10.77', '255.255.255.192', '192.168.10.64', '192.168.10.127']);
     await expect(page.locator('.panel.formul')).toContainText('= 62');
 
+    await openTab(page, 'Kendin dene');
     const input = page.locator('.deneme input');
     await input.fill('192.168.1.300/24');
     await page.locator('.deneme button').click();
@@ -126,12 +139,15 @@ test.describe('CIDR', () => {
     await page.locator('.deneme button').click();
     await expect(page.locator('.deneme .hata')).toHaveCount(0);
     await expect(page.locator('.sayac')).toContainText('1 / 7');
+    await closeSheet(page);
     await bar.nth(6).click();
     await expect(page.locator('.bit-deger').nth(2)).toHaveText('10.32.0.0');
     await expect(page.locator('.aciklama')).toContainText('10.32.0.0');
 
+    await openTab(page, 'Kendin dene');
     await input.fill('192.168.1.5/32');
     await page.locator('.deneme button').click();
+    await closeSheet(page);
     await bar.nth(5).click();
     await expect(page.locator('.aciklama h2')).toHaveText('Ayrılan adres yok');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -163,12 +179,14 @@ test.describe('Link state ve Dijkstra', () => {
     await expect(page.locator('.aciklama')).toContainText('u → x → y → z');
 
     // Çözümlü sorudaki değişiklik: x ile w arası 1 olunca w'ye en kısa yol u, x, w ve maliyeti 2.
-    await page.locator('.deneme-ac summary').click();
+    await openTab(page, 'Kendin dene');
     await page.locator('.maliyet', { hasText: 'w – x' }).locator('input').fill('1');
     await page.locator('.deneme button[type=submit]').click();
+    await closeSheet(page);
     await bar.nth(1).click();
     await expect(page.locator('.tablo-paneli tbody tr').nth(1)).toContainText('2,x');
 
+    await openTab(page, 'Kendin dene');
     await page.locator('.maliyet', { hasText: 'u – v' }).locator('input').fill('0');
     await page.locator('.deneme button[type=submit]').click();
     await expect(page.locator('.deneme .hata')).toContainText('1 ile 99');
@@ -236,8 +254,8 @@ test.describe('TCP bağlantısı', () => {
 
 test('çözümlü soru adım adım açılır, sorular kontrol edilir', async ({ page }) => {
   await openPlayer(page);
+  await openTab(page, 'Çözümlü sınav sorusu');
   const worked = page.locator('.cozumlu');
-  await worked.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => !document.querySelector('astro-island:has(.cozumlu)')?.hasAttribute('ssr'));
   for (let i = 1; i <= 4; i++) {
     await worked.getByRole('button', { name: 'Sonraki adımı göster' }).click();
@@ -249,7 +267,7 @@ test('çözümlü soru adım adım açılır, sorular kontrol edilir', async ({ 
   await worked.getByRole('button', { name: 'Baştan başla' }).click();
   await expect(worked.locator('.cozum li')).toHaveCount(0);
 
-  await page.waitForFunction(() => !document.querySelector('astro-island:has(.sinav)')?.hasAttribute('ssr'));
+  await openTab(page, 'Kendini sına');
   const first = page.locator('.soru-kart').first();
   await first.getByRole('button', { name: 'Kontrol et' }).click();
   await expect(first.getByRole('alert')).toHaveText('Önce bir seçenek seç.');
@@ -293,15 +311,18 @@ test.describe('IP başlığı ve parçalama', () => {
     await expect(page.locator('.panel.bilgi h3')).toHaveText('TTL');
 
     // Çözümlü sorudaki değerler: dört parça, son parçanın offset değeri 183.
+    await openTab(page, 'Kendin dene');
     const inputs = page.locator('.sayi-formu input');
     await inputs.nth(0).fill('1820');
     await inputs.nth(1).fill('510');
     await page.locator('.deneme button[type=submit]').click();
     await expect(bar).toHaveCount(7);
+    await closeSheet(page);
     await bar.nth(5).click();
     await expect(page.locator('.tablo-paneli tbody tr').nth(3)).toContainText('356');
     await expect(page.locator('.tablo-paneli tbody tr').nth(3)).toContainText('183');
 
+    await openTab(page, 'Kendin dene');
     await inputs.nth(1).fill('60');
     await page.locator('.deneme button[type=submit]').click();
     await expect(page.locator('.deneme .hata')).toContainText('MTU 68 ile 65535');
@@ -346,10 +367,12 @@ test.describe('Kapsülleme', () => {
     await expect(blocks).toHaveCount(5);
     await expect(page.locator('.wireshark h3')).toContainText('129 bayt');
     await expect(page.locator('.ws-agac')).toContainText('Hypertext Transfer Protocol');
+    await openTab(page, 'Wireshark görünümü');
     await page.locator('.ws-agac button', { hasText: 'GET / HTTP/1.1' }).click();
     await expect(page.locator('.ws-not')).toContainText('0d 0a');
     await expect(page.locator('.ws-dokum .secili').first()).toBeVisible();
 
+    await closeSheet(page);
     await page.locator('.sahne [data-id="blok-tcp"]').click();
     await expect(page.locator('.panel.bilgi h3')).toHaveText('TCP başlığı');
     await expect(page.locator('.panel.bilgi')).toContainText('20 bayt');
@@ -407,12 +430,15 @@ test.describe('Hat kodlama', () => {
     await expect(page.locator('.panel.bilgi')).toContainText('IEEE 802.3');
 
     // Çözümlü sorunun dizisi: Manchester 14, NRZ-L 1 geçiş.
+    await openTab(page, 'Kendin dene');
     const input = page.locator('.deneme input');
     await input.fill('1100 0000');
     await page.locator('.deneme button[type=submit]').click();
+    await closeSheet(page);
     await bar.nth(4).click();
     await expect(page.locator('.tablo-paneli tbody tr').nth(0)).toContainText('1');
     await expect(page.locator('.tablo-paneli tbody tr').nth(2)).toContainText('14');
+    await openTab(page, 'Kendin dene');
     await input.fill('0120');
     await page.locator('.deneme button[type=submit]').click();
     await expect(page.locator('.deneme .hata')).toContainText('Yalnızca 0 ve 1');
@@ -464,13 +490,16 @@ test.describe('Tıkanıklık kontrolü', () => {
     await expect(page.locator('.panel.bilgi h3')).toHaveText('Yavaş başlangıç eşiği, ssthresh');
 
     // Çözümlü sorunun değerleri: 8. turda 12, 10. turda 14.
+    await openTab(page, 'Kendin dene');
     const inputs = page.locator('.sayi-formu input');
     await inputs.nth(0).fill('16');
     await inputs.nth(1).fill('7');
     await inputs.nth(2).fill('0');
     await page.locator('.deneme button[type=submit]').click();
+    await closeSheet(page);
     await bar.nth(3).click();
     await expect(page.locator('.terminal')).toContainText('cwnd:12 ssthresh:9');
+    await openTab(page, 'Kendin dene');
     await inputs.nth(2).fill('10');
     await page.locator('.deneme button[type=submit]').click();
     await expect(page.locator('.deneme .hata')).toContainText('en az 7 tur');
@@ -512,10 +541,12 @@ test.describe('DHCP', () => {
     await bar.nth(2).click();
     await expect(page.locator('.ws-agac')).toContainText('Dst: 192.168.1.23');
     await expect(page.locator('.ws-agac')).toContainText('Option: (51) IP Address Lease Time (86400s)');
+    await openTab(page, 'Wireshark görünümü');
     await page.locator('.ws-agac button', { hasText: 'Bootp flags' }).click();
     await expect(page.locator('.ws-not')).toContainText('tek hedefli');
     await expect(page.locator('.terminal').first()).toContainText('DHCPOFFER of 192.168.1.23 from 192.168.1.1');
 
+    await closeSheet(page);
     await page.locator('.sahne [data-id="ok-offer"]').click();
     await expect(page.locator('.panel.bilgi h3')).toHaveText('DHCP Offer');
     await bar.nth(4).click();
@@ -695,12 +726,15 @@ test.describe('MAC adresi ve Ethernet çerçevesi', () => {
     await expect(page.locator('.tablo-paneli tbody tr').last()).toContainText('72');
     await expect(page.locator('.aciklama')).toContainText('64 bayt');
 
+    await openTab(page, 'Kendin dene');
     const input = page.locator('.deneme input');
     await input.fill('Ağ katmanı, bağ katmanı ve fiziksel katman');
     await page.locator('.deneme button[type=submit]').click();
+    await closeSheet(page);
     await bar.nth(4).click();
     await expect(page.locator('.tablo-paneli tbody')).toContainText('Padding0');
     await expect(page.locator('.aciklama')).toContainText('Veri 46 bayt');
+    await openTab(page, 'Kendin dene');
     await input.fill('');
     await page.locator('.deneme button[type=submit]').click();
     await expect(page.locator('.deneme .hata')).toContainText('boş veri');

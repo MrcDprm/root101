@@ -111,7 +111,8 @@ export default function YiginSahnesi({
       )}
 
       {nameRect && (
-        <text x={nameRect.x} y={nameRect.y + nameRect.height - 1} fontFamily={UI} fontSize={STACK.labelFont} fill={MUTED}>
+        <text
+          data-odak="" x={nameRect.x} y={nameRect.y + nameRect.height - 1} fontFamily={UI} fontSize={STACK.labelFont} fill={MUTED}>
           {pduName}
         </text>
       )}

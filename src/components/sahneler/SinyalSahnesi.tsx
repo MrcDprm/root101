@@ -37,6 +37,8 @@ export default function SinyalSahnesi({
   const bw = bitWidth(l, n);
   const height = signalHeight(l);
   const bitsRow = rowRect(l, 'bitler');
+  // Telefonda sahne, çizilmiş satırların en sonuncusuna kaydırılır.
+  const focusRow = [...SIGNAL_ROWS].reverse().find((r) => r !== 'bitler' && signal.waves[r] > 0.001) ?? 'bitler';
 
   return (
     <svg viewBox={`0 0 ${l.width} ${height}`} role="group" aria-label={title} style={{ display: 'block', width: '100%', height: 'auto' }}>
@@ -91,7 +93,7 @@ export default function SinyalSahnesi({
         const t = row === 'bitler' ? 1 : signal.waves[row];
         const id = `${clip}-${row}`;
         return (
-          <g key={row}>
+          <g key={row} data-odak={row === focusRow ? '' : undefined}>
             {row !== 'bitler' && t > 0.001 && (
               <>
                 <clipPath id={id}>

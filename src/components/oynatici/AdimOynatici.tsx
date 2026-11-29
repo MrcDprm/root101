@@ -6,6 +6,7 @@ import { lerpRect, stepFocusRects, tagScaleFor } from '@/lib/odak.ts';
 import type { FrameView } from '@/lib/cerceve.ts';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import BilgiKarti, { type CardContent } from './BilgiKarti.tsx';
+import Duzen, { extraTabs, type Tab, type TopicExtras } from './Duzen.tsx';
 import Kontroller, { type StepText } from './Kontroller.tsx';
 import TerminalPaneli from './TerminalPaneli.tsx';
 import { useNarrow, useStepPlayer } from './usePlayer.ts';
@@ -25,10 +26,12 @@ interface Props {
   readonly devices?: Readonly<Record<string, { readonly ad: string; readonly rol: string }>>;
   readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
   readonly frameNames?: Readonly<Record<string, string>>;
+  // Çözümlü soru, sorular ve konu hakkında; sekme olarak görünür.
+  readonly extras: TopicExtras;
 }
 
 // Masa sahnesi olan ağ konularının oynatıcısı.
-export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, frames = {}, devices = {}, details = {}, frameNames = {} }: Props) {
+export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, frames = {}, devices = {}, details = {}, frameNames = {}, extras }: Props) {
   const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(timeline);
   const focus = useMemo(() => stepFocusRects(scene, timeline), [scene, timeline]);
   const rootRef = useRef<HTMLElement | null>(null);
@@ -85,60 +88,72 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, f
     narrow && target ? lerpRect(focus[player.step - 1] ?? target, target, easeInOutCubic(player.progress)) : undefined;
   const hasFrames = Object.keys(frames).length > 0;
 
-  return (
-    <section ref={rootRef} className={narrow ? 'oynatici dar' : 'oynatici'} tabIndex={0} onKeyDown={onKeyDown} aria-label={sceneTitle}>
-      <div className="sahne">
-        <Scene spec={spec} title={sceneTitle} view={view} tagScale={view ? tagScaleFor(view.width) : 1} selection={selection} />
-      </div>
-      {card ? (
-        <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} />
-      ) : (
-        <p className="ipucu secim-ipucu">{ui.selectHint}</p>
-      )}
 
-      <div className="aciklama" aria-live="polite">
-        <h2>{current?.baslik}</h2>
-        <p>{current?.metin}</p>
-      </div>
-
-      <Kontroller player={player} dispatch={dispatch} steps={steps} ui={ui} />
-
-      <div className="paneller">
-        {hasMacTable && (
-          <div className="panel">
-            <h3>{ui.macTable}</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{ui.port}</th>
-                  <th scope="col">{ui.macAddress}</th>
-                  <th scope="col">{ui.device}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.length === 0 ? (
+  const terminalIds = [...new Set(states.flatMap((s) => terminals(s).map((x) => x.id)))];
+  const terminalTabs: Tab[] = terminalIds.map((tid) => {
+    const term = terms.find((x) => x.id === tid);
+    const title = term?.title ?? states.flatMap((s) => terminals(s)).find((x) => x.id === tid)?.title ?? '';
+    return { id: tid, label: `${ui.terminal} ${title}`, empty: !term, node: term ? <TerminalPaneli term={term} ui={ui} /> : <p className="bos">{ui.notYet}</p> };
+  });
+  const wiresharkTab: Tab[] = Object.keys(frames).length > 0 ? [{ id: 'wireshark', label: ui.wireshark, empty: !frameRef, node: <WiresharkPaneli frame={frameRef ? frames[frameRef] : undefined} ui={ui} /> }] : [];
+  const macTab: Tab[] = hasMacTable
+    ? [
+        {
+          id: 'mac',
+          label: ui.macTable,
+          empty: rows.length === 0,
+          node: (
+            <div className="panel">
+              <h3>{ui.macTable}</h3>
+              <table>
+                <thead>
                   <tr>
-                    <td colSpan={3}>{ui.emptyTable}</td>
+                    <th scope="col">{ui.port}</th>
+                    <th scope="col">{ui.macAddress}</th>
+                    <th scope="col">{ui.device}</th>
                   </tr>
-                ) : (
-                  rows.map((r) => (
-                    <tr key={r.port}>
-                      <td>{r.port}</td>
-                      <td className="mono">{r.mac}</td>
-                      <td>{r.device}</td>
+                </thead>
+                <tbody>
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={3}>{ui.emptyTable}</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {terms.map((t) => (
-          <TerminalPaneli key={t.id} term={t} ui={ui} />
-        ))}
-        {hasFrames && <WiresharkPaneli frame={frameRef ? frames[frameRef] : undefined} ui={ui} />}
-      </div>
-      <p className="ipucu klavye">{ui.keyboardHint}</p>
-    </section>
+                  ) : (
+                    rows.map((r) => (
+                      <tr key={r.port}>
+                        <td>{r.port}</td>
+                        <td className="mono">{r.mac}</td>
+                        <td>{r.device}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ),
+        },
+      ]
+    : [];
+
+  return (
+    <Duzen
+      rootRef={rootRef}
+      className={narrow ? 'oynatici dar' : 'oynatici'}
+      label={sceneTitle}
+      onKeyDown={onKeyDown}
+      scene={
+        <div className="sahne">
+          <Scene spec={spec} title={sceneTitle} view={view} tagScale={view ? tagScaleFor(view.width) : 1} selection={selection} />
+        </div>
+      }
+      card={card ? <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} /> : <p className="ipucu secim-ipucu">{ui.selectHint}</p>}
+      step={current}
+      controls={<Kontroller player={player} dispatch={dispatch} steps={steps} ui={ui} />}
+      selectedId={active}
+      stepIndex={player.step}
+      focusKey={`${player.step}-${player.progress > 0.5 ? 1 : 0}`}
+      tabs={[...wiresharkTab, ...macTab, ...terminalTabs, ...extraTabs(extras, ui)]}
+      ui={ui}
+    />
   );
 }
