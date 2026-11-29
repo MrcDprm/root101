@@ -1,6 +1,23 @@
 import { expect, test } from '@playwright/test';
 import { topics } from '../icerik/index.ts';
 
+// CSP ihlalleri sayfada bir olayla bildirilir; sayfa açılmadan dinlenmeye başlanır.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const list: string[] = [];
+    (window as unknown as { cspIhlalleri: string[] }).cspIhlalleri = list;
+    document.addEventListener('securitypolicyviolation', (e) => list.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+});
+
+const cspViolations = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { cspIhlalleri: string[] }).cspIhlalleri);
+
+test('ana sayfada CSP var ve ihlal yok', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('meta[http-equiv="content-security-policy"]')).toHaveCount(1);
+  expect(await cspViolations(page)).toEqual([]);
+});
+
 // Tek ekran düzeni: konu sayfası görüntüye sığar, sayfa kaymaz; sahne, adım metni ve düğmeler aynı anda görünür.
 for (const topic of topics) {
   test(`${topic.slug} sayfası kaymıyor, her şey görüntüde`, async ({ page }, info) => {
@@ -26,6 +43,8 @@ for (const topic of topics) {
     expect(await inView('.aciklama')).toBe(true);
     expect(await inView('.kontroller')).toBe(true);
     expect(await inView('.sekmeler')).toBe(true);
+    // Satır içi betik ve stillerin hepsi CSP'deki hash'lerle eşleşir, hiçbiri engellenmez.
+    expect(await cspViolations(page)).toEqual([]);
     // Sahne okunur büyüklükte kalır.
     const scene = await page.locator('.ekran-sahne').boundingBox();
     expect(scene?.height ?? 0).toBeGreaterThan(info.project.name === 'telefon' ? 200 : 380);
