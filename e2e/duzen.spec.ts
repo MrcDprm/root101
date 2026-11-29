@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test';
+import { topics } from '../icerik/index.ts';
+
+// Tek ekran düzeni: konu sayfası görüntüye sığar, sayfa kaymaz; sahne, adım metni ve düğmeler aynı anda görünür.
+for (const topic of topics) {
+  test(`${topic.slug} sayfası kaymıyor, her şey görüntüde`, async ({ page }, info) => {
+    await page.goto(`/ag/${topic.slug}/`);
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+    await page.locator('.adim-cubugu button').nth(1).click();
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `ekran/${info.project.name}/duzen-${topic.slug}.png` });
+
+    const overflow = await page.evaluate(() => ({
+      y: document.documentElement.scrollHeight - window.innerHeight,
+      x: document.documentElement.scrollWidth - window.innerWidth,
+    }));
+    expect(overflow.y).toBeLessThanOrEqual(0);
+    expect(overflow.x).toBeLessThanOrEqual(0);
+
+    const inView = async (selector: string) => {
+      const box = await page.locator(selector).first().boundingBox();
+      const vp = page.viewportSize();
+      return !!box && !!vp && box.y >= 0 && box.y + box.height <= vp.height + 1 && box.width > 0 && box.height > 0;
+    };
+    expect(await inView('.ekran-sahne')).toBe(true);
+    expect(await inView('.aciklama')).toBe(true);
+    expect(await inView('.kontroller')).toBe(true);
+    expect(await inView('.sekmeler')).toBe(true);
+    // Sahne okunur büyüklükte kalır.
+    const scene = await page.locator('.ekran-sahne').boundingBox();
+    expect(scene?.height ?? 0).toBeGreaterThan(info.project.name === 'telefon' ? 200 : 380);
+  });
+}
