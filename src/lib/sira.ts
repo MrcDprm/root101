@@ -32,7 +32,14 @@ export interface MessageView {
   readonly label: string;
   readonly frame?: string;
   readonly color: string;
+  // Yolda kaybolan mesaj: ok karşıya varmaz, yolun bir kısmında çarpıyla biter.
+  readonly lost: boolean;
 }
+
+// Kaybolan mesajın okunun çizildiği kısım.
+export const LOST_AT = 0.9;
+// Çarpının yarı genişliği.
+export const LOST_MARK = 7;
 
 export interface StateView {
   readonly id: string;
@@ -78,6 +85,7 @@ export function sequenceView(frame: SceneState): SequenceView {
       t: num(e, 't') ?? 0,
       label: str(e, 'label') ?? '',
       color: str(e, 'color') ?? '#26303a',
+      lost: (num(e, 'lost') ?? 0) >= 0.5,
       ...(ref ? { frame: ref } : {}),
     };
   });
@@ -162,11 +170,28 @@ export function messageEnds(spec: SequenceSpec, l: SequenceLayout, m: Pick<Messa
 }
 
 // Etiket okun ortasında, okun üstünde durur.
-export function labelRect(spec: SequenceSpec, l: SequenceLayout, m: Pick<MessageView, 'from' | 'to' | 'start' | 'end' | 'label'>): Rect {
+// Kaybolan mesajın etiketi okun başına, gönderen tarafa yaslanır; okun ucundaki çarpı açıkta kalır.
+export function labelRect(
+  spec: SequenceSpec,
+  l: SequenceLayout,
+  m: Pick<MessageView, 'from' | 'to' | 'start' | 'end' | 'label'> & { readonly lost?: boolean },
+): Rect {
   const [[x1, y1], [x2, y2]] = messageEnds(spec, l, m);
   const w = monoWidth(m.label, l.font) + 2 * PAD;
   const h = chipHeight(l);
-  return { x: (x1 + x2) / 2 - w / 2, y: (y1 + y2) / 2 - h / 2, width: w, height: h };
+  if (!m.lost) return { x: (x1 + x2) / 2 - w / 2, y: (y1 + y2) / 2 - h / 2, width: w, height: h };
+  const x = x2 > x1 ? x1 + 8 : x1 - 8 - w;
+  const cx = x + w / 2;
+  const cy = y1 + ((cx - x1) / (x2 - x1)) * (y2 - y1);
+  return { x, y: cy - h / 2, width: w, height: h };
+}
+
+// Kaybolan mesajın ucundaki çarpının kapladığı kare.
+export function lostMarkRect(spec: SequenceSpec, l: SequenceLayout, m: Pick<MessageView, 'from' | 'to' | 'start' | 'end'>): Rect {
+  const [[x1, y1], [x2, y2]] = messageEnds(spec, l, m);
+  const x = x1 + (x2 - x1) * LOST_AT;
+  const y = y1 + (y2 - y1) * LOST_AT;
+  return { x: x - LOST_MARK, y: y - LOST_MARK, width: 2 * LOST_MARK, height: 2 * LOST_MARK };
 }
 
 export function waitRect(spec: SequenceSpec, l: SequenceLayout, w: Pick<WaitView, 'lane' | 'start' | 'end' | 'label'>): Rect {
@@ -214,13 +239,16 @@ export function sequenceShapes(spec: SequenceSpec, l: SequenceLayout, view: Sequ
   }
   const arrows = view.messages.filter((m) => m.t > DRAWN);
   for (const m of arrows) {
+    const [a, b] = messageEnds(spec, l, m);
+    const k = m.lost ? LOST_AT : 1;
     shapes.push({
       id: m.id,
-      parts: strokeParts(messageEnds(spec, l, m), 2),
+      parts: strokeParts([a, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]], m.lost ? 12 : 2),
       // Oklar şerit çizgilerinde başlar ve biter, birbirine orada değer.
       allow: [`etiket-${m.id}`, ...arrows.map((o) => o.id)],
     });
     shapes.push({ id: `etiket-${m.id}`, parts: [rectPart(labelRect(spec, l, m))] });
+    if (m.lost) shapes.push({ id: `carpi-${m.id}`, parts: [rectPart(lostMarkRect(spec, l, m))], allow: [m.id] });
   }
   for (const s of view.states.filter((x) => x.opacity > 0)) shapes.push({ id: s.id, parts: [rectPart(stateRect(spec, l, s))] });
   for (const w of view.waits.filter((x) => x.t > DRAWN)) shapes.push({ id: w.id, parts: [rectPart(waitRect(spec, l, w))] });

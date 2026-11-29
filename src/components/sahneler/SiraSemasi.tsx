@@ -1,10 +1,12 @@
-import { INK, IsoProvider, Laptop, Pick, Router, Server, type Rect, type Selection } from '@root101/cizim';
+import { INK, IsoProvider, Laptop, Pick, Router, Server, SIGNAL, type Rect, type Selection } from '@root101/cizim';
 import {
   DRAWN,
   headerLines,
   headerRect,
   iconProjection,
   labelRect,
+  LOST_AT,
+  LOST_MARK,
   laneX,
   messageEnds,
   stateRect,
@@ -129,8 +131,10 @@ export default function SiraSemasi({
         .filter((m) => m.t > DRAWN)
         .map((m) => {
           const [[x1, y1], [x2, y2]] = messageEnds(spec, l, m);
-          const tx = x1 + (x2 - x1) * m.t;
-          const ty = y1 + (y2 - y1) * m.t;
+          // Kaybolan mesajın oku yolun bir kısmında biter; etiket yine yolun ortasındadır.
+          const k = m.lost ? LOST_AT : 1;
+          const tx = x1 + (x2 - x1) * m.t * k;
+          const ty = y1 + (y2 - y1) * m.t * k;
           const len = Math.hypot(x2 - x1, y2 - y1);
           const ux = (x2 - x1) / len;
           const uy = (y2 - y1) / len;
@@ -140,20 +144,38 @@ export default function SiraSemasi({
             <Pick key={m.id} id={m.id} selection={selection}>
               <g>
                 <line x1={x1} y1={y1} x2={tx} y2={ty} stroke="transparent" strokeWidth={18} />
-                <line x1={x1} y1={y1} x2={tx - ux * head * 0.6} y2={ty - uy * head * 0.6} stroke={m.color} strokeWidth={2.4} />
-                <polygon
-                  points={[
-                    [tx, ty],
-                    [tx - ux * head - uy * head * 0.45, ty - uy * head + ux * head * 0.45],
-                    [tx - ux * head + uy * head * 0.45, ty - uy * head - ux * head * 0.45],
-                  ]
-                    .map((p) => p.map((n) => n.toFixed(1)).join(','))
-                    .join(' ')}
-                  fill={m.color}
-                  stroke={INK}
-                  strokeWidth={1}
-                  strokeLinejoin="round"
+                <line
+                  x1={x1}
+                  y1={y1}
+                  x2={m.lost ? tx : tx - ux * head * 0.6}
+                  y2={m.lost ? ty : ty - uy * head * 0.6}
+                  stroke={m.color}
+                  strokeWidth={2.4}
+                  strokeDasharray={m.lost ? '6 4' : undefined}
                 />
+                {m.lost ? (
+                  <path
+                    d={`M ${tx - LOST_MARK + 1} ${ty - LOST_MARK + 1} L ${tx + LOST_MARK - 1} ${ty + LOST_MARK - 1} M ${tx - LOST_MARK + 1} ${ty + LOST_MARK - 1} L ${tx + LOST_MARK - 1} ${ty - LOST_MARK + 1}`}
+                    stroke={SIGNAL.dropped}
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                    opacity={m.t > 0.97 ? 1 : 0}
+                  />
+                ) : (
+                  <polygon
+                    points={[
+                      [tx, ty],
+                      [tx - ux * head - uy * head * 0.45, ty - uy * head + ux * head * 0.45],
+                      [tx - ux * head + uy * head * 0.45, ty - uy * head - ux * head * 0.45],
+                    ]
+                      .map((p) => p.map((n) => n.toFixed(1)).join(','))
+                      .join(' ')}
+                    fill={m.color}
+                    stroke={INK}
+                    strokeWidth={1}
+                    strokeLinejoin="round"
+                  />
+                )}
                 <g opacity={clamp01((m.t - 0.35) / 0.3)}>
                   <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={r.height / 2} fill="#fff" stroke={INK} strokeWidth={1.2} />
                   <text x={r.x + r.width / 2} y={r.y + r.height / 2 + half} textAnchor="middle" fontFamily={MONO} fontSize={l.font} fill={INK}>
