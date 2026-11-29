@@ -3,6 +3,7 @@ import type { SceneSpec } from '@root101/cizim';
 import type { FrameSpec } from './cerceve.ts';
 import type { GeneratorId } from './hesap/index.ts';
 import type { SequenceSpec } from './sira.ts';
+import type { StackSpec } from './yigin.ts';
 
 // Her konunun ortak kısmı. Metinler aynı klasördeki tr.mdx ve en.mdx'tedir.
 interface BaseTopic {
@@ -43,6 +44,16 @@ export interface SequenceTopic extends BaseTopic {
   readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
 }
 
-export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic;
+// Verinin katmanlar arasında inip çıktığı konu, örneğin kapsülleme; adımlar elle yazılır.
+// Katmanların ve blokların ad ve görevleri dil dosyasının cihazlar bölümünde, birim adları cerceveler bölümündedir.
+export interface StackTopic extends BaseTopic {
+  readonly kind: 'yigin';
+  readonly stack: StackSpec;
+  readonly timeline: Timeline;
+  readonly frames?: Readonly<Record<string, FrameSpec>>;
+  readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
+}
+
+export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
