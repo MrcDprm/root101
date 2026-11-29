@@ -7,6 +7,9 @@ import { LINE_STEP_IDS, lineTimeline, parseBits } from './hatkodlama.ts';
 import { ETH_STEP_IDS, ethTimeline, parseEthInput } from './ethernet.ts';
 import { parseDestination, ROUTE_STEP_IDS, routeTimeline } from './yonlendirme.ts';
 import { parseSubnetInput, SUBNET_STEP_IDS, subnetTimeline } from './altaglar.ts';
+import { CRC_STEP_IDS, crcTimeline, parseCrcInput } from './crc.ts';
+import { HAMMING_STEP_IDS, hammingTimeline, parseHammingInput } from './hamming.ts';
+import { CHECKSUM_STEP_IDS, checksumTimeline, parseChecksumInput } from './checksum.ts';
 import { CONGESTION_STEP_IDS, congestionTimeline, MAX_THRESHOLD, MIN_THRESHOLD, parseCongestionInput, ROUNDS } from './tikaniklik.ts';
 
 // Adımları kullanıcının girdisinden üreten konular. Tarayıcıya fonksiyon gönderilemediği için konu, üreticisini adıyla seçer.
@@ -31,6 +34,24 @@ export const generators = {
     form: 'text',
     inputMode: 'text',
     table: { title: 'subnetTable', first: 'subnetColumn' },
+  },
+  checksum: {
+    stepIds: CHECKSUM_STEP_IDS as readonly string[],
+    form: 'text',
+    inputMode: 'text',
+    table: { title: 'checksumTable', first: 'wordColumn' },
+  },
+  crc: {
+    stepIds: CRC_STEP_IDS as readonly string[],
+    form: 'text',
+    inputMode: 'numeric',
+    table: { title: 'crcTable', first: 'xorColumn' },
+  },
+  hamming: {
+    stepIds: HAMMING_STEP_IDS as readonly string[],
+    form: 'text',
+    inputMode: 'numeric',
+    table: { title: 'hammingTable', first: 'parityColumn' },
   },
   ethernet: {
     stepIds: ETH_STEP_IDS as readonly string[],
@@ -90,6 +111,18 @@ export function buildTimeline(id: GeneratorId, input: string): BuildResult {
       const parsed = parseSubnetInput(input);
       return parsed.ok ? { ok: true, timeline: subnetTimeline(parsed.value) } : { ok: false, error: parsed.error };
     }
+    case 'checksum': {
+      const parsed = parseChecksumInput(input);
+      return parsed.ok ? { ok: true, timeline: checksumTimeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
+    case 'crc': {
+      const parsed = parseCrcInput(input);
+      return parsed.ok ? { ok: true, timeline: crcTimeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
+    case 'hamming': {
+      const parsed = parseHammingInput(input);
+      return parsed.ok ? { ok: true, timeline: hammingTimeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
     case 'ethernet': {
       const parsed = parseEthInput(input);
       return parsed.ok ? { ok: true, timeline: ethTimeline(parsed.value) } : { ok: false, error: parsed.error };
@@ -122,6 +155,9 @@ export const generatorErrors: Readonly<Record<GeneratorId, readonly string[]>> =
   parcalama: ['format', 'boy', 'mtu', 'cok'],
   hatkodlama: ['format', 'uzunluk'],
   ethernet: ['bos', 'uzun'],
+  checksum: ['bos', 'uzun'],
+  crc: ['format', 'veri', 'uretec', 'bas'],
+  hamming: ['format', 'uzunluk', 'konum'],
   yonlendirme: ['format', 'ip'],
   altaglar: ['format', 'ip', 'prefix', 'ag', 'sayi', 'kucuk'],
   tikaniklik: ['format', 'esik', 'tur', 'yakin'],
