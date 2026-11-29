@@ -321,3 +321,58 @@ test.describe('IP başlığı ve parçalama', () => {
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
+
+test.describe('Kapsülleme', () => {
+  async function open(page: Page) {
+    await page.goto('/ag/kapsulleme/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('başlıklar eklenir ve soyulur, Wireshark ve kartlar', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(10);
+    for (let i = 0; i < 10; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(150);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kapsulleme-${i + 1}.png` });
+    }
+    const blocks = page.locator('.sahne [data-id^="blok-"]');
+    await bar.nth(0).click();
+    await expect(blocks).toHaveCount(1);
+    await expect(page.locator('.wireshark')).toContainText('Bu adımda kabloda çerçeve yok');
+    await bar.nth(3).click();
+    await expect(blocks).toHaveCount(5);
+    await expect(page.locator('.wireshark h3')).toContainText('129 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('Hypertext Transfer Protocol');
+    await page.locator('.ws-agac button', { hasText: 'GET / HTTP/1.1' }).click();
+    await expect(page.locator('.ws-not')).toContainText('0d 0a');
+    await expect(page.locator('.ws-dokum .secili').first()).toBeVisible();
+
+    await page.locator('.sahne [data-id="blok-tcp"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('TCP başlığı');
+    await expect(page.locator('.panel.bilgi')).toContainText('20 bayt');
+    await bar.nth(7).click();
+    await expect(blocks).toHaveCount(3);
+    await page.locator('.sahne [data-id="alici-ag"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Ağ, Alıcı');
+    await bar.nth(9).click();
+    await expect(page.locator('.terminal').nth(1)).toContainText('"GET / HTTP/1.1" 200');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    // Telefonda kamera veri biriminin bulunduğu yarıya bakar: sonda alıcı tarafı.
+    const viewBox = (await page.locator('.sahne svg').getAttribute('viewBox'))?.split(' ').map(Number) ?? [];
+    expect(viewBox[2]).toBe(info.project.name === 'telefon' ? 380 : 760);
+    if (info.project.name === 'telefon') expect(viewBox[0]).toBe(380);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await open(page);
+    await page.locator('.adim-cubugu button').nth(3).click();
+    await page.locator('.sahne [data-id="blok-ip"]').click();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});
