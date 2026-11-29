@@ -1,7 +1,8 @@
 // Protokol başlıklarının alan tanımları ve bir çerçevenin baytlara çevrilmesi.
 // Wireshark paneli ve başlık yapısı çizimi aynı tanımdan beslenir.
 
-export type FieldFormat = 'mac' | 'ipv4' | 'uint' | 'hex';
+// zeros: değeri olmayan, sıfırla dolu alan; örneğin DHCP'de kullanılmayan sunucu adı.
+export type FieldFormat = 'mac' | 'ipv4' | 'uint' | 'hex' | 'zeros';
 export type FieldValue = string | number;
 
 export interface FieldDef {
@@ -13,7 +14,7 @@ export interface FieldDef {
   // Bilinen değerlerin adları, örneğin Opcode 1 = request.
   readonly names?: Readonly<Record<number, string>>;
   // Değeri elle yazılmaz, çerçevenin baytlarından hesaplanır: uzunluk, sağlama toplamı gibi.
-  readonly compute?: 'ipv4-length' | 'ipv4-checksum' | 'tcp-offset-flags' | 'tcp-checksum';
+  readonly compute?: 'ipv4-length' | 'ipv4-checksum' | 'tcp-offset-flags' | 'tcp-checksum' | 'udp-length' | 'udp-checksum';
   // Wireshark'taki satırın iki noktadan sonraki kısmı; verilmezse değer ve adı yazılır.
   readonly show?: (value: number) => string;
   // Başlık yapısı çiziminde kutudaki kısa ad; verilmezse name kullanılır.
@@ -350,6 +351,149 @@ const tcpTitle = (v: Readonly<Record<string, FieldValue>>) =>
 const TCP: LayerDef = { key: 'tcp', title: tcpTitle, fields: tcpFields(false) };
 const TCP_MSS: LayerDef = { key: 'tcp-mss', title: tcpTitle, fields: tcpFields(true) };
 
+const UDP: LayerDef = {
+  key: 'udp',
+  title: (v) => `User Datagram Protocol, Src Port: ${v.sport}, Dst Port: ${v.dport}`,
+  fields: [
+    { key: 'sport', name: 'Source Port', bytes: 2, format: 'uint', tr: 'Gönderen uygulamanın portu.', en: 'Port of the sending application.' },
+    {
+      key: 'dport',
+      name: 'Destination Port',
+      bytes: 2,
+      format: 'uint',
+      tr: 'Alıcı uygulamanın portu. DHCP sunucusu 67, istemcisi 68 numaralı portu kullanır.',
+      en: 'Port of the receiving application. A DHCP server uses port 67 and a client port 68.',
+    },
+    {
+      key: 'length',
+      name: 'Length',
+      bytes: 2,
+      format: 'uint',
+      compute: 'udp-length',
+      tr: 'UDP başlığı ile verinin toplam bayt sayısı. Başlık her zaman 8 bayttır.',
+      en: 'The total number of bytes of the UDP header and the data. The header is always 8 bytes.',
+    },
+    {
+      key: 'csum',
+      name: 'Checksum',
+      bytes: 2,
+      format: 'hex',
+      compute: 'udp-checksum',
+      tr: "UDP sağlama toplamı, TCP gibi IP adreslerini içeren bir sahte başlıkla hesaplanır. UDP'nin hata denetimi bundan ibarettir, kayıp ya da sıra denetimi yoktur.",
+      en: "The UDP checksum, computed like TCP's with a pseudo header that holds the IP addresses. This is all the error checking UDP does; there is no loss or order control.",
+    },
+  ],
+};
+
+const notGiven = () => 'not given';
+
+const DHCP: LayerDef = {
+  key: 'dhcp',
+  title: (v) => `Dynamic Host Configuration Protocol (${v.msg})`,
+  fields: [
+    {
+      key: 'op',
+      name: 'Message type',
+      bytes: 1,
+      format: 'uint',
+      names: { 1: 'Boot Request', 2: 'Boot Reply' },
+      tr: 'İstemciden giden mesajlarda 1, sunucudan gelenlerde 2. Asıl DHCP mesaj türü seçeneklerdedir.',
+      en: 'It is 1 in messages from the client and 2 in messages from the server. The actual DHCP message type is in the options.',
+    },
+    { key: 'htype', name: 'Hardware type', bytes: 1, format: 'hex', names: { 1: 'Ethernet' }, tr: 'Donanım türü, 1 Ethernet demektir.', en: 'The hardware type, 1 means Ethernet.' },
+    { key: 'hlen', name: 'Hardware address length', bytes: 1, format: 'uint', tr: 'Donanım adresinin uzunluğu. MAC adresi 6 bayttır.', en: 'The length of the hardware address. A MAC address is 6 bytes.' },
+    { key: 'hops', name: 'Hops', bytes: 1, format: 'uint', tr: 'Mesajı ileten DHCP aktarıcılarının sayısı. Aynı ağda 0.', en: 'The number of DHCP relays that forwarded the message. 0 on the same network.' },
+    {
+      key: 'xid',
+      name: 'Transaction ID',
+      bytes: 4,
+      format: 'hex',
+      tr: 'İstemcinin rastgele seçtiği numara. Cevaplar aynı numarayı taşır, istemci kendi isteğinin cevabını buradan tanır.',
+      en: 'A random number chosen by the client. Replies carry the same number, so the client recognises the answer to its own request.',
+    },
+    { key: 'secs', name: 'Seconds elapsed', bytes: 2, format: 'uint', tr: 'İstemcinin adres almaya başladığından beri geçen saniye.', en: 'Seconds since the client started getting an address.' },
+    {
+      key: 'flags',
+      name: 'Bootp flags',
+      bytes: 2,
+      format: 'hex',
+      show: (n) => (n & 0x8000 ? '0x8000, Broadcast flag (Broadcast)' : '0x0000 (Unicast)'),
+      tr: 'Yayın bayrağı. Kapalıysa sunucu cevabı istemcinin MAC adresine tek hedefli gönderir, açıksa herkese yayınlar.',
+      en: "The broadcast flag. When it is off, the server sends the reply unicast to the client's MAC address; when it is on, it broadcasts.",
+    },
+    { key: 'ciaddr', name: 'Client IP address', bytes: 4, format: 'ipv4', tr: 'İstemcinin şu an kullandığı adres. İlk alışta 0.0.0.0, yenilemede kendi adresi.', en: 'The address the client uses now. 0.0.0.0 at first, its own address when renewing.' },
+    { key: 'yiaddr', name: 'Your (client) IP address', bytes: 4, format: 'ipv4', tr: 'Sunucunun istemciye verdiği adres. Offer ve ACK mesajlarında dolar.', en: 'The address the server gives to the client. It is filled in Offer and ACK messages.' },
+    { key: 'siaddr', name: 'Next server IP address', bytes: 4, format: 'ipv4', tr: 'Ağdan açılış için sonraki sunucu. Burada kullanılmıyor.', en: 'The next server for network boot. Not used here.' },
+    { key: 'giaddr', name: 'Relay agent IP address', bytes: 4, format: 'ipv4', tr: 'DHCP aktarıcısının adresi. Sunucu başka ağdaysa dolar, burada 0.0.0.0.', en: 'The address of a DHCP relay. It is filled when the server is on another network, here 0.0.0.0.' },
+    { key: 'chaddr', name: 'Client MAC address', bytes: 6, format: 'mac', tr: 'İstemcinin MAC adresi. Sunucu adresi bu MAC adresine ayırır.', en: "The client's MAC address. The server reserves the address for this MAC address." },
+    { key: 'chpad', name: 'Client hardware address padding', bytes: 10, format: 'zeros', show: () => '00000000000000000000', tr: 'Donanım adresi alanı 16 bayttır, MAC adresinden artan 10 bayt sıfırdır.', en: 'The hardware address field is 16 bytes; the 10 bytes left after the MAC address are zero.' },
+    { key: 'sname', name: 'Server host name', bytes: 64, format: 'zeros', show: notGiven, tr: 'Sunucu adı için ayrılmış 64 bayt, kullanılmıyor.', en: '64 bytes reserved for a server name, not used.' },
+    { key: 'file', name: 'Boot file name', bytes: 128, format: 'zeros', show: notGiven, tr: 'Açılış dosyası adı için ayrılmış 128 bayt, kullanılmıyor.', en: '128 bytes reserved for a boot file name, not used.' },
+    {
+      key: 'cookie',
+      name: 'Magic cookie',
+      bytes: 4,
+      format: 'hex',
+      names: { 0x63825363: 'DHCP' },
+      tr: 'Bu sabit sayı, ardından DHCP seçeneklerinin geldiğini söyler.',
+      en: 'This fixed number says that DHCP options follow.',
+    },
+  ],
+};
+
+// DHCP seçenekleri: her biri kod, uzunluk ve değerden oluşur; 255 listeyi bitirir.
+// Tanımda values.list kullanılır, örneğin 53=1;50=192.168.1.23;255.
+export const DHCP_OPTIONS = 'dhcp-opt';
+const DHCP_TYPES: Readonly<Record<number, string>> = { 1: 'Discover', 2: 'Offer', 3: 'Request', 4: 'Decline', 5: 'ACK', 6: 'NAK', 7: 'Release' };
+const OPTION_DEFS: Readonly<Record<number, { name: string; kind: 'type' | 'ip' | 'u32' | 'list' | 'end'; tr: string; en: string }>> = {
+  53: { name: 'DHCP Message Type', kind: 'type', tr: 'Asıl mesaj türü: Discover, Offer, Request ya da ACK.', en: 'The actual message type: Discover, Offer, Request or ACK.' },
+  50: { name: 'Requested IP Address', kind: 'ip', tr: 'İstemcinin istediği adres. Request mesajında teklif edilen adres yazılır.', en: 'The address the client asks for. In a Request it is the offered address.' },
+  54: { name: 'DHCP Server Identifier', kind: 'ip', tr: 'Teklifi yapan ya da seçilen sunucunun adresi. Request mesajında hangi teklifin kabul edildiğini söyler.', en: 'The address of the server that made or won the offer. In a Request it says which offer was accepted.' },
+  51: { name: 'IP Address Lease Time', kind: 'u32', tr: 'Kira süresi, saniye. Süre dolmadan yenilenmezse adres geri alınır.', en: 'The lease time in seconds. If it is not renewed in time, the address is taken back.' },
+  58: { name: 'Renewal Time Value', kind: 'u32', tr: 'T1: istemcinin kirayı yenilemeye başlayacağı an, genellikle sürenin yarısı.', en: 'T1, when the client starts renewing the lease, usually half of the lease time.' },
+  1: { name: 'Subnet Mask', kind: 'ip', tr: 'Alt ağ maskesi. Hangi adreslerin aynı ağda olduğunu söyler.', en: 'The subnet mask. It says which addresses are on the same network.' },
+  3: { name: 'Router', kind: 'ip', tr: 'Varsayılan ağ geçidi, başka ağlara giden paketlerin gönderileceği router.', en: 'The default gateway, the router that packets to other networks are sent to.' },
+  6: { name: 'Domain Name Server', kind: 'ip', tr: 'Alan adlarını IP adresine çevirecek DNS sunucusu.', en: 'The DNS server that will turn domain names into IP addresses.' },
+  55: { name: 'Parameter Request List', kind: 'list', tr: 'İstemcinin almak istediği seçeneklerin kodları: 1 maske, 3 router, 6 DNS.', en: 'The codes of the options the client wants: 1 mask, 3 router, 6 DNS.' },
+  255: { name: 'End', kind: 'end', tr: 'Seçenek listesinin sonu.', en: 'The end of the option list.' },
+};
+
+interface EncodedOption {
+  readonly code: number;
+  readonly bytes: number[];
+  readonly line: string;
+}
+
+function dhcpOptions(list: FieldValue | undefined): EncodedOption[] {
+  if (typeof list !== 'string' || list === '') throw new FrameError('dhcp-opt.list: seçenek listesi gerekli');
+  return list.split(';').map((item) => {
+    const [codeText, value = ''] = item.split('=');
+    const code = Number(codeText);
+    const def = OPTION_DEFS[code];
+    if (!def) throw new FrameError(`dhcp-opt: bilinmeyen seçenek ${item}`);
+    if (def.kind === 'end') return { code, bytes: [255], line: 'Option: (255) End' };
+    let data: number[];
+    let shown: string;
+    if (def.kind === 'type') {
+      const n = Number(value);
+      if (!DHCP_TYPES[n]) throw new FrameError(`dhcp-opt: geçersiz mesaj türü ${value}`);
+      data = [n];
+      shown = DHCP_TYPES[n] as string;
+    } else if (def.kind === 'ip') {
+      data = ipv4Bytes(value, `dhcp-opt.${code}`);
+      shown = value;
+    } else if (def.kind === 'u32') {
+      const n = Number(value);
+      data = uintBytes(n, 4, `dhcp-opt.${code}`);
+      shown = `${n}s`;
+    } else {
+      data = value.split(',').map((x) => uintBytes(Number(x), 1, `dhcp-opt.${code}`)[0] as number);
+      shown = value;
+    }
+    return { code, bytes: [code, data.length, ...data], line: `Option: (${code}) ${def.name} (${shown})` };
+  });
+}
+
 // Başlıkların taşıdığı veri: values.length bayt sıfır ya da values.text metninin baytları.
 // Metinli verinin başlığı values.title'dır, örneğin Hypertext Transfer Protocol.
 export const DATA = 'data';
@@ -383,7 +527,7 @@ function dataView(spec: LayerSpec, span: FieldSpan, layer: number, lang: 'tr' | 
   return { title: typeof spec.values.title === 'string' ? spec.values.title : `Data (${span.end - span.start} bytes)`, fields };
 }
 
-export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, tcp: TCP, 'tcp-mss': TCP_MSS };
+export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, tcp: TCP, 'tcp-mss': TCP_MSS, udp: UDP, dhcp: DHCP };
 
 // Birler tümleyeni toplamı: 16 bitlik sözcükler toplanır, taşan bitler başa eklenir, sonuç ters çevrilir.
 export function onesComplementSum(bytes: readonly number[]): number {
@@ -454,14 +598,28 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
       for (let i = 0; i < n; i++) bytes.push(0);
       return;
     }
+    if (spec.layer === DHCP_OPTIONS) {
+      dhcpOptions(spec.values.list).forEach((o, i) => {
+        spans.push({ layer, field: `opt${i}`, start: bytes.length, end: bytes.length + o.bytes.length });
+        bytes.push(...o.bytes);
+      });
+      return;
+    }
     const def = LAYERS[spec.layer];
     if (!def) throw new FrameError(`Bilinmeyen katman: ${spec.layer}`);
     for (const f of def.fields) {
       const where = `${spec.layer}.${f.key}`;
       // Hesaplanan alan önce sıfırla doldurulur, bütün baytlar yerleşince yazılır.
-      const v = f.compute ? 0 : spec.values[f.key];
+      const v = f.compute || f.format === 'zeros' ? 0 : spec.values[f.key];
       if (v === undefined) throw new FrameError(`${where}: değer eksik`);
-      const part = f.format === 'mac' ? macBytes(v, where) : f.format === 'ipv4' ? ipv4Bytes(v, where) : uintBytes(v, f.bytes, where);
+      const part =
+        f.format === 'zeros'
+          ? Array.from({ length: f.bytes }, () => 0)
+          : f.format === 'mac'
+            ? macBytes(v, where)
+            : f.format === 'ipv4'
+              ? ipv4Bytes(v, where)
+              : uintBytes(v, f.bytes, where);
       if (part.length !== f.bytes) throw new FrameError(`${where}: ${f.bytes} bayt olmalı`);
       spans.push({ layer, field: f.key, start: bytes.length, end: bytes.length + part.length });
       bytes.push(...part);
@@ -477,7 +635,7 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
   };
   const layerBytes = (layer: number) => bytes.slice(layerStart[layer], layerStart[layer + 1]);
   // Sıra önemli: uzunluk ve bayraklar önce, sağlama toplamları en son yazılır.
-  const order = ['ipv4-length', 'tcp-offset-flags', 'tcp-checksum', 'ipv4-checksum'] as const;
+  const order = ['ipv4-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'ipv4-checksum'] as const;
   for (const kind of order) {
     frame.forEach((spec, layer) => {
       const def = LAYERS[spec.layer];
@@ -491,12 +649,16 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
           if (!Number.isInteger(flags) || flags < 0 || flags > 0x1ff) throw new FrameError(`${spec.layer}.flags: geçersiz bayrak ${flags}`);
           write(layer, f.key, ((layerBytes(layer).length / 4) << 12) | flags);
         }
-        if (kind === 'tcp-checksum') {
+        if (kind === 'udp-length') write(layer, f.key, bytes.length - start);
+        if (kind === 'tcp-checksum' || kind === 'udp-checksum') {
           const ip = frame[layer - 1];
-          if (ip?.layer !== 'ipv4') throw new FrameError(`${spec.layer}: TCP'nin önünde IPv4 katmanı olmalı`);
+          const proto = kind === 'tcp-checksum' ? 6 : 17;
+          if (ip?.layer !== 'ipv4') throw new FrameError(`${spec.layer}: önünde IPv4 katmanı olmalı`);
           const segment = bytes.slice(start);
-          const pseudo = [...ipv4Bytes(ip.values.src ?? '', 'ipv4.src'), ...ipv4Bytes(ip.values.dst ?? '', 'ipv4.dst'), 0, 6, ...uintBytes(segment.length, 2, 'length')];
-          write(layer, f.key, checksumOf([...pseudo, ...segment]));
+          const pseudo = [...ipv4Bytes(ip.values.src ?? '', 'ipv4.src'), ...ipv4Bytes(ip.values.dst ?? '', 'ipv4.dst'), 0, proto, ...uintBytes(segment.length, 2, 'length')];
+          const sum = checksumOf([...pseudo, ...segment]);
+          // UDP'de 0 sağlama toplamı yok demektir; hesap 0 çıkarsa 0xffff yazılır.
+          write(layer, f.key, kind === 'udp-checksum' && sum === 0 ? 0xffff : sum);
         }
       }
     });
@@ -541,12 +703,22 @@ export function frameView(frame: FrameSpec, lang: 'tr' | 'en'): FrameView {
   const { bytes, spans, computed } = encodeFrame(frame);
   const layers = frame.map((spec, layer) => {
     if (spec.layer === DATA) return dataView(spec, spans.find((s) => s.layer === layer) as FieldSpan, layer, lang);
+    if (spec.layer === DHCP_OPTIONS) {
+      return {
+        title: 'DHCP Options',
+        fields: dhcpOptions(spec.values.list).map((o, i) => {
+          const span = spans.find((s) => s.layer === layer && s.field === `opt${i}`) as FieldSpan;
+          return { id: `${layer}.opt${i}`, line: o.line, note: (OPTION_DEFS[o.code] as { tr: string; en: string })[lang], start: span.start, end: span.end };
+        }),
+      };
+    }
     const def = LAYERS[spec.layer] as LayerDef;
     return {
       title: def.title(spec.values),
       fields: def.fields.map((f) => {
         const span = spans.find((s) => s.layer === layer && s.field === f.key) as FieldSpan;
-        const value = computed[`${layer}.${f.key}`] ?? (spec.values[f.key] as FieldValue);
+        // Sıfır alanların değeri yazılmaz; satırı show verir.
+        const value = computed[`${layer}.${f.key}`] ?? (f.format === 'zeros' ? 0 : (spec.values[f.key] as FieldValue));
         return { id: `${layer}.${f.key}`, line: fieldLine(f, value), note: f[lang], start: span.start, end: span.end };
       }),
     };

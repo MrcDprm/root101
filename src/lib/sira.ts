@@ -6,7 +6,7 @@ import { deviceOutline, rectPolygon, screenBounds, strokeParts, type Projection,
 // Zaman, şemadaki satır birimidir; 1 birim bir mesajın karşıya varma süresidir.
 export interface Lane {
   readonly id: string;
-  readonly device: 'laptop' | 'server';
+  readonly device: 'laptop' | 'server' | 'router';
   // Başlıktaki adres, örneğin 192.168.1.10:51514.
   readonly address: string;
 }
