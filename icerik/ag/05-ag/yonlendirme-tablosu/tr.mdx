@@ -1,0 +1,88 @@
+---
+baslik: Yönlendirme tablosu
+terim: Forwarding Table and Longest Prefix Match
+karsilik: Yönlendirme tablosu ve en uzun önek eşleşmesi
+tanim: Router, gelen paketin hedef adresini yönlendirme tablosundaki ağlarla karşılaştırır ve eşleşen satırlardan öneki en uzun olanın çıkış arayüzünü seçer.
+zorluk: orta
+sure: 8
+girdi:
+  etiket: 'Kendin dene: hedef IP adresi'
+  ipucu: Örneğin 10.20.99.1, 192.168.1.40 ya da 8.8.8.8 yaz.
+hatalar:
+  format: Dört sayıdan oluşan bir IPv4 adresi yaz, örneğin 10.20.30.77.
+  ip: Her sayı 0 ile 255 arasında olmalı.
+satirlar:
+  hedef: Hedef adres
+  rota: Tablo satırı
+  ag: Hedef ağ
+  cikis: Çıkış
+  durum: Durum
+  esit: Eşleşir
+  farkli: Eşleşmez
+  secildi: Seçildi
+cozumluSoru:
+  soru: Bir router'ın tablosunda 0.0.0.0/0, 172.16.0.0/12, 172.16.4.0/22 ve 172.16.5.0/24 satırları var. 172.16.5.200 ve 172.16.6.9 adreslerine giden paketler hangi satırdan çıkar?
+  adimlar:
+    - 172.16.5.200 adresinin ilk 24 biti 172.16.5 ile aynı, /24 satırı eşleşir. /22, /12 ve /0 satırları da eşleşir.
+    - 172.16.6.9 için /22 bloğu 172.16.4.0 ile 172.16.7.255 arasını kapsar, 6 bu aralıkta. /24 satırı yalnızca 172.16.5 ile başlayan adresleri kapsar, eşleşmez.
+    - Her paket için eşleşen satırlardan öneki en uzun olan seçilir.
+  cevap: 172.16.5.200 /24 satırından, 172.16.6.9 /22 satırından çıkar. Kendin dene kutusundaki tablo farklı olduğu için bu soruyu oradan değil, satırları kendin karşılaştırarak çözmelisin.
+sorular:
+  - soru: Hedef adres birden fazla satırla eşleşirse router hangisini seçer?
+    secenekler:
+      - Öneki en uzun olanı
+      - Tabloda ilk sıradakini
+      - Öneki en kısa olanı
+      - Rastgele birini
+    dogru: 0
+    aciklama: Daha uzun önek daha küçük ve daha belirli bir ağ demektir. Bu kural sayesinde genel bir satır ile onun içindeki özel bir alt ağ aynı tabloda durabilir.
+  - soru: 0.0.0.0/0 satırı neden her adresle eşleşir?
+    secenekler:
+      - Öneki 0 olduğu için karşılaştırılacak bit yoktur
+      - Bütün bitleri 0 olduğu için
+      - Router'ın kendi adresi olduğu için
+      - Yalnızca özel adreslerle eşleşir
+    dogru: 0
+    aciklama: Önek, kaç bitin karşılaştırılacağını söyler. /0'da hiç bit karşılaştırılmaz, bu yüzden bu satır varsayılan rotadır ve başka satır eşleşmezse kullanılır.
+  - soru: Hedef 10.21.0.5 ise 10.20.0.0/16 satırı neden eşleşmez?
+    secenekler:
+      - İkinci baytları 20 ve 21, ilk 16 bit içinde bir bit farklı
+      - Hedef adres tek sayı olduğu için
+      - /16 çok uzun bir önek olduğu için
+      - Eşleşir
+    dogru: 0
+    aciklama: 20 ikilikte 00010100, 21 ise 00010101. Son bitleri, yani adresin 16. biti farklı. Bu bit önek içinde kaldığı için satır eşleşmez.
+  - soru: ip route get komutu ne gösterir?
+    secenekler:
+      - Bir adrese giden paketin hangi satırla, hangi arayüzden çıkacağını
+      - Tablodaki bütün satırları
+      - Hedefe kaç router olduğunu
+      - Hedefin MAC adresini
+    dogru: 0
+    aciklama: Komut, çekirdeğin o adres için yaptığı seçimi yazar. Çıkış arayüzü dev, bir sonraki router via, kullanılacak kaynak adres src ile görünür.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '4.2.1'
+    baslik: Input Port Processing and Destination-Based Forwarding
+  - eser: RFC 1812
+    baslik: Requirements for IP Version 4 Routers
+adimlar:
+  hedef:
+    baslik: Hedef adres {hedef}
+    metin: Router'a hedefi {hedef} olan bir paket geldi. Router hangi arayüzden göndereceğine tablosuna bakarak karar verir. Tabloda {satir} satır var, her satır bir ağ ve bir önekten oluşur.
+  varsayilan:
+    baslik: Varsayılan rota eşleşir
+    metin: İlk satır {ag}. Öneki 0 olduğu için karşılaştırılacak bit yoktur, bu satır her adresle eşleşir. Daha iyi bir satır bulunamazsa paket buradan, {cikis} arayüzünden internete gider.
+  esit:
+    baslik: '{ag} eşleşir'
+    metin: Bu satırın öneki {onek}. Hedefin ilk {onek} biti, satırdaki ağın ilk {onek} bitiyle aynı. Satır eşleşir. Şu ana kadar {eslesen} satır eşleşti.
+  farkli:
+    baslik: '{ag} eşleşmez'
+    metin: Bu satırın öneki {onek}. Hedef ile satırdaki ağ önek içinde, {fark}. bitte ayrılıyor; kırmızıyla işaretli bit. Tek bir bitin farkı yeter, satır eşleşmez.
+  secim-yonlendir:
+    baslik: En uzun eşleşme {ag}
+    metin: Eşleşen {eslesen} satır arasında öneki en uzun olan {ag}. Paket {cikis} arayüzünden, bir sonraki router olan {gecit} adresine gönderilir. ip route get komutu aynı seçimi yazar.
+  secim-dogrudan:
+    baslik: En uzun eşleşme {ag}
+    metin: Eşleşen {eslesen} satır arasında öneki en uzun olan {ag}. Bu ağ router'a doğrudan bağlı, paket {cikis} arayüzünden hedefe gönderilir. Daha genel satırlar da eşleşti ama daha belirli olan kazanır. ip route get komutu aynı seçimi yazar.
+---
