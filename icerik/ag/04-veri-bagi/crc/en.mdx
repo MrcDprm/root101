@@ -1,0 +1,94 @@
+---
+baslik: CRC
+terim: Cyclic Redundancy Check
+karsilik: checking frames with polynomial division
+tanim: With CRC the sender appends r zeros to the data, divides the result with XOR by a generator both sides know, and sends the r-bit remainder with the data. If the receiver's division leaves a nonzero remainder, bits were corrupted.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Try it: data and generator'
+  ipucu: Enter the data and, after a space, the generator, for example 1101011111 10011. The data can be 4 to 10 bits and the generator 3 to 6 bits.
+hatalar:
+  format: Enter the data and the generator using only 0 and 1, separated by a space, for example 101110 1001.
+  veri: The data must be 4 to 10 bits long.
+  uretec: The generator must be 3 to 6 bits long.
+  bas: The first bit of the generator must be 1, otherwise its degree drops by one.
+satirlar:
+  veri: Data D
+  uretec: Generator G
+  bolunen: Dividend
+  ara: Intermediate
+  sonuc: XOR result
+  kalan: Remainder R
+  gonderilen: Sent
+  alici: Receiver's remainder
+  konum: Position
+  isaret-k: Place of the remainder
+  isaret-h: Generator
+cozumluSoru:
+  soru: The data is 1101011111 and the generator 10011. How many bits is the CRC and what is its value?
+  adimlar:
+    - The generator has 5 bits, so its degree is 4. The CRC is 4 bits and 4 zeros are appended to the data, 11010111110000.
+    - From the left, 10011 is written under every 1 bit and XORed. Positions starting with 0 are skipped. Five XORs are needed.
+    - The last 4 bits left by the division are 0010. This remainder replaces the appended zeros.
+  cevap: The CRC is 4 bits and its value is 0010. The bits sent are 11010111110010. Enter 1101011111 10011 in the try-it box to see every XOR step.
+sorular:
+  - soru: If the generator has 4 bits, how many bits is the CRC?
+    secenekler:
+      - '3'
+      - '4'
+      - '5'
+      - It depends on the data
+    dogru: 0
+    aciklama: A 4-bit generator has degree 3. The remainder is always exactly as long as the degree, 3 bits.
+  - soru: What is done instead of subtraction in CRC division?
+    secenekler:
+      - XOR
+      - Addition
+      - Multiplication
+      - Flipping the bits
+    dogru: 0
+    aciklama: CRC uses binary arithmetic without carries or borrows. In this arithmetic both addition and subtraction are XOR.
+  - soru: What happens if the receiver's division leaves a nonzero remainder?
+    secenekler:
+      - Corruption is detected and the frame is dropped
+      - The remainder is appended to the data
+      - The receiver sends the remainder back
+      - Nothing happens
+    dogru: 0
+    aciklama: The bits sent were prepared to divide exactly by the generator. A remainder shows that something changed on the way. Ethernet drops the frame in this case.
+  - soru: What is the FCS at the end of an Ethernet frame?
+    secenekler:
+      - A CRC computed with a 32-bit generator
+      - A parity bit
+      - The Internet checksum
+      - The length of the frame
+    dogru: 0
+    aciklama: IEEE 802.3 computes a 32-bit CRC with a 33-bit generator and writes it at the end of the frame as the FCS.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '6.2.3'
+    baslik: Cyclic Redundancy Check
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '3.2.2'
+    baslik: Error-Detecting Codes
+adimlar:
+  veri:
+    baslik: Data {veri}, generator {uretec}
+    metin: The data to send, D, is {veri}. The generator both sides agreed on, G, is {uretec}. The generator has degree {r}, so the CRC will be {r} bits.
+  sifir:
+    baslik: '{r} zeros are appended'
+    metin: '{r} zeros are appended to the data and the dividend becomes {bolunen}. The green boxes are where the remainder will go. The division uses XOR, with no carries or borrows.'
+  xor:
+    baslik: 'XOR {sira}, at bit {konum}'
+    metin: The first 1 from the left is at position {konum}. The generator is written under it and the two rows are XORed, {once} XOR {uretec} equals {sonra}. The bits on the left are done, and positions starting with 0 are skipped.
+  kalan:
+    baslik: Remainder {kalan}
+    metin: All bits of the data have been processed. The {r} bits left on the right are the remainder, R is {kalan}. This took {xor} XORs.
+  gonder:
+    baslik: Sent {gonderilen}
+    metin: The remainder replaces the appended zeros and {gonderilen} is sent. This number divides exactly by G. The FCS at the end of an Ethernet frame is computed the same way, as a 32-bit CRC.
+  kontrol:
+    baslik: Receiver's remainder {alici}
+    metin: The receiver divides the incoming {gonderilen} by the same generator. The remainder is {alici}, all zeros, so no corruption was seen. A nonzero remainder would have caused the frame to be dropped.
+---
