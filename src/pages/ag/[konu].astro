@@ -1,7 +1,5 @@
 ---
 import { getEntry } from 'astro:content';
-import CozumluSoru from '@/components/konu/CozumluSoru.tsx';
-import KendiniSina from '@/components/konu/KendiniSina.tsx';
 import AdimOynatici from '@/components/oynatici/AdimOynatici.tsx';
 import HesapOynatici from '@/components/oynatici/HesapOynatici.tsx';
 import SiraOynatici from '@/components/oynatici/SiraOynatici.tsx';
@@ -76,40 +74,47 @@ const neighbours = [
 const frames = topic.kind !== 'hesap' ? Object.fromEntries(Object.entries(topic.frames ?? {}).map(([id, f]) => [id, frameView(f, 'tr')])) : {};
 const difficulty = { kolay: t.easy, orta: t.medium, zor: t.hard }[text.zorluk];
 const sceneTitle = `${text.baslik}: ${text.tanim}`;
+// Sekmelerde görünen ek içerik: tanım, önkoşullar, çözümlü soru, sorular, kaynaklar ve ilgili konular.
+const extras = {
+  tanim: text.tanim,
+  onkosul: requires.map((r) => ({ name: r.name, href: r.href })),
+  cozumluSoru: text.cozumluSoru,
+  sorular: text.sorular,
+  kaynaklar: text.kaynaklar,
+  ilgili: related.map((r) => ({ name: r.name, href: r.href })),
+};
 ---
 
-<Temel title={`${text.baslik}, adım adım | Root 101`} description={text.tanim}>
-  <main class="sayfa">
-    <header class="konu-baslik">
+<Temel title={`${text.baslik}, adım adım | Root 101`} description={text.tanim} app>
+  <header class="ekran-baslik">
+    <div class="baslik-metni">
       <p class="konum">{self.unit.tr}</p>
       <h1>{text.baslik}</h1>
       <p class="terim"><span lang="en">{text.terim}</span>, {text.karsilik}</p>
-      <ul class="kunye">
-        <li>{difficulty}</li>
-        <li>{fill(t.minutes, { n: text.sure })}</li>
-        <li>{fill(t.stepCount, { n: steps.length })}</li>
+    </div>
+    <ul class="kunye">
+      <li>{difficulty}</li>
+      <li>{fill(t.minutes, { n: text.sure })}</li>
+      <li>{fill(t.stepCount, { n: steps.length })}</li>
+    </ul>
+    <nav class="komsular" aria-label={t.related}>
+      <ul>
+        {
+          neighbours.map((n) => (
+            <li>
+              <span class="yon">{n.label}</span> {n.href ? <a href={n.href}>{n.name}</a> : <span>{n.name}</span>}
+            </li>
+          ))
+        }
       </ul>
-    </header>
+    </nav>
+  </header>
 
-    {
-      requires.length > 0 && (
-        <nav class="onkosul" aria-label={t.prerequisites}>
-          <h2>{t.prerequisites}</h2>
-          <ul>
-            {requires.map((r) => (
-              <li>{r.href ? <a href={r.href}>{r.name}</a> : <span>{r.name}</span>}</li>
-            ))}
-          </ul>
-        </nav>
-      )
-    }
-
-    <p class="tanim">{text.tanim}</p>
-
+  <main class="ekran-govde">
     {
       topic.kind === 'yigin' ? (
         <YiginOynatici
-          client:visible
+          client:load
           stack={topic.stack}
           timeline={topic.timeline}
           steps={steps}
@@ -119,10 +124,11 @@ const sceneTitle = `${text.baslik}: ${text.tanim}`;
           parts={text.cihazlar}
           details={topic.details ?? {}}
           unitNames={text.cerceveler}
+          extras={extras}
         />
       ) : topic.kind === 'sira' ? (
         <SiraOynatici
-          client:visible
+          client:load
           sequence={topic.sequence}
           timeline={topic.timeline}
           steps={steps}
@@ -133,10 +139,11 @@ const sceneTitle = `${text.baslik}: ${text.tanim}`;
           details={topic.details ?? {}}
           frameNames={text.cerceveler}
           stateTexts={text.durumlar}
+          extras={extras}
         />
       ) : topic.kind === 'masa' ? (
         <AdimOynatici
-          client:visible
+          client:load
           scene={topic.scene}
           timeline={topic.timeline}
           steps={steps}
@@ -146,10 +153,11 @@ const sceneTitle = `${text.baslik}: ${text.tanim}`;
           devices={text.cihazlar}
           details={topic.details ?? {}}
           frameNames={text.cerceveler}
+          extras={extras}
         />
       ) : (
         <HesapOynatici
-          client:visible
+          client:load
           generator={topic.generator}
           input={topic.input}
           stepTexts={allStepTexts}
@@ -161,10 +169,12 @@ const sceneTitle = `${text.baslik}: ${text.tanim}`;
           errors={errorTexts}
           ui={t}
           title={sceneTitle}
+          extras={extras}
         />
       )
     }
     <noscript>
+      <p>{text.tanim}</p>
       <ol>
         {
           steps.map((s) => (
@@ -175,44 +185,5 @@ const sceneTitle = `${text.baslik}: ${text.tanim}`;
         }
       </ol>
     </noscript>
-
-    <section class="bolum">
-      <h2>{t.workedTitle}</h2>
-      <CozumluSoru client:visible soru={text.cozumluSoru.soru} adimlar={text.cozumluSoru.adimlar} cevap={text.cozumluSoru.cevap} ui={t} />
-    </section>
-
-    <section class="bolum">
-      <h2>{t.quizTitle}</h2>
-      <KendiniSina client:visible sorular={text.sorular} ui={t} />
-    </section>
-
-    <section class="bolum">
-      <h2>{t.bookTitle}</h2>
-      <ul class="kaynaklar">
-        {
-          text.kaynaklar.map((k) => (
-            <li>
-              {k.eser}, {k.bolum && `${t.section} ${k.bolum}, `}<span lang="en">{k.baslik}</span>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
-    <nav class="bolum ilgili" aria-label={t.related}>
-      <h2>{t.related}</h2>
-      <ul>
-        {related.map((r) => <li>{r.href ? <a href={r.href}>{r.name}</a> : <span>{r.name}</span>}</li>)}
-      </ul>
-      <ul class="komsular">
-        {
-          neighbours.map((n) => (
-            <li>
-              <span class="yon">{n.label}</span> {n.href ? <a href={n.href}>{n.name}</a> : <span>{n.name}</span>}
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
   </main>
 </Temel>
