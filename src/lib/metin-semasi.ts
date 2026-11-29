@@ -34,7 +34,8 @@ export const topicTextSchema = z.object({
   durumlar: z.record(z.string(), required).default({}),
   // Hesaplanan konular: bit satırlarının adları, girdi kutusunun etiketi ve ipucu, hata mesajları.
   satirlar: z.record(z.string(), required).default({}),
-  girdi: z.object({ etiket: required, ipucu: required }).optional(),
+  // alanlar: birkaç sayıyla girilen konularda her sayı kutusunun etiketi.
+  girdi: z.object({ etiket: required, ipucu: required, alanlar: z.record(z.string(), required).default({}) }).optional(),
   hatalar: z.record(z.string(), required).default({}),
 });
 

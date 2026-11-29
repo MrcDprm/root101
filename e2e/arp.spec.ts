@@ -262,3 +262,62 @@ test('çözümlü soru adım adım açılır, sorular kontrol edilir', async ({ 
   await first.getByRole('button', { name: 'Kontrol et' }).click();
   await expect(first.locator('.sonuc')).toContainText('Doğru.');
 });
+
+test.describe('IP başlığı ve parçalama', () => {
+  async function open(page: Page) {
+    await page.goto('/ag/ip-baslik/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('parçalar, değişen alanlar, alan kartı ve kendin dene', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(150);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ip-${i + 1}.png` });
+    }
+    await bar.nth(3).click();
+    await expect(page.locator('.tablo-paneli tbody tr')).toHaveCount(2);
+    await expect(page.locator('.tablo-paneli tbody tr').nth(1)).toContainText('185');
+    await expect(page.locator('.terminal')).toContainText('offset 1480, flags [+]');
+
+    // Alana tıklayınca açıklaması açılır, klavyeyle de seçilir.
+    await page.locator('.sahne [data-id="offset"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Fragment Offset');
+    await expect(page.locator('.panel.bilgi')).toContainText('8 baytlık');
+    await page.locator('.sahne [data-id="ttl"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('TTL');
+
+    // Çözümlü sorudaki değerler: dört parça, son parçanın offset değeri 183.
+    const inputs = page.locator('.sayi-formu input');
+    await inputs.nth(0).fill('1820');
+    await inputs.nth(1).fill('510');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(bar).toHaveCount(7);
+    await bar.nth(5).click();
+    await expect(page.locator('.tablo-paneli tbody tr').nth(3)).toContainText('356');
+    await expect(page.locator('.tablo-paneli tbody tr').nth(3)).toContainText('183');
+
+    await inputs.nth(1).fill('60');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('MTU 68 ile 65535');
+    await expect(inputs.nth(1)).toHaveAttribute('aria-invalid', 'true');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const width = Number((await page.locator('.baslik-sahne svg').getAttribute('viewBox'))?.split(' ')[2]);
+    expect(width).toBe(info.project.name === 'telefon' ? 350 : 680);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await open(page);
+    await page.locator('.adim-cubugu button').nth(2).click();
+    await page.locator('.sahne [data-id="flags"]').click();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});

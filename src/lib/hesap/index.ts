@@ -2,12 +2,33 @@ import type { Timeline } from '@root101/cekirdek';
 import type { SceneSpec } from '@root101/cizim';
 import { CIDR_STEP_IDS, cidrTimeline, parseCidr } from './cidr.ts';
 import { DIJKSTRA_STEP_IDS, dijkstraScene, dijkstraTimeline, parseGraph } from './dijkstra.ts';
+import { FRAG_STEP_IDS, fragTimeline, MIN_MTU, MIN_SIZE, parseFragInput } from './parcalama.ts';
 
 // Adımları kullanıcının girdisinden üreten konular. Tarayıcıya fonksiyon gönderilemediği için konu, üreticisini adıyla seçer.
-// form: girdi kutusunun türü; text tek satırlık metin, graph bağlantı maliyetleri ve kaynak düğüm.
+// form: girdi kutusunun türü; text tek satırlık metin, graph bağlantı maliyetleri ve kaynak düğüm,
+// numbers birkaç sayı kutusu. Sayı kutularının etiketleri dil dosyasındaki girdi.alanlar'dadır.
+export interface NumberField {
+  readonly key: string;
+  readonly min: number;
+  readonly max: number;
+}
+
 export const generators = {
   cidr: { stepIds: CIDR_STEP_IDS as readonly string[], form: 'text' },
-  dijkstra: { stepIds: DIJKSTRA_STEP_IDS as readonly string[], form: 'graph' },
+  dijkstra: {
+    stepIds: DIJKSTRA_STEP_IDS as readonly string[],
+    form: 'graph',
+    table: { title: 'algorithmTable', first: 'stepColumn' },
+  },
+  parcalama: {
+    stepIds: FRAG_STEP_IDS as readonly string[],
+    form: 'numbers',
+    fields: [
+      { key: 'boy', min: MIN_SIZE, max: 65535 },
+      { key: 'mtu', min: MIN_MTU, max: 65535 },
+    ] as readonly NumberField[],
+    table: { title: 'fragmentTable', first: 'fragmentColumn' },
+  },
 } as const;
 
 export type GeneratorId = keyof typeof generators;
@@ -22,6 +43,10 @@ export function buildTimeline(id: GeneratorId, input: string): BuildResult {
       const parsed = parseCidr(input);
       return parsed.ok ? { ok: true, timeline: cidrTimeline(parsed.value) } : { ok: false, error: parsed.error };
     }
+    case 'parcalama': {
+      const parsed = parseFragInput(input);
+      return parsed.ok ? { ok: true, timeline: fragTimeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
     case 'dijkstra': {
       const parsed = parseGraph(input);
       return parsed.ok
@@ -35,6 +60,7 @@ export function buildTimeline(id: GeneratorId, input: string): BuildResult {
 export const generatorErrors: Readonly<Record<GeneratorId, readonly string[]>> = {
   cidr: ['format', 'ip', 'prefix'],
   dijkstra: ['format', 'source', 'cost'],
+  parcalama: ['format', 'boy', 'mtu', 'cok'],
 };
 
 // Aynı türden tekrar eden adımlar tek metni paylaşır: tur-3 adımı tur metnini kullanır.

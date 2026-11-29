@@ -12,6 +12,8 @@ import { buildTimeline, generatorErrors, generators, textKeyOf } from '../src/li
 import type { ComputedTopic, NetworkTopic, SceneTopic, SequenceTopic } from '../src/lib/konu.ts';
 import { NARROW, sequenceLayout, sequenceOutOfBounds, sequenceShapes, sequenceView, stateNames, validateSequence } from '../src/lib/sira.ts';
 import { topicTextSchema } from '../src/lib/metin-semasi.ts';
+import { HEADER_NARROW, HEADER_WIDE, headerCells, overflowingCells } from '../src/lib/baslik.ts';
+import { headerOf } from '../src/lib/hesap/parcalama.ts';
 import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
 
 const LANGS = ['tr', 'en'] as const;
@@ -150,6 +152,26 @@ describe.each(computedTopics.map((t) => [t.slug, t] as const))('%s hesabı', (_s
       for (const k of used) if (!(k in vars)) missing.push(`${s.id}: {${k}}`);
     });
     expect(missing).toEqual([]);
+  });
+
+  // Başlık yapısı olan konular: her adımda ad ve değer, masaüstünde ve telefonda kutusuna sığmalı.
+  // Uç girdiler en uzun değerleri üretir, örneğin 65535 baytlık Total Length.
+  it('başlık yapısı varsa her adımda yazılar kutulara sığıyor, uç girdilerle de', () => {
+    const inputs = topic.generator === 'parcalama' ? [topic.input, 'boy=28;mtu=68', 'boy=11860;mtu=1500', 'boy=65535;mtu=65535'] : [topic.input];
+    const problems: string[] = [];
+    for (const input of inputs) {
+      const built = buildTimeline(topic.generator, input);
+      if (!built.ok) throw new Error(`geçersiz girdi: ${input}`);
+      resolveStates(built.timeline).forEach((s, i) => {
+        const header = headerOf(s);
+        if (!header) return;
+        const cells = headerCells(header.frame, 0);
+        for (const [name, layout] of [['geniş', HEADER_WIDE], ['dar', HEADER_NARROW]] as const) {
+          problems.push(...overflowingCells(cells, layout).map((id) => `${input}, ${i + 1}. adım, ${name}: ${id}`));
+        }
+      });
+    }
+    expect(problems).toEqual([]);
   });
 
   it('sahnesi varsa her adımın sonunda çakışma yok, en büyük maliyetlerle de', () => {
