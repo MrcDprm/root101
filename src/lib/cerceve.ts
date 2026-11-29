@@ -209,7 +209,8 @@ const IPV4: LayerDef = {
       key: 'id',
       name: 'Identification',
       bytes: 2,
-      format: 'hex',
+      format: 'uint',
+      show: (n) => `0x${n.toString(16).padStart(4, '0')} (${n})`,
       tr: 'Paketin kimliği. Paket parçalanırsa parçalar bu değerle yeniden birleştirilir.',
       en: 'The packet identifier. If the packet is fragmented, the pieces are reassembled by this value.',
     },
@@ -658,6 +659,14 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
     // Taşınan veri: içeriği önemsiz, yalnızca uzunluğu başlıkların hesabına girer.
     if (spec.layer === DATA) {
       // Metin verilirse veri onun ASCII baytlarıdır, örneğin bir HTTP isteği; verilmezse length kadar sıfır.
+      // Ham baytlar da verilebilir, virgülle ayrılmış; örneğin bir metnin UTF-8 baytları.
+      const raw = spec.values.bytes;
+      if (typeof raw === 'string') {
+        const list = raw === '' ? [] : raw.split(',').map((x) => uintBytes(Number(x), 1, 'data.bytes')[0] as number);
+        spans.push({ layer, field: 'bytes', start: bytes.length, end: bytes.length + list.length });
+        bytes.push(...list);
+        return;
+      }
       const text = spec.values.text;
       if (typeof text === 'string') {
         const encoded = textBytes(text);

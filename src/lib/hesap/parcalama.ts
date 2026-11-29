@@ -78,6 +78,8 @@ export function datagramFrame(f: Pick<Fragment, 'more' | 'offset' | 'length'>): 
 type BarState = 'whole' | 'planned' | 'current' | 'done' | 'joined';
 export interface BarView {
   readonly total: number;
+  // Çubuğun açıklaması dil dosyasının satirlar bölümünden gelir; verilmezse taşınan veri yazılır.
+  readonly caption?: string;
   readonly parts: readonly { readonly from: number; readonly to: number; readonly state: BarState; readonly label: string }[];
 }
 

@@ -658,3 +658,59 @@ test.describe('Güvenilir iletim', () => {
     await noViolations(page);
   });
 });
+
+test.describe('Akış kontrolü', () => {
+  test('pencere dolar, sıfır pencere, yoklama ve güncelleme', async ({ page }, info) => {
+    await openTopic(page, 'akis-kontrolu');
+    const bar = await shootSteps(page, 'akis', 7, info.project.name);
+    await bar.nth(2).click();
+    await expect(page.locator('.ws-agac')).toContainText('Window: 0');
+    await bar.nth(5).click();
+    await expect(page.locator('.ws-agac')).toContainText('Window: 200');
+    await expect(page.locator('.terminal')).toContainText('ack 201, win 200, length 0');
+    await page.locator('.sahne [data-id="tampon-1"]').click();
+    await expect(page.locator('.panel.bilgi')).toContainText('Pencere 0');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'akis-kontrolu');
+    await page.locator('.adim-cubugu button').nth(3).click();
+    await noViolations(page);
+  });
+});
+
+test.describe('MAC adresi ve Ethernet çerçevesi', () => {
+  test('alanlar sırayla, dolgu, FCS ve kendin dene', async ({ page }, info) => {
+    await openTopic(page, 'mac-ethernet');
+    const bar = await shootSteps(page, 'ethernet', 7, info.project.name);
+    await bar.nth(1).click();
+    await expect(page.locator('.baslik-sahne')).toContainText('3c:52:82:1a:9e:07');
+    await page.locator('.sahne [data-id="type"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Type');
+    await bar.nth(4).click();
+    await expect(page.locator('.baslik-sahne')).toContainText('39 B');
+    await bar.nth(6).click();
+    await expect(page.locator('.tablo-paneli tbody tr').last()).toContainText('72');
+    await expect(page.locator('.aciklama')).toContainText('64 bayt');
+
+    const input = page.locator('.deneme input');
+    await input.fill('Ağ katmanı, bağ katmanı ve fiziksel katman');
+    await page.locator('.deneme button[type=submit]').click();
+    await bar.nth(4).click();
+    await expect(page.locator('.tablo-paneli tbody')).toContainText('Padding0');
+    await expect(page.locator('.aciklama')).toContainText('Veri 46 bayt');
+    await input.fill('');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('boş veri');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'mac-ethernet');
+    await page.locator('.adim-cubugu button').nth(1).click();
+    await noViolations(page);
+  });
+});

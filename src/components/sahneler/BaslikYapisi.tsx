@@ -110,23 +110,43 @@ export default function BaslikYapisi({
                     stroke={INK}
                     strokeWidth={1.4}
                   />
-                  <text textAnchor="middle">
-                    {b.showName && (
-                      <tspan x={b.rect.x + b.rect.width / 2} y={b.nameY} fontFamily={UI} fontSize={l.nameFont} fill={MUTED}>
-                        {byId.get(b.id)?.name}
-                      </tspan>
-                    )}{' '}
-                    {b.showValue && (
-                      <tspan x={b.rect.x + b.rect.width / 2} y={b.valueY} fontFamily={MONO} fontSize={l.valueFont} fill={INK}>
-                        {byId.get(b.id)?.value}
-                      </tspan>
-                    )}
-                  </text>
+                  {b.showValue && (
+                    <text textAnchor="middle">
+                      {b.showName && (
+                        <tspan x={b.rect.x + b.rect.width / 2} y={b.nameY} fontFamily={UI} fontSize={l.nameFont} fill={MUTED}>
+                          {byId.get(b.id)?.name}
+                        </tspan>
+                      )}{' '}
+                      {b.showValue && (
+                        <tspan x={b.rect.x + b.rect.width / 2} y={b.valueY} fontFamily={MONO} fontSize={l.valueFont} fill={INK}>
+                          {byId.get(b.id)?.value}
+                        </tspan>
+                      )}
+                    </text>
+                  )}
                 </g>
               ))}
           </g>
         </Pick>
       ))}
+      {/* Bölünmüş alanın yalnızca adı yazan parçası görsel bir tekrardır; tıklanabilir grubun dışında çizilir ki ekran okuyucu adı bir kez okusun. */}
+      {boxes
+        .filter((b) => b.showName && !b.showValue)
+        .map((b, i) => (
+          <text
+            key={`tekrar-${i}`}
+            x={b.rect.x + b.rect.width / 2}
+            y={b.nameY}
+            textAnchor="middle"
+            fontFamily={UI}
+            fontSize={l.nameFont}
+            fill={MUTED}
+            aria-hidden="true"
+            pointerEvents="none"
+          >
+            {byId.get(b.id)?.name}
+          </text>
+        ))}
       {selection.selected &&
         boxes
           .filter((b) => b.id === selection.selected)
