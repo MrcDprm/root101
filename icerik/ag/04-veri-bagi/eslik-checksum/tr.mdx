@@ -1,0 +1,105 @@
+---
+baslik: Eşlik ve checksum
+terim: Parity and Checksum
+karsilik: Eşlik biti ve sağlama toplamı
+tanim: Gönderen, verinin yanına veriden hesaplanan birkaç kontrol biti ekler. Alıcı aynı hesabı yapar; sonuç tutmazsa iletimde bit bozulmuştur.
+zorluk: kolay
+sure: 8
+girdi:
+  etiket: 'Kendin dene: gönderilecek metin'
+  ipucu: En fazla 8 baytlık bir metin yaz, örneğin Root ya da Selam. Türkçe harfler UTF-8'de iki bayt tutar.
+hatalar:
+  bos: Gönderilecek bir metin yaz.
+  uzun: Metin en fazla 8 bayt olabilir. Türkçe harfler iki bayt sayılır.
+satirlar:
+  kelime-1: 1. kelime
+  kelime-2: 2. kelime
+  kelime-3: 3. kelime
+  kelime-4: 4. kelime
+  eslik: Eşlik biti
+  toplam: Toplam
+  checksum: Checksum
+  alici: Alıcının toplamı
+  deger: Değer
+  isaret-k: Eklenen kontrol bitleri
+  isaret-h: Toplanan kelime
+  isaret-x: Bozulan bit
+  isaret-c: Geri eklenen elde
+cozumluSoru:
+  soru: Verisi 0x4500 ve 0xc0a8 kelimelerinden oluşan bir başlığın Internet checksum değeri nedir?
+  adimlar:
+    - İki kelime toplanır, 0x4500 artı 0xc0a8 eşittir 0x105a8. Sonuç 16 biti aşıyor.
+    - Taşan 1 atılmaz, en sağa eklenir. 0x05a8 artı 1 eşittir 0x05a9.
+    - 0x05a9'un bütün bitleri ters çevrilir, 0000 0101 1010 1001 ters çevrilince 1111 1010 0101 0110 olur.
+  cevap: Checksum 0xfa56'dır. Alıcı 0x4500, 0xc0a8 ve 0xfa56'yı toplayınca 0xffff bulur. Kendin dene kutusu metin aldığı için bu kelimeleri orada değil, elle toplamalısın.
+sorular:
+  - soru: Çift eşlik kullanılıyor ve veri 1011001. Eşlik biti nedir?
+    secenekler:
+      - '0'
+      - '1'
+      - '4'
+      - '7'
+    dogru: 0
+    aciklama: Veride dört tane 1 var, sayı zaten çift. Eşlik biti 0 olur ve 1'lerin sayısı çift kalır.
+  - soru: Tek bir eşlik biti hangi hatayı göremez?
+    secenekler:
+      - İki bitin birlikte bozulmasını
+      - Tek bir bitin bozulmasını
+      - Eşlik bitinin kendisinin bozulmasını
+      - Son bitin bozulmasını
+    dogru: 0
+    aciklama: İki bit bozulunca 1'lerin sayısı ya iki artar, ya iki azalır ya da aynı kalır. Sayının tek ya da çift olması değişmez, hata görülmez.
+  - soru: Internet checksum toplamında 16 biti aşan elde ne olur?
+    secenekler:
+      - Toplamın en sağına geri eklenir
+      - Atılır
+      - Ayrı bir kelime olarak gönderilir
+      - Checksum sıfırlanır
+    dogru: 0
+    aciklama: Toplama birin tümleyeni kuralıyla yapılır. Taşan elde en sağdaki bite eklenir, buna uçtan uca elde denir.
+  - soru: Hata yoksa alıcı kelimeleri ve checksum'ı toplayınca ne bulur?
+    secenekler:
+      - '0xffff'
+      - '0x0000'
+      - Checksum'ın kendisini
+      - Kelime sayısını
+    dogru: 0
+    aciklama: Checksum toplamın bitlerinin tersidir. Bir sayı ile bitlerinin tersi toplanınca her bit 1 olur.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '6.2.1'
+    baslik: Parity Checks
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '6.2.2'
+    baslik: Checksumming Methods
+  - eser: RFC 1071
+    baslik: Computing the Internet Checksum
+adimlar:
+  veri:
+    baslik: '{metin}, {bit} bit'
+    metin: '{metin} metni UTF-8 ile {bayt} bayta çevrilir ve 16 bitlik {kelime} kelimeye bölünür. Her satır bir kelimedir. Son kelimeye eklenen sıfır baytı sayısı {dolgu}.'
+  eslik:
+    baslik: Eşlik biti {eslik}
+    metin: Verideki 1'ler sayılınca {bir} çıkar. Çift eşlikte eşlik biti de içinde 1'lerin sayısı çift olmalıdır. Bu yüzden eşlik biti {eslik} olur ve verinin sonuna eklenir.
+  tek-hata:
+    baslik: Tek bit bozulursa
+    metin: İletimde ilk kelimenin 3. biti bozuldu. Alıcı verideki 1'leri sayınca {yeni} buluyor. Eşlik biti {eslik} ile birlikte sayı tek çıkıyor, hata fark edilir.
+  cift-hata:
+    baslik: İki bit bozulursa
+    metin: Bu kez ilk kelimenin 3. ve 12. biti bozuldu. Alıcı {yeni} tane 1 sayıyor, eşlik bitiyle birlikte sayı yine çift. Tek eşlik biti, çift sayıda bozulan biti göremez.
+  ilk:
+    baslik: Checksum, ilk kelime
+    metin: Şimdi aynı veri için Internet checksum hesaplanır, bozulan bitler geri alındı. Toplam ilk kelimeyle, {toplam} ile başlar.
+  topla:
+    baslik: '{sira}. kelime eklenir'
+    metin: '{once} ile {deger} toplanır, sonuç {toplam}. Toplam 16 bite sığdı, elde yok.'
+  tasma:
+    baslik: '{sira}. kelimede elde taşar'
+    metin: '{once} ile {deger} toplanınca sonuç 16 biti aşar. Taşan 1 atılmaz, toplamın en sağına geri eklenir ve sonuç {toplam} olur. Birin tümleyeni toplamanın kuralı budur.'
+  tumleyen:
+    baslik: Checksum {checksum}
+    metin: Toplam {toplam}. Bütün bitleri ters çevrilir, 0'lar 1, 1'ler 0 olur. Çıkan {checksum} checksum'dır ve verinin yanında gönderilir. UDP ve TCP başlıklarındaki checksum alanı bu yolla hesaplanır.
+  kontrol:
+    baslik: Alıcının toplamı {sonuc}
+    metin: Alıcı aynı kelimeleri toplar, checksum'ı da ekler. Hata yoksa sonucun bütün bitleri 1 çıkar, {sonuc}. Tek bir bit bozulsaydı sonuç bu olmazdı ve paket atılırdı.
+---
