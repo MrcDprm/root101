@@ -4,6 +4,7 @@ import { CIDR_STEP_IDS, cidrTimeline, parseCidr } from './cidr.ts';
 import { DIJKSTRA_STEP_IDS, dijkstraScene, dijkstraTimeline, parseGraph } from './dijkstra.ts';
 import { FRAG_STEP_IDS, fragTimeline, MIN_MTU, MIN_SIZE, parseFragInput } from './parcalama.ts';
 import { LINE_STEP_IDS, lineTimeline, parseBits } from './hatkodlama.ts';
+import { ETH_STEP_IDS, ethTimeline, parseEthInput } from './ethernet.ts';
 import { CONGESTION_STEP_IDS, congestionTimeline, MAX_THRESHOLD, MIN_THRESHOLD, parseCongestionInput, ROUNDS } from './tikaniklik.ts';
 
 // Adımları kullanıcının girdisinden üreten konular. Tarayıcıya fonksiyon gönderilemediği için konu, üreticisini adıyla seçer.
@@ -16,7 +17,13 @@ export interface NumberField {
 }
 
 export const generators = {
-  cidr: { stepIds: CIDR_STEP_IDS as readonly string[], form: 'text' },
+  cidr: { stepIds: CIDR_STEP_IDS as readonly string[], form: 'text', inputMode: 'decimal' },
+  ethernet: {
+    stepIds: ETH_STEP_IDS as readonly string[],
+    form: 'text',
+    inputMode: 'text',
+    table: { title: 'frameTable', first: 'fieldColumn' },
+  },
   dijkstra: {
     stepIds: DIJKSTRA_STEP_IDS as readonly string[],
     form: 'graph',
@@ -25,6 +32,7 @@ export const generators = {
   hatkodlama: {
     stepIds: LINE_STEP_IDS as readonly string[],
     form: 'text',
+    inputMode: 'numeric',
     table: { title: 'signalTable', first: 'codeColumn' },
   },
   tikaniklik: {
@@ -60,6 +68,10 @@ export function buildTimeline(id: GeneratorId, input: string): BuildResult {
       const parsed = parseCidr(input);
       return parsed.ok ? { ok: true, timeline: cidrTimeline(parsed.value) } : { ok: false, error: parsed.error };
     }
+    case 'ethernet': {
+      const parsed = parseEthInput(input);
+      return parsed.ok ? { ok: true, timeline: ethTimeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
     case 'hatkodlama': {
       const parsed = parseBits(input);
       return parsed.ok ? { ok: true, timeline: lineTimeline(parsed.value) } : { ok: false, error: parsed.error };
@@ -87,6 +99,7 @@ export const generatorErrors: Readonly<Record<GeneratorId, readonly string[]>> =
   dijkstra: ['format', 'source', 'cost'],
   parcalama: ['format', 'boy', 'mtu', 'cok'],
   hatkodlama: ['format', 'uzunluk'],
+  ethernet: ['bos', 'uzun'],
   tikaniklik: ['format', 'esik', 'tur', 'yakin'],
 };
 

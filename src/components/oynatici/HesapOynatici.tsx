@@ -112,7 +112,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
               id={inputId}
               value={box.draft}
               onChange={(e) => box.setDraft(e.target.value)}
-              inputMode="decimal"
+              inputMode={'inputMode' in config ? config.inputMode : 'text'}
               autoComplete="off"
               spellCheck={false}
               aria-invalid={error ? true : undefined}
@@ -180,7 +180,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
               bar={barOf(frame)}
               layout={narrow ? HEADER_NARROW : HEADER_WIDE}
               title={title}
-              dataLabel={fill(ui.dataBytes, { n: barOf(frame)?.total ?? 0 })}
+              dataLabel={fill((barOf(frame)?.caption && rowLabels[barOf(frame)?.caption ?? '']) || ui.dataBytes, { n: barOf(frame)?.total ?? 0 })}
               changedLabel={ui.changedField}
               selection={{
                 selected: pickedCell ? pickedCell.id : null,
