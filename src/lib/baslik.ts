@@ -20,6 +20,16 @@ const bitsAt = (bytes: readonly number[], start: number, len: number): number =>
   return n;
 };
 
+// Kutuda yazan değer: adresler alışılmış biçimde, onaltılık alanlar 0x ile, bayrak bitleri ikilik.
+function cellValue(raw: number, format: string, bytes: number, bits: number, named: string | undefined, isPart: boolean): string {
+  if (bits > 0) return raw.toString(2).padStart(bits, '0');
+  if (isPart) return String(raw);
+  if (format === 'ipv4') return [24, 16, 8, 0].map((s) => (raw >>> s) & 255).join('.');
+  if (format === 'mac') return (raw.toString(16).padStart(12, '0').match(/../g) ?? []).join(':');
+  if (format === 'hex') return `0x${raw.toString(16).padStart(bytes * 2, '0')}${named ? ` ${named}` : ''}`;
+  return named ? `${raw} ${named}` : String(raw);
+}
+
 // Bir katmanın kutuları. Hesaplanan alanlar, örneğin Total Length, gerçek değerleriyle gelir.
 export function headerCells(frame: FrameSpec, layer: number): HeaderCell[] {
   const spec = frame[layer];
@@ -33,17 +43,7 @@ export function headerCells(frame: FrameSpec, layer: number): HeaderCell[] {
     const parts = f.parts ?? [{ key: f.key, short: f.short ?? f.name, bits: f.bytes * 8, tr: f.tr, en: f.en }];
     for (const p of parts) {
       const raw = bitsAt(bytes, layerStart + bit, p.bits);
-      const named = f.names?.[raw];
-      const value =
-        f.format === 'ipv4' && !f.parts
-          ? [24, 16, 8, 0].map((s) => (raw >>> s) & 255).join('.')
-          : 'show' in p && p.show === 'bits'
-            ? raw.toString(2).padStart(p.bits, '0')
-            : f.format === 'hex' && !f.parts && f.compute
-              ? `0x${raw.toString(16).padStart(f.bytes * 2, '0')}`
-              : named
-                ? `${raw} ${named}`
-                : String(raw);
+      const value = cellValue(raw, f.format, f.bytes, 'show' in p && p.show === 'bits' ? p.bits : 0, f.parts ? undefined : f.names?.[raw], !!f.parts);
       cells.push({ id: p.key, name: p.short, start: bit, bits: p.bits, value, tr: p.tr, en: p.en });
       bit += p.bits;
     }
@@ -69,7 +69,7 @@ export const HEADER_NARROW: HeaderLayout = { width: 350, perRow: 16, left: 34, t
 export interface CellBox {
   readonly id: string;
   readonly rect: Rect;
-  // Bir alan satır sonuna taşarsa birden çok kutuya bölünür: ad ilk kutuda, değer son kutuda yazılır.
+  // Bir alan satır sonuna taşarsa birden çok kutuya bölünür: değer en geniş kutuda yazılır, ad her kutuda.
   readonly showName: boolean;
   readonly showValue: boolean;
   // Yazıların taban çizgileri.
@@ -92,16 +92,17 @@ export function cellBoxes(cells: readonly HeaderCell[], l: HeaderLayout): CellBo
     // Alan satırları baştan sona dolduruyorsa, örneğin telefonda 32 bitlik bir adres iki satırı, tek yüksek kutu çizilir.
     const fullRows = pieces.length > 1 && pieces.every((p) => p.col === 0 && p.bits === l.perRow);
     const groups = fullRows ? [{ ...(pieces[0] as (typeof pieces)[number]), rows: pieces.length }] : pieces.map((p) => ({ ...p, rows: 1 }));
+    // Satır sonuna taşan alanda ad ve değer en geniş parçaya yazılır, öteki parçalarda yalnızca ad görünür.
+    const widest = groups.reduce((best, g, i) => (g.bits > (groups[best]?.bits ?? 0) ? i : best), 0);
     groups.forEach((p, i) => {
-      const one = groups.length === 1;
       const rect = { x: l.left + p.col * l.bitWidth, y: l.top + p.row * l.rowHeight, width: p.bits * l.bitWidth, height: p.rows * l.rowHeight };
       // Tek satırlık kutuda ad üstte, değer altta; yüksek kutuda ikisi ortada alt alta.
       const mid = rect.y + rect.height / 2;
       boxes.push({
         id: c.id,
         rect,
-        showName: i === 0,
-        showValue: one || i === groups.length - 1,
+        showName: true,
+        showValue: i === widest,
         nameY: p.rows > 1 ? mid - 4 : rect.y + 6 + l.nameFont * 0.9,
         valueY: p.rows > 1 ? mid + l.valueFont + 2 : rect.y + rect.height - 10,
       });
