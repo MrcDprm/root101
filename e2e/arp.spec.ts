@@ -489,3 +489,55 @@ test.describe('Tıkanıklık kontrolü', () => {
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
+
+test.describe('DHCP', () => {
+  async function open(page: Page) {
+    await page.goto('/ag/dhcp/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('dört mesaj, yenileme, Wireshark seçenekleri ve kartlar', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(8);
+    for (let i = 0; i < 8; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(150);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dhcp-${i + 1}.png` });
+    }
+    await bar.nth(1).click();
+    await expect(page.locator('.ws-agac')).toContainText('Src: 0.0.0.0, Dst: 255.255.255.255');
+    await expect(page.locator('.ws-agac')).toContainText('Option: (53) DHCP Message Type (Discover)');
+    await bar.nth(2).click();
+    await expect(page.locator('.ws-agac')).toContainText('Dst: 192.168.1.23');
+    await expect(page.locator('.ws-agac')).toContainText('Option: (51) IP Address Lease Time (86400s)');
+    await page.locator('.ws-agac button', { hasText: 'Bootp flags' }).click();
+    await expect(page.locator('.ws-not')).toContainText('tek hedefli');
+    await expect(page.locator('.terminal').first()).toContainText('DHCPOFFER of 192.168.1.23 from 192.168.1.1');
+
+    await page.locator('.sahne [data-id="ok-offer"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('DHCP Offer');
+    await bar.nth(4).click();
+    await page.locator('.sahne [data-id="durum-bound"]').click();
+    await expect(page.locator('.panel.bilgi')).toContainText('T1');
+    await page.locator('.sahne [data-id="sunucu"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText("Ev router'ı");
+    await bar.nth(5).click();
+    await expect(page.locator('.terminal').nth(1)).toContainText('inet 192.168.1.23/24');
+    await expect(page.locator('.wireshark')).toContainText('Bu adımda kabloda çerçeve yok');
+    await bar.nth(7).click();
+    await expect(page.locator('.ws-agac')).toContainText('Client IP address: 192.168.1.23');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await open(page);
+    await page.locator('.adim-cubugu button').nth(3).click();
+    await page.locator('.sahne [data-id="ok-request"]').click();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});

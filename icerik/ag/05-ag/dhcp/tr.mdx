@@ -1,0 +1,102 @@
+---
+baslik: DHCP
+terim: Dynamic Host Configuration Protocol
+karsilik: Dinamik Konak Yapılandırma Protokolü
+tanim: DHCP, ağa bağlanan bir cihazın IP adresini, alt ağ maskesini, ağ geçidini ve DNS sunucusunu bir sunucudan otomatik olarak almasını sağlayan protokoldür.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Bir istemci DHCP sunucusundan 7200 saniyelik bir kira aldı ve sunucu T1 seçeneğini göndermedi. İstemci kirayı ilk kez ne zaman yenilemeye çalışır, sunucu cevap vermezse ne zaman yayın yapar, kira ne zaman biter?
+  adimlar:
+    - RFC 2131'e göre T1 seçeneği yoksa kira süresinin yarısı kullanılır. 7200 bölü 2, yani 3600 saniye.
+    - T1'de istemci kirayı aldığı sunucuya tek hedefli bir Request gönderir.
+    - Cevap gelmezse T2'de, varsayılan olarak sürenin yüzde 87,5'inde, Request'i herkese yayınlar. 7200 çarpı 0,875, yani 6300 saniye.
+    - Kira 7200. saniyede biter. O ana kadar ACK gelmezse istemci adresi bırakır ve INIT durumuna döner.
+  cevap: İstemci 3600. saniyede yenilemeye başlar, 6300. saniyede yayın yapar, kira 7200. saniyede biter.
+sorular:
+  - soru: Discover mesajının kaynak IP adresi nedir?
+    secenekler:
+      - İstemcinin eski adresi
+      - 0.0.0.0
+      - 255.255.255.255
+      - Router'ın adresi
+    dogru: 1
+    aciklama: İstemcinin henüz adresi yoktur, bu yüzden kaynak 0.0.0.0'dır. 255.255.255.255 ise hedef adrestir, ağdaki herkes demektir.
+  - soru: Request mesajı neden yine yayın olarak gönderilir?
+    secenekler:
+      - Seçilmeyen sunucular tekliflerinin reddedildiğini öğrensin diye
+      - İstemci router'ın adresini bilmediği için
+      - UDP tek hedefli gönderim yapamadığı için
+      - Yayın daha hızlı olduğu için
+    dogru: 0
+    aciklama: Ağda birden fazla sunucu teklif yapmış olabilir. Yayın, Server Identifier seçeneğinde adı geçmeyen sunucuların ayırdıkları adresleri geri almasını sağlar.
+  - soru: DHCP hangi taşıma protokolünü ve portları kullanır?
+    secenekler:
+      - TCP 80 ve 443
+      - UDP 67 ve 68
+      - UDP 53
+      - TCP 67 ve 68
+    dogru: 1
+    aciklama: Sunucu UDP 67, istemci UDP 68 numaralı portu kullanır. Adresi olmayan bir cihaz TCP bağlantısı kuramaz, UDP ise bağlantı gerektirmez.
+  - soru: Kira süresinin yarısı dolunca istemci ne yapar?
+    secenekler:
+      - Adresi bırakır
+      - Kirayı aldığı sunucuya tek hedefli bir Request gönderir
+      - Yeniden Discover gönderir
+      - Hiçbir şey yapmaz, kira bitene kadar bekler
+    dogru: 1
+    aciklama: Yarısı T1'dir. İstemci artık sunucunun adresini bildiği için doğrudan ona sorar. Adres aynı kalır ve bağlantılar kopmaz.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '4.3.2'
+    baslik: IPv4 Addressing
+  - eser: RFC 2131
+    baslik: Dynamic Host Configuration Protocol
+  - eser: RFC 2132
+    baslik: DHCP Options and BOOTP Vendor Extensions
+cihazlar:
+  istemci:
+    ad: Dizüstü bilgisayar
+    rol: Ağa yeni bağlandı ve henüz IP adresi yok, kendini yalnızca MAC adresiyle tanıtabilir. Üzerinde Linux'un DHCP istemcisi dhclient çalışıyor.
+  sunucu:
+    ad: Ev router'ı
+    rol: Evdeki router aynı zamanda DHCP sunucusudur. UDP 67 numaralı portta istekleri bekler ve 192.168.1.0/24 ağından boş bir adresi kiraya verir.
+cerceveler:
+  discover: DHCP Discover
+  offer: DHCP Offer
+  request: DHCP Request
+  ack: DHCP ACK
+  renew: Yenileme isteği
+  renew-ack: Yenileme onayı
+durumlar:
+  INIT: İstemcinin adresi yok, adres aramaya başlamak üzere.
+  SELECTING: Discover gönderildi. Sunuculardan gelen teklifler bekleniyor, aralarından biri seçilecek.
+  REQUESTING: Bir teklif seçildi ve Request ile istendi, sunucunun onayı bekleniyor.
+  BOUND: Adres kiralandı ve kullanılıyor. Kira süresinin yarısı, yani T1 dolunca yenileme başlar.
+  RENEWING: T1 doldu. İstemci kirayı uzatmak için sunucuya doğrudan, tek hedefli bir Request gönderdi.
+adimlar:
+  baslangic:
+    baslik: Ağa yeni bağlanan bilgisayar
+    metin: Dizüstü bilgisayar ev ağına yeni bağlandı ama IP adresi yok. Bu yüzden kimseye IP paketi gönderemez, ağdaki DHCP sunucusunun adresini de bilmiyor. Terminalde adres almak için dhclient başlatılıyor.
+  discover:
+    baslik: Discover, sunucu var mı
+    metin: İstemci UDP 68 numaralı porttan 67 numaralı porta bir DHCP Discover gönderir. Kendi adresi olmadığı için kaynak IP 0.0.0.0, sunucuyu bilmediği için hedef 255.255.255.255 ve hedef MAC ff:ff:ff:ff:ff:ff. Ağdaki herkes alır, yalnızca DHCP sunucuları cevap verir. İstemci SELECTING durumuna geçer.
+  offer:
+    baslik: Offer, sana 192.168.1.23
+    metin: Router boş adreslerinden 192.168.1.23'ü ayırır ve Offer ile teklif eder. Teklifte kira süresi, maske, ağ geçidi ve DNS de var. İstemci yayın bayrağını açmadığı için router cevabı yayınlamaz, istemcinin MAC adresine ve önerdiği adrese tek hedefli gönderir. İstemci Transaction ID değerinden bunun kendi isteğinin cevabı olduğunu anlar.
+  request:
+    baslik: Request, bu teklifi alıyorum
+    metin: Ağda birden fazla sunucu teklif yapmış olabilir. İstemci birini seçer ve Request'i yine yayın olarak gönderir. Server Identifier seçeneği seçilen sunucuyu söyler, öteki sunucular tekliflerinin reddedildiğini buradan anlar. İstemci REQUESTING durumuna geçer.
+  ack:
+    baslik: ACK, adres senin
+    metin: Router ACK ile kirayı onaylar. İstemci 192.168.1.23 adresini bir gün boyunca kullanabilir, maskeyi, ağ geçidini ve DNS sunucusunu da ayarlar. dhclient kiranın 43200 saniye sonra yenileneceğini yazar. İstemci BOUND durumuna geçer.
+  kullanim:
+    baslik: Adres kullanımda
+    metin: ip komutu yeni adresi ve varsayılan ağ geçidini gösteriyor. dynamic sözcüğü adresin DHCP'den geldiğini, valid_lft kalan kira süresini söyler. Bilgisayar artık internete paket gönderebilir. Birçok istemci adresi kullanmadan önce ARP ile başka bir cihazın bu adresi kullanıp kullanmadığını da kontrol eder.
+  yenileme:
+    baslik: T1, kirayı uzat
+    metin: Kira süresinin yarısı, yani T1 dolunca istemci kirayı uzatmak ister. Artık kendi adresini ve sunucunun adresini bildiği için Request'i yayınlamaz, doğrudan router'a tek hedefli gönderir ve Client IP address alanına kendi adresini yazar. İstemci RENEWING durumuna geçer. Şemada 12 saatlik bekleme kısaltılarak çizildi.
+  yenileme-ack:
+    baslik: Kira yenilendi
+    metin: Router yeni bir ACK ile kirayı bir gün daha uzatır ve istemci yeniden BOUND olur. Adres değişmez, bağlantılar kopmaz. Router cevap vermeseydi istemci sürenin yüzde 87,5'inde Request'i herkese yayınlayarak başka bir sunucu arardı.
+---

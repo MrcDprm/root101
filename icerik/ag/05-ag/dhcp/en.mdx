@@ -1,0 +1,102 @@
+---
+baslik: DHCP
+terim: Dynamic Host Configuration Protocol
+karsilik: getting network settings automatically
+tanim: DHCP is the protocol that lets a device joining a network get its IP address, subnet mask, default gateway and DNS server automatically from a server.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: A client got a 7200-second lease from a DHCP server, and the server did not send the T1 option. When does the client first try to renew the lease, when does it broadcast if the server does not answer, and when does the lease end?
+  adimlar:
+    - Under RFC 2131, without a T1 option half of the lease time is used. 7200 divided by 2 is 3600 seconds.
+    - At T1 the client sends a unicast Request to the server that gave the lease.
+    - If no answer comes, at T2, by default 87.5 percent of the lease time, it broadcasts the Request. 7200 times 0.875 is 6300 seconds.
+    - The lease ends at second 7200. If no ACK has come by then, the client gives up the address and goes back to INIT.
+  cevap: The client starts renewing at second 3600, broadcasts at second 6300, and the lease ends at second 7200.
+sorular:
+  - soru: What is the source IP address of a Discover message?
+    secenekler:
+      - The client's old address
+      - 0.0.0.0
+      - 255.255.255.255
+      - The router's address
+    dogru: 1
+    aciklama: The client has no address yet, so the source is 0.0.0.0. 255.255.255.255 is the destination and means everyone on the network.
+  - soru: Why is the Request message also broadcast?
+    secenekler:
+      - So that the servers that were not chosen learn that their offers were declined
+      - Because the client does not know the router's address
+      - Because UDP cannot send unicast
+      - Because broadcast is faster
+    dogru: 0
+    aciklama: More than one server may have made an offer. The broadcast lets the servers not named in the Server Identifier option take back the addresses they reserved.
+  - soru: Which transport protocol and ports does DHCP use?
+    secenekler:
+      - TCP 80 and 443
+      - UDP 67 and 68
+      - UDP 53
+      - TCP 67 and 68
+    dogru: 1
+    aciklama: The server uses UDP port 67 and the client UDP port 68. A device without an address cannot set up a TCP connection, while UDP needs no connection.
+  - soru: What does the client do when half of the lease time has passed?
+    secenekler:
+      - It gives up the address
+      - It sends a unicast Request to the server that gave the lease
+      - It sends a new Discover
+      - Nothing, it waits until the lease ends
+    dogru: 1
+    aciklama: Half of the lease is T1. The client now knows the server's address, so it asks the server directly. The address stays the same and connections are not broken.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '4.3.2'
+    baslik: IPv4 Addressing
+  - eser: RFC 2131
+    baslik: Dynamic Host Configuration Protocol
+  - eser: RFC 2132
+    baslik: DHCP Options and BOOTP Vendor Extensions
+cihazlar:
+  istemci:
+    ad: Laptop
+    rol: It just joined the network and has no IP address yet; it can only introduce itself by its MAC address. It runs dhclient, the Linux DHCP client.
+  sunucu:
+    ad: Home router
+    rol: The home router is also the DHCP server. It waits for requests on UDP port 67 and leases a free address from the 192.168.1.0/24 network.
+cerceveler:
+  discover: DHCP Discover
+  offer: DHCP Offer
+  request: DHCP Request
+  ack: DHCP ACK
+  renew: Renewal request
+  renew-ack: Renewal acknowledgment
+durumlar:
+  INIT: The client has no address and is about to start looking for one.
+  SELECTING: A Discover was sent. Offers from servers are awaited, and one of them will be chosen.
+  REQUESTING: An offer was chosen and asked for with a Request; the server's confirmation is awaited.
+  BOUND: The address is leased and in use. When half of the lease time, T1, has passed, renewal starts.
+  RENEWING: T1 has passed. The client sent a direct, unicast Request to the server to extend the lease.
+adimlar:
+  baslangic:
+    baslik: A computer joins the network
+    metin: The laptop has just joined the home network but has no IP address. So it cannot send IP packets to anyone, and it does not know the address of the DHCP server either. dhclient is started in the terminal to get an address.
+  discover:
+    baslik: Discover, is there a server
+    metin: The client sends a DHCP Discover from UDP port 68 to port 67. Since it has no address, the source IP is 0.0.0.0; since it does not know the server, the destination is 255.255.255.255 and the destination MAC ff:ff:ff:ff:ff:ff. Everyone on the network receives it, and only DHCP servers answer. The client moves to SELECTING.
+  offer:
+    baslik: Offer, here is 192.168.1.23
+    metin: The router reserves 192.168.1.23 from its free addresses and offers it with an Offer. The offer also holds the lease time, the mask, the gateway and the DNS server. The client did not set the broadcast flag, so the router does not broadcast the reply; it sends it unicast to the client's MAC address and the offered address. The client recognises the answer to its own request by the Transaction ID.
+  request:
+    baslik: Request, I take this offer
+    metin: More than one server may have made an offer. The client chooses one and sends the Request as a broadcast again. The Server Identifier option names the chosen server, and the other servers learn from it that their offers were declined. The client moves to REQUESTING.
+  ack:
+    baslik: ACK, the address is yours
+    metin: The router confirms the lease with an ACK. The client can use 192.168.1.23 for a day and also sets the mask, the gateway and the DNS server. dhclient reports that the lease will be renewed in 43200 seconds. The client moves to BOUND.
+  kullanim:
+    baslik: The address is in use
+    metin: The ip command shows the new address and the default gateway. The word dynamic says the address came from DHCP, and valid_lft is the remaining lease time. The computer can now send packets to the internet. Many clients also check with ARP that no other device uses the address before using it.
+  yenileme:
+    baslik: T1, extend the lease
+    metin: When half of the lease time, T1, has passed, the client wants to extend the lease. It now knows its own address and the server's, so it does not broadcast the Request; it sends it unicast to the router and writes its own address in the Client IP address field. The client moves to RENEWING. The 12-hour wait is drawn shortened in the diagram.
+  yenileme-ack:
+    baslik: The lease is renewed
+    metin: The router extends the lease by another day with a new ACK, and the client is BOUND again. The address does not change and connections are not broken. Had the router not answered, the client would have broadcast the Request at 87.5 percent of the lease time to look for another server.
+---
