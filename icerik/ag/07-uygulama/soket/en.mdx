@@ -1,0 +1,104 @@
+---
+baslik: Socket programming
+terim: Socket Programming
+karsilik: writing programs that talk over the network
+tanim: A socket is a program's door to the network. The program asks the operating system for a socket, binds an address and port to it, and through it sets up connections, sends data and receives data.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: In the server code the accept line ran and started waiting. The client has not called connect yet. How many sockets does the server have now, how many after accept returns, and which one is data sent on?
+  adimlar:
+    - At first there is only the listening socket, srv. bind tied it to port 12000, and listen made it wait for incoming connections.
+    - When the client connects, the operating system completes the handshake itself. accept returns a new socket for this connection, conn.
+    - Now there are two sockets. srv keeps listening for new connections, conn talks only to this client.
+    - Data is sent and received on conn.
+  cevap: One socket before accept returns and two after. Data goes over the connection's own socket, conn. This is how a server can talk to many clients separately on the same port.
+sorular:
+  - soru: What does the listen call do?
+    secenekler:
+      - It makes the socket ready to accept incoming connections
+      - It makes the program wait until a connection arrives
+      - It reads data
+      - It connects to the client
+    dogru: 0
+    aciklama: listen puts the socket into the listening state and does not wait. The call that waits for a connection is accept.
+  - soru: When does the TCP handshake happen?
+    secenekler:
+      - When the client calls connect, done by the operating system
+      - When the server calls accept, done by the application
+      - On the first sendall call
+      - On the bind call
+    dogru: 0
+    aciklama: connect makes the system send a SYN and returns when the handshake is done. On the server the operating system completes the handshake, and accept picks up the finished connection.
+  - soru: What does it mean if recv returns an empty byte string?
+    secenekler:
+      - The other side closed the connection
+      - Data was lost
+      - The buffer is full
+      - A timeout happened
+    dogru: 0
+    aciklama: When the other side's FIN segment arrives, there is no more data to read and recv returns empty. The server then closes its own socket.
+  - soru: Which call does not appear in a program written with a UDP socket?
+    secenekler:
+      - bind
+      - sendto
+      - accept
+      - recvfrom
+    dogru: 2
+    aciklama: UDP has no connection, so there is no listen or accept either. Each datagram is sent with sendto and the destination address.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '2.7'
+    baslik: 'Socket Programming: Creating Network Applications'
+  - eser: Python documentation
+    baslik: socket, Low-level networking interface
+cihazlar:
+  istemci:
+    ad: Client
+    rol: It runs client.py. It connects to the server, sends a line, prints the reply and closes the connection. The operating system picks its source port.
+  sunucu:
+    ad: Server
+    rol: It runs server.py. It listens on port 12000, turns the incoming line into capital letters and sends it back.
+cerceveler:
+  syn: SYN segment
+  synack: SYN, ACK segment
+  ack: ACK segment
+  veri: Data, merhaba
+  cevap: Reply, MERHABA
+  fin1: Client's FIN segment
+  fin2: Server's FIN segment
+durumlar:
+  socket(): A new socket was taken from the operating system. AF_INET means an IPv4 address and SOCK_STREAM means TCP.
+  bind(): The socket was bound to an address and port. The server uses port 12000.
+  listen(): The socket went into the listening state. Incoming connections can now be accepted.
+  accept(): The program waits until a connection arrives. When one does, a new socket is returned.
+  connect(): The client connects to the server. This call makes the system send a SYN and returns when the handshake is done.
+  sendall(): The data is written to the socket's send buffer until all of it has been sent.
+  recv(): The program waits until data arrives. At most 1024 bytes are read.
+  close(): The socket was closed. The operating system sends the FIN segment.
+adimlar:
+  sunucu-hazir:
+    baslik: The server gets ready
+    metin: The server first takes a TCP socket with socket. It binds it to port 12000 with bind and puts it into the listening state with listen. These three calls send nothing on the network; they only tell the operating system what is wanted.
+  accept:
+    baslik: Waiting with accept
+    metin: accept makes the program wait until a client connects. The server is doing nothing right now, it only waits.
+  connect:
+    baslik: The client connects
+    metin: The client also takes a socket with socket and calls connect. connect makes the operating system send a SYN. The client did not call bind; the operating system picked the source port itself, 51514.
+  el-sikisma:
+    baslik: The handshake finishes in the operating system
+    metin: SYN, ACK and ACK go back and forth. The operating system does this, not the application. When the handshake is done, connect returns on the client and accept on the server. accept gives a new socket just for this client, conn.
+  sendall:
+    baslik: The client sends
+    metin: The client sends the line merhaba with sendall. The server had started waiting with recv. When the data arrives, recv returns and hands over the bytes.
+  cevap:
+    baslik: The server replies
+    metin: The server turns the data into capital letters and sends it back with sendall. The client was waiting in recv; when MERHABA arrives, recv returns and the client prints the reply.
+  kapat:
+    baslik: The client closes
+    metin: The client calls close and the operating system sends a FIN. Meanwhile the server was waiting in recv again. When the FIN arrives, recv returns an empty byte string, which means the other side closed.
+  sunucu-kapat:
+    baslik: The server closes too
+    metin: Seeing the empty data, the server closes the conn socket and sends its own FIN. The ACKs of the FIN segments go too; they are not shown in the diagram. Had the listening srv socket stayed open, the server could wait for the next client with accept.
+---

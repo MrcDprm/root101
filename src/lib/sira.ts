@@ -15,10 +15,14 @@ export interface SequenceSpec {
   readonly lanes: readonly [Lane, Lane];
   // Şemanın aşağıda ulaştığı son zaman.
   readonly end: number;
+  // Uzun konuşmalarda oklar arasındaki dikey boşluğu daraltır, örneğin 0,82. Verilmezse 1.
+  readonly unitScale?: number;
 }
 
 // Adımların değiştirdiği varlıklar:
 // message: bir mesaj oku; start çıkış, end varış zamanı, t okun ne kadarının çizildiği
+//          t 0 ile 1 arasına sınırlanarak çizilir. Aynı adımda art arda iki ok için birincisi 0'dan 2'ye,
+//          ikincisi -1'den 1'e gider: birincisi adımın ilk yarısında, ikincisi ikinci yarısında çizilir.
 // state:   bir cihazın at zamanında girdiği durum, örneğin SYN-SENT
 // wait:    bir cihazın çizgisinde bekleme süresi, örneğin TIME-WAIT'in 2MSL'si
 // terminal ve frame, masa sahnesindekiyle aynıdır.
@@ -82,7 +86,7 @@ export function sequenceView(frame: SceneState): SequenceView {
       to: str(e, 'to') ?? '',
       start: num(e, 'start') ?? 0,
       end: num(e, 'end') ?? 0,
-      t: num(e, 't') ?? 0,
+      t: Math.min(1, Math.max(0, num(e, 't') ?? 0)),
       label: str(e, 'label') ?? '',
       color: str(e, 'color') ?? '#26303a',
       lost: (num(e, 'lost') ?? 0) >= 0.5,
@@ -138,7 +142,8 @@ export const headerLines = (l: SequenceLayout): { name: number; address: number 
 
 export const sequenceLayout = (spec: SequenceSpec, narrow: boolean): SequenceLayout => {
   const base = narrow ? NARROW : WIDE;
-  return { ...base, height: Math.round(base.top + spec.end * base.unit + 22) };
+  const unit = base.unit * (spec.unitScale ?? 1);
+  return { ...base, unit, height: Math.round(base.top + spec.end * unit + 22) };
 };
 
 export const timeY = (l: SequenceLayout, at: number): number => l.top + at * l.unit;
@@ -274,7 +279,7 @@ export function validateSequence(spec: SequenceSpec, frame: SceneState, frameRef
       const end = num(e, 'end');
       if (!inRange(start) || !inRange(end) || (start ?? 0) >= (end ?? 0)) errors.push(`${id}: zaman aralığı geçersiz`);
       const t = num(e, 't');
-      if (t === undefined || t < 0 || t > 1) errors.push(`${id}: t 0 ile 1 arasında olmalı`);
+      if (t === undefined || t < -1 || t > 2) errors.push(`${id}: t -1 ile 2 arasında olmalı`);
       if (!str(e, 'label')) errors.push(`${id}: etiket gerekli`);
       const ref = str(e, 'frame');
       if (ref !== undefined && !frameRefs.includes(ref)) errors.push(`${id}: çerçeve tanımı yok`);

@@ -1,0 +1,103 @@
+---
+baslik: E-posta
+terim: Electronic Mail, SMTP and IMAP
+karsilik: E-posta, SMTP ve IMAP
+tanim: E-posta, gönderenin posta sunucusunun iletiyi alıcının posta sunucusuna SMTP ile teslim etmesi, alıcının da iletiyi kendi sunucusundan IMAP gibi bir protokolle okumasıyla çalışır.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Ayşe telefonundaki posta uygulamasıyla Mehmet'e bir ileti gönderiyor. Mehmet iletiyi dizüstü bilgisayarında okuyor. İleti yolda hangi protokollerle, hangi sırayla taşınır?
+  adimlar:
+    - Ayşe'nin uygulaması iletiyi kendi posta sunucusuna, mail.example.org'a SMTP ile gönderir. Genellikle 587 numaralı port ve parola kullanılır.
+    - mail.example.org, example.com alan adının posta sunucusunu DNS'teki MX kaydından bulur, mx.example.com.
+    - mail.example.org iletiyi mx.example.com'a SMTP ile, 25 numaralı porttan teslim eder. Bu sayfadaki konuşma budur.
+    - Mehmet'in uygulaması iletiyi mx.example.com'dan IMAP ile okur. İleti sunucuda kalır, Mehmet onu başka cihazlardan da görebilir.
+  cevap: Sırasıyla SMTP, DNS'te MX sorgusu, sunucular arasında SMTP ve okumak için IMAP. SMTP yalnızca iletiyi sunucuya doğru iter, sunucudan iletiyi çekmek için IMAP ya da POP3 gerekir.
+sorular:
+  - soru: Gönderen sunucu alıcının posta sunucusunu nasıl bulur?
+    secenekler:
+      - DNS'te alan adının MX kaydını sorar
+      - Alıcının IP adresini iletiden okur
+      - Bütün sunuculara yayın yapar
+      - Her alan adının posta sunucusu sabittir
+    dogru: 0
+    aciklama: example.com için MX kaydı mx.example.com'u gösterir. Önündeki 10 önceliktir, birden fazla sunucu varsa küçük olan önce denenir.
+  - soru: İletinin bittiğini alıcı sunucu nereden anlar?
+    secenekler:
+      - Tek başına bir nokta içeren satırdan
+      - Bağlantı kapanınca
+      - Subject satırından
+      - QUIT komutundan
+    dogru: 0
+    aciklama: DATA'dan sonra gelen her şey iletidir ve tek başına bir nokta içeren satır iletiyi bitirir. 354 cevabı bunu söyler.
+  - soru: 2 ile başlayan SMTP cevap kodları ne anlama gelir?
+    secenekler:
+      - Komut başarılı
+      - Daha fazla veri bekleniyor
+      - Geçici hata, sonra yeniden dene
+      - Kalıcı hata
+    dogru: 0
+    aciklama: 2 ile başlayanlar başarı, 3 ile başlayanlar devam et, 4 ile başlayanlar geçici hata, 5 ile başlayanlar kalıcı hatadır. 354, iletinin gönderilebileceğini söyleyen bir 3 kodudur.
+  - soru: SMTP neden alıcının iletiyi okuması için kullanılmaz?
+    secenekler:
+      - SMTP iletiyi yalnızca sunucuya doğru iter, sunucudan çekme komutu yoktur
+      - SMTP şifreli değildir
+      - SMTP UDP kullanır
+      - SMTP yalnızca metin taşır
+    dogru: 0
+    aciklama: SMTP bir itme protokolüdür. Alıcının uygulaması iletiyi IMAP ya da POP3 ile sunucudan çeker.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '2.3'
+    baslik: Electronic Mail in the Internet
+  - eser: RFC 5321
+    baslik: Simple Mail Transfer Protocol
+  - eser: RFC 9051
+    baslik: Internet Message Access Protocol, Version 4rev2
+cihazlar:
+  gonderen:
+    ad: Gönderen posta sunucusu
+    rol: Ayşe'nin alan adının posta sunucusu, mail.example.org. Ayşe'nin uygulamasından aldığı iletiyi alıcının sunucusuna teslim etmeye çalışır. Teslim edemezse kuyrukta tutar ve sonra yeniden dener.
+  alici:
+    ad: Alıcı posta sunucusu
+    rol: example.com alan adının posta sunucusu, mx.example.com. 25 numaralı portta SMTP bağlantılarını kabul eder ve iletiyi Mehmet'in posta kutusuna koyar.
+cerceveler:
+  karsilama: 220 karşılama
+  ehlo: EHLO komutu
+  ehlo-250: EHLO cevabı ve sunucunun yetenekleri
+  mail: MAIL FROM komutu
+  mail-250: 250 Ok
+  rcpt: RCPT TO komutu
+  rcpt-250: 250 Ok
+  data: DATA komutu
+  data-354: 354 cevabı
+  ileti: İletinin kendisi
+  ileti-250: 250, kuyruğa alındı
+  quit: QUIT komutu
+  quit-221: 221 Bye
+adimlar:
+  karsilama:
+    baslik: MX kaydı ve karşılama
+    metin: Gönderen sunucu, example.com'un posta sunucusunu DNS'teki MX kaydından bulur, mx.example.com. Ona 25 numaralı porttan bir TCP bağlantısı açar. Bağlantı kurulunca konuşmayı önce alıcı başlatır, 220 kodlu bir karşılama satırıyla.
+  ehlo:
+    baslik: EHLO, kendini tanıt
+    metin: Gönderen EHLO ile kendi adını söyler. Alıcı 250 ile cevap verir ve desteklediği özellikleri satır satır sıralar. 250 ile tire arasındaki satırlar devam eder, boşluklu son satır listeyi bitirir.
+  mail:
+    baslik: MAIL FROM, gönderen kim
+    metin: Gönderen, iletinin gönderen adresini MAIL FROM ile bildirir. Teslim edilemezse hata iletisi bu adrese döner. Alıcı 250 Ok ile kabul eder.
+  rcpt:
+    baslik: RCPT TO, alıcı kim
+    metin: Gönderen alıcının adresini RCPT TO ile bildirir. Birden fazla alıcı varsa bu komut her biri için tekrarlanır. Alıcı sunucu bu adresi tanıdığı için 250 Ok der.
+  data:
+    baslik: DATA, iletiyi gönderebilirsin
+    metin: Gönderen DATA komutunu verir. Alıcı 354 ile cevap verir ve iletinin tek başına bir nokta içeren satırla bitmesi gerektiğini söyler.
+  ileti:
+    baslik: İletinin kendisi
+    metin: İleti düz metin olarak gider. Önce From, To ve Subject başlıkları, boş bir satır, sonra metnin gövdesi ve iletiyi bitiren nokta. Bu From ve To satırları iletinin parçasıdır, zarftaki MAIL FROM ve RCPT TO ile aynı olmak zorunda değildir. Alıcı 250 ile iletiyi kuyruğa aldığını söyler.
+  quit:
+    baslik: QUIT ve günlük kaydı
+    metin: Gönderen QUIT ile konuşmayı bitirir, alıcı 221 ile cevap verir ve TCP bağlantısı kapanır. Gönderen sunucunun günlüğünde iletinin status=sent ile teslim edildiği görünür.
+  okuma:
+    baslik: Mehmet iletiyi okur
+    metin: İleti artık mx.example.com'da, Mehmet'in posta kutusunda. Mehmet'in posta uygulaması sunucuya IMAP ile bağlanır ve iletiyi okur. SMTP iletiyi yalnızca ileri iter, iletiyi sunucudan çekmek IMAP'ın işidir.
+---
