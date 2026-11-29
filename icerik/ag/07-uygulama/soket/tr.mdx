@@ -1,0 +1,104 @@
+---
+baslik: Soket programlama
+terim: Socket Programming
+karsilik: Soket programlama
+tanim: Soket, bir programın ağa açılan kapısıdır. Program işletim sistemine bir soket açtırır, ona adres ve port bağlar, onun üzerinden bağlantı kurar, veri gönderir ve alır.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Sunucu kodunda accept satırı çalıştı ve beklemeye başladı. İstemci henüz connect çağırmadı. Bu sırada sunucuda kaç soket vardır, accept döndükten sonra kaç soket olur ve veri hangisinden gönderilir?
+  adimlar:
+    - Başta yalnızca dinleyen soket vardır, srv. bind ile 12000 numaralı porta bağlandı, listen ile gelen bağlantıları beklemeye başladı.
+    - İstemci bağlanınca işletim sistemi el sıkışmayı kendisi tamamlar. accept, bu bağlantı için yeni bir soket döndürür, conn.
+    - Artık iki soket var. srv yeni bağlantıları dinlemeye devam eder, conn yalnızca bu istemciyle konuşur.
+    - Veri conn üzerinden gönderilir ve alınır.
+  cevap: accept dönmeden önce bir soket, döndükten sonra iki soket vardır. Veri bağlantıya özel soketten, conn'dan gider. Bu sayede bir sunucu aynı portta birçok istemciyle ayrı ayrı konuşabilir.
+sorular:
+  - soru: listen çağrısı ne yapar?
+    secenekler:
+      - Soketi gelen bağlantıları kabul edecek hale getirir
+      - Bir bağlantı gelene kadar programı bekletir
+      - Veri okur
+      - İstemciye bağlanır
+    dogru: 0
+    aciklama: listen soketi dinleme durumuna geçirir ve beklemez. Bağlantı gelene kadar bekleyen çağrı accept'tir.
+  - soru: TCP el sıkışması ne zaman yapılır?
+    secenekler:
+      - İstemci connect çağırınca, işletim sistemi tarafından
+      - Sunucu accept çağırınca, uygulama tarafından
+      - İlk sendall çağrısında
+      - bind çağrısında
+    dogru: 0
+    aciklama: connect, SYN göndertir ve el sıkışma bitince döner. Sunucuda el sıkışmayı işletim sistemi tamamlar, accept bitmiş bağlantıyı teslim alır.
+  - soru: recv boş bir bayt dizisi döndürürse ne anlama gelir?
+    secenekler:
+      - Karşı taraf bağlantıyı kapattı
+      - Veri kayboldu
+      - Tampon doldu
+      - Zaman aşımı oldu
+    dogru: 0
+    aciklama: Karşı tarafın FIN segmenti gelince okunacak veri kalmaz ve recv boş döner. Sunucu bunu görünce kendi soketini kapatır.
+  - soru: UDP soketiyle yazılmış bir programda hangi çağrı olmaz?
+    secenekler:
+      - bind
+      - sendto
+      - accept
+      - recvfrom
+    dogru: 2
+    aciklama: UDP'de bağlantı yoktur, bu yüzden listen ve accept de yoktur. Her datagram sendto ile hedef adres yazılarak gönderilir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '2.7'
+    baslik: 'Socket Programming: Creating Network Applications'
+  - eser: Python belgeleri
+    baslik: socket, Low-level networking interface
+cihazlar:
+  istemci:
+    ad: İstemci
+    rol: client.py çalışıyor. Sunucuya bağlanır, bir satır gönderir, cevabı yazdırır ve bağlantıyı kapatır. Kaynak portunu işletim sistemi seçer.
+  sunucu:
+    ad: Sunucu
+    rol: server.py çalışıyor. 12000 numaralı portu dinler, gelen satırı büyük harfe çevirip geri yollar.
+cerceveler:
+  syn: SYN segmenti
+  synack: SYN, ACK segmenti
+  ack: ACK segmenti
+  veri: Veri, merhaba
+  cevap: Cevap, MERHABA
+  fin1: İstemcinin FIN segmenti
+  fin2: Sunucunun FIN segmenti
+durumlar:
+  socket(): İşletim sisteminden yeni bir soket alındı. AF_INET IPv4 adresi, SOCK_STREAM TCP demektir.
+  bind(): Soket bir adres ve porta bağlandı. Sunucu 12000 numaralı portu kullanıyor.
+  listen(): Soket dinleme durumuna geçti. Gelen bağlantılar artık kabul edilebilir.
+  accept(): Program bir bağlantı gelene kadar bekliyor. Bağlantı gelince yeni bir soket döner.
+  connect(): İstemci sunucuya bağlanıyor. Bu çağrı SYN göndertir ve el sıkışma bitince döner.
+  sendall(): Verinin tamamı gönderilene kadar soketin gönderme tamponuna yazılır.
+  recv(): Program veri gelene kadar bekliyor. En fazla 1024 bayt okunur.
+  close(): Soket kapatıldı. İşletim sistemi FIN segmentini gönderir.
+adimlar:
+  sunucu-hazir:
+    baslik: Sunucu hazırlanır
+    metin: Sunucu önce socket çağrısıyla bir TCP soketi alır. bind ile onu 12000 numaralı porta bağlar, listen ile dinleme durumuna geçirir. Bu üç çağrı ağa hiçbir şey göndermez, yalnızca işletim sistemine ne istendiğini söyler.
+  accept:
+    baslik: accept ile bekleme
+    metin: accept, bir istemci bağlanana kadar programı bekletir. Sunucu şu an hiçbir şey yapmıyor, yalnızca bekliyor.
+  connect:
+    baslik: İstemci bağlanır
+    metin: İstemci de socket ile bir soket alır ve connect çağırır. connect, işletim sistemine SYN göndertir. İstemci bind çağırmadı, kaynak portu işletim sistemi kendisi seçti, 51514.
+  el-sikisma:
+    baslik: El sıkışma işletim sisteminde biter
+    metin: SYN, ACK ve ACK gider gelir. Bunları uygulama değil işletim sistemi yapar. El sıkışma bitince istemcide connect, sunucuda accept döner. accept, yalnızca bu istemci için yeni bir soket verir, conn.
+  sendall:
+    baslik: İstemci gönderir
+    metin: İstemci sendall ile merhaba satırını gönderir. Sunucu recv ile beklemeye başlamıştı. Veri gelince recv döner ve gelen baytları verir.
+  cevap:
+    baslik: Sunucu cevap verir
+    metin: Sunucu veriyi büyük harfe çevirip sendall ile geri yollar. İstemci recv ile bekliyordu, MERHABA gelince recv döner ve istemci cevabı yazdırır.
+  kapat:
+    baslik: İstemci kapatır
+    metin: İstemci close çağırır ve işletim sistemi FIN gönderir. Sunucu bu sırada yeniden recv ile bekliyordu. FIN gelince recv boş bir bayt dizisi döndürür, bu karşı tarafın kapattığı demektir.
+  sunucu-kapat:
+    baslik: Sunucu da kapatır
+    metin: Sunucu boş veriyi görünce conn soketini kapatır ve kendi FIN segmentini gönderir. FIN segmentlerinin ACK'leri de gider, şemada gösterilmedi. Dinleyen srv soketi açık kalsaydı sunucu bir sonraki istemciyi accept ile bekleyebilirdi.
+---
