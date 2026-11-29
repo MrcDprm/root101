@@ -541,3 +541,46 @@ test.describe('DHCP', () => {
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
+
+test.describe('UDP', () => {
+  async function open(page: Page) {
+    await page.goto('/ag/udp/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('sorgu, cevap, kayıp ve uygulamanın yeniden sorması', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(150);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/udp-${i + 1}.png` });
+    }
+    await bar.nth(1).click();
+    await expect(page.locator('.ws-agac')).toContainText('User Datagram Protocol, Src Port: 53211, Dst Port: 53');
+    await expect(page.locator('.ws-agac')).toContainText('Length: 37');
+    await expect(page.locator('.ws-agac')).toContainText('example.com: type A, class IN');
+    await bar.nth(3).click();
+    // Kaybolan sorgunun okunun ucunda çarpı vardır, ok hedefe varmaz.
+    await expect(page.locator('.sahne [data-id="ok-kayip"] path')).toHaveCount(1);
+    await expect(page.locator('.terminal').nth(1)).toContainText('11358+ A? www.example.com. (33)');
+    await bar.nth(4).click();
+    await expect(page.locator('.terminal').first()).toContainText('timed out');
+    await page.locator('.sahne [data-id="ok-kayip"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kaybolan sorgu');
+    await bar.nth(6).click();
+    await expect(page.locator('.ws-agac')).toContainText('addr 203.0.113.10');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await open(page);
+    await page.locator('.adim-cubugu button').nth(4).click();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});

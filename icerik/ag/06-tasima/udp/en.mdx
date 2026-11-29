@@ -1,0 +1,89 @@
+---
+baslik: UDP
+terim: User Datagram Protocol
+karsilik: connectionless transport with an 8-byte header
+tanim: UDP is a transport layer protocol with an 8-byte header that carries data without setting up a connection, without waiting for acknowledgments and without resending what is lost.
+zorluk: kolay
+sure: 7
+cozumluSoru:
+  soru: A DNS query carries a 33-byte DNS message and goes over Ethernet. What are the UDP Length field, the IP Total Length field and the frame size Wireshark shows, in bytes?
+  adimlar:
+    - The UDP header is always 8 bytes. The Length field counts the header too, 33 plus 8, which is 41.
+    - The IP header without options is 20 bytes. Total Length is 41 plus 20, which is 61.
+    - The Ethernet header is 14 bytes. Wireshark does not see the FCS, so the frame shows as 61 plus 14, which is 75 bytes.
+  cevap: UDP Length 41, IP Total Length 61, frame 75 bytes. Had the same query gone over TCP, the header would be at least 20 bytes instead of 8, and a three-segment handshake would come first.
+sorular:
+  - soru: How many bytes is the UDP header?
+    secenekler:
+      - '8'
+      - '20'
+      - '32'
+      - '4'
+    dogru: 0
+    aciklama: Four fields of 2 bytes each. Source port, destination port, length and checksum.
+  - soru: If a datagram sent with UDP is lost, who notices?
+    secenekler:
+      - The sender's UDP layer, which resends it
+      - The sending application, for example through a timeout
+      - The router on the way
+      - The receiver's UDP layer, which tells the sender
+    dogru: 1
+    aciklama: UDP has no acknowledgments and no resending. Only the application waiting for an answer notices the loss; here dig waited 5 seconds and sent the query again.
+  - soru: Which of these usually uses UDP?
+    secenekler:
+      - SSH
+      - DNS queries
+      - SMTP
+      - HTTP/1.1
+    dogru: 2
+    aciklama: Setting up a connection for one short question and one short answer would be a needless wait. DHCP, video calls and games use UDP as well.
+  - soru: What is the UDP checksum computed over?
+    secenekler:
+      - Only the UDP header
+      - The UDP header, the data and a pseudo header with the IP addresses
+      - Only the data
+      - The whole Ethernet frame
+    dogru: 1
+    aciklama: The pseudo header also catches a datagram that went to the wrong address. A datagram whose checksum does not match is dropped silently.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '3.3'
+    baslik: 'Connectionless Transport: UDP'
+  - eser: RFC 768
+    baslik: User Datagram Protocol
+cihazlar:
+  istemci:
+    ad: Laptop
+    rol: It asks for the IP addresses of domain names with the dig command. For every query the operating system picks a random source port.
+  sunucu:
+    ad: Home router
+    rol: The DNS server of the home network. It waits for questions on UDP port 53 and answers them.
+cerceveler:
+  sorgu: DNS query
+  cevap: DNS response
+  kayip: Lost query
+  yeniden: Resent query
+  cevap-2: Second response
+adimlar:
+  baslangic:
+    baslik: No connection setup
+    metin: The computer is about to ask for the address of example.com. With TCP a three-segment handshake would come first. UDP has no such preparation, the query goes out right away.
+  sorgu:
+    baslik: The query is a single datagram
+    metin: dig puts the DNS query into a single UDP datagram. Source port 53211, destination port 53. The UDP header is only 8 bytes, source port, destination port, length and checksum. There are no sequence numbers, acknowledgments or windows.
+  cevap:
+    baslik: The response is a single datagram too
+    metin: The router sends the answer in a single datagram as well, to the port the query came from. dig knows which question it answers from the DNS Transaction ID. The whole exchange took two datagrams. The address is a documentation address used as an example.
+  kayip:
+    baslik: A datagram is lost
+    metin: The second query, www.example.com, is lost on the way. tcpdump on the computer sees the query go out, but no answer comes. UDP does not notice the loss, because it waits for no acknowledgment and resends nothing.
+  zaman-asimi:
+    baslik: The application notices the loss
+    metin: dig waits 5 seconds and reports a timeout when no answer comes. It is the application that notices the loss, not UDP. An application that needs reliable delivery builds it itself or uses TCP.
+  yeniden:
+    baslik: The application asks again
+    metin: dig sends the same question again in a new datagram, with a new source port and a new Transaction ID. For UDP this is a new datagram unrelated to the earlier one.
+  cevap-2:
+    baslik: This time the answer comes
+    metin: The answer arrives and dig prints the address. UDP is fast and light but leaves loss, ordering and duplicates to the application. That is why DNS, DHCP, video calls and games use UDP. HTTP/3 also runs on QUIC, which works on top of UDP.
+---
