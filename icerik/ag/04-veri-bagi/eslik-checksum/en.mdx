@@ -1,0 +1,105 @@
+---
+baslik: Parity and checksum
+terim: Parity and Checksum
+karsilik: parity bit and checksum
+tanim: The sender adds a few check bits computed from the data. The receiver repeats the computation; if the result does not match, bits were corrupted in transit.
+zorluk: kolay
+sure: 8
+girdi:
+  etiket: 'Try it: text to send'
+  ipucu: Enter a text of at most 8 bytes, for example Root or Hello. Letters such as ğ take two bytes in UTF-8.
+hatalar:
+  bos: Enter a text to send.
+  uzun: The text can be at most 8 bytes. Letters such as ğ count as two bytes.
+satirlar:
+  kelime-1: Word 1
+  kelime-2: Word 2
+  kelime-3: Word 3
+  kelime-4: Word 4
+  eslik: Parity bit
+  toplam: Sum
+  checksum: Checksum
+  alici: Receiver's sum
+  deger: Value
+  isaret-k: Added check bits
+  isaret-h: Word being added
+  isaret-x: Corrupted bit
+  isaret-c: Carry added back
+cozumluSoru:
+  soru: What is the Internet checksum of a header made of the words 0x4500 and 0xc0a8?
+  adimlar:
+    - The two words are added, 0x4500 plus 0xc0a8 equals 0x105a8. The result does not fit in 16 bits.
+    - The carried 1 is not dropped but added at the right end. 0x05a8 plus 1 equals 0x05a9.
+    - All bits of 0x05a9 are flipped, 0000 0101 1010 1001 becomes 1111 1010 0101 0110.
+  cevap: The checksum is 0xfa56. Adding 0x4500, 0xc0a8 and 0xfa56, the receiver gets 0xffff. The try-it box takes text, so add these words by hand.
+sorular:
+  - soru: Even parity is used and the data is 1011001. What is the parity bit?
+    secenekler:
+      - '0'
+      - '1'
+      - '4'
+      - '7'
+    dogru: 0
+    aciklama: The data has four 1s, already an even number. The parity bit is 0 and the number of 1s stays even.
+  - soru: Which error can a single parity bit not see?
+    secenekler:
+      - Two bits corrupted together
+      - A single corrupted bit
+      - The parity bit itself being corrupted
+      - The last bit being corrupted
+    dogru: 0
+    aciklama: When two bits flip, the number of 1s goes up by two, down by two or stays the same. Whether it is odd or even does not change, so the error is not seen.
+  - soru: In the Internet checksum, what happens to a carry beyond 16 bits?
+    secenekler:
+      - It is added back at the right end of the sum
+      - It is dropped
+      - It is sent as a separate word
+      - The checksum is reset
+    dogru: 0
+    aciklama: The addition follows ones' complement rules. The carry is added to the rightmost bit, which is called end-around carry.
+  - soru: With no errors, what does the receiver get when adding the words and the checksum?
+    secenekler:
+      - '0xffff'
+      - '0x0000'
+      - The checksum itself
+      - The number of words
+    dogru: 0
+    aciklama: The checksum is the sum with its bits flipped. Adding a number to its flipped bits makes every bit 1.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '6.2.1'
+    baslik: Parity Checks
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '6.2.2'
+    baslik: Checksumming Methods
+  - eser: RFC 1071
+    baslik: Computing the Internet Checksum
+adimlar:
+  veri:
+    baslik: '{metin}, {bit} bits'
+    metin: 'The text {metin} becomes {bayt} bytes in UTF-8 and is split into {kelime} words of 16 bits. Each row is one word. Zero bytes added to the last word: {dolgu}.'
+  eslik:
+    baslik: Parity bit {eslik}
+    metin: Counting the 1s in the data gives {bir}. With even parity, the number of 1s including the parity bit must be even. So the parity bit is {eslik} and is added after the data.
+  tek-hata:
+    baslik: If one bit is corrupted
+    metin: Bit 3 of the first word was corrupted in transit. The receiver counts {yeni} 1s in the data. Together with the parity bit {eslik} the count is odd, so the error is noticed.
+  cift-hata:
+    baslik: If two bits are corrupted
+    metin: This time bits 3 and 12 of the first word were corrupted. The receiver counts {yeni} 1s, and with the parity bit the count is even again. A single parity bit cannot see an even number of corrupted bits.
+  ilk:
+    baslik: Checksum, the first word
+    metin: Now the Internet checksum is computed for the same data, with the corrupted bits put back. The sum starts with the first word, {toplam}.
+  topla:
+    baslik: 'Word {sira} is added'
+    metin: '{once} and {deger} are added, the result is {toplam}. The sum fits in 16 bits, there is no carry.'
+  tasma:
+    baslik: 'Word {sira} carries over'
+    metin: 'Adding {once} and {deger} goes beyond 16 bits. The carried 1 is not dropped; it is added back at the right end and the result is {toplam}. This is the rule of ones'' complement addition.'
+  tumleyen:
+    baslik: Checksum {checksum}
+    metin: The sum is {toplam}. All its bits are flipped, 0s become 1 and 1s become 0. The result {checksum} is the checksum and is sent with the data. The checksum fields of UDP and TCP headers are computed this way.
+  kontrol:
+    baslik: Receiver's sum {sonuc}
+    metin: The receiver adds the same words and the checksum too. With no errors every bit of the result is 1, {sonuc}. If a single bit had been corrupted the result would differ and the packet would be dropped.
+---

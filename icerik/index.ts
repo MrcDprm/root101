@@ -2,6 +2,9 @@ import encapsulation from './ag/02-katmanli-mimari/kapsulleme/konu.ts';
 import lineCoding from './ag/03-fiziksel/hat-kodlama/konu.ts';
 import macEthernet from './ag/04-veri-bagi/mac-ethernet/konu.ts';
 import arp from './ag/04-veri-bagi/arp/konu.ts';
+import parityChecksum from './ag/04-veri-bagi/eslik-checksum/konu.ts';
+import crc from './ag/04-veri-bagi/crc/konu.ts';
+import hamming from './ag/04-veri-bagi/hamming/konu.ts';
 import cidr from './ag/05-ag/cidr/konu.ts';
 import subnetting from './ag/05-ag/alt-aglar/konu.ts';
 import routingTable from './ag/05-ag/yonlendirme-tablosu/konu.ts';
@@ -19,4 +22,4 @@ import congestionControl from './ag/06-tasima/tikaniklik-kontrolu/konu.ts';
 import type { NetworkTopic } from '@/lib/konu.ts';
 
 // Sitedeki bütün konular. Yeni konu buraya eklenir.
-export const topics: readonly NetworkTopic[] = [encapsulation, lineCoding, macEthernet, arp, cidr, subnetting, routingTable, dhcp, ipHeader, linkState, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];
+export const topics: readonly NetworkTopic[] = [encapsulation, lineCoding, parityChecksum, crc, hamming, macEthernet, arp, cidr, subnetting, routingTable, dhcp, ipHeader, linkState, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];

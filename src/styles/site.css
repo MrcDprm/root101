@@ -694,6 +694,8 @@ body {
 }
 
 .bit-izgara {
+  width: fit-content;
+  max-width: 100%;
   display: grid;
   gap: 14px;
 }
@@ -711,6 +713,10 @@ body {
 }
 
 .bit-deger {
+  /* Değer, satırın adıyla aynı hizada sağda durur; satır başına bir yazı satırı kazanılır. */
+  grid-row: 1;
+  grid-column: 2;
+  text-align: right;
   font-family: var(--font-mono);
   font-size: 0.95rem;
   font-weight: 500;
@@ -771,6 +777,55 @@ body {
   box-shadow: 0 0 0 2.5px #d9534f;
 }
 
+/* Hata tespiti konularındaki bit işaretleri: kontrol biti, hesaba katılan bit, bozulan bit, işi biten bit, taşan elde. */
+.bit.i-k,
+.ornek.i-k {
+  background: #d3ecd9;
+  border-color: #2f7d4a;
+}
+
+.bit.i-h,
+.ornek.i-h {
+  background: #dce8f6;
+}
+
+.bit.i-x,
+.ornek.i-x {
+  background: #f6d3d1;
+  border-color: #b42318;
+  color: #8a1c12;
+}
+
+.bit.i-c,
+.ornek.i-c {
+  background: #fbe7c0;
+}
+
+.bit.i-d {
+  opacity: 0.35;
+}
+
+/* Kaydırılmış satırların önündeki boş hücreler hizayı korur ama görünmez. */
+.bit.bos {
+  visibility: hidden;
+}
+
+/* Konum numaraları: Hamming kodunda bitlerin sırası 1'den başlar. */
+.bit.numara {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75em;
+}
+
+.numarali {
+  margin-bottom: -10px;
+}
+
+.lejant-oge + .lejant-oge {
+  margin-left: 12px;
+}
+
 .bit-acik {
   margin: 0;
   font-size: 0.85rem;
@@ -819,16 +874,18 @@ body {
   }
 }
 
-/* Telefonda iki sekizli bir satıra sığsın. */
+/* Telefonda iki sekizli bir satıra sığsın; 16 bitten kısa satırlarda kareler genişliğe göre büyür. */
 @media (max-width: 560px) {
   .bit-sahne {
     padding: 12px 10px;
+    container-type: inline-size;
   }
 
   .bit {
-    width: 15px;
-    height: 24px;
-    font-size: 0.78rem;
+    --kare: max(14px, min(calc((92cqw - 40px) / min(var(--bit-sayisi, 32), 16)), 34px));
+    width: var(--kare);
+    height: calc(var(--kare) * 1.5);
+    font-size: calc(var(--kare) * 0.55);
   }
 
   .bitler {
@@ -1223,11 +1280,24 @@ body.uygulama .alt-bilgi {
     font-size: min(2cqw, 1.25rem);
   }
 
-  /* 32 bit, aralarındaki boşluklarla birlikte tek satıra sığar. */
+  /* Kare boyu sahne kutusuna göre seçilir: satırdaki bitler genişliğe, bütün satırlar yüksekliğe sığar.
+     Satır başına yaklaşık 44 piksel ad ve değer yazısına, 48 piksel lejanta ayrılır. */
+  .ekran-sahne .bit-sahne {
+    container-type: size;
+  }
+
   .ekran-sahne .bit {
-    width: min(2.2cqw, 30px);
-    height: min(3.3cqw, 44px);
-    font-size: min(1.5cqw, 1.2rem);
+    --kare: max(
+      14px,
+      min(
+        calc((86cqw - var(--bosluk, 100px)) / var(--bit-sayisi, 32)),
+        calc(((86cqh - 48px) / var(--satir-sayisi, 2) - 44px) / 1.4),
+        42px
+      )
+    );
+    width: var(--kare);
+    height: calc(var(--kare) * 1.4);
+    font-size: calc(var(--kare) * 0.62);
   }
 }
 

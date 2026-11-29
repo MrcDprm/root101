@@ -1,4 +1,5 @@
 import type { SceneState } from '@root101/cekirdek';
+import type { CSSProperties } from 'react';
 
 export interface BitRow {
   readonly id: string;
@@ -7,7 +8,16 @@ export interface BitRow {
   readonly value: string;
   readonly order: number;
   readonly opacity: number;
+  // Satır bu kadar hücre sağdan başlar; CRC bölmesinde üreteç bölünenin altına böyle hizalanır.
+  readonly offset: number;
+  // Her bit için bir işaret harfi, nokta işaretsiz demektir. Anlamları MARKS'ta.
+  readonly marks: string;
 }
+
+// İşaret harfleri ve sınıfları: k kontrol biti, h hesaba katılan bit, x bozulan bit, d işi biten bit, c taşan elde.
+export const MARKS = { k: 'i-k', h: 'i-h', x: 'i-x', d: 'i-d', c: 'i-c' } as const;
+export type Mark = keyof typeof MARKS;
+const isMark = (m: string): m is Mark => m in MARKS;
 
 // Karedeki bit satırları, sıralarıyla. Belirmekte olan satır saydamlıkla gelir.
 export function bitRows(frame: SceneState): BitRow[] {
@@ -20,9 +30,23 @@ export function bitRows(frame: SceneState): BitRow[] {
       value: String(e.value ?? ''),
       order: typeof e.order === 'number' ? e.order : 0,
       opacity: typeof e.opacity === 'number' ? e.opacity : 1,
+      offset: typeof e.offset === 'number' ? Math.round(e.offset) : 0,
+      marks: typeof e.marks === 'string' ? e.marks : '',
     }))
     .sort((a, b) => a.order - b.order);
 }
+
+// Izgaranın düzeni: kaç bitte bir boşluk bırakılacağı ve konum numaralarının gösterilip gösterilmeyeceği.
+// Düzen verilmezse IP adreslerindeki gibi sekizli gruplar kullanılır.
+export interface BitLayout {
+  readonly group: number;
+  readonly numbered: boolean;
+}
+
+export const layoutOf = (frame: SceneState): BitLayout => {
+  const l = Object.values(frame).find((e) => e.kind === 'bitlayout');
+  return { group: l && typeof l.group === 'number' ? l.group : 8, numbered: !!l && l.numbered === true };
+};
 
 export const prefixOf = (frame: SceneState): number | null => {
   const p = Object.values(frame).find((e) => e.kind === 'prefix');
@@ -43,9 +67,22 @@ export const borrowOf = (frame: SceneState): { readonly from: number; readonly t
     : null;
 };
 
+// Hücreleri gruplara böler; group 0 ise hepsi tek gruptur.
+export function groups(width: number, group: number): number[][] {
+  const size = group > 0 ? group : width;
+  const out: number[][] = [];
+  for (let i = 0; i < width; i += size) out.push(Array.from({ length: Math.min(size, width - i) }, (_, k) => i + k));
+  return out;
+}
+
+// Karede görünen işaretler, lejantta gösterilmek üzere sabit sırayla.
+export const marksIn = (rows: readonly BitRow[]): Mark[] =>
+  (Object.keys(MARKS) as Mark[]).filter((m) => m !== 'd' && rows.some((r) => r.marks.includes(m)));
+
 interface Props {
   readonly rows: readonly BitRow[];
   readonly prefix: number | null;
+  readonly layout?: BitLayout;
   readonly diff?: number | null;
   readonly borrow?: { readonly from: number; readonly to: number } | null;
   readonly borrowLabel?: string;
@@ -54,30 +91,56 @@ interface Props {
   readonly hostLabel: string;
 }
 
-// 32 bitlik satırlar, sekizli gruplar halinde. Önek verildiğinde ağ ve cihaz bitleri iki renkle ayrılır.
-export default function BitIzgarasi({ rows, prefix, labels, netLabel, hostLabel, diff = null, borrow = null, borrowLabel = '' }: Props) {
+// Bit satırları gruplar halinde. Önek verildiğinde ağ ve cihaz bitleri iki renkle ayrılır;
+// işaretli bitlerin anlamı konunun satır adlarında isaret-k gibi anahtarlarla yazılır.
+export default function BitIzgarasi({ rows, prefix, labels, netLabel, hostLabel, layout = { group: 8, numbered: false }, diff = null, borrow = null, borrowLabel = '' }: Props) {
+  const width = Math.max(0, ...rows.map((r) => r.offset + r.bits.length));
+  const parts = groups(width, layout.group);
+  const legend = marksIn(rows).filter((m) => labels[`isaret-${m}`]);
+  // Telefonda sahne bu satıra kayar: bozulan bit varsa onun satırı, yoksa en son eklenen satır.
+  const focus = (rows.find((r) => r.marks.includes('x')) ?? rows.at(-1))?.id;
+  // Kare boyunu CSS hesaplar; bunun için bit sayısı, aradaki boşlukların toplamı ve satır sayısı verilir.
+  const size = {
+    '--bit-sayisi': Math.max(1, width),
+    '--bosluk': `${Math.max(0, width - 1) * 2 + Math.max(0, parts.length - 1) * 10}px`,
+    '--satir-sayisi': Math.max(1, rows.length + (layout.numbered ? 0.5 : 0)),
+  } as CSSProperties;
   return (
-    <div className="bit-izgara">
+    <div className="bit-izgara" style={size}>
+      {layout.numbered && (
+        <div className="bit-satir numarali" aria-hidden="true">
+          <span className="bitler">
+            {parts.map((g, o) => (
+              <span className="oktet" key={o}>
+                {g.map((index) => (
+                  <span key={index} className="bit numara">
+                    {index + 1}
+                  </span>
+                ))}
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
       {rows.map((r) => (
-        <div className="bit-satir" key={r.id} style={r.opacity < 1 ? { opacity: r.opacity } : undefined}>
+        <div className="bit-satir" key={r.id} data-odak={r.id === focus ? '' : undefined} style={r.opacity < 1 ? { opacity: r.opacity } : undefined}>
           <span className="bit-ad">{labels[r.key] ?? r.key}</span>
           <span className="bitler" aria-hidden="true">
-            {[0, 1, 2, 3].map((o) => (
+            {parts.map((g, o) => (
               <span className="oktet" key={o}>
-                {r.bits
-                  .slice(o * 8, o * 8 + 8)
-                  .split('')
-                  .map((b, i) => {
-                    const index = o * 8 + i;
-                    const part = prefix === null ? '' : index < prefix ? ' ag' : ' cihaz';
-                    const edge = prefix !== null && index === prefix && prefix > 0 ? ' sinir' : '';
-                    const extra = `${index === diff ? ' fark' : ''}${borrow && index >= borrow.from && index < borrow.to ? ' odunc' : ''}`;
-                    return (
-                      <span key={i} className={`bit${b === '1' ? ' bir' : ''}${part}${edge}${extra}`}>
-                        {b}
-                      </span>
-                    );
-                  })}
+                {g.map((index) => {
+                  const b = r.bits[index - r.offset];
+                  if (b === undefined) return <span key={index} className="bit bos" />;
+                  const part = prefix === null ? '' : index < prefix ? ' ag' : ' cihaz';
+                  const edge = prefix !== null && index === prefix && prefix > 0 ? ' sinir' : '';
+                  const m = r.marks[index - r.offset] ?? '.';
+                  const extra = `${index === diff ? ' fark' : ''}${borrow && index >= borrow.from && index < borrow.to ? ' odunc' : ''}${isMark(m) ? ` ${MARKS[m]}` : ''}`;
+                  return (
+                    <span key={index} className={`bit${b === '1' ? ' bir' : ''}${part}${edge}${extra}`}>
+                      {b}
+                    </span>
+                  );
+                })}
               </span>
             ))}
           </span>
@@ -94,6 +157,15 @@ export default function BitIzgarasi({ rows, prefix, labels, netLabel, hostLabel,
               <span className="ornek odunc" aria-hidden="true" /> {borrowLabel} {borrow.to - borrow.from}
             </>
           )}
+        </p>
+      )}
+      {prefix === null && legend.length > 0 && (
+        <p className="bit-acik">
+          {legend.map((m) => (
+            <span key={m} className="lejant-oge">
+              <span className={`ornek ${MARKS[m]}`} aria-hidden="true" /> {labels[`isaret-${m}`]}
+            </span>
+          ))}
         </p>
       )}
     </div>

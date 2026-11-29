@@ -1,0 +1,98 @@
+---
+baslik: Hamming code
+terim: Hamming Code
+karsilik: an error correcting code
+tanim: A Hamming code puts parity bits at positions that are powers of 2. Each data bit belongs to more than one parity group, so the receiver can find and fix a single corrupted bit.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Try it: data and corrupted bit'
+  ipucu: Enter the data and, after a space, the position of the bit to corrupt, for example 0101 3. The data can be 4 to 11 bits. Position 0 corrupts nothing.
+hatalar:
+  format: Enter the data with 0 and 1, then a space and the position to corrupt, for example 1011 6.
+  uzunluk: The data must be 4 to 11 bits long.
+  konum: The position must be inside the code word. For 4 data bits the code word has 7 bits.
+satirlar:
+  kod: Code word
+  alinan: Received
+  duzeltilen: Corrected
+  kapsam: Positions covered
+  eslik: Parity
+  kontrol: Check
+  isaret-k: Parity bit
+  isaret-h: Bits in the group
+  isaret-x: Corrupted bit
+  isaret-c: Corrected bit
+cozumluSoru:
+  soru: With the Hamming code for 4 data bits, the receiver got 0110101. Which bit was corrupted and what data was sent?
+  adimlar:
+    - Group 1 checks positions 1, 3, 5 and 7. The bits there are 0, 1, 1, 1; three 1s, the group is odd, the result is 1.
+    - Group 2 checks positions 2, 3, 6 and 7. The bits are 1, 1, 0, 1; the group is odd, the result is 1.
+    - Group 4 checks positions 4, 5, 6 and 7. The bits are 0, 1, 0, 1; the group is even, the result is 0.
+    - The numbers of the odd groups are added, 1 plus 2 equals 3. The corrupted bit is at position 3.
+  cevap: Bit 3 was corrupted. Corrected, the code word is 0100101. The data bits are at positions 3, 5, 6 and 7, so the data sent was 0101. You can check it by entering 0101 3 in the try-it box.
+sorular:
+  - soru: How many parity bits are needed for 11 data bits?
+    secenekler:
+      - '4'
+      - '3'
+      - '5'
+      - '11'
+    dogru: 0
+    aciklama: k parity bits give 2 to the k different syndromes. They must tell apart the error-free case and each of the 15 positions. 2 to the 4th is 16, and 11 plus 4 plus 1 is 16 too.
+  - soru: In a 7-bit code word, which positions does the parity bit at position 2 check?
+    secenekler:
+      - 2, 3, 6 and 7
+      - 1, 3, 5 and 7
+      - 2, 4 and 6
+      - 4, 5, 6 and 7
+    dogru: 0
+    aciklama: Written in binary, the positions whose 2 bit is 1 are 2, 3, 6 and 7. For example, 6 is 110 in binary.
+  - soru: What does a syndrome of 5 mean?
+    secenekler:
+      - The bit at position 5 was corrupted
+      - 5 bits were corrupted
+      - There is no error
+      - The 5th parity bit is missing
+    dogru: 0
+    aciklama: The syndrome is the position number of the corrupted bit. The receiver fixes it by flipping bit 5.
+  - soru: What happens if two bits of the same word are corrupted?
+    secenekler:
+      - The syndrome points to another position and the correction is wrong
+      - Both bits are corrected
+      - The syndrome is 2
+      - The error is never seen
+    dogru: 0
+    aciklama: This code is built to fix single-bit errors. With two corrupted bits the syndrome is nonzero but points to a different position. That is why one more parity bit is added at the end when two-bit errors must also be detected.
+kaynaklar:
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '3.2.1'
+    baslik: Error-Correcting Codes
+  - eser: R. W. Hamming, Bell System Technical Journal, 1950
+    baslik: Error Detecting and Error Correcting Codes
+adimlar:
+  yerlesim:
+    baslik: '{m} data bits, {k} parity bits'
+    metin: The data is {veri}. Bits are numbered from 1. Positions {eslikler}, the powers of 2, are reserved for parity bits, and the data bits fill the positions in between in order. The code word has {n} bits.
+  eslik:
+    baslik: 'Parity bit at position {konum} is {deger}'
+    metin: 'The parity bit at position {konum} checks the positions whose {konum} bit is 1 in binary, {kapsam}. There are {bir} 1s at these positions. For even parity the parity bit is {deger}.'
+  kod:
+    baslik: Code word {kod}
+    metin: All parity bits are in place and the code word sent is {kod}. Every data bit is in at least two parity groups. Looking at which groups fail tells which bit was corrupted.
+  hata:
+    baslik: 'Bit {hata} is corrupted'
+    metin: The bit at position {hata} flipped in transit and {alinan} reached the receiver. The receiver does not know which bit was corrupted. It will recount the parity groups.
+  hatasiz:
+    baslik: Arrived intact
+    metin: The code word reached the receiver unchanged, as {alinan}. The receiver does not know that, so it still counts the parity groups.
+  kontrol:
+    baslik: 'Group {konum} gives {sonuc}'
+    metin: The receiver XORs the bits at positions {kapsam}, the parity bit included. The result is {sonuc}. A 1 means the group has an odd number of corrupted bits. The syndrome so far is {sendrom}.
+  duzelt:
+    baslik: Syndrome {sendrom}
+    metin: The numbers of the odd groups are added, {tekler} equals {sendrom}. The corrupted bit is at position {sendrom}. Flipping it brings back the code word that was sent, {kod}.
+  dogru:
+    baslik: Syndrome 0
+    metin: Every group gives 0 and the syndrome is 0. No bit was corrupted, and the data bits are read from the positions that are not parity bits.
+---

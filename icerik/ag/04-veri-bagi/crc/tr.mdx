@@ -1,0 +1,94 @@
+---
+baslik: CRC
+terim: Cyclic Redundancy Check
+karsilik: Döngüsel artıklık denetimi
+tanim: CRC'de gönderen, verinin sonuna r sıfır ekleyip sonucu iki tarafın bildiği bir üretece XOR ile böler ve kalan r biti verinin yanında gönderir. Alıcının bölmesinden sıfırdan farklı kalan çıkarsa bit bozulmuştur.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Kendin dene: veri ve üreteç'
+  ipucu: Veriyi ve boşluktan sonra üreteci yaz, örneğin 1101011111 10011. Veri 4 ile 10 bit, üreteç 3 ile 6 bit olabilir.
+hatalar:
+  format: Veriyi ve üreteci yalnızca 0 ve 1 ile, aralarında boşluk bırakarak yaz, örneğin 101110 1001.
+  veri: Veri 4 ile 10 bit arasında olmalı.
+  uretec: Üreteç 3 ile 6 bit arasında olmalı.
+  bas: Üretecin ilk biti 1 olmalı, yoksa derecesi bir düşer.
+satirlar:
+  veri: Veri D
+  uretec: Üreteç G
+  bolunen: Bölünen
+  ara: Ara sonuç
+  sonuc: XOR sonucu
+  kalan: Kalan R
+  gonderilen: Gönderilen
+  alici: Alıcının kalanı
+  konum: Konum
+  isaret-k: Kalanın yeri
+  isaret-h: Üreteç
+cozumluSoru:
+  soru: Veri 1101011111, üreteç 10011. Gönderilecek CRC kaç bittir ve değeri nedir?
+  adimlar:
+    - Üreteç 5 bit, yani 4 dereceli. CRC 4 bit olur ve verinin sonuna 4 sıfır eklenir, 11010111110000.
+    - Soldan başlayarak 1 olan her bitin altına 10011 yazılır ve XOR yapılır. 0 ile başlayan konumlar atlanır. Beş XOR gerekir.
+    - Bölmeden kalan son 4 bit 0010'dur. Eklenen sıfırların yerine bu kalan yazılır.
+  cevap: CRC 4 bit ve değeri 0010. Gönderilen bitler 11010111110010. Kendin dene kutusuna 1101011111 10011 yazarak bütün XOR adımlarını görebilirsin.
+sorular:
+  - soru: Üreteç 4 bit ise CRC kaç bit olur?
+    secenekler:
+      - '3'
+      - '4'
+      - '5'
+      - Veriye göre değişir
+    dogru: 0
+    aciklama: 4 bitlik üretecin derecesi 3'tür. Kalan her zaman derece kadar uzundur, yani 3 bittir.
+  - soru: CRC bölmesinde çıkarma yerine ne yapılır?
+    secenekler:
+      - XOR
+      - Toplama
+      - Çarpma
+      - Bitleri ters çevirme
+    dogru: 0
+    aciklama: CRC, elde ve borç olmayan ikili aritmetik kullanır. Bu aritmetikte toplama da çıkarma da XOR'dur.
+  - soru: Alıcının bölmesinden kalan sıfırdan farklı çıkarsa ne olur?
+    secenekler:
+      - Bit bozulduğu anlaşılır ve çerçeve atılır
+      - Kalan verinin sonuna eklenir
+      - Alıcı kalanı göndericiye yollar
+      - Hiçbir şey olmaz
+    dogru: 0
+    aciklama: Gönderilen bitler üretece tam bölünecek biçimde hazırlanmıştı. Kalan çıkması yolda bir şeyin değiştiğini gösterir. Ethernet bu durumda çerçeveyi atar.
+  - soru: Ethernet çerçevesinin sonundaki FCS nedir?
+    secenekler:
+      - 32 bitlik bir üreteçle hesaplanan CRC
+      - Bir eşlik biti
+      - Internet checksum
+      - Çerçevenin uzunluğu
+    dogru: 0
+    aciklama: IEEE 802.3, 33 bitlik bir üreteçle 32 bitlik CRC hesaplar ve çerçevenin sonuna FCS olarak yazar.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '6.2.3'
+    baslik: Cyclic Redundancy Check
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '3.2.2'
+    baslik: Error-Detecting Codes
+adimlar:
+  veri:
+    baslik: Veri {veri}, üreteç {uretec}
+    metin: Gönderilecek veri D {veri}. İki tarafın önceden anlaştığı üreteç G {uretec}. Üretecin derecesi {r}, bu yüzden CRC de {r} bit olacak.
+  sifir:
+    baslik: '{r} sıfır eklenir'
+    metin: Verinin sonuna {r} sıfır eklenir, bölünen {bolunen} olur. Yeşil kutular kalanın yazılacağı yerdir. Bölme XOR ile yapılır, elde ve borç yoktur.
+  xor:
+    baslik: '{sira}. XOR, {konum}. bitte'
+    metin: Soldaki ilk 1 biti {konum}. sırada. Üreteç onun altına yazılır ve iki satır XOR'lanır, {once} XOR {uretec} eşittir {sonra}. Soldaki bitlerin işi bitti, 0 ile başlayan konumlar atlanır.
+  kalan:
+    baslik: Kalan {kalan}
+    metin: Verinin bütün bitleri işlendi. Sağda kalan {r} bit bölümden kalandır, R {kalan}. Bunun için {xor} XOR yapıldı.
+  gonder:
+    baslik: Gönderilen {gonderilen}
+    metin: Eklenen sıfırların yerine kalan yazılır ve {gonderilen} gönderilir. Bu sayı G'ye tam bölünür. Ethernet çerçevesinin sonundaki FCS aynı yöntemle, 32 bitlik bir CRC olarak hesaplanır.
+  kontrol:
+    baslik: Alıcının kalanı {alici}
+    metin: Alıcı gelen {gonderilen} bitlerini aynı üretece böler. Kalan {alici}, bütün bitleri sıfır, yolda bozulma görülmedi. Kalan sıfırdan farklı çıksaydı çerçeve atılırdı.
+---
