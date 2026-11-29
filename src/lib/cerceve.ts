@@ -441,6 +441,79 @@ const DHCP: LayerDef = {
   ],
 };
 
+const DNS: LayerDef = {
+  key: 'dns',
+  title: (v) => `Domain Name System (${v.msg})`,
+  fields: [
+    {
+      key: 'id',
+      name: 'Transaction ID',
+      bytes: 2,
+      format: 'hex',
+      tr: 'İstemcinin seçtiği numara. Cevap aynı numarayı taşır, istemci hangi sorunun cevabı olduğunu buradan anlar.',
+      en: 'A number chosen by the client. The response carries the same number, so the client knows which question it answers.',
+    },
+    {
+      key: 'flags',
+      name: 'Flags',
+      bytes: 2,
+      format: 'hex',
+      show: (n) => `0x${n.toString(16).padStart(4, '0')} ${n & 0x8000 ? `Standard query response, ${n & 0xf ? 'Error' : 'No error'}` : 'Standard query'}`,
+      tr: 'İlk bit soru mu cevap mı olduğunu söyler. Recursion desired, sunucudan cevabı kendisinin bulmasını ister.',
+      en: 'The first bit says whether this is a query or a response. Recursion desired asks the server to find the answer itself.',
+    },
+    { key: 'qd', name: 'Questions', bytes: 2, format: 'uint', tr: 'Sorulan soru sayısı.', en: 'The number of questions.' },
+    { key: 'an', name: 'Answer RRs', bytes: 2, format: 'uint', tr: 'Cevap kaydı sayısı. Sorguda 0.', en: 'The number of answer records. 0 in a query.' },
+    { key: 'ns', name: 'Authority RRs', bytes: 2, format: 'uint', tr: 'Yetkili sunucu kaydı sayısı.', en: 'The number of authority records.' },
+    { key: 'ar', name: 'Additional RRs', bytes: 2, format: 'uint', tr: 'Ek kayıt sayısı.', en: 'The number of additional records.' },
+  ],
+};
+
+// DNS soruları ve cevapları: values.list, örneğin q:example.com:A;a:example.com:A:300:203.0.113.10.
+// Cevaptaki ad, sorudaki ada işaret eden iki baytlık bir göstergeyle yazılır: c0 0c.
+export const DNS_RECORDS = 'dns-rr';
+const DNS_TYPES: Readonly<Record<string, number>> = { A: 1 };
+
+interface EncodedRecord {
+  readonly bytes: number[];
+  readonly line: string;
+  readonly answer: boolean;
+}
+
+function dnsName(name: string, where: string): number[] {
+  const labels = name.split('.');
+  if (labels.some((l) => !/^[a-z0-9-]{1,63}$/i.test(l))) throw new FrameError(`${where}: geçersiz alan adı ${name}`);
+  return [...labels.flatMap((l) => [l.length, ...textBytes(l)]), 0];
+}
+
+function dnsRecords(list: FieldValue | undefined): EncodedRecord[] {
+  if (typeof list !== 'string' || list === '') throw new FrameError('dns-rr.list: kayıt listesi gerekli');
+  return list.split(';').map((item) => {
+    const [kind, name = '', type = '', ttl = '', addr = ''] = item.split(':');
+    const code = DNS_TYPES[type];
+    if (!code) throw new FrameError(`dns-rr: desteklenmeyen kayıt türü ${item}`);
+    if (kind === 'q') return { bytes: [...dnsName(name, 'dns-rr'), 0, code, 0, 1], line: `${name}: type ${type}, class IN`, answer: false };
+    if (kind !== 'a') throw new FrameError(`dns-rr: bilinmeyen kayıt ${item}`);
+    const rdata = ipv4Bytes(addr, 'dns-rr.addr');
+    return {
+      bytes: [0xc0, 0x0c, 0, code, 0, 1, ...uintBytes(Number(ttl), 4, 'dns-rr.ttl'), 0, rdata.length, ...rdata],
+      line: `${name}: type ${type}, class IN, ttl ${ttl}, addr ${addr}`,
+      answer: true,
+    };
+  });
+}
+
+const RECORD_NOTE = {
+  question: {
+    tr: 'Soru: hangi ad için hangi tür kayıt isteniyor. A türü IPv4 adresi demektir. Ad, her parçanın önüne uzunluğu yazılarak kodlanır.',
+    en: 'The question: which record type is wanted for which name. Type A means an IPv4 address. The name is encoded with the length in front of each part.',
+  },
+  answer: {
+    tr: 'Cevap: adın IPv4 adresi. TTL, bu cevabın kaç saniye önbellekte tutulabileceğini söyler.',
+    en: "The answer: the name's IPv4 address. The TTL says how many seconds this answer may be kept in a cache.",
+  },
+};
+
 // DHCP seçenekleri: her biri kod, uzunluk ve değerden oluşur; 255 listeyi bitirir.
 // Tanımda values.list kullanılır, örneğin 53=1;50=192.168.1.23;255.
 export const DHCP_OPTIONS = 'dhcp-opt';
@@ -527,7 +600,7 @@ function dataView(spec: LayerSpec, span: FieldSpan, layer: number, lang: 'tr' | 
   return { title: typeof spec.values.title === 'string' ? spec.values.title : `Data (${span.end - span.start} bytes)`, fields };
 }
 
-export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, tcp: TCP, 'tcp-mss': TCP_MSS, udp: UDP, dhcp: DHCP };
+export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, tcp: TCP, 'tcp-mss': TCP_MSS, udp: UDP, dhcp: DHCP, dns: DNS };
 
 // Birler tümleyeni toplamı: 16 bitlik sözcükler toplanır, taşan bitler başa eklenir, sonuç ters çevrilir.
 export function onesComplementSum(bytes: readonly number[]): number {
@@ -596,6 +669,13 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
       if (!Number.isInteger(n) || n < 0 || n > 65535) throw new FrameError(`data.length: geçersiz uzunluk ${String(spec.values.length)}`);
       spans.push({ layer, field: 'length', start: bytes.length, end: bytes.length + n });
       for (let i = 0; i < n; i++) bytes.push(0);
+      return;
+    }
+    if (spec.layer === DNS_RECORDS) {
+      dnsRecords(spec.values.list).forEach((r, i) => {
+        spans.push({ layer, field: `rr${i}`, start: bytes.length, end: bytes.length + r.bytes.length });
+        bytes.push(...r.bytes);
+      });
       return;
     }
     if (spec.layer === DHCP_OPTIONS) {
@@ -703,6 +783,16 @@ export function frameView(frame: FrameSpec, lang: 'tr' | 'en'): FrameView {
   const { bytes, spans, computed } = encodeFrame(frame);
   const layers = frame.map((spec, layer) => {
     if (spec.layer === DATA) return dataView(spec, spans.find((s) => s.layer === layer) as FieldSpan, layer, lang);
+    if (spec.layer === DNS_RECORDS) {
+      const records = dnsRecords(spec.values.list);
+      return {
+        title: records.some((r) => r.answer) ? 'Queries and Answers' : 'Queries',
+        fields: records.map((r, i) => {
+          const span = spans.find((s) => s.layer === layer && s.field === `rr${i}`) as FieldSpan;
+          return { id: `${layer}.rr${i}`, line: r.line, note: RECORD_NOTE[r.answer ? 'answer' : 'question'][lang], start: span.start, end: span.end };
+        }),
+      };
+    }
     if (spec.layer === DHCP_OPTIONS) {
       return {
         title: 'DHCP Options',
