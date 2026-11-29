@@ -1,0 +1,86 @@
+---
+baslik: MAC address and Ethernet frame
+terim: MAC Address and Ethernet Frame
+karsilik: link layer addressing and the Ethernet frame
+tanim: An Ethernet frame is the link layer unit that carries data between two devices on the same local network, with the destination and source MAC addresses, a type field and an FCS added at the end.
+zorluk: kolay
+sure: 8
+girdi:
+  etiket: 'Try it: text to put in the frame'
+  ipucu: At most 200 bytes. Non-English letters take 2 bytes in UTF-8. Data shorter than 46 bytes is padded with zeros.
+hatalar:
+  bos: Type something; empty data cannot be sent.
+  uzun: The text must not exceed 200 bytes. Non-English letters count as 2 bytes.
+satirlar:
+  bayt: Bytes
+  toplam: Total on the wire
+  govde: Data, padding and FCS, {n} bytes
+cozumluSoru:
+  soru: An ARP request carries 28 bytes of data in an Ethernet frame. How many bytes of padding are added, how many bytes is the frame including the FCS, and how many bytes go on the wire?
+  adimlar:
+    - In Ethernet the data must be at least 46 bytes. 46 minus 28, so 18 bytes of padding are added.
+    - The header is 14 bytes, data and padding 46 bytes, the FCS 4 bytes. The frame is 64 bytes.
+    - On the wire a 7-byte preamble and a 1-byte SFD go before the frame. 64 plus 8, which is 72 bytes.
+  cevap: 18 bytes of padding are added, the frame is 64 bytes, and 72 bytes go on the wire. In the ARP topic Wireshark shows 42 bytes because on the sender the padding and the FCS have not been added yet. The network card adds them.
+sorular:
+  - soru: Which address comes first in an Ethernet frame?
+    secenekler:
+      - The destination MAC address
+      - The source MAC address
+      - The destination IP address
+      - The source IP address
+    dogru: 0
+    aciklama: With the destination in front, the network card and the switch know from the first 6 bytes where the frame goes and can decide without waiting for the rest of the frame.
+  - soru: If the data is 20 bytes, how many bytes of padding are added?
+    secenekler:
+      - '0'
+      - '26'
+      - '44'
+      - '20'
+    dogru: 1
+    aciklama: The data must be at least 46 bytes. 46 minus 20, so 26 zero bytes are added.
+  - soru: What does the receiver do if the FCS does not match?
+    secenekler:
+      - It drops the frame silently
+      - It sends an error message to the sender
+      - It repairs the frame
+      - It asks for the frame to be resent
+    dogru: 0
+    aciklama: Ethernet does not resend. Higher layers notice the loss, for example TCP's timer.
+  - soru: If the type field says 0x0806, what is inside?
+    secenekler:
+      - IPv4
+      - ARP
+      - IPv6
+      - DNS
+    dogru: 1
+    aciklama: IPv4 is 0x0800, ARP 0x0806, IPv6 0x86dd. DNS runs on top of UDP, not directly on Ethernet.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '6.4.2'
+    baslik: Ethernet
+  - eser: IEEE 802.3
+    baslik: Ethernet
+adimlar:
+  cerceve:
+    baslik: The Ethernet frame
+    metin: Computer A sends a text of {karakter} characters to B on the same network, {veri} bytes in UTF-8. The link layer puts the data into an Ethernet frame. On the wire a 7-byte preamble and a 1-byte SFD go before the frame. They let the receiver lock its clock onto the frame and do not appear in Wireshark.
+  hedef:
+    baslik: Destination MAC address
+    metin: The first field is the destination's MAC address, {hedef}. With the destination in front, the network card knows from the first 6 bytes where the frame goes. The first three bytes, {oui}, are the OUI number given to the card's maker. The lowest bit of the first byte is {ig}, so the address goes to a single device; with 1 it would be a multicast address. The bit next to it is {ul}, so the address is a global one set by the maker.
+  kaynak:
+    baslik: Source MAC address
+    metin: Next comes the sender's address, {kaynak}. The ip link command shows this address as the link/ether value of the eth0 card. The receiver sends its reply to this address, and a switch learns its table from this field.
+  tur:
+    baslik: The type field
+    metin: The type field says which protocol the data inside belongs to. It is 0x0800 for IPv4, 0x0806 for ARP and 0x86dd for IPv6. The data here is plain text, so {tur}, which IEEE set aside for local experiments, is used.
+  veri:
+    baslik: Data and padding
+    metin: The data is {veri} bytes. In Ethernet the data must be at least 46 bytes, and shorter data is padded with zeros. This frame has {dolgu} bytes of padding. A frame carries at most 1500 bytes of data, which is the MTU that IP sees.
+  fcs:
+    baslik: The FCS, the frame's check value
+    metin: A 4-byte FCS is added at the end. It is computed with CRC-32 over all bytes from the destination address to the end of the padding, {fcs} for this frame. The receiver does the same calculation and drops the frame silently if the result does not match. The network card adds and checks the FCS, so Wireshark usually cannot see it.
+  boyut:
+    baslik: The size of the frame
+    metin: The header, data and padding are {yakalanan} bytes, and with the FCS the frame is {cerceve} bytes. With the preamble and SFD, {kablo} bytes go on the wire. The smallest Ethernet frame is 64 bytes including the FCS, the largest 1518 bytes. Enter a longer text in the try-it box to see the padding disappear.
+---

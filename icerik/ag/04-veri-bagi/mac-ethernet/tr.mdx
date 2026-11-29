@@ -1,0 +1,86 @@
+---
+baslik: MAC adresi ve Ethernet çerçevesi
+terim: MAC Address and Ethernet Frame
+karsilik: MAC adresi ve Ethernet çerçevesi
+tanim: Ethernet çerçevesi, aynı yerel ağdaki iki cihaz arasında verinin hedef ve kaynak MAC adresi, tür alanı ve sona eklenen FCS ile taşındığı bağ katmanı birimidir.
+zorluk: kolay
+sure: 8
+girdi:
+  etiket: 'Kendin dene: çerçeveye konacak metin'
+  ipucu: En fazla 200 bayt. Türkçe harfler UTF-8 ile 2 bayt tutar. 46 bayttan kısa veri sıfırla doldurulur.
+hatalar:
+  bos: Bir şey yaz, boş veri gönderilemez.
+  uzun: Metin 200 baytı geçmemeli. Türkçe harfler 2 bayt sayılır.
+satirlar:
+  bayt: Bayt
+  toplam: Kabloda toplam
+  govde: Veri, dolgu ve FCS, {n} bayt
+cozumluSoru:
+  soru: Bir ARP isteği Ethernet çerçevesinde 28 bayt veri taşır. Çerçeveye kaç bayt dolgu eklenir, çerçeve FCS dahil kaç bayttır ve kabloda kaç bayt gider?
+  adimlar:
+    - Ethernet'te veri en az 46 bayt olmalı. 46 eksi 28, yani 18 bayt dolgu eklenir.
+    - Başlık 14 bayt, veri ve dolgu 46 bayt, FCS 4 bayt. Çerçeve 64 bayt olur.
+    - Kabloda çerçeveden önce 7 baytlık preamble ve 1 baytlık SFD gider. 64 artı 8, yani 72 bayt.
+  cevap: 18 bayt dolgu eklenir, çerçeve 64 bayttır, kabloda 72 bayt gider. ARP konusunda Wireshark'ın 42 bayt göstermesinin nedeni, gönderende dolgunun ve FCS'nin henüz eklenmemiş olmasıdır. Onları ağ kartı ekler.
+sorular:
+  - soru: Ethernet çerçevesinde hangi adres önce gelir?
+    secenekler:
+      - Hedef MAC adresi
+      - Kaynak MAC adresi
+      - Hedef IP adresi
+      - Kaynak IP adresi
+    dogru: 0
+    aciklama: Hedef önde olduğu için ağ kartı ve switch çerçevenin kime gittiğini ilk 6 bayttan anlar ve çerçevenin geri kalanını beklemeden karar verebilir.
+  - soru: Veri 20 bayt ise kaç bayt dolgu eklenir?
+    secenekler:
+      - '0'
+      - '26'
+      - '44'
+      - '20'
+    dogru: 1
+    aciklama: Veri en az 46 bayt olmalı. 46 eksi 20, yani 26 bayt sıfır eklenir.
+  - soru: FCS tutmazsa alıcı ne yapar?
+    secenekler:
+      - Çerçeveyi sessizce atar
+      - Gönderene hata mesajı yollar
+      - Çerçeveyi düzeltir
+      - Çerçevenin yeniden gönderilmesini ister
+    dogru: 0
+    aciklama: Ethernet yeniden gönderim yapmaz. Kaybı üst katmanlar fark eder, örneğin TCP'nin zamanlayıcısı.
+  - soru: Tür alanında 0x0806 yazıyorsa içeride ne vardır?
+    secenekler:
+      - IPv4
+      - ARP
+      - IPv6
+      - DNS
+    dogru: 1
+    aciklama: IPv4 0x0800, ARP 0x0806, IPv6 0x86dd. DNS ise Ethernet'in değil UDP'nin üstünde çalışır.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '6.4.2'
+    baslik: Ethernet
+  - eser: IEEE 802.3
+    baslik: Ethernet
+adimlar:
+  cerceve:
+    baslik: Ethernet çerçevesi
+    metin: A bilgisayarı aynı ağdaki B'ye {karakter} harflik bir metin gönderiyor, UTF-8 ile {veri} bayt. Bağ katmanı veriyi bir Ethernet çerçevesine koyar. Kabloda çerçeveden önce 7 baytlık preamble ve 1 baytlık SFD gider. Bunlar alıcının saatini çerçeveye ayarlaması içindir ve Wireshark'ta görünmez.
+  hedef:
+    baslik: Hedef MAC adresi
+    metin: İlk alan hedefin MAC adresi, {hedef}. Hedef önde olduğu için ağ kartı çerçevenin kime gittiğini ilk 6 bayttan anlar. İlk üç bayt, {oui}, kartın üreticisine verilen OUI numarasıdır. İlk baytın en düşük biti {ig}, yani adres tek bir cihaza gider; 1 olsaydı çoklu yayın olurdu. Yanındaki bit {ul}, yani adres üreticinin verdiği küresel bir adres.
+  kaynak:
+    baslik: Kaynak MAC adresi
+    metin: Sonra gönderenin adresi gelir, {kaynak}. ip link komutu bu adresi eth0 kartının link/ether değeri olarak gösterir. Alıcı cevabı bu adrese gönderir, switch de bu alana bakarak tablosunu öğrenir.
+  tur:
+    baslik: Tür alanı
+    metin: Tür alanı içerideki verinin hangi protokole ait olduğunu söyler. IPv4 için 0x0800, ARP için 0x0806, IPv6 için 0x86dd yazar. Buradaki veri düz metin olduğu için IEEE'nin yerel denemelere ayırdığı {tur} kullanıldı.
+  veri:
+    baslik: Veri ve dolgu
+    metin: Veri {veri} bayt. Ethernet'te veri en az 46 bayt olmalı, kısa veri sıfırla doldurulur. Bu çerçevede {dolgu} bayt dolgu var. Bir çerçeve en çok 1500 bayt veri taşır, IP'nin gördüğü MTU değeri de budur.
+  fcs:
+    baslik: FCS, çerçevenin sağlama değeri
+    metin: Sona 4 baytlık FCS eklenir. FCS, hedef adresten dolgunun sonuna kadar bütün baytlardan CRC-32 ile hesaplanır, bu çerçevede {fcs}. Alıcı aynı hesabı yapar, sonuç tutmazsa çerçeveyi sessizce atar. FCS'yi ağ kartı ekleyip kontrol ettiği için Wireshark onu çoğu zaman göremez.
+  boyut:
+    baslik: Çerçevenin boyu
+    metin: Başlık, veri ve dolgu {yakalanan} bayt, FCS ile çerçeve {cerceve} bayt. Kabloda preamble ve SFD ile {kablo} bayt gider. En küçük Ethernet çerçevesi FCS dahil 64 bayt, en büyüğü 1518 bayttır. Kendin dene kutusuna daha uzun bir metin yazıp dolgunun kalktığını görebilirsin.
+---
