@@ -1,7 +1,9 @@
+import type { PlayerAction, PlayerState } from '@root101/cekirdek';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import CozumluSoru from '@/components/konu/CozumluSoru.tsx';
 import KendiniSina, { type QuizQuestion } from '@/components/konu/KendiniSina.tsx';
-import type { UiStrings } from '@/i18n/ui.ts';
+import { fill, type UiStrings } from '@/i18n/ui.ts';
+import { AdimCizgisi, AdimDugmeleri, OynatDugmesi, type StepText } from './Kontroller.tsx';
 
 // Konu sayfasının sekmelerdeki ek içerikleri: sayfanın altında ayrı bölümler yerine, oynatıcının yanında sekme olarak durur.
 export interface TopicLink {
@@ -9,7 +11,19 @@ export interface TopicLink {
   readonly href?: string | undefined;
 }
 
+// Konunun üst bilgisi: ünite, sıra, başlık, terim ve künye. Sahnenin üstünde, orta sütunda durur.
+export interface TopicHeading {
+  readonly unit: string;
+  readonly position: string;
+  readonly title: string;
+  readonly term: string;
+  readonly meaning: string;
+  readonly meta: readonly string[];
+  readonly next?: TopicLink | undefined;
+}
+
 export interface TopicExtras {
+  readonly heading: TopicHeading;
   readonly tanim: string;
   readonly onkosul: readonly TopicLink[];
   readonly cozumluSoru: { readonly soru: string; readonly adimlar: readonly string[]; readonly cevap: string };
@@ -51,7 +65,7 @@ export function extraTabs(extras: TopicExtras, ui: UiStrings): Tab[] {
   return [
     {
       id: 'cozumlu',
-      label: ui.workedTitle,
+      label: ui.tabWorked,
       node: <CozumluSoru soru={extras.cozumluSoru.soru} adimlar={extras.cozumluSoru.adimlar} cevap={extras.cozumluSoru.cevap} ui={ui} />,
     },
     { id: 'sinav', label: ui.quizTitle, node: <KendiniSina sorular={extras.sorular} ui={ui} /> },
@@ -97,16 +111,20 @@ interface Props {
   readonly selectedId: string | null;
   readonly stepIndex: number;
   readonly step: { readonly baslik: string; readonly metin: string } | undefined;
-  readonly controls: ReactNode;
+  readonly player: PlayerState;
+  readonly dispatch: (a: PlayerAction) => void;
+  readonly steps: readonly StepText[];
+  readonly heading: TopicHeading;
   readonly tabs: readonly Tab[];
   readonly ui: UiStrings;
   // Adım ya da geçiş ilerledikçe değişen anahtar; telefonda sahne o adımın odağına kaydırılır.
   readonly focusKey: string;
 }
 
-// Tek ekran düzeni: solda sahne, sağda adımın metni, düğmeler, seçilen parçanın kartı ve sekmeler.
+// Tek ekran düzeni. Ortada konunun başlığı, sahne ve altında adım çizgisi; sağda adım kartı ve sekmeler.
+// Sahnede seçilen parçanın kartı sahnenin üstünde açılır, sağ sütundan yer almaz.
 // Sayfa kaymaz; uzun bir sekme içeriği yalnızca kendi kutusunda kayar. Telefonda sekmeler alttan açılır.
-export default function Duzen({ rootRef, className, label, onKeyDown, scene, card, selectedId, stepIndex, step, controls, tabs, ui, focusKey }: Props) {
+export default function Duzen({ rootRef, className, label, onKeyDown, scene, card, selectedId, stepIndex, step, player, dispatch, steps, heading, tabs, ui, focusKey }: Props) {
   // Telefonda kart yalnızca seçimin yapıldığı adımda görünür; adım değişince yeni adımın metni gelir.
   const [cardStep, setCardStep] = useState(-1);
   useEffect(() => {
@@ -121,7 +139,13 @@ export default function Duzen({ rootRef, className, label, onKeyDown, scene, car
   // Kullanıcı bir sekme seçtiyse o kalır; seçmediyse o adımda içi dolu olan ilk sekme açılır.
   const current = tabs.find((t) => t.id === active) ?? tabs.find((t) => !t.empty) ?? tabs[0];
 
+  // Masaüstünde seçilen parçanın kartı sekme kartında, sekme içeriğinin yerinde açılır.
+  // Bir sekmeye tıklanınca kart o seçim için kapanır; başka bir parça seçilince yeniden açılır.
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const inspecting = !compact && !!selectedId && selectedId !== dismissed;
+
   const choose = (tab: string) => {
+    setDismissed(selectedId);
     if (compact && sheetOpen && tab === current?.id) {
       setSheetOpen(false);
       return;
@@ -151,7 +175,7 @@ export default function Duzen({ rootRef, className, label, onKeyDown, scene, car
           id={`${id}-sekme-${t.id}`}
           type="button"
           role="tab"
-          aria-selected={t.id === current?.id && showPanel}
+          aria-selected={t.id === current?.id && showPanel && !inspecting}
           aria-controls={`${id}-icerik-${t.id}`}
           tabIndex={t.id === current?.id ? 0 : -1}
           onClick={() => choose(t.id)}
@@ -175,46 +199,81 @@ export default function Duzen({ rootRef, className, label, onKeyDown, scene, car
     box.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
   }, [compact, focusKey]);
 
+  const buttons = <AdimDugmeleri player={player} dispatch={dispatch} steps={steps} ui={ui} nextTopic={heading.next} short={compact} />;
+  // Seçim ipucu masaüstünde adım çizgisinin başlık satırında durur; sahneyi ve sağ sütunu daraltmaz.
+  const timeline = <AdimCizgisi player={player} dispatch={dispatch} steps={steps} ui={ui} labels={!compact} hint={!compact && !selectedId ? card : null} />;
+  const panels = tabs.map((t) => (
+    <div
+      key={t.id}
+      id={`${id}-icerik-${t.id}`}
+      role="tabpanel"
+      aria-labelledby={`${id}-sekme-${t.id}`}
+      className="sekme-icerigi"
+      hidden={!showPanel || inspecting || t.id !== current?.id}
+      tabIndex={0}
+    >
+      {t.node}
+    </div>
+  ));
+
   return (
     <section ref={rootRef} className={`${className} ekran-oynatici`} tabIndex={0} onKeyDown={onKeyDown} aria-label={label}>
-      <div ref={sceneRef} className="ekran-sahne" tabIndex={compact ? 0 : undefined} role={compact ? 'region' : undefined} aria-label={compact ? label : undefined}>
-        {scene}
-      </div>
-      <div className="ekran-yan">
-        {compact && selected ? (
-          <div className="kart-yeri">{card}</div>
-        ) : (
-          <div className="aciklama" aria-live="polite">
-            <h2>{step?.baslik}</h2>
-            <p>{step?.metin}</p>
+      <div className="orta">
+        <header className="konu-ust">
+          <div className="konu-ust-metin">
+            <p className="konum">
+              {heading.unit} <span aria-hidden="true">/</span> {heading.position}
+            </p>
+            <h1>{heading.title}</h1>
+            <p className="terim">
+              <span lang="en">{heading.term}</span>, {heading.meaning}
+            </p>
           </div>
-        )}
-        {controls}
-        {!compact && card}
-        {!(compact && sheetOpen) && tablist}
-        <div className={compact ? `sekme-icerikleri sayfa-alti${sheetOpen ? ' acik' : ''}` : 'sekme-icerikleri'}>
-          {/* Telefonda panel açıkken sekme şeridi panelin üstüne taşınır; sekmeler arasında doğrudan geçilir. */}
-          {compact && sheetOpen && (
-            <div className="sayfa-alti-baslik">
-              {tablist}
-              <button type="button" className="kapat" onClick={() => setSheetOpen(false)} aria-label={ui.closeTab}>
-                ×
-              </button>
+          <ul className="kunye">
+            {heading.meta.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </header>
+        <div ref={sceneRef} className="ekran-sahne" tabIndex={compact ? 0 : undefined} role={compact ? 'region' : undefined} aria-label={compact ? label : undefined}>
+          {scene}
+          {!compact && (
+            <div className="sahne-araclari">
+              <OynatDugmesi player={player} dispatch={dispatch} ui={ui} />
             </div>
           )}
-          {tabs.map((t) => (
-            <div
-              key={t.id}
-              id={`${id}-icerik-${t.id}`}
-              role="tabpanel"
-              aria-labelledby={`${id}-sekme-${t.id}`}
-              className="sekme-icerigi"
-              hidden={!showPanel || t.id !== current?.id}
-              tabIndex={0}
-            >
-              {t.node}
+        </div>
+        {!compact && timeline}
+      </div>
+      <div className="ekran-yan">
+        <div className="adim-karti">
+          <p className="sayac">{fill(ui.stepOf, { n: stepIndex + 1, total: steps.length })}</p>
+          {compact && selected ? (
+            <div className="kart-yeri">{card}</div>
+          ) : (
+            <div className="aciklama" aria-live="polite">
+              <h2>{step?.baslik}</h2>
+              <p>{step?.metin}</p>
             </div>
-          ))}
+          )}
+          {buttons}
+          {compact && timeline}
+        </div>
+        <div className="sekme-karti">
+          {!(compact && sheetOpen) && tablist}
+          <div className={compact ? `sekme-icerikleri sayfa-alti${sheetOpen ? ' acik' : ''}` : 'sekme-icerikleri'}>
+            {/* Telefonda panel açıkken sekme şeridi panelin üstüne taşınır; sekmeler arasında doğrudan geçilir. */}
+            {compact && sheetOpen && (
+              <div className="sayfa-alti-baslik">
+                {tablist}
+                <button type="button" className="kapat" onClick={() => setSheetOpen(false)} aria-label={ui.closeTab}>
+                  ×
+                </button>
+              </div>
+            )}
+            {inspecting && <div className="secim-alani">{card}</div>}
+            {panels}
+          </div>
         </div>
       </div>
     </section>

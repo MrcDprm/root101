@@ -7,7 +7,7 @@ import { DRAWN, sequenceLayout, sequenceView, type SequenceSpec } from '@/lib/si
 import SiraSemasi from '../sahneler/SiraSemasi.tsx';
 import BilgiKarti, { type CardContent } from './BilgiKarti.tsx';
 import Duzen, { extraTabs, type Tab, type TopicExtras } from './Duzen.tsx';
-import Kontroller, { type StepText } from './Kontroller.tsx';
+import type { StepText } from './Kontroller.tsx';
 import TerminalPaneli from './TerminalPaneli.tsx';
 import { useNarrow, useStepPlayer } from './usePlayer.ts';
 import WiresharkPaneli from './WiresharkPaneli.tsx';
@@ -96,7 +96,7 @@ export default function SiraOynatici({
     const title = term?.title ?? states.flatMap((s) => terminals(s)).find((x) => x.id === tid)?.title ?? '';
     return { id: tid, label: `${ui.terminal} ${title}`, empty: !term, node: term ? <TerminalPaneli term={term} ui={ui} /> : <p className="bos">{ui.notYet}</p> };
   });
-  const wiresharkTab: Tab[] = Object.keys(frames).length > 0 ? [{ id: 'wireshark', label: ui.wireshark, empty: !frameRef, node: <WiresharkPaneli frame={frameRef ? frames[frameRef] : undefined} ui={ui} /> }] : [];
+  const wiresharkTab: Tab[] = Object.keys(frames).length > 0 ? [{ id: 'wireshark', label: ui.tabWireshark, empty: !frameRef, node: <WiresharkPaneli frame={frameRef ? frames[frameRef] : undefined} ui={ui} /> }] : [];
 
   return (
     <Duzen
@@ -111,7 +111,10 @@ export default function SiraOynatici({
       }
       card={card ? <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} /> : <p className="ipucu secim-ipucu">{ui.sequenceHint}</p>}
       step={current}
-      controls={<Kontroller player={player} dispatch={dispatch} steps={steps} ui={ui} />}
+      player={player}
+      dispatch={dispatch}
+      steps={steps}
+      heading={extras.heading}
       selectedId={active}
       stepIndex={player.step}
       focusKey={`${player.step}-${player.progress > 0.5 ? 1 : 0}`}

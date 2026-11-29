@@ -28,7 +28,8 @@ const { title, description, lang = 'tr', app = false } = Astro.props;
   </head>
   <body class={app ? 'uygulama' : undefined}>
     <slot />
-    <footer class="alt-bilgi">© <span id="yil">2026</span> Miraç Deprem</footer>
+    {/* Konu sayfalarında alt bilgi, sayfa kaymasın diye sol sütunun altında durur. */}
+    {!app && <footer class="alt-bilgi">© <span id="yil">2026</span> Miraç Deprem</footer>}
     <script>
       const yil = document.getElementById('yil');
       if (yil) yil.textContent = String(new Date().getFullYear());

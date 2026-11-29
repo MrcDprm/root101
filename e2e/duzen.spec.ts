@@ -21,6 +21,9 @@ test('ana sayfada CSP var ve ihlal yok', async ({ page }) => {
 // Tek ekran düzeni: konu sayfası görüntüye sığar, sayfa kaymaz; sahne, adım metni ve düğmeler aynı anda görünür.
 for (const topic of topics) {
   test(`${topic.slug} sayfası kaymıyor, her şey görüntüde`, async ({ page }, info) => {
+    // Sunucu çıktısı ile tarayıcının çizdiği arasında fark olursa React hata verir; hiçbir sayfada hata olmamalı.
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`/ag/${topic.slug}/`);
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
     await page.locator('.adim-cubugu button').nth(1).click();
@@ -45,8 +48,12 @@ for (const topic of topics) {
     expect(await inView('.sekmeler')).toBe(true);
     // Satır içi betik ve stillerin hepsi CSP'deki hash'lerle eşleşir, hiçbiri engellenmez.
     expect(await cspViolations(page)).toEqual([]);
+    expect(errors).toEqual([]);
     // Sahne okunur büyüklükte kalır.
     const scene = await page.locator('.ekran-sahne').boundingBox();
     expect(scene?.height ?? 0).toBeGreaterThan(info.project.name === 'telefon' ? 200 : 380);
+    // Telefonda sahne ekranın genişliğini kaplar; masaüstünde konu ağacı ve sağ sütunla birlikte bile geniş kalır.
+    const vp = page.viewportSize();
+    expect(scene?.width ?? 0).toBeGreaterThan(info.project.name === 'telefon' ? (vp?.width ?? 0) * 0.85 : 560);
   });
 }

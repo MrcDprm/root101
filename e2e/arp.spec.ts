@@ -254,7 +254,7 @@ test.describe('TCP bağlantısı', () => {
 
 test('çözümlü soru adım adım açılır, sorular kontrol edilir', async ({ page }) => {
   await openPlayer(page);
-  await openTab(page, 'Çözümlü sınav sorusu');
+  await openTab(page, 'Çözümlü soru');
   const worked = page.locator('.cozumlu');
   await page.waitForFunction(() => !document.querySelector('astro-island:has(.cozumlu)')?.hasAttribute('ssr'));
   for (let i = 1; i <= 4; i++) {
@@ -367,7 +367,7 @@ test.describe('Kapsülleme', () => {
     await expect(blocks).toHaveCount(5);
     await expect(page.locator('.wireshark h3')).toContainText('129 bayt');
     await expect(page.locator('.ws-agac')).toContainText('Hypertext Transfer Protocol');
-    await openTab(page, 'Wireshark görünümü');
+    await openTab(page, 'Wireshark');
     await page.locator('.ws-agac button', { hasText: 'GET / HTTP/1.1' }).click();
     await expect(page.locator('.ws-not')).toContainText('0d 0a');
     await expect(page.locator('.ws-dokum .secili').first()).toBeVisible();
@@ -541,7 +541,7 @@ test.describe('DHCP', () => {
     await bar.nth(2).click();
     await expect(page.locator('.ws-agac')).toContainText('Dst: 192.168.1.23');
     await expect(page.locator('.ws-agac')).toContainText('Option: (51) IP Address Lease Time (86400s)');
-    await openTab(page, 'Wireshark görünümü');
+    await openTab(page, 'Wireshark');
     await page.locator('.ws-agac button', { hasText: 'Bootp flags' }).click();
     await expect(page.locator('.ws-not')).toContainText('tek hedefli');
     await expect(page.locator('.terminal').first()).toContainText('DHCPOFFER of 192.168.1.23 from 192.168.1.1');

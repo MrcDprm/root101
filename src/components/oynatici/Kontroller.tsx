@@ -14,22 +14,61 @@ interface Props {
   readonly ui: UiStrings;
 }
 
-// Önceki, oynat ve sonraki düğmeleri, numaralı adım çubuğu ve sayaç.
-export default function Kontroller({ player, dispatch, steps, ui }: Props) {
+// Adım kartının düğmeleri: geri, oynat ve sıradaki adımın adıyla ileri.
+// Son adımda ileri düğmesinin yerini, yazılmışsa sıradaki konunun bağlantısı alır.
+// Oynat düğmesi masaüstünde sahnenin köşesinde ayrıca durur; burada yalnızca telefonda görünür.
+export function OynatDugmesi({ player, dispatch, ui }: Pick<Props, 'player' | 'dispatch' | 'ui'>) {
+  return (
+    <button type="button" className="oynat" onClick={() => dispatch({ type: 'toggle' })} aria-pressed={player.playing}>
+      {player.playing ? ui.pause : ui.play}
+    </button>
+  );
+}
+
+// Telefonda yer dar olduğu için ileri düğmesinde sıradaki adımın adı yazmaz.
+export function AdimDugmeleri({
+  player,
+  dispatch,
+  steps,
+  ui,
+  nextTopic,
+  short = false,
+}: Props & { readonly nextTopic?: { readonly name: string; readonly href?: string | undefined } | undefined; readonly short?: boolean }) {
+  const last = player.step === steps.length - 1;
+  const next = steps[player.step + 1];
   return (
     <div className="kontroller">
-      <button type="button" onClick={() => dispatch({ type: 'prev' })} aria-label={ui.previous} disabled={player.step === 0}>
-        ←
+      <button type="button" className="geri" onClick={() => dispatch({ type: 'prev' })} disabled={player.step === 0}>
+        <span aria-hidden="true">←</span> {ui.back}
       </button>
-      <button type="button" className="oynat" onClick={() => dispatch({ type: 'toggle' })} aria-pressed={player.playing}>
-        {player.playing ? ui.pause : ui.play}
-      </button>
-      <button type="button" onClick={() => dispatch({ type: 'next' })} aria-label={ui.next} disabled={player.step === steps.length - 1}>
-        →
-      </button>
-      <ol className="adim-cubugu" aria-label={ui.steps}>
+      {short && <OynatDugmesi player={player} dispatch={dispatch} ui={ui} />}
+      {last && nextTopic?.href ? (
+        <a className="ileri" href={nextTopic.href}>
+          <span>{fill(ui.nextTopicNamed, { name: nextTopic.name })}</span> <span aria-hidden="true">→</span>
+        </a>
+      ) : (
+        <button type="button" className="ileri" onClick={() => dispatch({ type: 'next' })} disabled={last}>
+          <span>{next && !short ? fill(ui.nextNamed, { name: next.baslik }) : ui.next}</span> <span aria-hidden="true">→</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Sahnenin altındaki adım çizgisi: numaralı noktalar ve her adımın kısa adı.
+export function AdimCizgisi({ player, dispatch, steps, ui, labels = true, hint = null }: Props & { readonly labels?: boolean; readonly hint?: React.ReactNode }) {
+  return (
+    <div className="adim-seridi">
+      {labels && (
+        <div className="serit-baslik">
+          <span>{ui.stepsInTopic}</span>
+          {hint && <span className="serit-ipucu">{hint}</span>}
+          <span className="sayac-kucuk">{fill(ui.stepOf, { n: player.step + 1, total: steps.length })}</span>
+        </div>
+      )}
+      <ol className="adim-cubugu" aria-label={ui.steps} style={{ '--adim-sayisi': steps.length } as React.CSSProperties}>
         {steps.map((s, i) => (
-          <li key={s.id}>
+          <li key={s.id} className={i < player.step ? 'gecildi' : i === player.step ? 'simdiki' : undefined}>
             <button
               type="button"
               className={i < player.step ? 'gecildi' : undefined}
@@ -39,10 +78,14 @@ export default function Kontroller({ player, dispatch, steps, ui }: Props) {
             >
               {i + 1}
             </button>
+            {labels && (
+              <span className="adim-adi" aria-hidden="true">
+                {s.baslik}
+              </span>
+            )}
           </li>
         ))}
       </ol>
-      <span className="sayac">{fill(ui.stepOf, { n: player.step + 1, total: steps.length })}</span>
     </div>
   );
 }

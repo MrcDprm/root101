@@ -19,7 +19,7 @@ import { tagScaleFor } from '@/lib/odak.ts';
 import BilgiKarti from './BilgiKarti.tsx';
 import Duzen, { extraTabs, type Tab, type TopicExtras } from './Duzen.tsx';
 import GrafFormu from './GrafFormu.tsx';
-import Kontroller, { type StepText } from './Kontroller.tsx';
+import type { StepText } from './Kontroller.tsx';
 import SayiFormu from './SayiFormu.tsx';
 import TerminalPaneli from './TerminalPaneli.tsx';
 import { useNarrow, useStepPlayer } from './usePlayer.ts';
@@ -331,7 +331,10 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
       scene={sceneNode}
       card={cardNode}
       step={current}
-      controls={<Kontroller player={player} dispatch={dispatch} steps={steps} ui={ui} />}
+      player={player}
+      dispatch={dispatch}
+      steps={steps}
+      heading={extras.heading}
       selectedId={pickedCell || pickedPart || (pickedRow && parts[pickedRow]) ? picked : null}
       stepIndex={player.step}
       focusKey={`${player.step}-${player.progress > 0.5 ? 1 : 0}`}

@@ -1,5 +1,5 @@
 import { useQuizQuestion } from '@root101/cekirdek/react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 
 export interface QuizQuestion {
@@ -47,11 +47,26 @@ function Soru({ q, index, ui }: { q: QuizQuestion; index: number; ui: UiStrings 
   );
 }
 
+// Sorular tek tek gösterilir, gezgin üstte durur; diğer sorular gizli kalır ki önceki soruya dönülünce cevap kaybolmasın.
 export default function KendiniSina({ sorular, ui }: { sorular: readonly QuizQuestion[]; ui: UiStrings }) {
+  const [index, setIndex] = useState(0);
   return (
     <div className="sinav">
+      {sorular.length > 1 && (
+        <div className="soru-gezgini">
+          <button type="button" onClick={() => setIndex((i) => i - 1)} disabled={index === 0}>
+            ← {ui.previousQuestion}
+          </button>
+          <span>{fill(ui.questionOf, { n: index + 1, total: sorular.length })}</span>
+          <button type="button" onClick={() => setIndex((i) => i + 1)} disabled={index === sorular.length - 1}>
+            {ui.nextQuestion} →
+          </button>
+        </div>
+      )}
       {sorular.map((q, i) => (
-        <Soru key={i} q={q} index={i} ui={ui} />
+        <div key={i} hidden={i !== index}>
+          <Soru q={q} index={i} ui={ui} />
+        </div>
       ))}
     </div>
   );
