@@ -1,0 +1,103 @@
+---
+baslik: Güvenilir iletim
+terim: Reliable Data Transfer
+karsilik: Güvenilir veri iletimi
+tanim: Güvenilir iletim, kaybolabilen ve bozulabilen bir ağ üzerinde verinin eksiksiz, bir kez ve sırasıyla ulaşmasını sıra numaraları, onaylar, zamanlayıcı ve yeniden gönderimle sağlamaktır.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Gönderen sırasıyla 1, 101 ve 201 numaralı, 100'er baytlık üç segment gönderiyor. 101 numaralı segment kayboluyor, diğer ikisi ulaşıyor. Alıcı her segmentten sonra hangi ACK'i gönderir ve gönderen neyi yeniden gönderir?
+  adimlar:
+    - 1 numaralı segment gelince alıcı 101'e kadar her şeyi almıştır ve ack=101 gönderir.
+    - 101 numaralı segment kaybolur, alıcı bunu bilmez.
+    - 201 numaralı segment gelir ama arada boşluk var. TCP'nin ACK'i birikimlidir, beklenen ilk bayt hala 101'dir. Alıcı yeniden ack=101 gönderir ve 201'i saklar.
+    - Gönderenin zamanlayıcısı dolar ve yalnızca 101 numaralı segmenti yeniden gönderir. O gelince alıcı boşluğu kapatır ve ack=301 gönderir.
+  cevap: ACK'ler sırasıyla 101, 101 ve yeniden gönderimden sonra 301 olur. Gönderen yalnızca 101 numaralı segmenti yeniden gönderir. İkinci ack=101 bir yinelenen ACK'tir. Üç tane birikirse gönderen zamanlayıcıyı beklemeden hızlı yeniden gönderim yapar.
+sorular:
+  - soru: TCP'de ack=201 ne anlama gelir?
+    secenekler:
+      - 201 numaralı segment alındı
+      - 200. bayta kadar her şey alındı, beklenen sonraki bayt 201
+      - 201 bayt kayboldu
+      - Pencere 201 bayt
+    dogru: 1
+    aciklama: TCP'nin ACK'i beklenen sonraki baytın numarasıdır ve birikimlidir. Öncesindeki her baytın alındığını söyler.
+  - soru: ACK kaybolursa ne olur?
+    secenekler:
+      - Bağlantı kopar
+      - Gönderen zamanlayıcı dolunca segmenti yeniden gönderir, alıcı kopyayı sıra numarasından tanıyıp atar ve ACK'i yeniden gönderir
+      - Alıcı ACK'i kendiliğinden yeniden gönderir, gönderen hiçbir şey yapmaz
+      - Veri iki kez uygulamaya verilir
+    dogru: 1
+    aciklama: Gönderen kaybolan ACK'i, kaybolan veriden ayıramaz, ikisinde de zamanlayıcı dolar. Kopya ise sıra numarası sayesinde uygulamaya ikinci kez verilmez.
+  - soru: Sıra numaraları olmasaydı hangi sorun çözülemezdi?
+    secenekler:
+      - Yeniden gönderilen bir segmentin yeni veri mi, kopya mı olduğu
+      - Paketin hangi router'dan geçeceği
+      - Bağlantının hangi portta açılacağı
+      - Verinin şifrelenmesi
+    dogru: 0
+    aciklama: ACK kaybolduğunda alıcıya aynı veri ikinci kez gelir. Sıra numarası olmasa alıcı bunu yeni veri sanardı.
+  - soru: Zamanlayıcı süresi, yani RTO, çok kısa seçilirse ne olur?
+    secenekler:
+      - Kayıplar hiç fark edilmez
+      - ACK yolda gelirken segmentler gereksiz yere yeniden gönderilir
+      - Bağlantı hiç kurulamaz
+      - Sıra numaraları tükenir
+    dogru: 1
+    aciklama: RTO, ölçülen RTT'den ve onun dalgalanmasından hesaplanır. Çok kısa olursa geç gelen ACK'ler beklenmez ve ağ gereksiz kopyalarla dolar.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '3.4'
+    baslik: Principles of Reliable Data Transfer
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '3.5.4'
+    baslik: Reliable Data Transfer
+  - eser: RFC 6298
+    baslik: Computing TCP's Retransmission Timer
+cihazlar:
+  gonderen:
+    ad: Gönderen
+    rol: Sunucuya 100 baytlık segmentlerle veri yüklüyor. Gönderdiği ama henüz onaylanmamış her segment için bir zamanlayıcı çalıştırır.
+  alici:
+    ad: Alıcı
+    rol: Gelen baytları sırasıyla uygulamaya verir. Her segmentten sonra beklediği sonraki baytın numarasını ACK olarak gönderir.
+cerceveler:
+  d1: Veri, seq 1
+  a1: ACK 101
+  d2: Kaybolan veri, seq 101
+  d2r: Yeniden gönderilen veri, seq 101
+  a2: ACK 201
+  d3: Veri, seq 201
+  a3: Kaybolan ACK 301
+  d3r: Yeniden gönderilen veri, seq 201
+  a3r: Yinelenen ACK 301
+adimlar:
+  gonder:
+    baslik: İlk segment
+    metin: Gönderen 1 ile 100. baytları taşıyan bir segment gönderir, sıra numarası 1. Sıra numarası segmentin ilk baytının numarasıdır. Segment gider gitmez gönderenin zamanlayıcısı çalışmaya başlar.
+  onay:
+    baslik: Onay, ack=101
+    metin: Alıcı segmenti alır ve ack=101 gönderir. Bu, 100. bayta kadar her şeyin geldiği, sıradaki beklenen baytın 101 olduğu anlamına gelir. ACK gelince gönderen zamanlayıcıyı durdurur.
+  kayip:
+    baslik: Bir segment kaybolur
+    metin: 101 ile 200. baytları taşıyan segment yolda kaybolur. Alıcı hiçbir şey almadığı için hiçbir şey göndermez. Gönderen kaybı ancak zamanlayıcıyla fark edebilir.
+  rto:
+    baslik: Zamanlayıcı doldu, yeniden gönderim
+    metin: Beklenen sürede ACK gelmeyince zamanlayıcı dolar ve gönderen aynı segmenti yeniden gönderir. Bu süreye RTO denir ve ölçülen RTT'den hesaplanır. RFC 6298 en az 1 saniye önerir, Linux en az 200 ms kullanır. tcpdump'ta aynı seq 101:201 satırı 200 ms arayla iki kez görünür.
+  onay-2:
+    baslik: Bu kez onay gelir
+    metin: Yeniden gönderilen segment ulaşır ve alıcı ack=201 gönderir. Alıcı açısından bu segment ilk kez geldi, uygulama veriyi bir kez alır.
+  gonder-3:
+    baslik: Üçüncü segment
+    metin: Gönderen 201 ile 300. baytları gönderir. Segment sorunsuz ulaşır, alıcı veriyi uygulamaya verir.
+  ack-kayip:
+    baslik: Bu kez ACK kaybolur
+    metin: Alıcının gönderdiği ack=301 yolda kaybolur. Gönderen ACK'i hiç görmez, tcpdump'ta da bu ACK yoktur. Gönderen açısından bu durum veri kaybından farksızdır.
+  rto-2:
+    baslik: Gereksiz ama zararsız yeniden gönderim
+    metin: Zamanlayıcı yine dolar ve gönderen 201 numaralı segmenti yeniden gönderir. Oysa alıcı bu veriyi zaten almıştı. Alıcı gelen segmentin sıra numarasına bakar, 201 beklediği numaradan küçüktür, yani bu bir kopyadır.
+  kopya:
+    baslik: Kopya atılır, ACK yinelenir
+    metin: Alıcı kopyayı uygulamaya vermez ve ack=301'i yeniden gönderir. Veri eksiksiz, bir kez ve sırasıyla ulaştı. Bunu sağlayan dört parça, sıra numaraları, ACK'ler, zamanlayıcı ve yeniden gönderimdir.
+---

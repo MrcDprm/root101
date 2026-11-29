@@ -7,8 +7,10 @@ import ipHeader from './ag/05-ag/ip-baslik/konu.ts';
 import linkState from './ag/05-ag/link-state/konu.ts';
 import tcpConnection from './ag/06-tasima/tcp-baglanti/konu.ts';
 import udp from './ag/06-tasima/udp/konu.ts';
+import reliableDelivery from './ag/06-tasima/guvenilir-iletim/konu.ts';
+import http from './ag/07-uygulama/http/konu.ts';
 import congestionControl from './ag/06-tasima/tikaniklik-kontrolu/konu.ts';
 import type { NetworkTopic } from '@/lib/konu.ts';
 
 // Sitedeki bütün konular. Yeni konu buraya eklenir.
-export const topics: readonly NetworkTopic[] = [encapsulation, lineCoding, arp, cidr, dhcp, ipHeader, linkState, udp, tcpConnection, congestionControl];
+export const topics: readonly NetworkTopic[] = [encapsulation, lineCoding, arp, cidr, dhcp, ipHeader, linkState, udp, tcpConnection, reliableDelivery, congestionControl, http];

@@ -1,0 +1,103 @@
+---
+baslik: Reliable delivery
+terim: Reliable Data Transfer
+karsilik: delivering every byte once and in order over a lossy network
+tanim: Reliable data transfer means getting data delivered completely, once and in order over a network that can lose and damage it, using sequence numbers, acknowledgments, a timer and retransmission.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: The sender sends three 100-byte segments numbered 1, 101 and 201, in that order. Segment 101 is lost and the other two arrive. Which ACK does the receiver send after each segment, and what does the sender send again?
+  adimlar:
+    - When segment 1 arrives, the receiver has everything up to 101 and sends ack=101.
+    - Segment 101 is lost and the receiver does not know about it.
+    - Segment 201 arrives but there is a gap. TCP's ACK is cumulative, and the first expected byte is still 101. The receiver sends ack=101 again and keeps 201.
+    - The sender's timer expires and it resends only segment 101. When that arrives, the receiver fills the gap and sends ack=301.
+  cevap: The ACKs are 101, 101 and, after the retransmission, 301. The sender resends only segment 101. The second ack=101 is a duplicate ACK. If three of them pile up, the sender does a fast retransmit without waiting for the timer.
+sorular:
+  - soru: What does ack=201 mean in TCP?
+    secenekler:
+      - Segment 201 was received
+      - Everything up to byte 200 was received, the next expected byte is 201
+      - 201 bytes were lost
+      - The window is 201 bytes
+    dogru: 1
+    aciklama: TCP's ACK is the number of the next expected byte and it is cumulative. It says every byte before it has arrived.
+  - soru: What happens if an ACK is lost?
+    secenekler:
+      - The connection breaks
+      - The sender resends the segment when its timer expires; the receiver recognises the copy by its sequence number, drops it and sends the ACK again
+      - The receiver resends the ACK on its own and the sender does nothing
+      - The data is handed to the application twice
+    dogru: 1
+    aciklama: The sender cannot tell a lost ACK from lost data; the timer expires in both cases. Thanks to the sequence number, the copy is not handed to the application a second time.
+  - soru: Without sequence numbers, which problem could not be solved?
+    secenekler:
+      - Whether a resent segment is new data or a copy
+      - Which router the packet passes through
+      - Which port the connection uses
+      - Encrypting the data
+    dogru: 0
+    aciklama: When an ACK is lost, the same data reaches the receiver twice. Without sequence numbers the receiver would take it for new data.
+  - soru: What happens if the timer, the RTO, is set too short?
+    secenekler:
+      - Losses are never noticed
+      - Segments are resent needlessly while their ACK is still on the way
+      - The connection cannot be set up
+      - The sequence numbers run out
+    dogru: 1
+    aciklama: The RTO is computed from the measured RTT and its variation. If it is too short, late ACKs are not waited for and the network fills with needless copies.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '3.4'
+    baslik: Principles of Reliable Data Transfer
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '3.5.4'
+    baslik: Reliable Data Transfer
+  - eser: RFC 6298
+    baslik: Computing TCP's Retransmission Timer
+cihazlar:
+  gonderen:
+    ad: Sender
+    rol: It uploads data to the server in 100-byte segments. It runs a timer for every segment it has sent but that is not yet acknowledged.
+  alici:
+    ad: Receiver
+    rol: It hands the arriving bytes to the application in order. After every segment it sends the number of the next byte it expects as an ACK.
+cerceveler:
+  d1: Data, seq 1
+  a1: ACK 101
+  d2: Lost data, seq 101
+  d2r: Resent data, seq 101
+  a2: ACK 201
+  d3: Data, seq 201
+  a3: Lost ACK 301
+  d3r: Resent data, seq 201
+  a3r: Duplicate ACK 301
+adimlar:
+  gonder:
+    baslik: The first segment
+    metin: The sender sends a segment that carries bytes 1 to 100, with sequence number 1. The sequence number is the number of the segment's first byte. As soon as the segment leaves, the sender's timer starts.
+  onay:
+    baslik: Acknowledgment, ack=101
+    metin: The receiver gets the segment and sends ack=101. This means everything up to byte 100 has arrived and the next expected byte is 101. When the ACK arrives, the sender stops the timer.
+  kayip:
+    baslik: A segment is lost
+    metin: The segment carrying bytes 101 to 200 is lost on the way. The receiver got nothing, so it sends nothing. The sender can only notice the loss through its timer.
+  rto:
+    baslik: The timer expires, retransmission
+    metin: When no ACK comes in the expected time, the timer expires and the sender sends the same segment again. This time is called the RTO and is computed from the measured RTT. RFC 6298 suggests at least 1 second, Linux uses at least 200 ms. In tcpdump the same seq 101:201 line appears twice, 200 ms apart.
+  onay-2:
+    baslik: This time the ACK comes
+    metin: The resent segment arrives and the receiver sends ack=201. For the receiver this segment arrived for the first time, so the application gets the data once.
+  gonder-3:
+    baslik: The third segment
+    metin: The sender sends bytes 201 to 300. The segment arrives without trouble and the receiver hands the data to the application.
+  ack-kayip:
+    baslik: This time the ACK is lost
+    metin: The ack=301 sent by the receiver is lost on the way. The sender never sees it, and the ACK is missing from tcpdump too. For the sender this looks exactly like lost data.
+  rto-2:
+    baslik: A needless but harmless retransmission
+    metin: The timer expires again and the sender resends segment 201. But the receiver already had this data. The receiver looks at the sequence number of the segment, 201 is lower than the number it expects, so this is a copy.
+  kopya:
+    baslik: The copy is dropped, the ACK is repeated
+    metin: The receiver does not hand the copy to the application and sends ack=301 again. The data arrived completely, once and in order. Four parts make this possible, sequence numbers, ACKs, a timer and retransmission.
+---
