@@ -9,7 +9,7 @@ import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
 import { resolveStates } from '@root101/cekirdek';
 import { buildTimeline, generatorErrors, generators, textKeyOf } from '@/lib/hesap/index.ts';
-import { findTopic, networkTopics } from '../../../icerik/ag/katalog.ts';
+import { findTopic, networkTopics, networkUnits } from '../../../icerik/ag/katalog.ts';
 import { topics } from '../../../icerik/index.ts';
 
 export function getStaticPaths() {
@@ -64,18 +64,27 @@ const link = (slug: string) => {
 };
 const requires = (topic.requires ?? []).map(link);
 const related = (topic.related ?? []).map(link);
-const prev = networkTopics[self.index - 1];
-const next = networkTopics[self.index + 1];
-const neighbours = [
-  prev && { label: t.previousTopic, ...link(prev.slug) },
-  next && { label: t.nextTopic, ...link(next.slug) },
-].filter((x) => !!x);
+// Son adımdaki ileri düğmesi, katalog sırasında yazılmış olan bir sonraki konuya gider.
+const next = networkTopics.slice(self.index + 1).find((x) => written.has(x.slug));
 
 const frames = topic.kind !== 'hesap' ? Object.fromEntries(Object.entries(topic.frames ?? {}).map(([id, f]) => [id, frameView(f, 'tr')])) : {};
 const difficulty = { kolay: t.easy, orta: t.medium, zor: t.hard }[text.zorluk];
 const sceneTitle = `${text.baslik}: ${text.tanim}`;
 // Sekmelerde görünen ek içerik: tanım, önkoşullar, çözümlü soru, sorular, kaynaklar ve ilgili konular.
+const unitNo = networkUnits.indexOf(self.unit) + 1;
+const inUnit = self.unit.topics.findIndex((x) => x.slug === topic.slug) + 1;
+const nextLink = next ? link(next.slug) : undefined;
+const readyCount = networkTopics.filter((x) => written.has(x.slug)).length;
 const extras = {
+  heading: {
+    unit: `${String(unitNo).padStart(2, '0')}. ${self.unit.tr}`,
+    position: `Konu ${inUnit} / ${self.unit.topics.length}`,
+    title: text.baslik,
+    term: text.terim,
+    meaning: text.karsilik,
+    meta: [difficulty, fill(t.minutes, { n: text.sure }), fill(t.stepCount, { n: steps.length })],
+    next: nextLink && { name: nextLink.name, href: nextLink.href },
+  },
   tanim: text.tanim,
   onkosul: requires.map((r) => ({ name: r.name, href: r.href })),
   cozumluSoru: text.cozumluSoru,
@@ -86,29 +95,63 @@ const extras = {
 ---
 
 <Temel title={`${text.baslik}, adım adım | Root 101`} description={text.tanim} app>
-  <header class="ekran-baslik">
-    <div class="baslik-metni">
-      <p class="konum">{self.unit.tr}</p>
-      <h1>{text.baslik}</h1>
-      <p class="terim"><span lang="en">{text.terim}</span>, {text.karsilik}</p>
-    </div>
-    <ul class="kunye">
-      <li>{difficulty}</li>
-      <li>{fill(t.minutes, { n: text.sure })}</li>
-      <li>{fill(t.stepCount, { n: steps.length })}</li>
+  <header class="ust-serit">
+    <button type="button" class="agac-ac" aria-controls="konu-agaci" aria-expanded="false">
+      <span aria-hidden="true">☰</span> {t.topicTree}
+    </button>
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="28" height="28" /> Root 101</a>
+    <ul class="ders-seridi" aria-label="Dersler">
+      <li class="etkin" aria-current="true">Bilgisayar Ağları</li>
+      <li>Kriptografi</li>
+      <li>Sızma Testleri</li>
+      <li>İşletim Sistemleri</li>
     </ul>
-    <nav class="komsular" aria-label={t.related}>
-      <ul>
+  </header>
+
+  <div class="calisma">
+    <nav id="konu-agaci" class="konu-agaci" aria-label={t.topicTree}>
+      <div class="agac-kaydir">
         {
-          neighbours.map((n) => (
-            <li>
-              <span class="yon">{n.label}</span> {n.href ? <a href={n.href}>{n.name}</a> : <span>{n.name}</span>}
-            </li>
+          networkUnits.map((unit, u) => (
+            <details open={unit === self.unit}>
+              <summary>
+                <span class="unite-no">{String(u + 1).padStart(2, '0')}</span>
+                <span class="unite-adi">{unit.tr}</span>
+                <span class="unite-sayi">
+                  {unit.topics.filter((x) => written.has(x.slug)).length}/{unit.topics.length}
+                </span>
+              </summary>
+              <ul>
+                {unit.topics.map((x) =>
+                  x.slug === topic.slug ? (
+                    <li class="simdiki">
+                      <a href={`/ag/${x.slug}/`} aria-current="page">
+                        {x.tr}
+                      </a>
+                    </li>
+                  ) : written.has(x.slug) ? (
+                    <li class="hazir">
+                      <a href={`/ag/${x.slug}/`}>{x.tr}</a>
+                    </li>
+                  ) : (
+                    <li class="bekliyor">
+                      {x.tr}
+                      <span class="yazisiz">, henüz hazır değil</span>
+                    </li>
+                  ),
+                )}
+              </ul>
+            </details>
           ))
         }
-      </ul>
+      </div>
+      <div class="agac-alt">
+        <p class="ilerleme">
+          <span>Hazır konu</span> <strong>{readyCount} / {networkTopics.length}</strong>
+        </p>
+        <p class="alt-bilgi">© <span id="yil">2026</span> Miraç Deprem</p>
+      </div>
     </nav>
-  </header>
 
   <main class="ekran-govde">
     {
@@ -186,4 +229,21 @@ const extras = {
       </ol>
     </noscript>
   </main>
+  </div>
+  <script>
+    // Dar ekranda konu ağacı soldan açılan bir paneldir; düğme ve Escape ile açılıp kapanır.
+    const button = document.querySelector<HTMLButtonElement>('.agac-ac');
+    const tree = document.getElementById('konu-agaci');
+    const set = (open: boolean) => {
+      tree?.classList.toggle('acik', open);
+      button?.setAttribute('aria-expanded', String(open));
+    };
+    button?.addEventListener('click', () => set(!tree?.classList.contains('acik')));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && tree?.classList.contains('acik')) {
+        set(false);
+        button?.focus();
+      }
+    });
+  </script>
 </Temel>

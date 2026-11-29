@@ -1073,47 +1073,6 @@ body.uygulama .alt-bilgi {
   font-size: 0.78rem;
 }
 
-.ekran-baslik {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px 28px;
-  padding: 10px 20px;
-  background: var(--panel);
-  border-bottom: 1.5px solid var(--line);
-}
-
-.ekran-baslik h1 {
-  margin: 0;
-  font-size: 1.35rem;
-  line-height: 1.2;
-}
-
-.ekran-baslik .konum,
-.ekran-baslik .terim {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.82rem;
-  line-height: 1.3;
-}
-
-.ekran-baslik .kunye {
-  margin: 0;
-}
-
-.ekran-baslik .komsular {
-  margin-left: auto;
-}
-
-.ekran-baslik .komsular ul {
-  display: flex;
-  gap: 4px 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.88rem;
-}
-
 .ekran-govde {
   flex: 1;
   min-height: 0;
@@ -1303,21 +1262,6 @@ body.uygulama .alt-bilgi {
 
 /* Telefon: sahne üstte, metin ve düğmeler altta; sekmeler alttan açılan bir panelde görünür. */
 @media (max-width: 759px) {
-  .ekran-baslik {
-    padding: 8px 12px;
-  }
-
-  .ekran-baslik h1 {
-    font-size: 1.1rem;
-  }
-
-  .ekran-baslik .konum,
-  .ekran-baslik .terim,
-  .ekran-baslik .kunye,
-  .ekran-baslik .komsular {
-    display: none;
-  }
-
   /* Telefonda sahne gerçek boyunda çizilir, okunur kalır; sığmazsa yalnızca kendi kutusunda kayar. */
   .ekran-sahne {
     display: block;
@@ -1635,5 +1579,659 @@ body.uygulama .alt-bilgi {
 @media (min-width: 760px) and (max-width: 1099px) {
   .katalog {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Çalışma düzeni: üstte ince bir şerit, solda ünite ve konu ağacı, ortada başlık, sahne ve adım çizgisi,
+   sağda adım kartı ile sekmeler. Sayfa kaymaz; ağaç ve sekme içerikleri kendi kutularında kayar. */
+.ust-serit {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  padding: 6px 16px;
+  background: var(--panel);
+  border-bottom: 1.5px solid var(--line);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+
+.logo img {
+  border-radius: 7px;
+}
+
+.ders-seridi {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+}
+
+.ders-seridi li {
+  padding: 5px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.ders-seridi li.etkin {
+  background: var(--page);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--request);
+}
+
+.agac-ac {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.calisma {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+}
+
+.konu-agaci {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-right: 1.5px solid var(--line);
+}
+
+.agac-kaydir {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 8px;
+}
+
+.konu-agaci summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 32px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.konu-agaci summary::-webkit-details-marker {
+  display: none;
+}
+
+.konu-agaci summary::before {
+  content: '▸';
+  color: var(--muted);
+  font-size: 0.8em;
+  transition: transform 0.15s ease;
+}
+
+.konu-agaci details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.konu-agaci summary:hover,
+.konu-agaci li a:hover {
+  background: var(--page);
+}
+
+.unite-adi {
+  flex: 1;
+  min-width: 0;
+}
+
+.unite-sayi {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.konu-agaci ul {
+  margin: 2px 0 8px;
+  padding: 0 0 0 20px;
+  list-style: none;
+  font-size: 0.86rem;
+  line-height: 1.3;
+}
+
+.konu-agaci li a,
+.konu-agaci li.bekliyor {
+  display: block;
+  min-height: 26px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.konu-agaci li a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.konu-agaci li.bekliyor {
+  color: var(--muted);
+}
+
+.konu-agaci li.simdiki a,
+.konu-agaci li.simdiki a:hover {
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.agac-alt {
+  flex: none;
+  padding: 10px 14px 8px;
+  border-top: 1.5px solid var(--line);
+}
+
+.ilerleme {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.ilerleme strong {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.agac-alt .alt-bilgi {
+  margin: 0;
+  padding: 4px 0 0;
+  text-align: left;
+  font-size: 0.78rem;
+}
+
+.ekran-govde {
+  padding: 12px 14px;
+}
+
+/* Oynatıcı kendisi çerçeve çizmez; sahne, adım çizgisi, adım kartı ve sekmeler ayrı kartlardır. */
+.oynatici.ekran-oynatici {
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 460px);
+  gap: 14px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.orta {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.konu-ust {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.konu-ust .konum {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.konu-ust h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.konu-ust .terim {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.konu-ust .kunye {
+  flex: none;
+  margin: 0;
+}
+
+.orta .ekran-sahne {
+  flex: 1;
+  position: relative;
+  padding: 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+/* Seçilen parçanın kartı sekme kartında, sekme içeriğinin yerinde durur. */
+.secim-alani {
+  padding: 8px 2px 4px;
+}
+
+.secim-alani .panel.bilgi {
+  margin: 0;
+}
+
+.adim-seridi {
+  flex: none;
+  padding: 8px 14px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.serit-baslik {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.serit-ipucu {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.serit-ipucu .secim-ipucu {
+  display: inline;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.adim-seridi .adim-cubugu {
+  display: grid;
+  grid-template-columns: repeat(var(--adim-sayisi, 6), minmax(0, 1fr));
+  gap: 0;
+}
+
+.adim-seridi .adim-cubugu li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* Noktaları birleştiren çizgi; geçilen adımlara kadar koyu. */
+.adim-seridi .adim-cubugu li::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+  pointer-events: none;
+}
+
+.adim-seridi .adim-cubugu li:first-child::before {
+  display: none;
+}
+
+.adim-seridi .adim-cubugu li.gecildi::before,
+.adim-seridi .adim-cubugu li.simdiki::before {
+  background: var(--ink);
+}
+
+.oynatici .adim-seridi .adim-cubugu button {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.adim-adi {
+  max-width: 100%;
+  padding: 0 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.adim-cubugu li.simdiki .adim-adi {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ekran-yan {
+  gap: 12px;
+}
+
+.adim-karti,
+.sekme-karti {
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.adim-karti {
+  flex: none;
+  max-height: 60%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+
+.oynatici .adim-karti .sayac {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.adim-karti .aciklama h2 {
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.adim-karti .aciklama p {
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.oynatici .adim-karti .kontroller {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+  padding: 0;
+}
+
+.oynatici .adim-karti .oynat {
+  min-width: 84px;
+}
+
+.oynatici .kontroller .ileri {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: #e3f3e8;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.oynatici .kontroller .ileri:disabled {
+  background: var(--panel);
+  font-weight: 400;
+}
+
+.kontroller .ileri span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adim-ipuclari p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.sekme-karti {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 4px;
+}
+
+/* Sahnenin sağ üst köşesindeki oynat düğmesi. */
+.sahne-araclari {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+}
+
+.oynatici .sahne-araclari .oynat {
+  min-width: 96px;
+  min-height: 38px;
+  font-size: 0.9rem;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+/* Sekme kartında sekmeler alt çizgili yazılardır; az yer tutar, içerik alanı büyük kalır. */
+.sekme-karti .sekmeler {
+  gap: 0 14px;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.oynatici .sekme-karti .sekmeler button {
+  min-height: 34px;
+  padding: 0 2px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.oynatici .sekme-karti .sekmeler button[aria-selected='true'] {
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 -2.5px 0 var(--ink);
+}
+
+/* Sağ sütundaki çözümlü soru ve sorular sık dizilir ki bir soru seçenekleriyle tek bakışta görünsün. */
+.sekme-karti .soru-kart,
+.sekme-karti .cozumlu {
+  padding: 8px 12px 10px;
+  border-radius: 10px;
+}
+
+.sekme-karti .soru-kart legend {
+  font-size: 0.94rem;
+  line-height: 1.4;
+}
+
+.sekme-karti .secenek {
+  gap: 8px;
+  padding: 4px 2px;
+  min-height: 36px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.sekme-karti .soru-kart .satir {
+  margin-top: 4px;
+}
+
+.sekme-karti .soru-kart button,
+.sekme-karti .cozumlu button {
+  min-height: 38px;
+}
+
+/* Sorular tek tek: üstteki gezgin önceki ve sonraki soruya geçirir. */
+.soru-gezgini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.oynatici .soru-gezgini button {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+
+/* Orta genişlikte ve telefonda konu ağacı soldan açılan bir paneldir. */
+@media (max-width: 1099px) {
+  .calisma {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agac-ac {
+    display: inline-flex;
+  }
+
+  .konu-agaci {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    width: min(300px, 86vw);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0.2s;
+    box-shadow: 8px 0 24px rgba(38, 48, 58, 0.18);
+  }
+
+  .konu-agaci.acik {
+    transform: none;
+    visibility: visible;
+  }
+}
+
+@media (max-width: 1099px) and (prefers-reduced-motion: reduce) {
+  .konu-agaci {
+    transition: none;
+  }
+}
+
+@media (max-width: 759px) {
+  .ust-serit {
+    gap: 10px;
+    min-height: 48px;
+    padding: 4px 10px;
+  }
+
+  .ders-seridi {
+    display: none;
+  }
+
+  .ekran-govde {
+    padding: 8px 8px 4px;
+  }
+
+  .oynatici.ekran-oynatici {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .konu-ust h1 {
+    font-size: 1.1rem;
+  }
+
+  .konu-ust .terim,
+  .konu-ust .kunye,
+  .konu-ust .konum {
+    display: none;
+  }
+
+  .orta {
+    gap: 6px;
+  }
+
+  .orta .ekran-sahne {
+    padding: 4px;
+  }
+
+  .adim-karti {
+    max-height: none;
+    overflow: visible;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .oynatici .adim-karti .sayac {
+    display: none;
+  }
+
+  .adim-karti .adim-seridi {
+    padding: 0;
+    border: none;
+  }
+
+  .oynatici .adim-seridi .adim-cubugu button {
+    width: min(30px, 100%);
+    min-width: 0;
+    height: 30px;
+    min-height: 30px;
+  }
+
+  .adim-seridi .adim-cubugu li::before {
+    top: 14px;
+  }
+
+  .sekme-karti {
+    flex: none;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+
+  .oynatici .adim-karti .kontroller {
+    grid-template-columns: auto auto minmax(0, 1fr);
   }
 }
