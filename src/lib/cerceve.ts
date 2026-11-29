@@ -16,6 +16,20 @@ export interface FieldDef {
   readonly compute?: 'ipv4-length' | 'ipv4-checksum' | 'tcp-offset-flags' | 'tcp-checksum';
   // Wireshark'taki satırın iki noktadan sonraki kısmı; verilmezse değer ve adı yazılır.
   readonly show?: (value: number) => string;
+  // Başlık yapısı çiziminde kutudaki kısa ad; verilmezse name kullanılır.
+  readonly short?: string;
+  // Alan bit düzeyinde birkaç alandan oluşuyorsa, örneğin Version ve IHL tek baytta, çizimde ayrı kutular olur.
+  readonly parts?: readonly SubField[];
+  readonly tr: string;
+  readonly en: string;
+}
+
+export interface SubField {
+  readonly key: string;
+  readonly short: string;
+  readonly bits: number;
+  // Değer kutuda nasıl yazılır: bits ise ikilik, verilmezse onluk.
+  readonly show?: 'bits';
   readonly tr: string;
   readonly en: string;
 }
@@ -159,12 +173,23 @@ const IPV4: LayerDef = {
       bytes: 1,
       format: 'hex',
       show: (n) => `${n >> 4}, Header Length: ${(n & 15) * 4} bytes`,
+      parts: [
+        { key: 'version', short: 'Version', bits: 4, tr: 'IP sürümü. IPv4 için 4.', en: 'The IP version. 4 for IPv4.' },
+        {
+          key: 'ihl',
+          short: 'IHL',
+          bits: 4,
+          tr: 'Başlık uzunluğu, 4 baytlık birimlerle. Seçenek yoksa 5, yani 20 bayt.',
+          en: 'Header length in 4-byte units. 5 without options, which is 20 bytes.',
+        },
+      ],
       tr: 'İlk dört bit sürüm, yani 4. Son dört bit başlık uzunluğunu 4 baytlık birimlerle verir, 5 birim 20 bayt eder.',
       en: 'The first four bits are the version, 4. The last four bits give the header length in 4-byte units, 5 units is 20 bytes.',
     },
     {
       key: 'tos',
       name: 'Differentiated Services Field',
+      short: 'ToS',
       bytes: 1,
       format: 'hex',
       tr: 'Paketin öncelik sınıfı. Sıradan trafikte 0 kalır.',
@@ -192,13 +217,31 @@ const IPV4: LayerDef = {
       name: 'Flags',
       bytes: 2,
       format: 'hex',
-      show: (n) => `0x${(n >> 13).toString(16)}${n & 0x4000 ? ", Don't fragment" : ''}, Fragment Offset: ${n & 0x1fff}`,
+      show: (n) => `0x${(n >> 13).toString(16)}${n & 0x4000 ? ", Don't fragment" : ''}${n & 0x2000 ? ', More fragments' : ''}, Fragment Offset: ${n & 0x1fff}`,
+      parts: [
+        {
+          key: 'flags',
+          short: 'Flags',
+          bits: 3,
+          show: 'bits',
+          tr: 'Üç bit: ayrılmış bit, DF ve MF. DF parçalamayı yasaklar. MF 1 ise arkadan başka parça gelir, son parçada 0 olur.',
+          en: 'Three bits: a reserved bit, DF and MF. DF forbids fragmentation. MF is 1 when more fragments follow and 0 in the last one.',
+        },
+        {
+          key: 'offset',
+          short: 'Fragment Offset',
+          bits: 13,
+          tr: 'Parçanın verisinin, asıl datagramın verisi içinde nerede başladığı. 8 baytlık birimlerle yazılır, 185 demek 1480. bayt demektir.',
+          en: "Where this fragment's data starts within the original datagram's data. It is written in 8-byte units, so 185 means byte 1480.",
+        },
+      ],
       tr: 'Parçalama bayrakları. Don\'t fragment, yolda paketin bölünmemesini ister.',
       en: "Fragmentation flags. Don't fragment asks that the packet is not split on the way.",
     },
     {
       key: 'ttl',
       name: 'Time to Live',
+      short: 'TTL',
       bytes: 1,
       format: 'uint',
       tr: 'Her router bu sayıyı bir azaltır, sıfır olunca paket atılır. Gelen paketin TTL değeri yolda kaç router geçtiğini ele verir.',
@@ -307,6 +350,9 @@ const tcpTitle = (v: Readonly<Record<string, FieldValue>>) =>
 const TCP: LayerDef = { key: 'tcp', title: tcpTitle, fields: tcpFields(false) };
 const TCP_MSS: LayerDef = { key: 'tcp-mss', title: tcpTitle, fields: tcpFields(true) };
 
+// Başlıkların taşıdığı veri; alanı yoktur, values.length bayt uzunluğundadır.
+export const DATA = 'data';
+
 export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, tcp: TCP, 'tcp-mss': TCP_MSS };
 
 // Birler tümleyeni toplamı: 16 bitlik sözcükler toplanır, taşan bitler başa eklenir, sonuç ters çevrilir.
@@ -361,9 +407,17 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
   const spans: FieldSpan[] = [];
   const layerStart: number[] = [];
   frame.forEach((spec, layer) => {
+    layerStart.push(bytes.length);
+    // Taşınan veri: içeriği önemsiz, yalnızca uzunluğu başlıkların hesabına girer.
+    if (spec.layer === DATA) {
+      const n = Number(spec.values.length);
+      if (!Number.isInteger(n) || n < 0 || n > 65535) throw new FrameError(`data.length: geçersiz uzunluk ${String(spec.values.length)}`);
+      spans.push({ layer, field: 'length', start: bytes.length, end: bytes.length + n });
+      for (let i = 0; i < n; i++) bytes.push(0);
+      return;
+    }
     const def = LAYERS[spec.layer];
     if (!def) throw new FrameError(`Bilinmeyen katman: ${spec.layer}`);
-    layerStart.push(bytes.length);
     for (const f of def.fields) {
       const where = `${spec.layer}.${f.key}`;
       // Hesaplanan alan önce sıfırla doldurulur, bütün baytlar yerleşince yazılır.
@@ -388,7 +442,8 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
   const order = ['ipv4-length', 'tcp-offset-flags', 'tcp-checksum', 'ipv4-checksum'] as const;
   for (const kind of order) {
     frame.forEach((spec, layer) => {
-      const def = LAYERS[spec.layer] as LayerDef;
+      const def = LAYERS[spec.layer];
+      if (!def) return;
       for (const f of def.fields.filter((x) => x.compute === kind)) {
         const start = layerStart[layer] as number;
         if (kind === 'ipv4-length') write(layer, f.key, bytes.length - start);
@@ -447,6 +502,7 @@ export interface FrameView {
 export function frameView(frame: FrameSpec, lang: 'tr' | 'en'): FrameView {
   const { bytes, spans, computed } = encodeFrame(frame);
   const layers = frame.map((spec, layer) => {
+    if (spec.layer === DATA) return { title: `Data (${String(spec.values.length)} bytes)`, fields: [] };
     const def = LAYERS[spec.layer] as LayerDef;
     return {
       title: def.title(spec.values),
