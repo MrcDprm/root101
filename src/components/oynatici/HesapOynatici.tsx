@@ -5,7 +5,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import BaslikYapisi from '@/components/sahneler/BaslikYapisi.tsx';
 import SinyalSahnesi from '@/components/sahneler/SinyalSahnesi.tsx';
 import GrafikSahnesi, { LEGEND_IDS } from '@/components/sahneler/GrafikSahnesi.tsx';
-import BitIzgarasi, { bitRows, borrowOf, diffOf, prefixOf } from '@/components/sahneler/BitIzgarasi.tsx';
+import BitIzgarasi, { bitRows, borrowOf, diffOf, layoutOf, prefixOf } from '@/components/sahneler/BitIzgarasi.tsx';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { frameToScene, tableOf, terminals } from '@/lib/ag.ts';
 import { HEADER_NARROW, HEADER_WIDE, headerCells } from '@/lib/baslik.ts';
@@ -216,6 +216,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
       <BitIzgarasi
         rows={bitRows(frame)}
         prefix={prefixOf(frame)}
+        layout={layoutOf(frame)}
         diff={diffOf(frame)}
         borrow={borrowOf(frame)}
         labels={rowLabels}
