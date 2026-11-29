@@ -870,3 +870,107 @@ test.describe('Alt ağlar', () => {
     await noViolations(page);
   });
 });
+
+test.describe('Eşlik ve checksum', () => {
+  test('eşlik biti, tek ve çift hata, checksum ve alıcının toplamı', async ({ page }, info) => {
+    await openTopic(page, 'eslik-checksum');
+    const bar = await shootSteps(page, 'checksum', 9, info.project.name);
+    await bar.nth(1).click();
+    await expect(page.locator('.bit-deger').last()).toHaveText('1');
+    await bar.nth(3).click();
+    await expect(page.locator('.bit.i-x')).toHaveCount(2);
+    await bar.nth(6).click();
+    await expect(page.locator('.bit.i-c')).toHaveCount(1);
+    await expect(page.locator('.aciklama')).toContainText('en sağına');
+    await bar.nth(8).click();
+    await expect(page.locator('.bit-deger').last()).toHaveText('0xffff');
+
+    await openTab(page, 'Kendin dene');
+    const input = page.locator('.deneme input');
+    await input.fill('çerçeve');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('8 bayt');
+    await input.fill('A');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toHaveCount(0);
+    await closeSheet(page);
+    await expect(page.locator('.adim-cubugu button')).toHaveCount(7);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'eslik-checksum');
+    await page.locator('.adim-cubugu button').nth(6).click();
+    await noViolations(page);
+  });
+});
+
+test.describe('CRC', () => {
+  test('sıfır ekleme, XOR adımları, kalan ve alıcının kontrolü', async ({ page }, info) => {
+    await openTopic(page, 'crc');
+    const bar = await shootSteps(page, 'crc', 9, info.project.name);
+    await bar.nth(2).click();
+    await expect(page.locator('.bit.i-h')).toHaveCount(4);
+    await bar.nth(6).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Kalan 011');
+    await bar.nth(8).click();
+    await expect(page.locator('.bit-deger').last()).toHaveText('000');
+
+    await openTab(page, 'Kendin dene');
+    const input = page.locator('.deneme input');
+    await input.fill('101110 0101');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('ilk biti 1');
+    await input.fill('1101011111 10011');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toHaveCount(0);
+    await closeSheet(page);
+    await page.locator('.adim-cubugu button').nth(7).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Kalan 0010');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'crc');
+    await page.locator('.adim-cubugu button').nth(3).click();
+    await noViolations(page);
+  });
+});
+
+test.describe('Hamming kodu', () => {
+  test('eşlik grupları, bozulan bit ve sendromla düzeltme', async ({ page }, info) => {
+    await openTopic(page, 'hamming');
+    const bar = await shootSteps(page, 'hamming', 10, info.project.name);
+    await bar.nth(0).click();
+    await expect(page.locator('.bit.numara')).toHaveCount(7);
+    await bar.nth(4).click();
+    await expect(page.locator('.bit-deger').first()).toHaveText('0110011');
+    await bar.nth(5).click();
+    await expect(page.locator('.bit.i-x')).toHaveCount(1);
+    await bar.nth(9).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Sendrom 6');
+    await expect(page.locator('.bit-deger').last()).toHaveText('0110011');
+
+    await openTab(page, 'Kendin dene');
+    const input = page.locator('.deneme input');
+    await input.fill('1011 9');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('kod sözcüğünün içinde');
+    await input.fill('1011 0');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toHaveCount(0);
+    await closeSheet(page);
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Sendrom 0');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'hamming');
+    await page.locator('.adim-cubugu button').nth(9).click();
+    await noViolations(page);
+  });
+});
