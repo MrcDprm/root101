@@ -865,6 +865,10 @@ body {
   padding: 10px 6px 4px;
 }
 
+.grafik-sahne {
+  padding: 8px 6px 4px;
+}
+
 .graf-formu {
   display: grid;
   gap: 8px;

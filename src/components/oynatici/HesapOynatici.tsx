@@ -4,6 +4,7 @@ import { useInputBox } from '@root101/cekirdek/react';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import BaslikYapisi from '@/components/sahneler/BaslikYapisi.tsx';
 import SinyalSahnesi from '@/components/sahneler/SinyalSahnesi.tsx';
+import GrafikSahnesi, { LEGEND_IDS } from '@/components/sahneler/GrafikSahnesi.tsx';
 import BitIzgarasi, { bitRows, prefixOf } from '@/components/sahneler/BitIzgarasi.tsx';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { frameToScene, tableOf, terminals } from '@/lib/ag.ts';
@@ -12,6 +13,8 @@ import { buildTimeline, generators, textKeyOf, type GeneratorId, type NumberFiel
 import { barOf, headerOf } from '@/lib/hesap/parcalama.ts';
 import { signalOf } from '@/lib/hesap/hatkodlama.ts';
 import { SIGNAL_NARROW, SIGNAL_WIDE } from '@/lib/sinyal.ts';
+import { chartOf } from '@/lib/hesap/tikaniklik.ts';
+import { CHART_NARROW, CHART_WIDE } from '@/lib/grafik.ts';
 import { tagScaleFor } from '@/lib/odak.ts';
 import BilgiKarti from './BilgiKarti.tsx';
 import GrafFormu from './GrafFormu.tsx';
@@ -76,6 +79,22 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   // Sinyal sahnesi: satırın adına tıklayınca o kodlamanın kuralı açılır.
   const signal = signalOf(frame);
   const pickedRow = signal && picked?.startsWith('satir-') ? picked.slice(6) : null;
+  // Grafik sahnesi: kayıp olaylarına ve açıklamalara tıklanır; kart, olayın ya da çizginin anlamını verir.
+  const chart = chartOf(frame);
+  const chartNames: Record<string, string> = {};
+  const chartParts: Record<string, string> = {};
+  if (chart) {
+    for (const id of LEGEND_IDS) {
+      chartNames[`lejant-${id}`] = rowLabels[id] ?? id;
+      chartParts[`lejant-${id}`] = id;
+    }
+    for (const r of chart.rounds) {
+      if (!r.event || r.round + 1 > chart.shown + 0.001) continue;
+      chartNames[`olay-${r.round}`] = `${rowLabels[r.event] ?? r.event}, ${parts[r.event]?.ad ?? ''}`;
+      chartParts[`olay-${r.round}`] = r.event;
+    }
+  }
+  const pickedPart = picked && chartParts[picked] ? parts[chartParts[picked] as string] : undefined;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -176,6 +195,27 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
             <p className="ipucu secim-ipucu">{ui.headerHint}</p>
           )}
         </>
+      ) : chart ? (
+        <>
+          <div className="sahne grafik-sahne">
+            <GrafikSahnesi
+              chart={chart}
+              layout={narrow ? CHART_NARROW : CHART_WIDE}
+              labels={rowLabels}
+              title={title}
+              selection={{
+                selected: pickedPart ? picked : null,
+                names: chartNames,
+                onSelect: (id: string) => setPicked((s) => (s === id ? null : id)),
+              }}
+            />
+          </div>
+          {pickedPart ? (
+            <BilgiKarti content={{ kind: 'device', title: pickedPart.ad, text: pickedPart.rol }} ui={ui} onClose={() => setPicked(null)} />
+          ) : (
+            <p className="ipucu secim-ipucu">{ui.chartHint}</p>
+          )}
+        </>
       ) : signal ? (
         <>
           <div className="sahne sinyal-sahne">
@@ -241,8 +281,8 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
                   {table.rows.map((r, i) => (
                     <tr key={i} className={i === table.rows.length - 1 ? 'son' : undefined}>
                       {r.map((c, j) => (
-                        <td key={j} className="mono">
-                          {c}
+                        <td key={j} className={rowLabels[c] ? undefined : 'mono'}>
+                          {rowLabels[c] ?? c}
                         </td>
                       ))}
                     </tr>

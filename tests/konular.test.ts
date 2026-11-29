@@ -16,6 +16,9 @@ import { topicTextSchema } from '../src/lib/metin-semasi.ts';
 import { HEADER_NARROW, HEADER_WIDE, headerCells, overflowingCells } from '../src/lib/baslik.ts';
 import { headerOf } from '../src/lib/hesap/parcalama.ts';
 import { signalOf } from '../src/lib/hesap/hatkodlama.ts';
+import { chartOf } from '../src/lib/hesap/tikaniklik.ts';
+import { CHART_NARROW, CHART_WIDE, chartHeight, chartTextShapes, legendLayout } from '../src/lib/grafik.ts';
+import { LEGEND_IDS } from '../src/components/sahneler/GrafikSahnesi.tsx';
 import { bitWidth, labelPosition, labelWidth, rowRect, SIGNAL_NARROW, SIGNAL_ROWS, SIGNAL_WIDE } from '../src/lib/sinyal.ts';
 import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
 
@@ -201,6 +204,35 @@ describe.each(computedTopics.map((t) => [t.slug, t] as const))('%s hesabı', (_s
       if (bitWidth(l, 16) < l.bitFont * 0.6 + 8) problems.push(`${name}: 16 bitte rakam sığmıyor`);
     }
     for (const key of ['gecis', 'duz']) if (!text.satirlar[key]) problems.push(`${key}: tablo sütunu adı yok`);
+    expect(problems).toEqual([]);
+  });
+
+  // Grafik sahnesi: kayıp etiketleri, eksen adı ve açıklamalar uç girdilerle de birbirine değmez, görüntüde kalır.
+  // En yakın iki kayıp ve en yüksek pencere en zor durumlardır.
+  it.each(LANGS)('%s metniyle grafik sahnesi varsa yazılar üst üste binmiyor', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const inputs =
+      topic.generator === 'tikaniklik'
+        ? [topic.input, 'esik=32;ack=0;zaman=0', 'esik=2;ack=1;zaman=8', 'esik=8;ack=19;zaman=12', 'esik=16;ack=11;zaman=4']
+        : [topic.input];
+    const problems: string[] = [];
+    for (const input of inputs) {
+      const built = buildTimeline(topic.generator, input);
+      if (!built.ok) throw new Error(`geçersiz girdi: ${input}`);
+      const chart = chartOf(resolveStates(built.timeline).at(-1) ?? {});
+      if (!chart) continue;
+      for (const [name, l] of [['geniş', CHART_WIDE], ['dar', CHART_NARROW]] as const) {
+        const legend = legendLayout(l, LEGEND_IDS.map((id) => ({ id, text: text.satirlar[id] ?? '' })));
+        const shapes = chartTextShapes(l, chart.rounds, text.satirlar, legend);
+        problems.push(...findOverlaps(shapes).map((o) => `${input}, ${name}: ${o.join(' ile ')}`));
+        const height = chartHeight(legend);
+        for (const s of shapes) {
+          if (s.parts.some((p) => p.some(([x, y]) => x < 0 || y < 0 || x > l.width || y > height))) problems.push(`${input}, ${name}: ${s.id} dışarıda`);
+        }
+      }
+    }
+    for (const id of [...LEGEND_IDS, 'uc-ack', 'zaman', 'tur']) if (topic.generator === 'tikaniklik' && !text.satirlar[id]) problems.push(`${id}: ad yok`);
+    for (const id of [...LEGEND_IDS, 'uc-ack', 'zaman']) if (topic.generator === 'tikaniklik' && !text.cihazlar[id]) problems.push(`${id}: açıklama yok`);
     expect(problems).toEqual([]);
   });
 

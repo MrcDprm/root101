@@ -1,0 +1,111 @@
+---
+baslik: Tıkanıklık kontrolü
+terim: TCP Congestion Control
+karsilik: TCP tıkanıklık kontrolü
+tanim: Tıkanıklık kontrolü, TCP göndericisinin ağı boğmamak için bir seferde ağa çıkardığı veri miktarını, yani tıkanıklık penceresini kayıplara bakarak büyütüp küçültmesidir.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Kendin dene: eşik ve kayıplar'
+  ipucu: Başlangıç ssthresh 2 ile 32 arasında olabilir. Kayıp turu 1 ile 19 arasındadır, 0 yazarsan o kayıp olmaz. İki kayıp arasında en az 7 tur olmalı.
+  alanlar:
+    esik: Başlangıç ssthresh, MSS
+    ack: 3 yinelenen ACK turu
+    zaman: Zaman aşımı turu
+hatalar:
+  format: Üç kutuya da tam sayı yaz.
+  esik: Başlangıç ssthresh 2 ile 32 arasında olmalı.
+  tur: Kayıp turu 0 ile 19 arasında olmalı.
+  yakin: İki kayıp arasında en az 7 tur olmalı.
+satirlar:
+  cwnd: cwnd, MSS
+  esik: ssthresh
+  yavas: Yavaş başlangıç
+  kacinma: Tıkanıklıktan kaçınma
+  uc-ack: 3 ACK
+  zaman: Zaman aşımı
+  tur: Tur, RTT
+  durum: Durum
+cihazlar:
+  cwnd:
+    ad: Tıkanıklık penceresi, cwnd
+    rol: Göndericinin ACK beklemeden ağa çıkarabileceği veri miktarı, MSS cinsinden. Grafikteki mavi çizgi, her turda gönderilen segment sayısıdır.
+  esik:
+    ad: Yavaş başlangıç eşiği, ssthresh
+    rol: cwnd bu değerin altındayken yavaş başlangıç, üstündeyken tıkanıklıktan kaçınma uygulanır. Her kayıpta cwnd'nin yarısına iner. Grafikteki kesikli kırmızı çizgi.
+  yavas:
+    ad: Yavaş başlangıç
+    rol: cwnd ssthresh'in altındayken her ACK pencereyi bir MSS büyütür, bu yüzden pencere her turda iki katına çıkar. Mavi zeminli turlar yavaş başlangıçtır.
+  uc-ack:
+    ad: 3 yinelenen ACK
+    rol: Gönderici aynı ACK'i üç kez daha alırsa bir segmentin kaybolduğunu ama arkasındakilerin ulaştığını anlar. Reno ssthresh'i yarıya indirir, cwnd'yi ssthresh artı 3 yapar ve doğrusal artışa devam eder.
+  zaman:
+    ad: Zaman aşımı
+    rol: Bir segmentin ACK'i süresi içinde gelmezse gönderici ciddi bir tıkanıklık olduğunu varsayar. ssthresh yarıya iner, cwnd 1'e düşer ve yavaş başlangıç baştan başlar.
+cozumluSoru:
+  soru: TCP Reno'da başlangıç ssthresh değeri 16 ve cwnd 1 ile başlıyor. 7. turun sonunda 3 yinelenen ACK geliyor. 8. ve 10. turlarda cwnd kaç MSS'dir?
+  adimlar:
+    - Yavaş başlangıçta pencere her tur ikiye katlanır ve 1, 2, 4, 8, 16 olur. 5. turda cwnd 16'ya, yani ssthresh değerine ulaşır.
+    - Bundan sonra her tur bir artar. 6. turda 17, 7. turda 18.
+    - 7. turun sonunda 3 yinelenen ACK gelir. ssthresh 18'in yarısı, yani 9 olur. cwnd 9 artı 3, yani 12 olur.
+    - 8. turda cwnd 12. Doğrusal artış sürer, 9. turda 13, 10. turda 14.
+  cevap: 8. turda cwnd 12, 10. turda 14 MSS. ssthresh 9. Kendin dene kutusuna 16, 7 ve 0 yazarak kontrol edebilirsin.
+sorular:
+  - soru: Yavaş başlangıçta cwnd her turda nasıl değişir?
+    secenekler:
+      - Bir MSS artar
+      - İki katına çıkar
+      - Yarıya iner
+      - Değişmez
+    dogru: 1
+    aciklama: Turdaki her segmentin ACK'i pencereyi bir MSS büyütür. cwnd kadar segment gönderilip cwnd kadar ACK geldiği için pencere her turda iki katına çıkar. Adı yavaş olsa da büyüme üsteldir.
+  - soru: 3 yinelenen ACK neden zaman aşımından daha hafif bir tıkanıklık işareti sayılır?
+    secenekler:
+      - Kaybolan segmentin arkasındakiler hala ulaşıyor, ağ paket taşımaya devam ediyor
+      - Yinelenen ACK'ler hiçbir kaybı göstermez
+      - Zaman aşımı yalnızca alıcı kapandığında olur
+      - İkisi de aynı ağırlıktadır
+    dogru: 0
+    aciklama: Alıcı her yeni segment için son sıradaki ACK'i yeniden gönderir. Üç yinelenen ACK, arkadan en az üç segmentin ulaştığını gösterir. Zaman aşımında ise hiç ACK gelmemiştir.
+  - soru: AIMD neyi anlatır?
+    secenekler:
+      - Kayıp yokken pencere her tur bir artar, kayıpta yarıya iner
+      - Pencere her tur iki katına çıkar, kayıpta 1 olur
+      - Pencere alıcının penceresine eşitlenir
+      - Pencere sabittir, yalnızca RTT değişir
+    dogru: 0
+    aciklama: Additive Increase Multiplicative Decrease, toplamsal artış ve çarpımsal azaltma. Grafikteki testere dişi biçimini bu kural verir.
+  - soru: TCP Reno'da cwnd 20 MSS iken zaman aşımı olursa yeni ssthresh ve cwnd ne olur?
+    secenekler:
+      - ssthresh 10, cwnd 1
+      - ssthresh 10, cwnd 13
+      - ssthresh 20, cwnd 1
+      - ssthresh 5, cwnd 1
+    dogru: 0
+    aciklama: Her kayıpta ssthresh cwnd'nin yarısı olur. Zaman aşımında cwnd 1'e düşer ve yavaş başlangıç baştan başlar. 13, 3 yinelenen ACK'teki ssthresh artı 3 değeridir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '3.7'
+    baslik: TCP Congestion Control
+  - eser: RFC 5681
+    baslik: TCP Congestion Control
+adimlar:
+  baslangic:
+    baslik: Başlangıç, cwnd 1
+    metin: Bağlantı yeni kuruldu ve gönderici ağın ne kadar yük kaldırdığını bilmiyor. Bu yüzden tıkanıklık penceresi cwnd 1 MSS ile başlar, ilk turda tek segment gider. Başlangıç eşiği ssthresh {esik}. Grafikte {tur} tur var, her tur bir RTT.
+  yavas:
+    baslik: Yavaş başlangıç, {bas}. turdan {son}. tura
+    metin: Her ACK pencereyi bir MSS büyütür, bu yüzden pencere her turda iki katına çıkar. cwnd {cwndBas} değerinden {cwndSon} değerine çıktı. Adı yavaş olsa da büyüme üsteldir. cwnd ssthresh değerine, yani {esikSon} değerine ulaşınca yavaş başlangıç biter.
+  kacinma:
+    baslik: Tıkanıklıktan kaçınma, {bas}. turdan {son}. tura
+    metin: cwnd artık ssthresh değerinde ya da üstünde. Pencere her turda yalnızca bir MSS büyür, {cwndBas} değerinden {cwndSon} değerine. Gönderici ağın sınırına yaklaştığını varsayar ve dikkatli ilerler. Bu doğrusal artış AIMD'nin toplamsal artış kısmıdır.
+  uc-ack:
+    baslik: '{bas}. turda 3 yinelenen ACK'
+    metin: Gönderici aynı ACK'i üç kez daha aldı. Bir segment kaybolmuş ama arkasındakiler ulaşıyor, yani ağ hala paket taşıyor ve tıkanıklık hafif. Reno ssthresh'i {cwndBas} değerinin yarısına indirir, en az 2 kalır, artık {esikSon}. cwnd {esikSon} artı 3, yani {cwndSon} olur ve doğrusal artış sürer. Bu yarıya indirme AIMD'nin çarpımsal azaltma kısmıdır.
+  zaman:
+    baslik: '{bas}. turda zaman aşımı'
+    metin: Bir segmentin ACK'i süresi içinde gelmedi ve yinelenen ACK de yok. Bu, ağda ciddi bir tıkanıklık olabileceğini gösterir. ssthresh {cwndBas} değerinin yarısına iner, en az 2 kalır, artık {esikSon}. cwnd 1'e düşer ve yavaş başlangıç baştan başlar. Bu yüzden zaman aşımı, 3 yinelenen ACK'ten çok daha pahalıdır.
+  ozet:
+    baslik: Testere dişi ve AIMD
+    metin: Grafik TCP Reno'nun bilinen testere dişi biçimini gösteriyor. Pencere doğrusal artar, kayıpta yarıya iner. En yüksek cwnd {tepe} oldu, son turda cwnd {sonCwnd} ve ssthresh {sonEsik}. Linux bugün varsayılan olarak CUBIC kullanır, terminaldeki sysctl komutu bağlantıyı Reno'ya geçiriyor.
+---
