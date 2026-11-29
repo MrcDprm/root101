@@ -1414,3 +1414,226 @@ body.uygulama .alt-bilgi {
     height: 560px;
   }
 }
+
+/* Ana sayfa: dersler ve konu dizini. Masaüstünde tek ekrana sığar, ünite sütunları dengeli dağılır. */
+.giris {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 24px 0;
+}
+
+.giris-baslik {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  flex-wrap: wrap;
+}
+
+.marka {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 520px;
+}
+
+.marka img {
+  flex: none;
+  border-radius: 10px;
+}
+
+.marka h1 {
+  margin: 0;
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+
+.slogan {
+  margin: 4px 0 0;
+  color: var(--muted);
+  max-width: 68ch;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.basla {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.basla:hover {
+  background: #3a4652;
+}
+
+.dersler ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ders {
+  display: grid;
+  gap: 0;
+  padding: 7px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.ders.etkin {
+  border-color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--request);
+}
+
+.ders-adi {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ders-durum {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.katalog {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 24px;
+  margin-top: 16px;
+  padding: 16px 20px 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.unite {
+  margin-bottom: 10px;
+}
+
+.unite h3 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.unite-no {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.unite ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.unite li {
+  position: relative;
+  padding-left: 16px;
+}
+
+.unite li::before,
+.nokta {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.unite li.hazir::before,
+.nokta.hazir {
+  background: var(--reply);
+}
+
+.unite li.bekliyor {
+  color: var(--muted);
+}
+
+.unite li.bekliyor::before,
+.nokta.bekliyor {
+  border: 1.5px solid var(--line);
+}
+
+/* Satırlar 24 piksel: konu adları da bağlantılar da dokunmaya yetecek yükseklikte. */
+.unite li,
+.unite a {
+  display: block;
+  min-height: 24px;
+  line-height: 24px;
+}
+
+.unite a {
+  color: var(--text);
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.unite a:hover {
+  text-decoration-color: var(--ink);
+}
+
+.lejant {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.nokta {
+  position: relative;
+  display: inline-block;
+  top: -1px;
+  left: 0;
+  margin: 0 4px 0 0;
+}
+
+.nokta.bekliyor {
+  margin-left: 14px;
+}
+
+@media (max-width: 759px) {
+  .giris {
+    padding: 16px 14px 0;
+  }
+
+  .marka {
+    flex-basis: 100%;
+    align-items: flex-start;
+  }
+
+  .marka h1 {
+    font-size: 1.6rem;
+  }
+
+  .dersler ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .katalog {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 14px 4px;
+  }
+}
+
+/* Orta genişlikte üç sütun. */
+@media (min-width: 760px) and (max-width: 1099px) {
+  .katalog {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

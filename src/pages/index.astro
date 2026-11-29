@@ -1,28 +1,86 @@
 ---
-const title = 'Root 101';
+import Temel from '@/layouts/Temel.astro';
+import { networkTopics, networkUnits } from '../../icerik/ag/katalog.ts';
+import { topics } from '../../icerik/index.ts';
+
+const written = new Set(topics.filter((t) => t.course === 'ag').map((t) => t.slug));
+const readyCount = networkTopics.filter((t) => written.has(t.slug)).length;
+// İlk hazır konu, Başla bağlantısının hedefi: katalog sırasında öne gelen.
+const first = networkTopics.find((t) => written.has(t.slug));
+
+// Dört ders; şimdilik yalnızca ağlar yazılıyor, diğerleri sırayla gelecek.
+const courses = [
+  { slug: 'ag', name: 'Bilgisayar Ağları', state: `${readyCount} / ${networkTopics.length} konu hazır`, active: true },
+  { slug: 'kripto', name: 'Bilgi Güvenliği ve Kriptografi', state: 'Hazırlanıyor', active: false },
+  { slug: 'sizma', name: 'Sızma Testleri', state: 'Hazırlanıyor', active: false },
+  { slug: 'isletim', name: 'İşletim Sistemleri', state: 'Hazırlanıyor', active: false },
+];
+// Üniteler beş sütuna, katalog sırası bozulmadan ve sütun boyları yakın olacak biçimde dağılır.
+const COLUMNS = [[0, 1], [2], [3], [4], [5, 6]];
+const columns = COLUMNS.map((ids) => ids.map((i) => ({ unit: networkUnits[i]!, no: i + 1 })));
+if (columns.flat().length !== networkUnits.length) throw new Error('Ana sayfa sütunları bütün üniteleri içermiyor');
 const description =
-  'Bilgisayar ağları, kriptografi, sızma testleri ve işletim sistemleri için adım adım animasyonlu anlatım.';
+  'Bilgisayar ağları, kriptografi, sızma testleri ve işletim sistemleri konuları adım adım, animasyonlu sahnelerle. Her adımda ne olduğunu görür, kendi girdinle yeniden hesaplatırsın.';
 ---
 
-<!doctype html>
-<html lang="tr">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-  </head>
-  <body>
-    <main>
-      <h1>{title}</h1>
-      <p>{description}</p>
-      <p>Site yapım aşamasında.</p>
+<Temel title="Root 101, adım adım bilgisayar ağları ve güvenlik" description={description}>
+  <div class="giris">
+    <header class="giris-baslik">
+      <div class="marka">
+        <img src="/favicon.svg" alt="" width="48" height="48" />
+        <div>
+          <h1>Root 101</h1>
+          <p class="slogan">{description}</p>
+        </div>
+      </div>
+      {first && <a class="basla" href={`/ag/${first.slug}/`}>İlk konudan başla</a>}
+    </header>
+
+    <nav class="dersler" aria-label="Dersler">
+      <ul>
+        {
+          courses.map((c) => (
+            <li class={c.active ? 'ders etkin' : 'ders'} aria-current={c.active ? 'true' : undefined}>
+              <span class="ders-adi">{c.name}</span>
+              <span class="ders-durum">{c.state}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <main class="katalog" aria-labelledby="katalog-baslik">
+      <h2 id="katalog-baslik" class="yazisiz">Bilgisayar Ağları konuları</h2>
+      {
+        columns.map((column) => (
+          <div class="sutun">
+          {column.map(({ unit, no }) => (
+          <section class="unite" aria-labelledby={`unite-${unit.slug}`}>
+            <h3 id={`unite-${unit.slug}`}>
+              <span class="unite-no">{String(no).padStart(2, '0')}</span> {unit.tr}
+            </h3>
+            <ul>
+              {unit.topics.map((t) =>
+                written.has(t.slug) ? (
+                  <li class="hazir">
+                    <a href={`/ag/${t.slug}/`}>{t.tr}</a>
+                  </li>
+                ) : (
+                  <li class="bekliyor">
+                    {t.tr}
+                    <span class="yazisiz">, henüz hazır değil</span>
+                  </li>
+                ),
+              )}
+            </ul>
+          </section>
+          ))}
+          </div>
+        ))
+      }
     </main>
-    <footer>© <span id="yil">2026</span> Miraç Deprem</footer>
-    <script>
-      const yil = document.getElementById('yil');
-      if (yil) yil.textContent = String(new Date().getFullYear());
-    </script>
-  </body>
-</html>
+    <p class="lejant" aria-hidden="true">
+      <span class="nokta hazir"></span> Hazır, açmak için tıkla <span class="nokta bekliyor"></span> Sırada
+    </p>
+  </div>
+</Temel>
