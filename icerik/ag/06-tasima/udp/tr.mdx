@@ -1,0 +1,89 @@
+---
+baslik: UDP
+terim: User Datagram Protocol
+karsilik: Kullanıcı Datagram Protokolü
+tanim: UDP, veriyi bağlantı kurmadan, onay beklemeden ve kaybolanı yeniden göndermeden taşıyan, 8 baytlık başlığı olan bir taşıma katmanı protokolüdür.
+zorluk: kolay
+sure: 7
+cozumluSoru:
+  soru: Bir DNS sorgusu 33 baytlık bir DNS mesajı taşıyor ve Ethernet üzerinden gidiyor. UDP Length alanı, IP Total Length alanı ve Wireshark'ın gösterdiği çerçeve boyu kaç bayttır?
+  adimlar:
+    - UDP başlığı her zaman 8 bayttır. Length alanı başlığı da sayar, 33 artı 8, yani 41.
+    - IP başlığı seçeneksiz 20 bayttır. Total Length 41 artı 20, yani 61.
+    - Ethernet başlığı 14 bayttır. Wireshark FCS'yi görmediği için çerçeve 61 artı 14, yani 75 bayt görünür.
+  cevap: UDP Length 41, IP Total Length 61, çerçeve 75 bayt. Aynı sorgu TCP ile gitseydi başlık 8 yerine en az 20 bayt olurdu, üstelik önce üç segmentlik bir el sıkışma gerekirdi.
+sorular:
+  - soru: UDP başlığı kaç bayttır?
+    secenekler:
+      - '8'
+      - '20'
+      - '32'
+      - '4'
+    dogru: 0
+    aciklama: Dört alan, her biri 2 bayt. Kaynak port, hedef port, uzunluk ve sağlama toplamı.
+  - soru: UDP ile giden bir datagram kaybolursa bunu kim fark eder?
+    secenekler:
+      - Gönderenin UDP katmanı ve yeniden gönderir
+      - Gönderen uygulama, örneğin zaman aşımıyla
+      - Yoldaki router
+      - Alıcının UDP katmanı ve gönderene haber verir
+    dogru: 1
+    aciklama: UDP'de onay ve yeniden gönderim yoktur. Kaybı ancak cevap bekleyen uygulama fark eder, burada dig 5 saniye bekleyip sorguyu yeniden gönderdi.
+  - soru: Hangisi genellikle UDP kullanır?
+    secenekler:
+      - SSH
+      - DNS sorguları
+      - SMTP
+      - HTTP/1.1
+    dogru: 2
+    aciklama: Kısa bir soru ve kısa bir cevap için bağlantı kurmak gereksiz bir bekleme olur. DHCP, görüntülü görüşmeler ve oyunlar da UDP kullanır.
+  - soru: UDP sağlama toplamı neyin üzerinden hesaplanır?
+    secenekler:
+      - Yalnızca UDP başlığının
+      - UDP başlığı, veri ve IP adreslerini içeren bir sahte başlığın
+      - Yalnızca verinin
+      - Ethernet çerçevesinin tamamının
+    dogru: 1
+    aciklama: Sahte başlık, datagramın yanlış bir adrese gitmesini de yakalamak içindir. Sağlama toplamı tutmayan datagram sessizce atılır.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '3.3'
+    baslik: 'Connectionless Transport: UDP'
+  - eser: RFC 768
+    baslik: User Datagram Protocol
+cihazlar:
+  istemci:
+    ad: Dizüstü bilgisayar
+    rol: dig komutuyla alan adlarının IP adresini soruyor. Her sorgu için işletim sistemi rastgele bir kaynak port seçiyor.
+  sunucu:
+    ad: Ev router'ı
+    rol: Ev ağının DNS sunucusu. UDP 53 numaralı portta soruları bekler ve cevaplar.
+cerceveler:
+  sorgu: DNS sorgusu
+  cevap: DNS cevabı
+  kayip: Kaybolan sorgu
+  yeniden: Yeniden gönderilen sorgu
+  cevap-2: İkinci cevap
+adimlar:
+  baslangic:
+    baslik: Bağlantı kurmadan
+    metin: Bilgisayar example.com adresini soracak. TCP'de önce üç segmentlik bir el sıkışma gerekirdi. UDP'de böyle bir hazırlık yok, sorgu hemen gönderilir.
+  sorgu:
+    baslik: Sorgu tek bir datagram
+    metin: dig, DNS sorgusunu tek bir UDP datagramına koyar. Kaynak port 53211, hedef port 53. UDP başlığı yalnızca 8 bayttır, kaynak port, hedef port, uzunluk ve sağlama toplamı. Sıra numarası, onay ya da pencere yok.
+  cevap:
+    baslik: Cevap da tek bir datagram
+    metin: Router cevabı yine tek bir datagramla, sorgunun geldiği porta gönderir. dig hangi sorunun cevabı olduğunu DNS Transaction ID değerinden anlar. Bütün iş iki datagramda bitti. Adres örnek amaçlı bir belgeleme adresidir.
+  kayip:
+    baslik: Bir datagram kaybolur
+    metin: İkinci sorgu, www.example.com, yolda kaybolur. Bilgisayarda çalışan tcpdump sorgunun çıktığını görür ama cevap gelmez. UDP kaybı fark etmez, çünkü onay beklemez ve yeniden göndermez.
+  zaman-asimi:
+    baslik: Kaybı uygulama fark eder
+    metin: dig 5 saniye bekler ve cevap gelmeyince zaman aşımı yazar. Kaybı fark eden UDP değil, uygulamadır. Güvenilir iletim isteyen uygulama bunu kendisi kurar ya da TCP kullanır.
+  yeniden:
+    baslik: Uygulama yeniden sorar
+    metin: dig aynı soruyu yeni bir datagramla, yeni bir kaynak port ve yeni bir Transaction ID ile yeniden gönderir. UDP için bu, öncekiyle ilgisi olmayan yeni bir datagramdır.
+  cevap-2:
+    baslik: Bu kez cevap gelir
+    metin: Cevap gelir ve dig adresi yazar. UDP hızlı ve hafiftir ama kayıp, sıra ve tekrar sorunlarını uygulamaya bırakır. DNS, DHCP, görüntülü görüşmeler ve oyunlar bu yüzden UDP kullanır. HTTP/3 de UDP üstünde çalışan QUIC'i kullanır.
+---
