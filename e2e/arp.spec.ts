@@ -376,3 +376,58 @@ test.describe('Kapsülleme', () => {
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
+
+test.describe('Hat kodlama', () => {
+  async function open(page: Page) {
+    await page.goto('/ag/hat-kodlama/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('dalgalar çizilir, tablo dolar, satır kartı ve kendin dene', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(150);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/hat-${i + 1}.png` });
+    }
+    await bar.nth(0).click();
+    await expect(page.locator('.sinyal-sahne polyline')).toHaveCount(1);
+    await bar.nth(4).click();
+    await expect(page.locator('.sinyal-sahne polyline')).toHaveCount(4);
+    await expect(page.locator('.tablo-paneli tbody tr')).toHaveCount(3);
+    await expect(page.locator('.tablo-paneli thead')).toContainText('En uzun düz bölüm');
+    await expect(page.locator('.tablo-paneli tbody tr').nth(2)).toContainText('11');
+    await expect(page.locator('.aciklama')).toContainText('Manchester 11 geçiş yapıyor, NRZ-L 4');
+
+    await page.locator('.sahne [data-id="satir-manchester"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Manchester');
+    await expect(page.locator('.panel.bilgi')).toContainText('IEEE 802.3');
+
+    // Çözümlü sorunun dizisi: Manchester 14, NRZ-L 1 geçiş.
+    const input = page.locator('.deneme input');
+    await input.fill('1100 0000');
+    await page.locator('.deneme button[type=submit]').click();
+    await bar.nth(4).click();
+    await expect(page.locator('.tablo-paneli tbody tr').nth(0)).toContainText('1');
+    await expect(page.locator('.tablo-paneli tbody tr').nth(2)).toContainText('14');
+    await input.fill('0120');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('Yalnızca 0 ve 1');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const width = Number((await page.locator('.sinyal-sahne svg').getAttribute('viewBox'))?.split(' ')[2]);
+    expect(width).toBe(info.project.name === 'telefon' ? 350 : 680);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await open(page);
+    await page.locator('.adim-cubugu button').nth(4).click();
+    await page.locator('.sahne [data-id="satir-nrzi"]').click();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});

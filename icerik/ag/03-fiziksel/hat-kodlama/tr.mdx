@@ -1,0 +1,104 @@
+---
+baslik: Hat kodlama
+terim: Line Coding
+karsilik: Hat kodlama
+tanim: Hat kodlama, bitlerin kablodaki yüksek ve düşük sinyal seviyelerine hangi kuralla çevrileceğidir. Kural, alıcının bitleri doğru sayabilmesini de belirler.
+zorluk: kolay
+sure: 8
+girdi:
+  etiket: 'Kendin dene: bit dizisi'
+  ipucu: 4 ile 16 arasında 0 ve 1 yaz, örneğin 11110000 ya da 0000 0000. Boşluklar yok sayılır.
+hatalar:
+  format: Yalnızca 0 ve 1 yaz.
+  uzunluk: Dizi 4 ile 16 bit arasında olmalı.
+satirlar:
+  bitler: Bitler
+  saat: Saat
+  nrz: NRZ-L
+  nrzi: NRZI
+  manchester: Manchester
+  gecis: Geçiş
+  duz: En uzun düz bölüm, bit
+cihazlar:
+  bitler:
+    ad: Bitler
+    rol: Gönderilecek bit dizisi. Her bit bir saat periyodu sürer. Kesikli çizgiler bit sınırlarıdır.
+  saat:
+    ad: Saat
+    rol: Bit sınırlarını gösteren saat sinyali, her periyodun ilk yarısı yüksek, ikinci yarısı düşük. Kabloda ayrıca gitmez, karşılaştırma için çizildi.
+  nrz:
+    ad: NRZ-L
+    rol: Bit 1 ise bit boyunca yüksek, 0 ise düşük seviye. Aynı bitler art arda gelince sinyal hiç değişmez.
+  nrzi:
+    ad: NRZI
+    rol: Bit 1 ise bit başında seviye değişir, 0 ise aynı kalır. Başlangıçta seviye düşük kabul edildi. Art arda sıfırlarda sinyal düz kalır.
+  manchester:
+    ad: Manchester
+    rol: Her bitin ortasında geçiş vardır. IEEE 802.3 kuralında 1 düşükten yükseğe, 0 yüksekten düşüğe geçer. 10BASE-T Ethernet bu kodlamayı kullanır.
+cozumluSoru:
+  soru: 11000000 bitleri Manchester ile, IEEE 802.3 kuralına göre gönderiliyor. Sinyal kaç kez seviye değiştirir?
+  adimlar:
+    - Her bitin ortasında bir geçiş vardır. 8 bit için 8 geçiş.
+    - Bit sınırında geçiş yalnızca komşu iki bit aynıysa gerekir. 1 düşükten yükseğe geçtiği için yüksekte biter ve sonraki 1 düşükten başlamak zorundadır. 0 için tersi geçerlidir.
+    - Komşu çiftler 1 ile 1 bir kez, 1 ile 0 bir kez, 0 ile 0 beş kez. Aynı bitlerden oluşan altı çift var, sınırlarda 6 geçiş.
+    - Toplam 8 artı 6.
+  cevap: Sinyal 14 kez seviye değiştirir. Aynı bitlerle NRZ-L yalnızca 1 kez değişir. Kendin dene kutusuna 11000000 yazıp karşılaştırma tablosunda görebilirsin.
+sorular:
+  - soru: NRZ-L'nin en büyük sorunu nedir?
+    secenekler:
+      - Aynı bitler art arda gelince sinyal değişmez ve alıcının saati kayabilir
+      - Her bit için iki kat bant genişliği ister
+      - 0 ile 1 ayırt edilemez
+      - Yalnızca fiber kabloda çalışır
+    dogru: 0
+    aciklama: Alıcı bitleri sinyaldeki geçişlere bakarak sayar. Uzun düz bir bölümde kendi saatine güvenmek zorunda kalır ve saatler biraz farklıysa bir bit kaçırır ya da fazla sayar.
+  - soru: Manchester'da bit sınırında ne zaman geçiş olur?
+    secenekler:
+      - Her sınırda
+      - Hiçbir sınırda
+      - Yalnızca komşu iki bit aynıysa
+      - Yalnızca 1'den 0'a geçerken
+    dogru: 2
+    aciklama: Bitin ortasındaki geçiş yönü sabit olduğu için aynı bitler art arda gelince sinyal sınırda başlangıç seviyesine dönmek zorundadır. Farklı bitlerde buna gerek kalmaz.
+  - soru: NRZI ile hangi dizi hiç geçiş üretmez?
+    secenekler:
+      - '11111111'
+      - '00000000'
+      - '01010101'
+      - '10101010'
+    dogru: 1
+    aciklama: NRZI'de yalnızca 1'ler seviye değiştirir. Sıfırlardan oluşan bir dizide sinyal baştan sona düz kalır. 4B/5B kodlaması verinin içine yeterince 1 koyarak bunu önler.
+  - soru: 10 Mbit/s hızındaki 10BASE-T Ethernet, Manchester yüzünden saniyede en fazla kaç sinyal değişimi ister?
+    secenekler:
+      - 5 milyon
+      - 10 milyon
+      - 20 milyon
+      - 40 milyon
+    dogru: 2
+    aciklama: Her bit iki yarıya bölünür ve en kötü durumda her yarının başında bir geçiş olur. 10 milyon bit için 20 milyon sinyal birimi, yani 20 Mbaud gerekir.
+kaynaklar:
+  - eser: Peterson ve Davie, Computer Networks A Systems Approach, 5. baskı
+    bolum: '2.2'
+    baslik: Encoding
+  - eser: IEEE 802.3
+    baslik: Ethernet
+adimlar:
+  bitler:
+    baslik: '{n} bitlik dizi'
+    metin: Gönderilecek bitler {bitler}. Kablo yalnızca iki seviye bilir, yüksek ve düşük gerilim. Hat kodlama, bitlerin bu seviyelere hangi kuralla çevrileceğidir. Üstteki saat sinyali bit sınırlarını gösterir, gönderen her saat periyodunda bir bit gönderir.
+  nrz:
+    baslik: NRZ-L, 1 yüksek ve 0 düşük
+    metin: En basit kural. Bit 1 ise bit boyunca yüksek, 0 ise düşük seviye. Sinyal bitin ortasında sıfıra dönmez, adı da buradan gelir, Non-Return to Zero. Bazı kitaplar seviyeleri ters seçer, fikir aynıdır.
+  nrz-sorun:
+    baslik: Uzun dizide sinyal düz kalır
+    metin: '{bas} ile {son}. bitler arasında {uzun} tane {uzunBit} art arda geliyor ve NRZ-L bu sürede hiç değişmiyor. Alıcı bitleri sinyaldeki geçişlere bakarak sayar. Geçiş yoksa kendi saatiyle sayar, saatler biraz farklıysa bir bit kaçırır ya da fazla sayar. Dizi uzadıkça bu risk büyür.'
+  nrzi:
+    baslik: NRZI, 1 gelince seviye değişir
+    metin: NRZI'de bit 1 ise bit başında seviye değişir, 0 ise aynı kalır. Art arda 1'ler artık her bitte bir geçiş üretir. Ama sıfırlar yine düz kalır, bu dizide sinyalin değişmediği en uzun bölüm {nrziDuz} bit. 4B/5B kodlaması verinin içine yeterince 1 koyarak bu sorunu çözer. FDDI ve 100BASE-FX bu ikisini birlikte kullanır.
+  manchester:
+    baslik: Manchester, her bitin ortasında geçiş
+    metin: Manchester'da her bitin ortasında mutlaka bir geçiş vardır. Ethernet'in kuralında 1 düşükten yükseğe, 0 yüksekten düşüğe geçer. Bazı kitaplar yönü ters seçer. Aynı bitler art arda gelirse bit sınırında da bir geçiş gerekir. Bu dizide Manchester {manGecis} geçiş yapıyor, NRZ-L {nrzGecis}.
+  saat:
+    baslik: Geçişler saati taşır, bedeli hız
+    metin: Manchester her bitte en az bir kez değiştiği için alıcı saatini bu geçişlere göre ayarlar, ayrı bir saat hattına gerek kalmaz. Bedeli, sinyalin iki kat sık değişebilmesidir. 10 Mbit/s hızındaki 10BASE-T Ethernet bu yüzden saniyede 20 milyon sinyal değişimi, yani 20 Mbaud ister. Daha hızlı Ethernet türleri başka kodlamalar kullanır.
+---

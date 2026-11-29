@@ -15,6 +15,8 @@ import { NARROW, sequenceLayout, sequenceOutOfBounds, sequenceShapes, sequenceVi
 import { topicTextSchema } from '../src/lib/metin-semasi.ts';
 import { HEADER_NARROW, HEADER_WIDE, headerCells, overflowingCells } from '../src/lib/baslik.ts';
 import { headerOf } from '../src/lib/hesap/parcalama.ts';
+import { signalOf } from '../src/lib/hesap/hatkodlama.ts';
+import { bitWidth, labelPosition, labelWidth, rowRect, SIGNAL_NARROW, SIGNAL_ROWS, SIGNAL_WIDE } from '../src/lib/sinyal.ts';
 import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
 
 const LANGS = ['tr', 'en'] as const;
@@ -172,6 +174,33 @@ describe.each(computedTopics.map((t) => [t.slug, t] as const))('%s hesabı', (_s
         }
       });
     }
+    expect(problems).toEqual([]);
+  });
+
+  // Sinyal sahnesi: satır adları yerine sığar, satırlar üst üste binmez, en uzun dizide de bit rakamı okunur genişlikte kalır.
+  it.each(LANGS)('%s metniyle sinyal sahnesi varsa yazılar ve satırlar yerinde', (lang) => {
+    const built = buildTimeline(topic.generator, topic.input);
+    if (!built.ok) throw new Error('örnek girdi geçersiz');
+    const signal = signalOf(resolveStates(built.timeline)[0] ?? {});
+    if (!signal) return;
+    const text = readText(topic.textPath, lang);
+    const problems: string[] = [];
+    for (const [name, l] of [['geniş', SIGNAL_WIDE], ['dar', SIGNAL_NARROW]] as const) {
+      const rects = SIGNAL_ROWS.map((r) => rowRect(l, r));
+      rects.forEach((r, i) => {
+        const next = rects[i + 1];
+        if (next && r.y + r.height + l.labelAbove > next.y) problems.push(`${name}: ${SIGNAL_ROWS[i]} satırı sonrakine değiyor`);
+      });
+      for (const row of SIGNAL_ROWS) {
+        const label = text.satirlar[row];
+        if (!label) problems.push(`${row}: satır adı yok`);
+        if (!text.cihazlar[row]) problems.push(`${row}: açıklama yok`);
+        const room = l.labelAbove > 0 ? l.right - labelPosition(l, row).x : l.left - labelPosition(l, row).x - 8;
+        if (label && labelWidth(label, l) > room) problems.push(`${name}: ${row} adı sığmıyor`);
+      }
+      if (bitWidth(l, 16) < l.bitFont * 0.6 + 8) problems.push(`${name}: 16 bitte rakam sığmıyor`);
+    }
+    for (const key of ['gecis', 'duz']) if (!text.satirlar[key]) problems.push(`${key}: tablo sütunu adı yok`);
     expect(problems).toEqual([]);
   });
 
