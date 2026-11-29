@@ -59,6 +59,11 @@ export default function SiraSemasi({
   selection: Selection;
 }) {
   const half = l.font * 0.35;
+  // Telefonda sahne bu oka kaydırılır: çizilmiş okların en sonuncusu.
+  const latest = view.messages.filter((m) => m.t > DRAWN).reduce<string | null>((best, m) => {
+    const b = view.messages.find((x) => x.id === best);
+    return !b || m.start >= b.start ? m.id : best;
+  }, null);
   const lines = headerLines(l);
   const sel = selection.selected;
   const selectedRect = ((): Rect | null => {
@@ -142,7 +147,7 @@ export default function SiraSemasi({
           const r = labelRect(spec, l, m);
           return (
             <Pick key={m.id} id={m.id} selection={selection}>
-              <g>
+              <g data-odak={m.id === latest ? '' : undefined}>
                 <line x1={x1} y1={y1} x2={tx} y2={ty} stroke="transparent" strokeWidth={18} />
                 <line
                   x1={x1}
