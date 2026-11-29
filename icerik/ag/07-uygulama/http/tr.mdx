@@ -1,0 +1,94 @@
+---
+baslik: HTTP
+terim: Hypertext Transfer Protocol
+karsilik: Köprü Metni Aktarım Protokolü
+tanim: HTTP, tarayıcının ya da başka bir istemcinin web sunucusundan sayfa ve dosya istediği, sunucunun da bunları cevap olarak gönderdiği, metin satırlarından oluşan bir istek ve cevap protokolüdür.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Bir sayfa ve içindeki 3 resim, toplam 4 nesne indirilecek. Gidip gelme süresi RTT, dosya gönderme süreleri yok sayılıyor. Kalıcı olmayan bağlantıda her nesne için yeni bir TCP bağlantısı açılırsa ve kalıcı bağlantıda nesneler aynı bağlantıdan sırayla istenirse, ikisi kaç RTT sürer?
+  adimlar:
+    - Kalıcı olmayan bağlantıda her nesne için önce TCP el sıkışması, 1 RTT, sonra istek ve cevap, 1 RTT gerekir. Nesne başına 2 RTT.
+    - 4 nesne sırayla indirilirse 4 çarpı 2, yani 8 RTT.
+    - Kalıcı bağlantıda el sıkışma yalnızca bir kez yapılır, 1 RTT. Sonra her nesne için bir istek ve cevap, nesne başına 1 RTT.
+    - 1 artı 4, yani 5 RTT.
+  cevap: Kalıcı olmayan bağlantıyla 8 RTT, kalıcı bağlantıyla 5 RTT. Bu sayfadaki örnekte iki nesne kalıcı bağlantıyla 3 RTT'de indi, kalıcı olmayan bağlantıyla 4 RTT sürerdi.
+sorular:
+  - soru: HTTP/1.1 isteğinin ilk satırında neler yazar?
+    secenekler:
+      - Yöntem, yol ve HTTP sürümü
+      - Durum kodu ve açıklaması
+      - Host ve User-Agent
+      - Sunucunun IP adresi ve portu
+    dogru: 0
+    aciklama: İstek satırı, örneğin GET /index.html HTTP/1.1. Durum kodu cevabın ilk satırındadır, Host ve User-Agent ise başlık satırlarıdır.
+  - soru: İstek başlıklarının bittiğini sunucu nereden anlar?
+    secenekler:
+      - Bağlantı kapanınca
+      - Boş bir satırdan, yani art arda iki \r\n'den
+      - Host satırından
+      - TCP FIN bayrağından
+    dogru: 1
+    aciklama: Her başlık satırı \r\n ile biter ve başlıkların sonunu boş bir satır gösterir. Wireshark panelinde isteğin son satırı yalnızca \r\n'dir.
+  - soru: Kalıcı bağlantının kalıcı olmayana göre kazancı nedir?
+    secenekler:
+      - Her nesne için yeni bir TCP el sıkışması gerekmez
+      - Veri şifrelenir
+      - Sunucu daha az bellek kullanır
+      - Paketler kaybolmaz
+    dogru: 0
+    aciklama: El sıkışma nesne başına bir RTT ekler. curl ikinci dosyada Re-using existing connection yazdı, yeni el sıkışma olmadı.
+  - soru: Cevaptaki Content-Length başlığı ne işe yarar?
+    secenekler:
+      - Gövdenin kaç bayt olduğunu söyler, istemci gövdenin nerede bittiğini buradan bilir
+      - Başlıkların toplam uzunluğunu söyler
+      - TCP penceresini ayarlar
+      - Sayfanın kaç resim içerdiğini söyler
+    dogru: 0
+    aciklama: Kalıcı bağlantıda aynı bağlantıdan birden fazla cevap gelir. İstemci bir cevabın bittiği, sonrakinin başladığı yeri Content-Length sayesinde bulur.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '2.2'
+    baslik: The Web and HTTP
+  - eser: RFC 9112
+    baslik: HTTP/1.1
+cihazlar:
+  istemci:
+    ad: İstemci
+    rol: curl ile iki dosya istiyor, önce sayfayı, sonra sayfadaki resmi. Bir tarayıcı da sayfayı okuyunca içindeki resim için aynı şeyi yapar.
+  sunucu:
+    ad: Web sunucusu
+    rol: 80 numaralı portta nginx çalışıyor. İstenen yolu diskteki dosyayla eşleştirir ve dosyayı cevabın gövdesinde gönderir.
+cerceveler:
+  syn: SYN segmenti
+  synack: SYN, ACK segmenti
+  get: GET isteği, index.html
+  cevap: 200 OK cevabı, index.html
+  get-2: GET isteği, logo.svg
+  cevap-2: 200 OK cevabı, logo.svg
+adimlar:
+  baslangic:
+    baslik: İki dosya, tek bağlantı
+    metin: curl önce index.html sayfasını, sonra sayfadaki logo.svg resmini isteyecek. HTTP, TCP'nin üstünde çalışır. Bu yüzden ilk iş bir TCP bağlantısı kurmaktır.
+  syn:
+    baslik: Önce TCP, SYN
+    metin: İstemci 80 numaralı porta bir SYN gönderir. Henüz HTTP yok, yalnızca bağlantı açılıyor.
+  syn-ack:
+    baslik: SYN, ACK geldi
+    metin: Sunucu SYN, ACK ile cevap verir. Buraya kadar bir gidip gelme süresi, yani 1 RTT geçti. İstemci el sıkışmanın son ACK'ini gönderir ve hemen ardından isteği yazabilir.
+  get:
+    baslik: GET isteği
+    metin: İstek düz metindir. İlk satırda yöntem, yol ve sürüm var, GET /index.html HTTP/1.1. Ardından Host, User-Agent ve Accept başlıkları gelir, boş bir satır isteği bitirir. Wireshark panelinde her satıra tıklayınca baytları dökümde görünür.
+  cevap:
+    baslik: 200 OK ve sayfa
+    metin: Sunucu durum satırıyla cevap verir, HTTP/1.1 200 OK. Content-Type gövdenin türünü, Content-Length kaç bayt olduğunu söyler. Boş satırdan sonra sayfanın kendisi gelir. İlk nesne 2 RTT'de indi.
+  get-2:
+    baslik: Aynı bağlantıdan ikinci istek
+    metin: Sayfa bir resim istiyor. HTTP/1.1 bağlantıları varsayılan olarak kalıcıdır. curl yeni bir el sıkışma yapmaz, Re-using existing connection yazar ve ikinci isteği aynı bağlantıdan gönderir. Sıra numaraları kaldığı yerden devam eder.
+  cevap-2:
+    baslik: 200 OK ve resim
+    metin: Resim, image/svg+xml türüyle gelir. İkinci nesne yalnızca 1 RTT sürdü, çünkü el sıkışma yeniden yapılmadı.
+  ozet:
+    baslik: Kalıcı bağlantının kazancı
+    metin: İki nesne toplam 3 RTT'de indi. Her nesne için yeni bir bağlantı açılsaydı 4 RTT sürerdi. Bir sayfada onlarca nesne olduğunda bu fark büyür. Bağlantı açık kalır ve bir süre kullanılmazsa sunucu ya da istemci onu kapatır.
+---

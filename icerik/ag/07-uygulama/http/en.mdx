@@ -1,0 +1,94 @@
+---
+baslik: HTTP
+terim: Hypertext Transfer Protocol
+karsilik: the request and response protocol of the web
+tanim: HTTP is a request and response protocol made of text lines, in which a browser or another client asks a web server for pages and files and the server sends them back as responses.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: A page and 3 images in it, 4 objects in total, are to be downloaded. The round trip time is RTT, and the time to send the files is ignored. How many RTTs does it take with non-persistent connections, where a new TCP connection is opened for every object, and with a persistent connection, where the objects are requested one after another on the same connection?
+  adimlar:
+    - With non-persistent connections every object first needs a TCP handshake, 1 RTT, then a request and response, 1 RTT. 2 RTTs per object.
+    - 4 objects one after another take 4 times 2, which is 8 RTTs.
+    - With a persistent connection the handshake happens only once, 1 RTT. Then each object needs one request and response, 1 RTT per object.
+    - 1 plus 4, which is 5 RTTs.
+  cevap: 8 RTTs with non-persistent connections and 5 RTTs with a persistent connection. In the example on this page two objects took 3 RTTs over a persistent connection; non-persistent connections would have taken 4 RTTs.
+sorular:
+  - soru: What is on the first line of an HTTP/1.1 request?
+    secenekler:
+      - The method, the path and the HTTP version
+      - The status code and its description
+      - Host and User-Agent
+      - The server's IP address and port
+    dogru: 0
+    aciklama: The request line, for example GET /index.html HTTP/1.1. The status code is on the first line of the response, and Host and User-Agent are header lines.
+  - soru: How does the server know that the request headers have ended?
+    secenekler:
+      - When the connection closes
+      - From an empty line, that is two \r\n in a row
+      - From the Host line
+      - From the TCP FIN flag
+    dogru: 1
+    aciklama: Every header line ends with \r\n, and an empty line marks the end of the headers. In the Wireshark panel the last line of the request is just \r\n.
+  - soru: What does a persistent connection gain over a non-persistent one?
+    secenekler:
+      - No new TCP handshake is needed for every object
+      - The data is encrypted
+      - The server uses less memory
+      - Packets are never lost
+    dogru: 0
+    aciklama: The handshake adds one RTT per object. For the second file curl printed Re-using existing connection, and there was no new handshake.
+  - soru: What is the Content-Length header in the response for?
+    secenekler:
+      - It says how many bytes the body has, so the client knows where the body ends
+      - It gives the total length of the headers
+      - It sets the TCP window
+      - It says how many images the page has
+    dogru: 0
+    aciklama: On a persistent connection several responses arrive on the same connection. The client finds where one response ends and the next begins thanks to Content-Length.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '2.2'
+    baslik: The Web and HTTP
+  - eser: RFC 9112
+    baslik: HTTP/1.1
+cihazlar:
+  istemci:
+    ad: Client
+    rol: It asks for two files with curl, first the page and then the image in it. A browser does the same for the image after reading the page.
+  sunucu:
+    ad: Web server
+    rol: nginx runs on port 80. It matches the requested path to a file on disk and sends the file in the body of the response.
+cerceveler:
+  syn: SYN segment
+  synack: SYN, ACK segment
+  get: GET request, index.html
+  cevap: 200 OK response, index.html
+  get-2: GET request, logo.svg
+  cevap-2: 200 OK response, logo.svg
+adimlar:
+  baslangic:
+    baslik: Two files, one connection
+    metin: curl will first ask for the index.html page and then for the logo.svg image in it. HTTP runs on top of TCP, so the first job is to set up a TCP connection.
+  syn:
+    baslik: TCP first, SYN
+    metin: The client sends a SYN to port 80. There is no HTTP yet, only the connection is being opened.
+  syn-ack:
+    baslik: SYN, ACK arrives
+    metin: The server answers with SYN, ACK. One round trip, 1 RTT, has passed so far. The client sends the last ACK of the handshake and can write the request right after it.
+  get:
+    baslik: The GET request
+    metin: The request is plain text. The first line holds the method, the path and the version, GET /index.html HTTP/1.1. The Host, User-Agent and Accept headers follow, and an empty line ends the request. Click any line in the Wireshark panel to see its bytes in the dump.
+  cevap:
+    baslik: 200 OK and the page
+    metin: The server answers with a status line, HTTP/1.1 200 OK. Content-Type gives the type of the body and Content-Length its size in bytes. After the empty line comes the page itself. The first object took 2 RTTs.
+  get-2:
+    baslik: A second request on the same connection
+    metin: The page wants an image. HTTP/1.1 connections are persistent by default. curl does no new handshake, prints Re-using existing connection and sends the second request on the same connection. The sequence numbers continue where they left off.
+  cevap-2:
+    baslik: 200 OK and the image
+    metin: The image arrives with the type image/svg+xml. The second object took only 1 RTT, because the handshake was not repeated.
+  ozet:
+    baslik: What the persistent connection gains
+    metin: The two objects took 3 RTTs in total. A new connection for every object would have taken 4 RTTs. On a page with dozens of objects the difference grows. The connection stays open, and the server or the client closes it after it has been idle for a while.
+---
