@@ -11,8 +11,10 @@ import udp from './ag/06-tasima/udp/konu.ts';
 import reliableDelivery from './ag/06-tasima/guvenilir-iletim/konu.ts';
 import flowControl from './ag/06-tasima/akis-kontrolu/konu.ts';
 import http from './ag/07-uygulama/http/konu.ts';
+import email from './ag/07-uygulama/e-posta/konu.ts';
+import socketProgramming from './ag/07-uygulama/soket/konu.ts';
 import congestionControl from './ag/06-tasima/tikaniklik-kontrolu/konu.ts';
 import type { NetworkTopic } from '@/lib/konu.ts';
 
 // Sitedeki bütün konular. Yeni konu buraya eklenir.
-export const topics: readonly NetworkTopic[] = [encapsulation, lineCoding, macEthernet, arp, cidr, dhcp, ipHeader, linkState, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http];
+export const topics: readonly NetworkTopic[] = [encapsulation, lineCoding, macEthernet, arp, cidr, dhcp, ipHeader, linkState, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];

@@ -714,3 +714,55 @@ test.describe('MAC adresi ve Ethernet çerçevesi', () => {
     await noViolations(page);
   });
 });
+
+test.describe('Soket programlama', () => {
+  test('çağrılar şemada, kod satırları vurgulu, segmentler Wireshark ta', async ({ page }, info) => {
+    await openTopic(page, 'soket');
+    const bar = await shootSteps(page, 'soket', 8, info.project.name);
+    await bar.nth(0).click();
+    await expect(page.locator('.terminal').first().locator('.vurgu')).toHaveText('srv.listen()');
+    await bar.nth(3).click();
+    // El sıkışmanın son iki oku aynı adımda art arda çizilir.
+    await expect(page.locator('.sahne [data-id="ok-synack"]')).toBeVisible();
+    await expect(page.locator('.sahne [data-id="ok-ack"]')).toBeVisible();
+    await bar.nth(4).click();
+    await expect(page.locator('.ws-agac')).toContainText('Dst Port: 12000');
+    await expect(page.locator('.terminal').nth(1).locator('.vurgu')).toHaveText("sock.sendall(b'merhaba\\n')");
+    await page.locator('.sahne [data-id="s-accept"]').click();
+    await expect(page.locator('.panel.bilgi')).toContainText('yeni bir soket');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'soket');
+    await page.locator('.adim-cubugu button').nth(5).click();
+    await noViolations(page);
+  });
+});
+
+test.describe('E-posta', () => {
+  test('SMTP konuşması, komut ve cevap art arda, günlük kaydı', async ({ page }, info) => {
+    await openTopic(page, 'e-posta');
+    const bar = await shootSteps(page, 'eposta', 8, info.project.name);
+    await bar.nth(0).click();
+    await expect(page.locator('.terminal')).toContainText('10 mx.example.com.');
+    await bar.nth(4).click();
+    await expect(page.locator('.ws-agac')).toContainText('354 End data with');
+    await bar.nth(5).click();
+    await expect(page.locator('.ws-agac')).toContainText('Subject: Rapor');
+    await expect(page.locator('.ws-agac')).toContainText('Simple Mail Transfer Protocol');
+    await bar.nth(6).click();
+    await expect(page.locator('.terminal')).toContainText('status=sent');
+    await page.locator('.sahne [data-id="ok-rcpt"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('RCPT TO komutu');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'e-posta');
+    await page.locator('.adim-cubugu button').nth(5).click();
+    await noViolations(page);
+  });
+});
