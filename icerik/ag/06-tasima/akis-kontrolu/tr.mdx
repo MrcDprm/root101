@@ -1,0 +1,95 @@
+---
+baslik: Akış kontrolü
+terim: Flow Control
+karsilik: Akış kontrolü
+tanim: Akış kontrolü, alıcının her ACK'te tamponunda ne kadar boş yer olduğunu pencere değeriyle bildirmesi ve göndericinin bundan fazlasını göndermemesidir. Böylece hızlı bir gönderici yavaş okuyan bir alıcıyı boğmaz.
+zorluk: orta
+sure: 8
+cozumluSoru:
+  soru: Alıcının tamponu 4096 bayt. Tamponda okunmayı bekleyen 1500 bayt var. Alıcı ACK'te hangi pencere değerini yazar? Ardından uygulama 1000 bayt okur ve 800 bayt yeni veri gelirse pencere ne olur?
+  adimlar:
+    - Pencere, tamponda kalan boş yerdir. 4096 eksi 1500, yani 2596 bayt.
+    - Uygulama 1000 bayt okuyunca tamponda 500 bayt kalır.
+    - 800 bayt yeni veri gelince tamponda 1300 bayt olur.
+    - Yeni pencere 4096 eksi 1300, yani 2796 bayt.
+  cevap: İlk ACK'te pencere 2596, sonra 2796 bayt olur. Gönderici onaylanmamış verisini her an bu pencerenin altında tutar.
+sorular:
+  - soru: Alıcı ACK'te win=0 yazarsa gönderici ne yapar?
+    secenekler:
+      - Veri göndermeyi durdurur, ara ara pencereyi yoklar
+      - Daha hızlı gönderir
+      - Bağlantıyı kapatır
+      - Tıkanıklık penceresini 1'e indirir
+    dogru: 0
+    aciklama: Sıfır pencere, tamponda yer olmadığı demektir. Gönderici yeni veri göndermez ama pencere güncellemesi kaybolursa sonsuza kadar beklemesin diye persist zamanlayıcısıyla yoklama segmentleri gönderir.
+  - soru: Akış kontrolü ile tıkanıklık kontrolünün farkı nedir?
+    secenekler:
+      - Akış kontrolü alıcıyı, tıkanıklık kontrolü ağı korur
+      - İkisi aynı şeydir
+      - Akış kontrolü ağı, tıkanıklık kontrolü alıcıyı korur
+      - Akış kontrolü yalnızca UDP'de vardır
+    dogru: 0
+    aciklama: Pencere değerini alıcı bildirir, cwnd'yi gönderici ağdaki kayıplara bakarak kendisi hesaplar. Gönderici ikisinden küçük olanı kadar onaylanmamış veri tutabilir.
+  - soru: Pencere değeri TCP başlığında hangi alandadır?
+    secenekler:
+      - Sequence Number
+      - Window
+      - Checksum
+      - Urgent Pointer
+    dogru: 1
+    aciklama: Window alanı 16 bittir. Daha büyük tamponlar için bağlantı kurulurken window scale seçeneği anlaşılır ve değer bir çarpanla büyütülür.
+  - soru: Pencere yoklaması neden gerekir?
+    secenekler:
+      - Alıcının gönderdiği pencere güncellemesi kaybolursa iki taraf da sonsuza kadar bekler
+      - Verinin şifresini çözmek için
+      - Sıra numaralarını sıfırlamak için
+      - Router'lara pencereyi bildirmek için
+    dogru: 0
+    aciklama: Pencere güncellemesi veri taşımayan bir ACK'tir ve ACK'ler yeniden gönderilmez. Yoklama, kaybolan bir güncellemeyi de ortaya çıkarır.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '3.5.5'
+    baslik: Flow Control
+  - eser: RFC 9293
+    baslik: Transmission Control Protocol
+cihazlar:
+  gonderen:
+    ad: Gönderen
+    rol: Sunucuya 100 baytlık segmentlerle veri yüklüyor. Onaylanmamış verisini her an alıcının son bildirdiği pencerenin altında tutar.
+  alici:
+    ad: Alıcı
+    rol: Gelen veriyi 200 baytlık bir tampona koyar. Sunucudaki uygulama veriyi tampondan yavaş okuyor. Her ACK'te tamponda kalan boş yeri pencere olarak bildirir.
+cerceveler:
+  d1: Veri, seq 1
+  d2: Veri, seq 101
+  sifir: Sıfır pencere, win 0
+  yoklama: Pencere yoklaması
+  yoklama-cevap: Yoklamanın cevabı, win 0
+  guncelleme: Pencere güncellemesi, win 200
+  d3: Veri, seq 201
+durumlar:
+  0/200 B: Alıcının tamponu boş, 200 baytın tamamı kullanılabilir. Pencere 200.
+  200/200 B: Tampon dolu, uygulama henüz okumadı. Pencere 0, gönderici bekleyecek.
+adimlar:
+  baslangic:
+    baslik: Alıcının tamponu 200 bayt
+    metin: Bağlantı kurulurken alıcı penceresini 200 bayt olarak bildirdi. Gönderen onaylanmamış verisini bu değerin altında tutmak zorunda. Alıcıdaki uygulama veriyi yavaş okuyor.
+  gonder:
+    baslik: Pencere kadar veri
+    metin: Gönderen ACK beklemeden iki segment, toplam 200 bayt gönderir. Pencerenin tamamını kullandı ve yeni veri göndermek için ACK'i beklemek zorunda. İki segment de alıcının tamponuna girer, tampon doldu.
+  sifir:
+    baslik: ACK, ama pencere sıfır
+    metin: Alıcı ack=201 ile iki segmenti de onaylar ama tamponda yer kalmadığı için pencereyi 0 yazar. Veri ulaştı, fakat uygulama okumadan alıcı yeni veri kabul edemez. Gönderen veri göndermeyi durdurur.
+  yoklama:
+    baslik: Pencere yoklaması
+    metin: Gönderen sonsuza kadar beklemez. Persist zamanlayıcısı dolunca veri taşımayan küçük bir yoklama segmenti gönderir. Bu segment, alıcıyı güncel pencereyi bildiren bir ACK göndermeye zorlar.
+  yoklama-cevap:
+    baslik: Hala sıfır
+    metin: Uygulama henüz okumamış, pencere hala 0. Gönderen beklemeye devam eder ve gerekirse aralığı uzatarak yoklamayı tekrarlar.
+  guncelleme:
+    baslik: Uygulama okudu, pencere açıldı
+    metin: Sunucudaki uygulama tamponu okur ve yer açılır. Alıcı bunu beklemeden bildirir, aynı ack=201 ile pencere artık 200. Bu ACK yeni bir şey onaylamaz, yalnızca pencereyi günceller.
+  devam:
+    baslik: Gönderim sürer
+    metin: Gönderen pencere açılınca kaldığı yerden, 201 numaralı bayttan devam eder. Akış kontrolü alıcıyı korur, gönderen hiçbir zaman alıcının yer ayırabileceğinden fazlasını göndermez. Ağı korumak ise tıkanıklık kontrolünün işidir.
+---

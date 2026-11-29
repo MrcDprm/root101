@@ -1,0 +1,95 @@
+---
+baslik: Flow control
+terim: Flow Control
+karsilik: keeping a fast sender from overwhelming a slow receiver
+tanim: Flow control means the receiver reports in every ACK how much free space its buffer has, as the window value, and the sender never sends more than that. This way a fast sender does not overwhelm a receiver that reads slowly.
+zorluk: orta
+sure: 8
+cozumluSoru:
+  soru: The receiver's buffer is 4096 bytes and 1500 bytes are waiting in it to be read. Which window value does the receiver write in its ACK? If the application then reads 1000 bytes and 800 bytes of new data arrive, what does the window become?
+  adimlar:
+    - The window is the free space left in the buffer. 4096 minus 1500, which is 2596 bytes.
+    - When the application reads 1000 bytes, 500 bytes are left in the buffer.
+    - When 800 bytes of new data arrive, the buffer holds 1300 bytes.
+    - The new window is 4096 minus 1300, which is 2796 bytes.
+  cevap: The window is 2596 in the first ACK and then 2796 bytes. The sender always keeps its unacknowledged data below this window.
+sorular:
+  - soru: What does the sender do if the receiver writes win=0 in an ACK?
+    secenekler:
+      - It stops sending data and probes the window from time to time
+      - It sends faster
+      - It closes the connection
+      - It drops the congestion window to 1
+    dogru: 0
+    aciklama: A zero window means there is no room in the buffer. The sender sends no new data, but it sends probe segments with the persist timer so it does not wait forever if the window update is lost.
+  - soru: What is the difference between flow control and congestion control?
+    secenekler:
+      - Flow control protects the receiver, congestion control protects the network
+      - They are the same thing
+      - Flow control protects the network, congestion control protects the receiver
+      - Flow control exists only in UDP
+    dogru: 0
+    aciklama: The receiver reports the window, while the sender computes cwnd itself from losses in the network. The sender may keep as much unacknowledged data as the smaller of the two.
+  - soru: Which TCP header field holds the window value?
+    secenekler:
+      - Sequence Number
+      - Window
+      - Checksum
+      - Urgent Pointer
+    dogru: 1
+    aciklama: The Window field is 16 bits. For larger buffers a window scale option is agreed when the connection is set up, and the value is multiplied by a factor.
+  - soru: Why are window probes needed?
+    secenekler:
+      - If the window update from the receiver is lost, both sides would wait forever
+      - To decrypt the data
+      - To reset the sequence numbers
+      - To tell the routers the window
+    dogru: 0
+    aciklama: A window update is an ACK without data, and ACKs are not resent. A probe also brings a lost update to light.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '3.5.5'
+    baslik: Flow Control
+  - eser: RFC 9293
+    baslik: Transmission Control Protocol
+cihazlar:
+  gonderen:
+    ad: Sender
+    rol: It uploads data to the server in 100-byte segments. It always keeps its unacknowledged data below the window the receiver reported last.
+  alici:
+    ad: Receiver
+    rol: It puts arriving data into a 200-byte buffer. The application on the server reads from the buffer slowly. In every ACK it reports the free space left in the buffer as the window.
+cerceveler:
+  d1: Data, seq 1
+  d2: Data, seq 101
+  sifir: Zero window, win 0
+  yoklama: Window probe
+  yoklama-cevap: Reply to the probe, win 0
+  guncelleme: Window update, win 200
+  d3: Data, seq 201
+durumlar:
+  0/200 B: The receiver's buffer is empty and all 200 bytes can be used. The window is 200.
+  200/200 B: The buffer is full and the application has not read it yet. The window is 0 and the sender will wait.
+adimlar:
+  baslangic:
+    baslik: The receiver's buffer is 200 bytes
+    metin: When the connection was set up, the receiver reported a window of 200 bytes. The sender must keep its unacknowledged data below this value. The application on the receiver reads data slowly.
+  gonder:
+    baslik: A window's worth of data
+    metin: The sender sends two segments, 200 bytes in total, without waiting for an ACK. It has used the whole window and has to wait for an ACK before sending new data. Both segments go into the receiver's buffer, and the buffer is full.
+  sifir:
+    baslik: An ACK, but the window is zero
+    metin: The receiver acknowledges both segments with ack=201 but writes a window of 0, because there is no room left in the buffer. The data arrived, but until the application reads it the receiver cannot accept new data. The sender stops sending data.
+  yoklama:
+    baslik: A window probe
+    metin: The sender does not wait forever. When the persist timer expires, it sends a small probe segment without data. This segment forces the receiver to send an ACK with the current window.
+  yoklama-cevap:
+    baslik: Still zero
+    metin: The application has not read yet and the window is still 0. The sender keeps waiting and repeats the probe, stretching the interval if needed.
+  guncelleme:
+    baslik: The application read, the window opens
+    metin: The application on the server reads the buffer and space frees up. The receiver reports it without waiting, with the same ack=201 and now a window of 200. This ACK acknowledges nothing new, it only updates the window.
+  devam:
+    baslik: Sending goes on
+    metin: Once the window opens, the sender continues where it left off, at byte 201. Flow control protects the receiver; the sender never sends more than the receiver can make room for. Protecting the network is the job of congestion control.
+---
