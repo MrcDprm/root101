@@ -1,3 +1,4 @@
+import encapsulation from './ag/02-katmanli-mimari/kapsulleme/konu.ts';
 import arp from './ag/04-veri-bagi/arp/konu.ts';
 import cidr from './ag/05-ag/cidr/konu.ts';
 import ipHeader from './ag/05-ag/ip-baslik/konu.ts';
@@ -6,4 +7,4 @@ import tcpConnection from './ag/06-tasima/tcp-baglanti/konu.ts';
 import type { NetworkTopic } from '@/lib/konu.ts';
 
 // Sitedeki bütün konular. Yeni konu buraya eklenir.
-export const topics: readonly NetworkTopic[] = [arp, cidr, ipHeader, linkState, tcpConnection];
+export const topics: readonly NetworkTopic[] = [encapsulation, arp, cidr, ipHeader, linkState, tcpConnection];

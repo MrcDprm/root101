@@ -1,0 +1,121 @@
+---
+baslik: Kapsülleme
+terim: Encapsulation
+karsilik: Kapsülleme
+tanim: Kapsülleme, gönderende her katmanın aldığı veriye kendi başlığını ekleyip bir alt katmana vermesi, alıcıda da her katmanın kendi başlığını okuyup çıkararak veriyi bir üst katmana vermesidir.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Bir uygulama 1200 baytlık bir mesaj gönderiyor. Taşıma katmanı TCP, ağ katmanı IPv4, bağ katmanı Ethernet. TCP ve IP başlıkları 20'şer bayt, Ethernet başlığı 14, FCS 4 bayt. Kabloya çıkan çerçeve kaç bayttır ve bunun yüzde kaçı uygulamanın verisidir?
+  adimlar:
+    - Taşıma katmanı mesaja 20 baytlık TCP başlığını ekler. Segment 1220 bayt olur.
+    - Ağ katmanı 20 baytlık IP başlığını ekler. Datagram 1240 bayt olur.
+    - Bağ katmanı önüne 14 baytlık Ethernet başlığını, arkasına 4 baytlık FCS'yi ekler. Çerçeve 1258 bayt olur.
+    - Uygulamanın verisi 1200 bayt. 1200 bölü 1258 yaklaşık 0,954 eder.
+  cevap: Çerçeve 1258 bayttır ve yaklaşık yüzde 95,4'ü uygulamanın verisidir. Kalan 58 bayt başlıklardır. Mesaj küçüldükçe başlıkların payı büyür.
+sorular:
+  - soru: Ağ katmanında oluşan veri biriminin adı nedir?
+    secenekler:
+      - Segment
+      - Datagram
+      - Çerçeve
+      - Mesaj
+    dogru: 1
+    aciklama: Uygulama katmanında mesaj, taşıma katmanında segment, ağ katmanında datagram, bağ katmanında çerçeve denir.
+  - soru: Alıcıda Ethernet başlığını kim çıkarır?
+    secenekler:
+      - Uygulama
+      - Taşıma katmanı
+      - Ağ katmanı
+      - Bağ katmanı
+    dogru: 3
+    aciklama: Her başlığı onu ekleyen katmanın karşılığı okur ve çıkarır. Ethernet başlığını gönderenin bağ katmanı ekler, alıcının bağ katmanı çıkarır.
+  - soru: Çerçeve yolda bir router'dan geçerse router hangi başlıklara bakar?
+    secenekler:
+      - Yalnızca HTTP mesajına
+      - Bağ ve ağ katmanının başlıklarına
+      - Bütün başlıklara ve veriye
+      - Hiçbir başlığa bakmaz
+    dogru: 1
+    aciklama: Router ağ katmanına kadar çıkar. Ethernet başlığını çıkarır, IP başlığına bakarak yolu seçer ve bir sonraki hat için yeni bir Ethernet başlığı ekler. TCP başlığına ve mesaja dokunmaz.
+  - soru: FCS çerçevenin neresindedir ve ne işe yarar?
+    secenekler:
+      - En başında, hedef adresi taşır
+      - En sonunda, çerçevenin yolda bozulup bozulmadığını anlamaya yarar
+      - IP başlığının içinde, paketi sıraya koyar
+      - TCP başlığının içinde, bağlantıyı kapatır
+    dogru: 1
+    aciklama: FCS çerçevenin bütün baytlarından hesaplanan bir CRC değeridir ve sona eklenir. Alıcı aynı hesabı yapar, sonuç tutmazsa çerçeveyi atar.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '1.5.2'
+    baslik: Encapsulation
+cihazlar:
+  uygulama:
+    ad: Uygulama
+    rol: Kullanıcıya hizmet veren programların katmanı. Burada curl bir HTTP isteği yazıyor, sunucuda nginx onu okuyor. Bu katmanın veri birimine mesaj denir.
+  tasima:
+    ad: Taşıma
+    rol: Mesajı doğru uygulamaya ulaştırır. TCP başlığı port numaralarını, sıra ve onay numaralarını taşır. Bu katmanın veri birimine segment denir.
+  ag:
+    ad: Ağ
+    rol: Segmenti kaynaktan hedef cihaza ulaştırır. IP başlığı kaynak ve hedef IP adreslerini taşır. Bu katmanın veri birimine datagram denir.
+  bag:
+    ad: Veri bağı
+    rol: Datagramı aynı hattaki bir sonraki cihaza ulaştırır. Ethernet başlığı MAC adreslerini taşır, sona hata denetimi için FCS eklenir. Bu katmanın veri birimine çerçeve denir.
+  fiziksel:
+    ad: Fiziksel
+    rol: Çerçevenin bitlerini kablodaki elektrik sinyaline çevirir ve karşıda geri bitlere dönüştürür. Bu katman başlık eklemez.
+  eth:
+    ad: Ethernet başlığı
+    rol: Hedef MAC, kaynak MAC ve içerideki protokolün türü. Hedef MAC aynı ağdaki sunucunun adresi, 00:1b:21:6e:4f:90.
+  ip:
+    ad: IP başlığı
+    rol: Kaynak ve hedef IP adresi, TTL, içerideki protokolün numarası ve başlığın sağlama toplamı. Protokol 6, yani içeride TCP var.
+  tcp:
+    ad: TCP başlığı
+    rol: Kaynak port 51514, hedef port 80. Sıra ve onay numarası ile PSH ve ACK bayrakları da burada.
+  http:
+    ad: HTTP isteği
+    rol: curl'ün yazdığı istek. GET satırı, Host, User-Agent ve Accept satırları ve isteği bitiren boş satır. Bu, taşınan asıl veridir.
+  fcs:
+    ad: FCS
+    rol: Çerçevenin bütün baytlarından hesaplanan 4 baytlık CRC değeri. Ağ kartı ekler ve kontrol eder, bu yüzden Wireshark onu çoğu zaman göremez.
+cerceveler:
+  mesaj: Mesaj
+  segment: Segment
+  datagram: Datagram
+  cerceve: Çerçeve
+  bitler: Bitler
+adimlar:
+  uygulama:
+    baslik: Uygulama bir mesaj yazar
+    metin: A bilgisayarında curl, aynı ağdaki 192.168.1.50 sunucusuna bir HTTP isteği hazırlar. İstek 75 baytlık düz metindir. Uygulama katmanının veri birimine mesaj denir. Mesaj bir alt katmana, taşıma katmanına verilir.
+  tasima:
+    baslik: TCP başlığı eklenir
+    metin: Taşıma katmanı mesajın önüne 20 baytlık TCP başlığını ekler. Başlıkta kaynak port 51514 ve hedef port 80 var. Karşı tarafta mesajı hangi uygulamanın alacağını bu port söyler. Artık bu bir segment.
+  ag:
+    baslik: IP başlığı eklenir
+    metin: Ağ katmanı segmentin önüne 20 baytlık IP başlığını ekler. Başlıkta kaynak 192.168.1.10 ve hedef 192.168.1.50 adresleri var. Segment artık bir datagram.
+  bag:
+    baslik: Ethernet başlığı ve FCS eklenir
+    metin: Bağ katmanı önüne 14 baytlık Ethernet başlığını, arkasına 4 baytlık FCS'yi ekler. Ethernet başlığı hedefin MAC adresini taşır. Çerçeve 133 bayt oldu, bunun 75 baytı veri. Wireshark FCS'yi görmez, bu yüzden panelde 129 bayt görünür.
+  fiziksel:
+    baslik: Bitler kabloya çıkar
+    metin: Fiziksel katman çerçeveyi bir bit dizisi olarak kabloya gönderir. İlk bitler hedef MAC adresinin ilk baytlarıdır. Bu katman başlık eklemez, yalnızca bitleri sinyale çevirir.
+  kablo:
+    baslik: Kablodan karşıya
+    metin: Bitler kablodan sunucuya ulaşır. Sunucunun fiziksel katmanı sinyali yeniden bitlere çevirir ve bitleri çerçeve olarak bağ katmanına verir.
+  alici-bag:
+    baslik: Bağ katmanı Ethernet başlığını okur
+    metin: Sunucunun bağ katmanı FCS'yi yeniden hesaplar ve gelen değerle karşılaştırır. Tutuyorsa çerçeve yolda bozulmamıştır. Hedef MAC kendi adresi olduğu için çerçeveyi kabul eder, başlığın türü IPv4 dediği için içini ağ katmanına verir.
+  alici-ag:
+    baslik: Ağ katmanı IP başlığını okur
+    metin: Ethernet başlığı ve FCS çıkarıldı, geriye datagram kaldı. Ağ katmanı hedef IP'nin kendisi olduğunu görür. Protokol alanı 6, yani TCP dediği için içini taşıma katmanına verir.
+  alici-tasima:
+    baslik: Taşıma katmanı TCP başlığını okur
+    metin: IP başlığı da çıkarıldı. TCP hedef port 80'e bakar ve segmenti o portu dinleyen web sunucusuna, nginx'e verir.
+  alici-uygulama:
+    baslik: Mesaj uygulamaya ulaşır
+    metin: Bütün başlıklar çıkarıldı, nginx yalnızca curl'ün yazdığı 75 baytlık isteği görür. Başlıklar yalnızca yolculuk içindi. nginx isteği günlüğüne yazar ve cevabını hazırlar. Cevap da aynı yolu tersinden geçecek.
+---

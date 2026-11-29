@@ -350,8 +350,38 @@ const tcpTitle = (v: Readonly<Record<string, FieldValue>>) =>
 const TCP: LayerDef = { key: 'tcp', title: tcpTitle, fields: tcpFields(false) };
 const TCP_MSS: LayerDef = { key: 'tcp-mss', title: tcpTitle, fields: tcpFields(true) };
 
-// Başlıkların taşıdığı veri; alanı yoktur, values.length bayt uzunluğundadır.
+// Başlıkların taşıdığı veri: values.length bayt sıfır ya da values.text metninin baytları.
+// Metinli verinin başlığı values.title'dır, örneğin Hypertext Transfer Protocol.
 export const DATA = 'data';
+
+// Protokol metinleri ASCII'dir; başka harf bir yazım hatasıdır.
+export function textBytes(text: string): number[] {
+  const out: number[] = [];
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code > 127) throw new FrameError(`data.text: ASCII olmayan harf ${ch}`);
+    out.push(code);
+  }
+  return out;
+}
+
+const LINE_NOTE = {
+  tr: 'Metnin bir satırı. Her harf bir bayttır, satır \\r\\n ile, yani 0d 0a baytlarıyla biter.',
+  en: 'One line of the text. Every character is one byte, and the line ends with \\r\\n, the bytes 0d 0a.',
+};
+
+// Metinli veride her satır ayrı bir alan olur; Wireshark da HTTP isteğini satır satır gösterir.
+function dataView(spec: LayerSpec, span: FieldSpan, layer: number, lang: 'tr' | 'en') {
+  const text = spec.values.text;
+  if (typeof text !== 'string') return { title: `Data (${span.end - span.start} bytes)`, fields: [] };
+  const fields: { id: string; line: string; note: string; start: number; end: number }[] = [];
+  let at = span.start;
+  text.split(/(?<=\r\n)/).forEach((line, i) => {
+    fields.push({ id: `${layer}.line${i}`, line: line.replace(/\r\n$/, '\\r\\n'), note: LINE_NOTE[lang], start: at, end: at + line.length });
+    at += line.length;
+  });
+  return { title: typeof spec.values.title === 'string' ? spec.values.title : `Data (${span.end - span.start} bytes)`, fields };
+}
 
 export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, tcp: TCP, 'tcp-mss': TCP_MSS };
 
@@ -410,6 +440,14 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
     layerStart.push(bytes.length);
     // Taşınan veri: içeriği önemsiz, yalnızca uzunluğu başlıkların hesabına girer.
     if (spec.layer === DATA) {
+      // Metin verilirse veri onun ASCII baytlarıdır, örneğin bir HTTP isteği; verilmezse length kadar sıfır.
+      const text = spec.values.text;
+      if (typeof text === 'string') {
+        const encoded = textBytes(text);
+        spans.push({ layer, field: 'text', start: bytes.length, end: bytes.length + encoded.length });
+        bytes.push(...encoded);
+        return;
+      }
       const n = Number(spec.values.length);
       if (!Number.isInteger(n) || n < 0 || n > 65535) throw new FrameError(`data.length: geçersiz uzunluk ${String(spec.values.length)}`);
       spans.push({ layer, field: 'length', start: bytes.length, end: bytes.length + n });
@@ -502,7 +540,7 @@ export interface FrameView {
 export function frameView(frame: FrameSpec, lang: 'tr' | 'en'): FrameView {
   const { bytes, spans, computed } = encodeFrame(frame);
   const layers = frame.map((spec, layer) => {
-    if (spec.layer === DATA) return { title: `Data (${String(spec.values.length)} bytes)`, fields: [] };
+    if (spec.layer === DATA) return dataView(spec, spans.find((s) => s.layer === layer) as FieldSpan, layer, lang);
     const def = LAYERS[spec.layer] as LayerDef;
     return {
       title: def.title(spec.values),

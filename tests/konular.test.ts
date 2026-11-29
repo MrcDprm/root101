@@ -9,7 +9,8 @@ import { topics } from '../icerik/index.ts';
 import { frameToScene, validateFrame } from '../src/lib/ag.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
 import { buildTimeline, generatorErrors, generators, textKeyOf } from '../src/lib/hesap/index.ts';
-import type { ComputedTopic, NetworkTopic, SceneTopic, SequenceTopic } from '../src/lib/konu.ts';
+import type { ComputedTopic, NetworkTopic, SceneTopic, SequenceTopic, StackTopic } from '../src/lib/konu.ts';
+import { LAYER_IDS, stackShapes, stackView, stackViewBox, STACK, STACK_HEIGHT } from '../src/lib/yigin.ts';
 import { NARROW, sequenceLayout, sequenceOutOfBounds, sequenceShapes, sequenceView, stateNames, validateSequence } from '../src/lib/sira.ts';
 import { topicTextSchema } from '../src/lib/metin-semasi.ts';
 import { HEADER_NARROW, HEADER_WIDE, headerCells, overflowingCells } from '../src/lib/baslik.ts';
@@ -239,6 +240,68 @@ describe.each(sequenceTopics.map((t) => [t.slug, t] as const))('%s şeması', (_
   it('dar düzen telefon genişliğine yakın, yazılar küçülmüyor', () => {
     expect(NARROW.width).toBeLessThanOrEqual(360);
     expect(NARROW.font).toBeGreaterThanOrEqual(10.5);
+  });
+});
+
+const stackTopics = topics.filter((t): t is StackTopic => t.kind === 'yigin');
+
+describe.each(stackTopics.map((t) => [t.slug, t] as const))('%s yığını', (_slug, topic) => {
+  const states = resolveStates(topic.timeline);
+  const ids = topic.timeline.steps.map((s) => s.id);
+  const refs = Object.keys(topic.frames ?? {});
+
+  it('blokların bayt sayıları çerçevenin katmanlarıyla aynı', () => {
+    const frame = topic.frames?.cerceve;
+    if (!frame) throw new Error('çerçeve yok');
+    const { spans } = encodeFrame(frame);
+    const layerBytes = (i: number) => spans.filter((s) => s.layer === i).reduce((n, s) => n + s.end - s.start, 0);
+    const sizes = Object.fromEntries(frame.map((l, i) => [l.layer, layerBytes(i)]));
+    const byId = Object.fromEntries(topic.stack.blocks.map((b) => [b.id, b.bytes]));
+    expect([byId.eth, byId.ip, byId.tcp, byId[topic.stack.dataBlock]]).toEqual([sizes.eth, sizes.ipv4, sizes.tcp, sizes.data]);
+  });
+
+  it('her adımın verisi geçerli: birim adı, katman ve bloklar tanımlı', () => {
+    const blockIds = topic.stack.blocks.map((b) => b.id);
+    const problems = states.flatMap((s, i) =>
+      Object.entries(s).flatMap(([id, e]) => {
+        const where = `${ids[i]}: ${id}`;
+        if (e.kind === 'pdu') {
+          const layer = Number(e.layer);
+          return Number.isInteger(layer) && layer >= 0 && layer < LAYER_IDS.length && (e.side === 0 || e.side === 1) ? [] : [`${where}: katman ya da taraf geçersiz`];
+        }
+        if (e.kind === 'block') return blockIds.includes(String(e.block)) && ['new', 'read', 'normal'].includes(String(e.state)) ? [] : [`${where}: blok geçersiz`];
+        if (e.kind === 'active') return LAYER_IDS.includes(e.layer as never) ? [] : [`${where}: katman geçersiz`];
+        if (e.kind === 'frame') return refs.includes(String(e.ref)) ? [] : [`${where}: çerçeve tanımı yok`];
+        if (e.kind === 'terminal') return typeof e.text === 'string' ? [] : [`${where}: metin gerekli`];
+        return [`${where}: bilinmeyen tür ${String(e.kind)}`];
+      }),
+    );
+    expect(problems).toEqual([]);
+    for (const f of Object.values(topic.frames ?? {})) expect(() => encodeFrame(f)).not.toThrow();
+  });
+
+  it.each(LANGS)('%s metninde her katmanın, bloğun ve birimin adı var', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const units = [...new Set(states.flatMap((s) => Object.values(s).filter((e) => e.kind === 'pdu').map((e) => String(e.name))))];
+    expect([...LAYER_IDS, ...topic.stack.blocks.map((b) => b.id)].filter((id) => !text.cihazlar[id])).toEqual([]);
+    expect([...units, ...refs].filter((u) => !text.cerceveler[u])).toEqual([]);
+  });
+
+  it.each(LANGS)('%s metniyle hiçbir adımda üst üste binme yok, telefonda birim görünen yarıda', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const problems = states.flatMap((s, i) => {
+      const view = stackView(topic.stack, s);
+      const shapes = stackShapes(topic.stack, view, text.cerceveler[view.pdu?.name ?? ''] ?? '');
+      const box = stackViewBox(view);
+      const unit = shapes.filter((x) => x.id.startsWith('blok-') || x.id === 'bitler' || x.id === 'birim-adi');
+      const outside = unit.filter((x) => x.parts.some((part) => part.some(([px, py]) => px < box.x || px > box.x + box.width || py < 0 || py > STACK_HEIGHT)));
+      return [
+        ...findOverlaps(shapes).map((o) => `${ids[i]}: ${o.join(' ile ')}`),
+        ...outside.map((x) => `${ids[i]}: ${x.id} telefonda görünmüyor`),
+      ];
+    });
+    expect(problems).toEqual([]);
+    expect(STACK.half * 2).toBe(STACK.width);
   });
 });
 
