@@ -1,4 +1,4 @@
-import { INK, IsoProvider, Laptop, Pick, Server, type Rect, type Selection } from '@root101/cizim';
+import { INK, IsoProvider, Laptop, Pick, Router, Server, type Rect, type Selection } from '@root101/cizim';
 import {
   DRAWN,
   headerLines,
@@ -84,7 +84,7 @@ export default function SiraSemasi({
             <g>
               <rect x={box.x} y={box.y} width={box.width} height={box.height} fill="transparent" />
               <IsoProvider projection={iconProjection(l, x, lane.device)}>
-                {lane.device === 'laptop' ? <Laptop x={0} y={0} /> : <Server x={0} y={0} />}
+                {lane.device === 'laptop' ? <Laptop x={0} y={0} /> : lane.device === 'router' ? <Router x={0} y={0} /> : <Server x={0} y={0} />}
               </IsoProvider>
               {/* Ad ve adres tek yazıdır: ekran okuyucu ikisini arada boşlukla okur. */}
               <text textAnchor="middle" fill={INK}>
