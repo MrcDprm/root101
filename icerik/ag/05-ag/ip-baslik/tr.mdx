@@ -1,0 +1,95 @@
+---
+baslik: IP paket başlığı ve parçalama
+terim: IPv4 Header and Fragmentation
+karsilik: IPv4 başlığı ve parçalama
+tanim: IPv4 başlığı her datagramın kimliğini, boyunu ve yol bilgisini taşır. Datagram bir hattın MTU'sundan büyükse veri parçalara bölünür ve hedefte bu başlık alanlarıyla yeniden birleştirilir.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Kendin dene: datagram boyu ve MTU'
+  ipucu: Datagram boyu başlık dahil 28 ile 65535 bayt, MTU 68 ile 65535 bayt arasında olabilir. En fazla 8 parça gösterilir.
+  alanlar:
+    boy: Datagram boyu, bayt
+    mtu: MTU, bayt
+hatalar:
+  format: Her iki kutuya da tam sayı yaz.
+  boy: Datagram boyu 28 ile 65535 bayt arasında olmalı.
+  mtu: MTU 68 ile 65535 bayt arasında olmalı.
+  cok: Bu değerlerle 8'den fazla parça oluşuyor. MTU'yu büyüt ya da datagramı küçült.
+cozumluSoru:
+  soru: 1820 baytlık bir IP datagramı, MTU'su 510 bayt olan bir hattan geçecek. Başlık 20 bayt. Kaç parça oluşur, son parçanın Total Length ve Fragment Offset değerleri nedir?
+  adimlar:
+    - Veri 1820 eksi 20, yani 1800 bayt. Her parça kendi 20 baytlık başlığını taşıdığı için parça başına en fazla 490 bayt veri sığar.
+    - Fragment Offset 8 baytlık birimle yazılır, bu yüzden son parça dışındaki parçaların verisi 8'in katı olmalı. 490'a kadar olan en büyük 8'in katı 488.
+    - 1800 bayt 488, 488, 488 ve 336 bayta bölünür. Dört parça oluşur.
+    - Son parça 3 çarpı 488, yani 1464. bayttan başlar. Fragment Offset 1464 bölü 8, yani 183. Total Length 336 artı 20, yani 356.
+  cevap: Dört parça oluşur. Son parçanın Total Length değeri 356, Fragment Offset değeri 183 ve MF biti 0. Kendin dene kutusuna 1820 ve 510 yazarak kontrol edebilirsin.
+sorular:
+  - soru: Fragment Offset alanı hangi birimle yazılır?
+    secenekler:
+      - Bayt
+      - 8 baytlık birim
+      - 32 bitlik sözcük
+      - Parçanın sıra numarası
+    dogru: 1
+    aciklama: Alan 13 bittir. Bayt cinsinden yazılsaydı en fazla 8191. bayt gösterilebilirdi. 8 baytlık birimle bütün datagram kapsanır, bu yüzden son parça dışındaki parçaların verisi 8'in katıdır.
+  - soru: Alıcı bir parçanın son parça olduğunu nereden anlar?
+    secenekler:
+      - MF biti 0'dır
+      - Total Length değeri diğerlerinden küçüktür
+      - Identification değeri 0'dır
+      - TTL değeri 1'dir
+    dogru: 0
+    aciklama: Son parça dışındaki bütün parçalarda MF 1'dir. Son parça daha küçük olmak zorunda değildir, veri tam bölünürse diğerleriyle aynı boyda olur.
+  - soru: Parçalar nerede birleştirilir?
+    secenekler:
+      - Parçalamayı yapan router'da
+      - Yoldaki her router'da
+      - Yalnızca hedef cihazda
+      - Hedeften bir önceki router'da
+    dogru: 2
+    aciklama: Parçalar farklı yollardan gidebilir ve yoldaki bir hattın MTU'su daha da küçük olabilir. Bu yüzden IPv4'te birleştirme yalnızca hedefte yapılır.
+  - soru: Aynı datagramın parçalarında hangi alan değişmez?
+    secenekler:
+      - Total Length
+      - Fragment Offset
+      - Identification
+      - Header Checksum
+    dogru: 2
+    aciklama: Alıcı aynı datagrama ait parçaları Identification değeriyle, kaynak ve hedef adresiyle ve protokolle tanır. Diğer üç alan parçadan parçaya değişir.
+  - soru: DF biti 1 olan bir datagram, MTU'su kendisinden küçük bir hatta gelirse router ne yapar?
+    secenekler:
+      - Datagramı parçalar
+      - Datagramı atar ve kaynağa ICMP hata mesajı gönderir
+      - Hattın MTU'sunu büyütür
+      - Datagramı olduğu gibi gönderir
+    dogru: 1
+    aciklama: DF parçalamayı yasaklar. Router datagramı atar ve kaynağa ICMP fragmentation needed mesajı gönderir. Path MTU discovery bu mesajlarla yoldaki en küçük MTU'yu bulur.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '4.3.1'
+    baslik: IPv4 Datagram Format
+  - eser: RFC 791
+    baslik: Internet Protocol
+  - eser: RFC 1191
+    baslik: Path MTU Discovery
+adimlar:
+  datagram:
+    baslik: '{boy} baytlık datagram'
+    metin: Bilgisayar 203.0.113.80 adresine {boy} baytlık bir IP datagramı gönderecek, {baslik} bayt başlık ve {veri} bayt veri. Total Length alanı başlık dahil bütün boyu taşır. Identification 777, Flags 000, Fragment Offset 0.
+  mtu:
+    baslik: Hattın MTU'su {mtu} bayt
+    metin: Çıkış hattı en fazla {mtu} baytlık datagram taşıyabilir, datagram daha büyük. Her parça kendi {baslik} baytlık başlığını taşıyacağı için parça başına {mtu} eksi {baslik} bayt veri sığar ve bu sayı 8'in katına yuvarlanır, {parcaVeri} bayt. Veri {n} parçaya bölünecek.
+  parca:
+    baslik: '{sira}. parça'
+    metin: Bu parça verinin {bas} ile {bit}. baytları arasını, yani {uzunluk} bayt taşır ve Total Length {toplam} olur. MF biti 1, arkadan başka parça geliyor. Fragment Offset {ofset}, başlangıç baytı olan {bas} sayısının 8'e bölümü. Identification bütün parçalarda 777 kalır, sağlama toplamı her parça için yeniden hesaplanır.
+  son:
+    baslik: Son parça
+    metin: Son parça kalan {uzunluk} baytı, {bas} ile {bit}. baytlar arasını taşır. Total Length {toplam}, Fragment Offset {ofset}. MF biti 0, alıcı son parça olduğunu buradan anlar. Son parçanın verisi 8'in katı olmak zorunda değildir.
+  birlestirme:
+    baslik: Alıcı birleştirir
+    metin: Parçalar yalnızca hedefte birleştirilir, yoldaki router'lar birleştirmez. Alıcı Identification değeri 777 olan parçaları toplar ve Fragment Offset'e göre sıraya koyar. Verinin toplam boyunu MF biti 0 olan son parçadan bulur, {sonOfset} çarpı 8 artı {sonUzunluk}, yani {veri} bayt. Tek bir parça bile kaybolursa datagramın tamamı atılır.
+  sigar:
+    baslik: Parçalamaya gerek yok
+    metin: Datagram {boy} bayt ve çıkış hattının MTU'su {mtu} bayt, yani datagram hatta sığıyor. Olduğu gibi gönderilir, MF 0 ve Fragment Offset 0 kalır. Parçalamayı görmek için datagramı büyüt ya da MTU'yu küçült.
+---

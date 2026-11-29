@@ -1,0 +1,95 @@
+---
+baslik: IP header and fragmentation
+terim: IPv4 Header and Fragmentation
+karsilik: the IPv4 header and splitting a datagram into fragments
+tanim: The IPv4 header carries the identity, size and routing information of every datagram. When a datagram is larger than a link's MTU, its data is split into fragments, which are put back together at the destination using these header fields.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Try it: datagram size and MTU'
+  ipucu: The datagram size including the header can be 28 to 65535 bytes, the MTU 68 to 65535 bytes. At most 8 fragments are shown.
+  alanlar:
+    boy: Datagram size, bytes
+    mtu: MTU, bytes
+hatalar:
+  format: Enter a whole number in both boxes.
+  boy: The datagram size must be between 28 and 65535 bytes.
+  mtu: The MTU must be between 68 and 65535 bytes.
+  cok: These values give more than 8 fragments. Make the MTU larger or the datagram smaller.
+cozumluSoru:
+  soru: A 1820-byte IP datagram is about to cross a link whose MTU is 510 bytes. The header is 20 bytes. How many fragments are made, and what are the Total Length and Fragment Offset of the last one?
+  adimlar:
+    - The data is 1820 minus 20, which is 1800 bytes. Each fragment carries its own 20-byte header, so at most 490 bytes of data fit in a fragment.
+    - Fragment Offset is written in 8-byte units, so the data of every fragment except the last must be a multiple of 8. The largest multiple of 8 up to 490 is 488.
+    - The 1800 bytes are split into 488, 488, 488 and 336 bytes. Four fragments are made.
+    - The last fragment starts at byte 3 times 488, which is 1464. Its Fragment Offset is 1464 divided by 8, which is 183. Its Total Length is 336 plus 20, which is 356.
+  cevap: Four fragments are made. The last one has Total Length 356, Fragment Offset 183 and the MF bit set to 0. You can check this by entering 1820 and 510 in the try-it box.
+sorular:
+  - soru: In which unit is the Fragment Offset field written?
+    secenekler:
+      - Bytes
+      - 8-byte units
+      - 32-bit words
+      - The fragment's sequence number
+    dogru: 1
+    aciklama: The field is 13 bits. In bytes it could only reach byte 8191. In 8-byte units it covers the whole datagram, which is why the data of every fragment except the last is a multiple of 8.
+  - soru: How does the receiver know that a fragment is the last one?
+    secenekler:
+      - Its MF bit is 0
+      - Its Total Length is smaller than the others
+      - Its Identification is 0
+      - Its TTL is 1
+    dogru: 0
+    aciklama: Every fragment except the last has MF set to 1. The last fragment does not have to be smaller; if the data divides evenly, it is the same size as the others.
+  - soru: Where are the fragments put back together?
+    secenekler:
+      - At the router that fragmented them
+      - At every router on the way
+      - Only at the destination host
+      - At the router just before the destination
+    dogru: 2
+    aciklama: Fragments can take different paths, and a link further on can have an even smaller MTU. That is why in IPv4 reassembly happens only at the destination.
+  - soru: Which field stays the same in all fragments of a datagram?
+    secenekler:
+      - Total Length
+      - Fragment Offset
+      - Identification
+      - Header Checksum
+    dogru: 2
+    aciklama: The receiver recognises the fragments of one datagram by the Identification value, the source and destination addresses and the protocol. The other three fields change from fragment to fragment.
+  - soru: A datagram with the DF bit set reaches a link with a smaller MTU. What does the router do?
+    secenekler:
+      - It fragments the datagram
+      - It drops the datagram and sends an ICMP error message to the source
+      - It makes the link's MTU larger
+      - It sends the datagram as it is
+    dogru: 1
+    aciklama: DF forbids fragmentation. The router drops the datagram and sends an ICMP fragmentation needed message to the source. Path MTU discovery uses these messages to find the smallest MTU on the path.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '4.3.1'
+    baslik: IPv4 Datagram Format
+  - eser: RFC 791
+    baslik: Internet Protocol
+  - eser: RFC 1191
+    baslik: Path MTU Discovery
+adimlar:
+  datagram:
+    baslik: 'A {boy}-byte datagram'
+    metin: The computer is about to send a {boy}-byte IP datagram to 203.0.113.80, {baslik} bytes of header and {veri} bytes of data. The Total Length field holds the whole size including the header. Identification is 777, Flags 000, Fragment Offset 0.
+  mtu:
+    baslik: The link's MTU is {mtu} bytes
+    metin: The outgoing link carries datagrams of at most {mtu} bytes, and this datagram is larger. Each fragment will carry its own {baslik}-byte header, so {mtu} minus {baslik} bytes of data fit in a fragment, rounded down to a multiple of 8, which is {parcaVeri} bytes. The data will be split into {n} fragments.
+  parca:
+    baslik: 'Fragment {sira}'
+    metin: This fragment carries bytes {bas} to {bit} of the data, {uzunluk} bytes, so its Total Length is {toplam}. The MF bit is 1, more fragments follow. Fragment Offset is {ofset}, the starting byte {bas} divided by 8. Identification stays 777 in every fragment, and the checksum is computed again for each fragment.
+  son:
+    baslik: The last fragment
+    metin: The last fragment carries the remaining {uzunluk} bytes, bytes {bas} to {bit}. Total Length is {toplam} and Fragment Offset is {ofset}. The MF bit is 0, which tells the receiver this is the last fragment. The data of the last fragment does not have to be a multiple of 8.
+  birlestirme:
+    baslik: The receiver reassembles
+    metin: Fragments are put back together only at the destination; the routers on the way do not reassemble them. The receiver collects the fragments whose Identification is 777 and orders them by Fragment Offset. It finds the total data size from the last fragment, whose MF bit is 0, {sonOfset} times 8 plus {sonUzunluk}, which is {veri} bytes. If even one fragment is lost, the whole datagram is dropped.
+  sigar:
+    baslik: No fragmentation needed
+    metin: The datagram is {boy} bytes and the outgoing link's MTU is {mtu} bytes, so the datagram fits. It is sent as it is, with MF 0 and Fragment Offset 0. To see fragmentation, make the datagram larger or the MTU smaller.
+---
