@@ -3,12 +3,15 @@ import { Scene } from '@root101/cizim';
 import { useInputBox } from '@root101/cekirdek/react';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import BaslikYapisi from '@/components/sahneler/BaslikYapisi.tsx';
+import SinyalSahnesi from '@/components/sahneler/SinyalSahnesi.tsx';
 import BitIzgarasi, { bitRows, prefixOf } from '@/components/sahneler/BitIzgarasi.tsx';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { frameToScene, tableOf, terminals } from '@/lib/ag.ts';
 import { HEADER_NARROW, HEADER_WIDE, headerCells } from '@/lib/baslik.ts';
 import { buildTimeline, generators, textKeyOf, type GeneratorId, type NumberField } from '@/lib/hesap/index.ts';
 import { barOf, headerOf } from '@/lib/hesap/parcalama.ts';
+import { signalOf } from '@/lib/hesap/hatkodlama.ts';
+import { SIGNAL_NARROW, SIGNAL_WIDE } from '@/lib/sinyal.ts';
 import { tagScaleFor } from '@/lib/odak.ts';
 import BilgiKarti from './BilgiKarti.tsx';
 import GrafFormu from './GrafFormu.tsx';
@@ -27,6 +30,8 @@ interface Props {
   readonly inputHint: string;
   // Sayı kutularının etiketleri; yalnızca birkaç sayıyla girilen konularda.
   readonly fieldLabels?: Readonly<Record<string, string>>;
+  // Sahnede tıklanabilen parçaların adı ve görevi, örneğin sinyal sahnesinin satırları.
+  readonly parts?: Readonly<Record<string, { readonly ad: string; readonly rol: string }>>;
   readonly errors: Readonly<Record<string, string>>;
   readonly ui: UiStrings;
   readonly title: string;
@@ -38,7 +43,7 @@ const varsOf = (frame: SceneState): Record<string, string | number> => {
 };
 
 // Adımları algoritmanın ürettiği konuların oynatıcısı. Kullanıcı girdiyi değiştirip yeniden hesaplatabilir.
-export default function HesapOynatici({ generator, input, stepTexts, rowLabels, inputLabel, inputHint, fieldLabels = {}, errors, ui, title }: Props) {
+export default function HesapOynatici({ generator, input, stepTexts, rowLabels, inputLabel, inputHint, fieldLabels = {}, parts = {}, errors, ui, title }: Props) {
   const inputId = useId();
   const errorId = useId();
   const box = useInputBox(input, (text) => {
@@ -68,6 +73,9 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   const cells = header ? headerCells(header.frame, 0) : [];
   const [picked, setPicked] = useState<string | null>(null);
   const pickedCell = cells.find((c) => c.id === picked);
+  // Sinyal sahnesi: satırın adına tıklayınca o kodlamanın kuralı açılır.
+  const signal = signalOf(frame);
+  const pickedRow = signal && picked?.startsWith('satir-') ? picked.slice(6) : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -168,6 +176,27 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
             <p className="ipucu secim-ipucu">{ui.headerHint}</p>
           )}
         </>
+      ) : signal ? (
+        <>
+          <div className="sahne sinyal-sahne">
+            <SinyalSahnesi
+              signal={signal}
+              layout={narrow ? SIGNAL_NARROW : SIGNAL_WIDE}
+              labels={rowLabels}
+              title={title}
+              selection={{
+                selected: pickedRow ? `satir-${pickedRow}` : null,
+                names: Object.fromEntries(Object.keys(parts).map((k) => [`satir-${k}`, rowLabels[k] ?? k])),
+                onSelect: (id: string) => setPicked((s) => (s === id ? null : id)),
+              }}
+            />
+          </div>
+          {pickedRow && parts[pickedRow] ? (
+            <BilgiKarti content={{ kind: 'device', title: parts[pickedRow].ad, text: parts[pickedRow].rol }} ui={ui} onClose={() => setPicked(null)} />
+          ) : (
+            <p className="ipucu secim-ipucu">{ui.signalHint}</p>
+          )}
+        </>
       ) : built.scene ? (
         <div className="sahne">
           {/* Telefonda sahnenin tamamı görünür; etiketler okunur kalsın diye büyür. */}
@@ -203,7 +232,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
                   <tr>
                     {table.header.map((h, i) => (
                       <th key={i} scope="col">
-                        {i === 0 ? ui[tableText.first] : h}
+                        {i === 0 ? ui[tableText.first] : (rowLabels[h] ?? h)}
                       </th>
                     ))}
                   </tr>

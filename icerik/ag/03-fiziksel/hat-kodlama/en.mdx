@@ -1,0 +1,104 @@
+---
+baslik: Line coding
+terim: Line Coding
+karsilik: turning bits into signal levels on the wire
+tanim: Line coding is the rule that turns bits into high and low signal levels on the cable. The rule also decides whether the receiver can count the bits correctly.
+zorluk: kolay
+sure: 8
+girdi:
+  etiket: 'Try it: a bit sequence'
+  ipucu: Enter 4 to 16 zeros and ones, for example 11110000 or 0000 0000. Spaces are ignored.
+hatalar:
+  format: Enter only 0 and 1.
+  uzunluk: The sequence must be 4 to 16 bits long.
+satirlar:
+  bitler: Bits
+  saat: Clock
+  nrz: NRZ-L
+  nrzi: NRZI
+  manchester: Manchester
+  gecis: Transitions
+  duz: Longest flat part, bits
+cihazlar:
+  bitler:
+    ad: Bits
+    rol: The bit sequence to send. Each bit lasts one clock period. The dashed lines are the bit boundaries.
+  saat:
+    ad: Clock
+    rol: A clock signal that marks the bit boundaries, high in the first half of each period and low in the second. It is not sent on the cable separately; it is drawn for comparison.
+  nrz:
+    ad: NRZ-L
+    rol: A 1 is a high level for the whole bit and a 0 is a low level. When the same bit repeats, the signal does not change at all.
+  nrzi:
+    ad: NRZI
+    rol: A 1 changes the level at the start of the bit, a 0 keeps it. The level is taken as low at the start. Runs of zeros stay flat.
+  manchester:
+    ad: Manchester
+    rol: Every bit has a transition in its middle. Under the IEEE 802.3 rule a 1 goes from low to high and a 0 from high to low. 10BASE-T Ethernet uses this coding.
+cozumluSoru:
+  soru: The bits 11000000 are sent with Manchester under the IEEE 802.3 rule. How many times does the signal change level?
+  adimlar:
+    - Every bit has one transition in its middle. 8 bits give 8 transitions.
+    - A transition at a bit boundary is needed only when the two neighbouring bits are the same. A 1 goes from low to high, so it ends high, and the next 1 has to start low. The opposite holds for 0.
+    - The neighbouring pairs are 1 and 1 once, 1 and 0 once, 0 and 0 five times. Six pairs have equal bits, so there are 6 transitions at the boundaries.
+    - In total 8 plus 6.
+  cevap: The signal changes level 14 times. With the same bits NRZ-L changes only once. You can see this in the comparison table by entering 11000000 in the try-it box.
+sorular:
+  - soru: What is the biggest problem of NRZ-L?
+    secenekler:
+      - When the same bit repeats, the signal does not change and the receiver's clock can drift
+      - It needs twice the bandwidth for every bit
+      - 0 and 1 cannot be told apart
+      - It only works on fibre
+    dogru: 0
+    aciklama: The receiver counts bits by looking at the transitions in the signal. In a long flat part it has to rely on its own clock, and if the clocks differ slightly it misses a bit or counts one too many.
+  - soru: When is there a transition at a bit boundary in Manchester?
+    secenekler:
+      - At every boundary
+      - At no boundary
+      - Only when the two neighbouring bits are the same
+      - Only when going from 1 to 0
+    dogru: 2
+    aciklama: The direction of the transition in the middle of the bit is fixed, so when the same bit repeats, the signal has to return to the starting level at the boundary. Different bits do not need this.
+  - soru: Which sequence produces no transitions at all with NRZI?
+    secenekler:
+      - '11111111'
+      - '00000000'
+      - '01010101'
+      - '10101010'
+    dogru: 1
+    aciklama: In NRZI only 1s change the level. In a sequence of zeros the signal stays flat from start to end. 4B/5B coding prevents this by putting enough 1s into the data.
+  - soru: Because of Manchester, how many signal changes per second does 10 Mbit/s 10BASE-T Ethernet need at most?
+    secenekler:
+      - 5 million
+      - 10 million
+      - 20 million
+      - 40 million
+    dogru: 2
+    aciklama: Every bit is split into two halves, and in the worst case each half starts with a transition. 10 million bits need 20 million signal units, which is 20 Mbaud.
+kaynaklar:
+  - eser: Peterson and Davie, Computer Networks A Systems Approach, 5th edition
+    bolum: '2.2'
+    baslik: Encoding
+  - eser: IEEE 802.3
+    baslik: Ethernet
+adimlar:
+  bitler:
+    baslik: 'A sequence of {n} bits'
+    metin: The bits to send are {bitler}. The cable knows only two levels, a high and a low voltage. Line coding is the rule that turns bits into these levels. The clock signal at the top marks the bit boundaries; the sender sends one bit per clock period.
+  nrz:
+    baslik: NRZ-L, 1 is high and 0 is low
+    metin: The simplest rule. A 1 is a high level for the whole bit and a 0 is a low level. The signal does not return to zero in the middle of the bit, which gives the name Non-Return to Zero. Some books pick the levels the other way round; the idea is the same.
+  nrz-sorun:
+    baslik: In a long run the signal stays flat
+    metin: 'Between bits {bas} and {son}, {uzun} copies of {uzunBit} come one after another, and NRZ-L does not change at all during that time. The receiver counts bits by looking at the transitions in the signal. Without transitions it counts with its own clock, and if the clocks differ slightly it misses a bit or counts one too many. The longer the run, the larger the risk.'
+  nrzi:
+    baslik: NRZI, a 1 changes the level
+    metin: In NRZI a 1 changes the level at the start of the bit and a 0 keeps it. Runs of 1s now give a transition in every bit. But zeros still stay flat; in this sequence the longest part where the signal does not change is {nrziDuz} bits. 4B/5B coding solves this by putting enough 1s into the data. FDDI and 100BASE-FX use the two together.
+  manchester:
+    baslik: Manchester, a transition in the middle of every bit
+    metin: In Manchester every bit has a transition in its middle. Under Ethernet's rule a 1 goes from low to high and a 0 from high to low. Some books pick the opposite direction. When the same bit repeats, a transition is needed at the bit boundary as well. In this sequence Manchester makes {manGecis} transitions and NRZ-L {nrzGecis}.
+  saat:
+    baslik: Transitions carry the clock, the price is speed
+    metin: Manchester changes at least once in every bit, so the receiver adjusts its clock to these transitions and no separate clock line is needed. The price is that the signal may change twice as often. That is why 10 Mbit/s 10BASE-T Ethernet needs 20 million signal changes per second, which is 20 Mbaud. Faster Ethernet types use other codings.
+---
