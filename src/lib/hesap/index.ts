@@ -5,6 +5,8 @@ import { DIJKSTRA_STEP_IDS, dijkstraScene, dijkstraTimeline, parseGraph } from '
 import { FRAG_STEP_IDS, fragTimeline, MIN_MTU, MIN_SIZE, parseFragInput } from './parcalama.ts';
 import { LINE_STEP_IDS, lineTimeline, parseBits } from './hatkodlama.ts';
 import { ETH_STEP_IDS, ethTimeline, parseEthInput } from './ethernet.ts';
+import { parseDestination, ROUTE_STEP_IDS, routeTimeline } from './yonlendirme.ts';
+import { parseSubnetInput, SUBNET_STEP_IDS, subnetTimeline } from './altaglar.ts';
 import { CONGESTION_STEP_IDS, congestionTimeline, MAX_THRESHOLD, MIN_THRESHOLD, parseCongestionInput, ROUNDS } from './tikaniklik.ts';
 
 // Adımları kullanıcının girdisinden üreten konular. Tarayıcıya fonksiyon gönderilemediği için konu, üreticisini adıyla seçer.
@@ -18,6 +20,18 @@ export interface NumberField {
 
 export const generators = {
   cidr: { stepIds: CIDR_STEP_IDS as readonly string[], form: 'text', inputMode: 'decimal' },
+  yonlendirme: {
+    stepIds: ROUTE_STEP_IDS as readonly string[],
+    form: 'text',
+    inputMode: 'decimal',
+    table: { title: 'routeTable', first: 'rowColumn' },
+  },
+  altaglar: {
+    stepIds: SUBNET_STEP_IDS as readonly string[],
+    form: 'text',
+    inputMode: 'text',
+    table: { title: 'subnetTable', first: 'subnetColumn' },
+  },
   ethernet: {
     stepIds: ETH_STEP_IDS as readonly string[],
     form: 'text',
@@ -68,6 +82,14 @@ export function buildTimeline(id: GeneratorId, input: string): BuildResult {
       const parsed = parseCidr(input);
       return parsed.ok ? { ok: true, timeline: cidrTimeline(parsed.value) } : { ok: false, error: parsed.error };
     }
+    case 'yonlendirme': {
+      const parsed = parseDestination(input);
+      return parsed.ok ? { ok: true, timeline: routeTimeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
+    case 'altaglar': {
+      const parsed = parseSubnetInput(input);
+      return parsed.ok ? { ok: true, timeline: subnetTimeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
     case 'ethernet': {
       const parsed = parseEthInput(input);
       return parsed.ok ? { ok: true, timeline: ethTimeline(parsed.value) } : { ok: false, error: parsed.error };
@@ -100,6 +122,8 @@ export const generatorErrors: Readonly<Record<GeneratorId, readonly string[]>> =
   parcalama: ['format', 'boy', 'mtu', 'cok'],
   hatkodlama: ['format', 'uzunluk'],
   ethernet: ['bos', 'uzun'],
+  yonlendirme: ['format', 'ip'],
+  altaglar: ['format', 'ip', 'prefix', 'ag', 'sayi', 'kucuk'],
   tikaniklik: ['format', 'esik', 'tur', 'yakin'],
 };
 
