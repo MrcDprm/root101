@@ -1,14 +1,19 @@
 import type { SceneState } from '@root101/cekirdek';
 import { Scene } from '@root101/cizim';
 import { useInputBox } from '@root101/cekirdek/react';
-import { useId, useRef, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import BaslikYapisi from '@/components/sahneler/BaslikYapisi.tsx';
 import BitIzgarasi, { bitRows, prefixOf } from '@/components/sahneler/BitIzgarasi.tsx';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { frameToScene, tableOf, terminals } from '@/lib/ag.ts';
-import { buildTimeline, generators, textKeyOf, type GeneratorId } from '@/lib/hesap/index.ts';
+import { HEADER_NARROW, HEADER_WIDE, headerCells } from '@/lib/baslik.ts';
+import { buildTimeline, generators, textKeyOf, type GeneratorId, type NumberField } from '@/lib/hesap/index.ts';
+import { barOf, headerOf } from '@/lib/hesap/parcalama.ts';
 import { tagScaleFor } from '@/lib/odak.ts';
+import BilgiKarti from './BilgiKarti.tsx';
 import GrafFormu from './GrafFormu.tsx';
 import Kontroller, { type StepText } from './Kontroller.tsx';
+import SayiFormu from './SayiFormu.tsx';
 import TerminalPaneli from './TerminalPaneli.tsx';
 import { useNarrow, useStepPlayer } from './usePlayer.ts';
 
@@ -20,6 +25,8 @@ interface Props {
   readonly rowLabels: Readonly<Record<string, string>>;
   readonly inputLabel: string;
   readonly inputHint: string;
+  // Sayı kutularının etiketleri; yalnızca birkaç sayıyla girilen konularda.
+  readonly fieldLabels?: Readonly<Record<string, string>>;
   readonly errors: Readonly<Record<string, string>>;
   readonly ui: UiStrings;
   readonly title: string;
@@ -31,7 +38,7 @@ const varsOf = (frame: SceneState): Record<string, string | number> => {
 };
 
 // Adımları algoritmanın ürettiği konuların oynatıcısı. Kullanıcı girdiyi değiştirip yeniden hesaplatabilir.
-export default function HesapOynatici({ generator, input, stepTexts, rowLabels, inputLabel, inputHint, errors, ui, title }: Props) {
+export default function HesapOynatici({ generator, input, stepTexts, rowLabels, inputLabel, inputHint, fieldLabels = {}, errors, ui, title }: Props) {
   const inputId = useId();
   const errorId = useId();
   const box = useInputBox(input, (text) => {
@@ -53,13 +60,21 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   const range = Object.values(frame).find((e) => e.kind === 'range');
   const formula = Object.values(frame).find((e) => e.kind === 'formula');
   const table = tableOf(frame);
+  const config = generators[generator];
+  const tableText = 'table' in config ? config.table : { title: 'algorithmTable', first: 'stepColumn' } as const;
+
+  // Başlık yapısı olan konularda bir alana tıklayınca ne işe yaradığı açılır.
+  const header = headerOf(frame);
+  const cells = header ? headerCells(header.frame, 0) : [];
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedCell = cells.find((c) => c.id === picked);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     box.submit();
   };
 
-  const form = generators[generator].form;
+  const form = config.form;
   const formEl = (
     <form className="deneme" onSubmit={submit} noValidate aria-describedby={error ? errorId : undefined}>
       {form === 'text' ? (
@@ -79,6 +94,20 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
             <button type="submit">{ui.calculate}</button>
           </div>
         </>
+      ) : form === 'numbers' ? (
+        <fieldset className="sayilar">
+          <legend>{inputLabel}</legend>
+          <SayiFormu
+            value={box.draft}
+            onChange={box.setDraft}
+            fields={'fields' in config ? (config.fields as readonly NumberField[]) : []}
+            labels={fieldLabels}
+            invalid={!!error}
+          />
+          <div className="satir">
+            <button type="submit">{ui.calculate}</button>
+          </div>
+        </fieldset>
       ) : (
         <>
           <GrafFormu
@@ -115,7 +144,31 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
         formEl
       )}
 
-      {built.scene ? (
+      {header ? (
+        <>
+          <div className="sahne baslik-sahne">
+            <BaslikYapisi
+              cells={cells}
+              changed={header.changed}
+              bar={barOf(frame)}
+              layout={narrow ? HEADER_NARROW : HEADER_WIDE}
+              title={title}
+              dataLabel={fill(ui.dataBytes, { n: barOf(frame)?.total ?? 0 })}
+              changedLabel={ui.changedField}
+              selection={{
+                selected: pickedCell ? pickedCell.id : null,
+                names: Object.fromEntries(cells.map((c) => [c.id, `${c.name} ${c.value}`])),
+                onSelect: (id: string) => setPicked((s) => (s === id ? null : id)),
+              }}
+            />
+          </div>
+          {pickedCell ? (
+            <BilgiKarti content={{ kind: 'device', title: pickedCell.name, text: ui.lang === 'en' ? pickedCell.en : pickedCell.tr }} ui={ui} onClose={() => setPicked(null)} />
+          ) : (
+            <p className="ipucu secim-ipucu">{ui.headerHint}</p>
+          )}
+        </>
+      ) : built.scene ? (
         <div className="sahne">
           {/* Telefonda sahnenin tamamı görünür; etiketler okunur kalsın diye büyür. */}
           <Scene spec={frameToScene(built.scene, frame)} title={title} tagScale={narrow ? tagScaleFor(built.scene.width) : 1} />
@@ -142,15 +195,15 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
       <div className="paneller">
         {table && (
           <div className="panel tablo-paneli">
-            <h3>{ui.algorithmTable}</h3>
+            <h3>{ui[tableText.title]}</h3>
             {/* Telefonda tablo yana kayar; klavyeyle de kaydırılabilsin diye odaklanabilir bir bölgedir. */}
-            <div className="kaydirma" tabIndex={0} role="region" aria-label={ui.algorithmTable}>
+            <div className="kaydirma" tabIndex={0} role="region" aria-label={ui[tableText.title]}>
               <table>
                 <thead>
                   <tr>
                     {table.header.map((h, i) => (
                       <th key={i} scope="col">
-                        {i === 0 ? ui.stepColumn : h}
+                        {i === 0 ? ui[tableText.first] : h}
                       </th>
                     ))}
                   </tr>

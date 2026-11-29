@@ -188,8 +188,9 @@ body {
   margin-top: 12px;
 }
 
-/* Sıra şemasında tcpdump satırları uzundur; paneller alt alta, tam genişlikte durur. */
-.oynatici.sira .paneller {
+/* Sıra şemasında ve hesaplanan konularda terminal satırları uzundur; paneller alt alta, tam genişlikte durur. */
+.oynatici.sira .paneller,
+.oynatici.hesap .paneller {
   grid-template-columns: 1fr;
 }
 
@@ -825,6 +826,41 @@ body {
 }
 
 /* Dijkstra: kaynak ve maliyet formu, algoritma tablosu */
+/* Birkaç sayıyla girilen konular: kutular yan yana, telefonda alt alta. */
+.deneme .sayilar {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.deneme .sayilar legend {
+  font-weight: 500;
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.sayi-formu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.deneme .sayi-formu label {
+  display: grid;
+  gap: 4px;
+  font-weight: 400;
+  margin: 0;
+}
+
+.deneme .sayi-formu input {
+  width: 150px;
+}
+
+.baslik-sahne {
+  padding: 8px 6px 0;
+}
+
 .graf-formu {
   display: grid;
   gap: 8px;

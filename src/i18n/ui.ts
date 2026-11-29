@@ -2,6 +2,7 @@
 // Tarayıcıya gönderildikleri için hepsi düz metindir; {n} gibi yerler bileşende doldurulur.
 export const ui = {
   tr: {
+    lang: 'tr' as const,
     play: 'Oynat',
     pause: 'Durdur',
     previous: 'Önceki adım',
@@ -58,11 +59,17 @@ export const ui = {
     algorithmTable: 'Dijkstra tablosu',
     stepColumn: 'Adım',
     editGraph: 'Kendin dene: maliyetleri ve kaynağı değiştir',
+    fragmentTable: 'Parçalar',
+    fragmentColumn: 'Parça',
+    dataBytes: 'Taşınan veri, {n} bayt',
+    changedField: 'Bu adımda değişen alan',
+    headerHint: 'Başlıkta bir alana tıklayınca ne işe yaradığı burada açılır.',
     sequenceHint: 'Şemada bir cihaza, oka ya da duruma tıklayınca ne olduğu burada açılır.',
     stateName: '{device}: {state}',
     portInfo: 'Bu bağlantıda kullandığı adres ve port: {address}.',
   },
   en: {
+    lang: 'en' as const,
     play: 'Play',
     pause: 'Pause',
     previous: 'Previous step',
@@ -119,6 +126,11 @@ export const ui = {
     algorithmTable: 'Dijkstra table',
     stepColumn: 'Step',
     editGraph: 'Try it: change the costs and the source',
+    fragmentTable: 'Fragments',
+    fragmentColumn: 'Fragment',
+    dataBytes: 'Data carried, {n} bytes',
+    changedField: 'Field changed in this step',
+    headerHint: 'Click a field in the header to see what it does here.',
     sequenceHint: 'Click a device, an arrow or a state in the diagram to see what it is here.',
     stateName: '{device}: {state}',
     portInfo: 'Address and port it uses in this connection: {address}.',
