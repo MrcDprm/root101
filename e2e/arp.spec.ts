@@ -1039,3 +1039,32 @@ test.describe('Distance vector', () => {
     await noViolations(page);
   });
 });
+
+test.describe('NAT', () => {
+  test('üç şerit, kaynak çevirisi, conntrack tablosu ve istenmeyen paket', async ({ page }, info) => {
+    await openTopic(page, 'nat');
+    const bar = await shootSteps(page, 'nat', 6, info.project.name);
+    await bar.nth(2).click();
+    await openTab(page, 'Wireshark');
+    await expect(page.locator('.ws-agac')).toContainText('198.51.100.7');
+    await expect(page.locator('.ws-agac')).toContainText('40001');
+    await closeSheet(page);
+    await openTab(page, 'Terminal conntrack');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('[UNREPLIED]');
+    await closeSheet(page);
+    await bar.nth(4).click();
+    await openTab(page, 'Terminal conntrack');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).not.toContainText('[UNREPLIED]');
+    await closeSheet(page);
+    await bar.nth(5).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('İstenmeyen paket atılır');
+    await page.locator('.sahne [data-id="router"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText("Ev router'ı");
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'nat');
+    await page.locator('.adim-cubugu button').nth(4).click();
+    await noViolations(page);
+  });
+});
