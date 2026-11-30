@@ -42,7 +42,8 @@ function segment(out: boolean, id: number, rel: number): FrameSpec {
 
 const C = 'gonderen';
 const S = 'alici';
-const message = (from: string, start: number, label: string, ref: string, lost = 0) => ({
+// lab: deneydeki kimlik; d1.1 ikinci segmentin ilk gönderimi, a1.1 onun ilk varışıyla gönderilen onay.
+const message = (from: string, start: number, label: string, ref: string, lab: string, lost = 0) => ({
   kind: 'message',
   from,
   to: from === C ? S : C,
@@ -53,6 +54,7 @@ const message = (from: string, start: number, label: string, ref: string, lost =
   frame: ref,
   color: from === C ? SIGNAL.request : SIGNAL.reply,
   lost,
+  lab,
 });
 
 const DUMP = '$ sudo tcpdump -n tcp port 80';
@@ -90,6 +92,17 @@ export default defineTopic({
     ],
     end: 13.6,
   },
+  lab: {
+    kind: 'reliable',
+    sender: C,
+    receiver: S,
+    modes: ['tcp'],
+    windows: [1, 2, 3, 4],
+    counts: [3, 4, 5, 6],
+    lesson: { mode: 'tcp', window: 1, count: 3, lost: ['d1.1', 'a2.1'] },
+    size: SIZE,
+    tcp: { clientIp: CLIENT_IP, serverIp: SERVER_IP, port: PORT, macClient: MAC_CLIENT, macGateway: MAC_GATEWAY, isn: X, irs: Y },
+  },
   frames: {
     d1: segment(true, 0x1c50, 1),
     a1: segment(false, 0x9a40, 101),
@@ -103,15 +116,15 @@ export default defineTopic({
   },
   timeline: {
     initial: {
-      'ok-d1': message(C, 1, 'seq=1, 100 B', 'd1'),
-      'ok-a1': message(S, 2, 'ack=101', 'a1'),
-      'ok-d2': message(C, 3.4, 'seq=101, 100 B', 'd2', 1),
-      'ok-d2r': message(C, 5.8, 'seq=101, 100 B', 'd2r'),
-      'ok-a2': message(S, 6.8, 'ack=201', 'a2'),
-      'ok-d3': message(C, 8.2, 'seq=201, 100 B', 'd3'),
-      'ok-a3': message(S, 9.6, 'ack=301', 'a3', 1),
-      'ok-d3r': message(C, 11, 'seq=201, 100 B', 'd3r'),
-      'ok-a3r': message(S, 12, 'ack=301', 'a3r'),
+      'ok-d1': message(C, 1, 'seq=1, 100 B', 'd1', 'd0.1'),
+      'ok-a1': message(S, 2, 'ack=101', 'a1', 'a0.1'),
+      'ok-d2': message(C, 3.4, 'seq=101, 100 B', 'd2', 'd1.1', 1),
+      'ok-d2r': message(C, 5.8, 'seq=101, 100 B', 'd2r', 'd1.2'),
+      'ok-a2': message(S, 6.8, 'ack=201', 'a2', 'a1.1'),
+      'ok-d3': message(C, 8.2, 'seq=201, 100 B', 'd3', 'd2.1'),
+      'ok-a3': message(S, 9.6, 'ack=301', 'a3', 'a2.1', 1),
+      'ok-d3r': message(C, 11, 'seq=201, 100 B', 'd3r', 'd2.2'),
+      'ok-a3r': message(S, 12, 'ack=301', 'a3r', 'a2.2'),
       rto: { kind: 'wait', lane: C, start: 3.4, end: 5.8, t: 0, label: 'RTO' },
       'rto-2': { kind: 'wait', lane: C, start: 8.2, end: 11, t: 0, label: 'RTO' },
       'terminal-dump': { kind: 'terminal', title: 'tcpdump', text: DUMP, highlight: -1 },

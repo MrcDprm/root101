@@ -67,6 +67,8 @@ export interface WaitView {
   readonly label: string;
   // Etiketin bekleme boyunca yeri; verilmezse ortası.
   readonly labelAt?: number;
+  // Etiket şemanın dışına, çizginin ok gelmeyen tarafına yazılır; deneyde oklar her yere düşebildiği için.
+  readonly outside?: boolean;
 }
 
 export interface SequenceView {
@@ -118,6 +120,7 @@ export function sequenceView(frame: SceneState): SequenceView {
     t: num(e, 't') ?? 0,
     label: str(e, 'label') ?? '',
     ...(num(e, 'labelAt') !== undefined ? { labelAt: num(e, 'labelAt') as number } : {}),
+    ...((num(e, 'outside') ?? 0) >= 0.5 ? { outside: true } : {}),
   }));
   return { messages, states, waits };
 }
@@ -199,6 +202,11 @@ export function labelRect(
     const k = m.labelAt ?? 0.5;
     return { x: x1 + (x2 - x1) * k - w / 2, y: y1 + (y2 - y1) * k - h / 2, width: w, height: h };
   }
+  // Yeri verilmişse etiket okun çizilen kısmı boyunca o orana konur; verilmemişse gönderene yaslanır.
+  if (m.labelAt !== undefined && m.labelAt !== 0.25) {
+    const k = Math.min(m.labelAt, 0.75) * LOST_AT;
+    return { x: x1 + (x2 - x1) * k - w / 2, y: y1 + (y2 - y1) * k - h / 2, width: w, height: h };
+  }
   const x = x2 > x1 ? x1 + 8 : x1 - 8 - w;
   const cx = x + w / 2;
   const cy = y1 + ((cx - x1) / (x2 - x1)) * (y2 - y1);
@@ -213,10 +221,12 @@ export function lostMarkRect(spec: SequenceSpec, l: SequenceLayout, m: Pick<Mess
   return { x: x - LOST_MARK, y: y - LOST_MARK, width: 2 * LOST_MARK, height: 2 * LOST_MARK };
 }
 
-export function waitRect(spec: SequenceSpec, l: SequenceLayout, w: Pick<WaitView, 'lane' | 'start' | 'end' | 'label'> & { readonly labelAt?: number }): Rect {
+export function waitRect(spec: SequenceSpec, l: SequenceLayout, w: Pick<WaitView, 'lane' | 'start' | 'end' | 'label'> & { readonly labelAt?: number; readonly outside?: boolean }): Rect {
   const x = laneX(spec, l, w.lane);
   // Bekleme etiketi şemanın içine doğru yazılır: en soldaki ve ortadaki cihazda sağa, en sağdakinde sola.
-  const left = spec.lanes[spec.lanes.length - 1]?.id !== w.lane;
+  // outside verilmişse en soldaki cihazda sola, en sağdakinde sağa, yani şemanın dışına yazılır.
+  const inner = spec.lanes[spec.lanes.length - 1]?.id !== w.lane;
+  const left = w.outside ? !(spec.lanes[0].id === w.lane) : inner;
   const width = monoWidth(w.label, l.font) + 2 * PAD;
   const h = chipHeight(l);
   const k = w.labelAt ?? 0.5;
