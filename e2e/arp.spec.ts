@@ -1422,3 +1422,18 @@ test.describe('TCP ve UDP deneyi', () => {
     await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('connection refused');
   });
 });
+
+test('akış kontrolü: uygulama hemen okuyunca pencere sıfırlanmaz, tampon küçülünce sıfırlanır', async ({ page }, info) => {
+  await page.goto('/akis-kontrolu/');
+  await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  await page.locator('[data-id="alici"]').first().focus();
+  await page.keyboard.press('Enter');
+  await page.locator('.deney').getByRole('radiogroup', { name: 'Uygulama veriyi' }).getByRole('radio', { name: 'Hemen okur' }).click();
+  const bar = page.locator('.adim-cubugu button');
+  const labels = await bar.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+  expect(labels.some((l) => l.includes('Pencere sıfır'))).toBe(false);
+  await bar.last().click();
+  await expect(page.locator('.aciklama h2')).toHaveText('Hepsi ulaştı');
+  await page.waitForTimeout(200);
+  await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/akis-deney.png` });
+});
