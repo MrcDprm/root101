@@ -1,0 +1,94 @@
+---
+baslik: Flow and error control
+terim: Sliding Window and Go-Back-N
+karsilik: keeping the link busy and recovering lost frames
+tanim: With a sliding window the sender sends up to a window of frames without waiting for acknowledgements, so the link does not sit idle. In Go-Back-N the receiver accepts only the next frame in order; if a frame is lost, the sender resends everything in the window starting from that frame.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: In Go-Back-N the window is 4 frames. The sender sends F0 to F3, F2 is lost and no other frame is sent meanwhile. Which acknowledgements does the receiver send, and which frames go again after the timeout?
+  adimlar:
+    - When F0 arrives the receiver sends ACK 1, and when F1 arrives ACK 2.
+    - F2 is lost. When F3 arrives the receiver is waiting for F2, so it drops F3 and sends ACK 2 again.
+    - F2's timer runs out. Starting from F2, the sender resends the frames in the window, F2 and F3.
+  cevap: The receiver sends ACK 1, ACK 2 and ACK 2 again. After the timeout F2 and F3 go again; F3 ends up sent twice.
+sorular:
+  - soru: Why is a sliding window used?
+    secenekler:
+      - So the sender does not wait for an acknowledgement after every frame and the link stays busy
+      - To make frames smaller
+      - So the receiver never sends acknowledgements
+      - To speed up the checksum
+    dogru: 0
+    aciklama: With stop and wait the sender sits idle for a round trip after every frame. With a window several frames are on the way in that time.
+  - soru: What does a Go-Back-N receiver do with an out-of-order frame?
+    secenekler:
+      - It drops it and acknowledges again with the number of the frame it expects
+      - It keeps it and waits for the missing frame
+      - It sends it back to the sender
+      - Nothing, and it sends no acknowledgement
+    dogru: 0
+    aciklama: A Go-Back-N receiver has no buffer and accepts only the next number. The method that keeps out-of-order frames is Selective Repeat.
+  - soru: On a timeout, what does a Go-Back-N sender resend?
+    secenekler:
+      - Every frame in the window, starting from the lost one
+      - Only the lost frame
+      - All frames from the very beginning
+      - Nothing
+    dogru: 0
+    aciklama: That is where the name comes from, go back N. It is simple, but frames that already arrived are sent again too.
+  - soru: How does Selective Repeat differ from Go-Back-N?
+    secenekler:
+      - The receiver keeps out-of-order frames and the sender resends only the lost one
+      - It does not use a window
+      - It sends no acknowledgements
+      - It sends a single frame only
+    dogru: 0
+    aciklama: In Selective Repeat every frame is acknowledged on its own and has its own timer. There are no needless resends, but the receiver needs a buffer.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '3.4.3'
+    baslik: Go-Back-N
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '3.4.2'
+    baslik: A Protocol Using Go-Back-N
+cihazlar:
+  gonderen:
+    ad: Sender
+    rol: Its window is 3 frames. It can keep at most 3 frames on the way without an acknowledgement. It runs a timer for the oldest unacknowledged frame.
+  alici:
+    ad: Receiver
+    rol: It accepts only the frame with the next number. After every frame it acknowledges the next number it expects.
+cerceveler: {}
+adimlar:
+  baslangic:
+    baslik: A window of 3 frames
+    metin: The sender may send up to 3 frames without waiting for an acknowledgement; this number is the window. The receiver accepts only the next frame in order and is now waiting for F0. The number in an acknowledgement is the next frame the receiver expects.
+  f0:
+    baslik: F0 arrives
+    metin: The sender sends F0 and moves on to the rest of the window without waiting. F0 arrives fine and the receiver now waits for F1.
+  f1-kayip:
+    baslik: F1 is lost
+    metin: F1 is lost on the way. The sender does not know and starts the timer for F1. Nothing reaches the receiver, so it does not notice the loss either.
+  ack1:
+    baslik: F0's acknowledgement, ACK 1
+    metin: The receiver sends ACK 1 for F0, meaning F0 arrived and the next one is F1. When it reaches the sender, F0 leaves the window and the window slides by one.
+  f2-atilir:
+    baslik: F2 is out of order and dropped
+    metin: F2 arrives but the receiver is waiting for F1. A Go-Back-N receiver does not keep out-of-order frames; it drops them. It sends ACK 1 again, saying it still waits for F1.
+  kaydir:
+    baslik: The window slides, F3 is dropped too
+    metin: After the first ACK 1 the window is F1, F2 and F3, so the sender sends F3. The receiver drops F3 too and sends one more ACK 1. The sender keeps seeing the same acknowledgement.
+  zaman-asimi:
+    baslik: F1's timer runs out
+    metin: The acknowledgement expected for F1, ACK 2, never came. The timer runs out. The sender decides that F1 and everything sent after it must go again.
+  geri-don:
+    baslik: Go back and resend
+    metin: Starting from F1, the sender resends whatever is in the window, first F1, then F2. That is where the name comes from, Go-Back-N.
+  yeniden-son:
+    baslik: F3 goes again too
+    metin: F3 goes again as well, although it had reached the receiver before. Meanwhile F1 arrives and the receiver sends ACK 2.
+  onaylar:
+    baslik: The acknowledgements arrive
+    metin: F2 and F3 arrive in order and the receiver sends ACK 3 and ACK 4. Only one frame was lost, but three frames were resent. Selective Repeat would have resent only F1, at the cost of the receiver keeping out-of-order frames.
+---
