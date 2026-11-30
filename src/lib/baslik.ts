@@ -1,5 +1,6 @@
 import type { Rect } from '@root101/cekirdek';
 import { encodeFrame, LAYERS, type FrameSpec } from './cerceve.ts';
+import { bytesToGroups, compressIpv6 } from './ipv6.ts';
 
 // Başlık yapısı: bir protokol başlığının alanları, bit genişlikleriyle satır satır.
 // Alanlar Wireshark panelinin kullandığı tanımdan gelir; değerler çerçevenin baytlarından okunur.
@@ -42,7 +43,19 @@ export function headerCells(frame: FrameSpec, layer: number): HeaderCell[] {
   for (const f of def.fields) {
     const parts = f.parts ?? [{ key: f.key, short: f.short ?? f.name, bits: f.bytes * 8, tr: f.tr, en: f.en }];
     for (const p of parts) {
+      // IPv6 adresi 128 bittir, tek bir sayıya sığmaz; baytlarından kısa yazımıyla okunur.
+      if (f.format === 'ipv6') {
+        const at = (layerStart + bit) / 8;
+        cells.push({ id: p.key, name: p.short, start: bit, bits: p.bits, value: compressIpv6(bytesToGroups(bytes.slice(at, at + 16))), tr: p.tr, en: p.en });
+        bit += p.bits;
+        continue;
+      }
       const raw = bitsAt(bytes, layerStart + bit, p.bits);
+      if ('show' in p && p.show === 'hex') {
+        cells.push({ id: p.key, name: p.short, start: bit, bits: p.bits, value: `0x${raw.toString(16)}`, tr: p.tr, en: p.en });
+        bit += p.bits;
+        continue;
+      }
       const value = cellValue(raw, f.format, f.bytes, 'show' in p && p.show === 'bits' ? p.bits : 0, f.parts ? undefined : f.names?.[raw], !!f.parts);
       cells.push({ id: p.key, name: p.short, start: bit, bits: p.bits, value, tr: p.tr, en: p.en });
       bit += p.bits;

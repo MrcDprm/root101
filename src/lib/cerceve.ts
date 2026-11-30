@@ -1,8 +1,10 @@
+import { compressIpv6, groupsToBytes, parseIpv6 } from './ipv6.ts';
+
 // Protokol başlıklarının alan tanımları ve bir çerçevenin baytlara çevrilmesi.
 // Wireshark paneli ve başlık yapısı çizimi aynı tanımdan beslenir.
 
 // zeros: değeri olmayan, sıfırla dolu alan; örneğin DHCP'de kullanılmayan sunucu adı.
-export type FieldFormat = 'mac' | 'ipv4' | 'uint' | 'hex' | 'zeros';
+export type FieldFormat = 'mac' | 'ipv4' | 'ipv6' | 'uint' | 'hex' | 'zeros';
 export type FieldValue = string | number;
 
 export interface FieldDef {
@@ -14,7 +16,7 @@ export interface FieldDef {
   // Bilinen değerlerin adları, örneğin Opcode 1 = request.
   readonly names?: Readonly<Record<number, string>>;
   // Değeri elle yazılmaz, çerçevenin baytlarından hesaplanır: uzunluk, sağlama toplamı gibi.
-  readonly compute?: 'ipv4-length' | 'ipv4-checksum' | 'tcp-offset-flags' | 'tcp-checksum' | 'udp-length' | 'udp-checksum';
+  readonly compute?: 'ipv4-length' | 'ipv6-length' | 'ipv4-checksum' | 'tcp-offset-flags' | 'tcp-checksum' | 'udp-length' | 'udp-checksum';
   // Wireshark'taki satırın iki noktadan sonraki kısmı; verilmezse değer ve adı yazılır.
   readonly show?: (value: number) => string;
   // Başlık yapısı çiziminde kutudaki kısa ad; verilmezse name kullanılır.
@@ -29,8 +31,8 @@ export interface SubField {
   readonly key: string;
   readonly short: string;
   readonly bits: number;
-  // Değer kutuda nasıl yazılır: bits ise ikilik, verilmezse onluk.
-  readonly show?: 'bits';
+  // Değer kutuda nasıl yazılır: bits ise ikilik, hex ise onaltılık, verilmezse onluk.
+  readonly show?: 'bits' | 'hex';
   readonly tr: string;
   readonly en: string;
 }
@@ -601,7 +603,70 @@ function dataView(spec: LayerSpec, span: FieldSpan, layer: number, lang: 'tr' | 
   return { title: typeof spec.values.title === 'string' ? spec.values.title : `Data (${span.end - span.start} bytes)`, fields };
 }
 
-export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, tcp: TCP, 'tcp-mss': TCP_MSS, udp: UDP, dhcp: DHCP, dns: DNS };
+// IPv6 başlığı sabit 40 bayttır. Sağlama toplamı ve parçalama alanları yoktur; uzunluk yalnızca yükü sayar.
+const IPV6: LayerDef = {
+  key: 'ipv6',
+  title: (v) => `Internet Protocol Version 6, Src: ${v.src}, Dst: ${v.dst}`,
+  fields: [
+    {
+      key: 'vtcfl',
+      name: 'Version',
+      bytes: 4,
+      format: 'hex',
+      show: (n) => `${Math.floor(n / 2 ** 28)}, Traffic Class: 0x${((n >>> 20) & 255).toString(16).padStart(2, '0')}, Flow Label: 0x${(n & 0xfffff).toString(16).padStart(5, '0')}`,
+      parts: [
+        { key: 'version', short: 'Version', bits: 4, tr: 'IP sürümü. IPv6 için 6.', en: 'The IP version. 6 for IPv6.' },
+        {
+          key: 'tc',
+          short: 'Traffic Class',
+          bits: 8,
+          tr: "Paketin öncelik sınıfı, IPv4'teki ToS alanının karşılığı. Sıradan trafikte 0 kalır.",
+          en: 'The priority class of the packet, the counterpart of the ToS field in IPv4. It stays 0 for ordinary traffic.',
+        },
+        {
+          key: 'fl',
+          short: 'Flow Label',
+          bits: 20,
+          show: 'hex',
+          tr: 'Aynı akışa ait paketleri işaretler. Router bu etiketle bir bağlantının paketlerini aynı yoldan gönderebilir.',
+          en: 'Marks packets that belong to the same flow. A router can use it to send the packets of one connection along the same path.',
+        },
+      ],
+      tr: 'İlk dört bit sürüm, yani 6. Sonra 8 bitlik trafik sınıfı ve 20 bitlik akış etiketi gelir.',
+      en: 'The first four bits are the version, 6. Then come the 8-bit traffic class and the 20-bit flow label.',
+    },
+    {
+      key: 'plen',
+      name: 'Payload Length',
+      bytes: 2,
+      format: 'uint',
+      compute: 'ipv6-length',
+      tr: "Başlıktan sonra gelen yükün bayt sayısı. IPv4'teki Total Length'in aksine 40 baytlık başlığı saymaz.",
+      en: "The number of bytes of the payload after the header. Unlike IPv4's Total Length it does not count the 40-byte header.",
+    },
+    {
+      key: 'nh',
+      name: 'Next Header',
+      bytes: 1,
+      format: 'uint',
+      names: { 6: 'TCP', 17: 'UDP', 58: 'ICMPv6' },
+      tr: "Başlıktan sonra ne geldiğini söyler, IPv4'teki Protocol alanının karşılığı. 17, UDP demektir.",
+      en: "Says what comes after the header, the counterpart of the Protocol field in IPv4. 17 means UDP.",
+    },
+    {
+      key: 'hlim',
+      name: 'Hop Limit',
+      bytes: 1,
+      format: 'uint',
+      tr: "Her router bu sayıyı bir azaltır, sıfır olunca paket atılır. IPv4'teki TTL'in adı burada ne yaptığını söyler.",
+      en: "Every router lowers this number by one and the packet is dropped at zero. The TTL of IPv4, renamed to say what it does.",
+    },
+    { key: 'src', name: 'Source Address', bytes: 16, format: 'ipv6', tr: 'Gönderenin 128 bitlik IPv6 adresi.', en: "The sender's 128-bit IPv6 address." },
+    { key: 'dst', name: 'Destination Address', bytes: 16, format: 'ipv6', tr: 'Alıcının 128 bitlik IPv6 adresi.', en: "The receiver's 128-bit IPv6 address." },
+  ],
+};
+
+export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, ipv6: IPV6, tcp: TCP, 'tcp-mss': TCP_MSS, udp: UDP, dhcp: DHCP, dns: DNS };
 
 // Birler tümleyeni toplamı: 16 bitlik sözcükler toplanır, taşan bitler başa eklenir, sonuç ters çevrilir.
 export function onesComplementSum(bytes: readonly number[]): number {
@@ -628,6 +693,12 @@ function ipv4Bytes(v: FieldValue, where: string): number[] {
   const nums = parts.map((p) => (/^\d{1,3}$/.test(p) ? Number(p) : Number.NaN));
   if (parts.length !== 4 || nums.some((n) => !(n >= 0 && n <= 255))) throw new FrameError(`${where}: geçersiz IPv4 adresi ${v}`);
   return nums;
+}
+
+function ipv6Bytes(v: FieldValue, where: string): number[] {
+  const groups = parseIpv6(String(v));
+  if (!groups) throw new FrameError(`${where}: geçersiz IPv6 adresi ${v}`);
+  return groupsToBytes(groups);
 }
 
 function uintBytes(v: FieldValue, size: number, where: string): number[] {
@@ -708,7 +779,9 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
             ? macBytes(v, where)
             : f.format === 'ipv4'
               ? ipv4Bytes(v, where)
-              : uintBytes(v, f.bytes, where);
+              : f.format === 'ipv6'
+                ? ipv6Bytes(v, where)
+                : uintBytes(v, f.bytes, where);
       if (part.length !== f.bytes) throw new FrameError(`${where}: ${f.bytes} bayt olmalı`);
       spans.push({ layer, field: f.key, start: bytes.length, end: bytes.length + part.length });
       bytes.push(...part);
@@ -724,7 +797,7 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
   };
   const layerBytes = (layer: number) => bytes.slice(layerStart[layer], layerStart[layer + 1]);
   // Sıra önemli: uzunluk ve bayraklar önce, sağlama toplamları en son yazılır.
-  const order = ['ipv4-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'ipv4-checksum'] as const;
+  const order = ['ipv4-length', 'ipv6-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'ipv4-checksum'] as const;
   for (const kind of order) {
     frame.forEach((spec, layer) => {
       const def = LAYERS[spec.layer];
@@ -732,6 +805,7 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
       for (const f of def.fields.filter((x) => x.compute === kind)) {
         const start = layerStart[layer] as number;
         if (kind === 'ipv4-length') write(layer, f.key, bytes.length - start);
+        if (kind === 'ipv6-length') write(layer, f.key, bytes.length - (layerStart[layer + 1] as number));
         if (kind === 'ipv4-checksum') write(layer, f.key, checksumOf(layerBytes(layer)));
         if (kind === 'tcp-offset-flags') {
           const flags = Number(spec.values.flags ?? 0);
@@ -742,9 +816,14 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
         if (kind === 'tcp-checksum' || kind === 'udp-checksum') {
           const ip = frame[layer - 1];
           const proto = kind === 'tcp-checksum' ? 6 : 17;
-          if (ip?.layer !== 'ipv4') throw new FrameError(`${spec.layer}: önünde IPv4 katmanı olmalı`);
+          if (ip?.layer !== 'ipv4' && ip?.layer !== 'ipv6') throw new FrameError(`${spec.layer}: önünde IP katmanı olmalı`);
           const segment = bytes.slice(start);
-          const pseudo = [...ipv4Bytes(ip.values.src ?? '', 'ipv4.src'), ...ipv4Bytes(ip.values.dst ?? '', 'ipv4.dst'), 0, proto, ...uintBytes(segment.length, 2, 'length')];
+          // Sözde başlık: IPv4'te adresler, sıfır, protokol ve 2 baytlık uzunluk; IPv6'da adresler, 4 baytlık uzunluk,
+          // üç sıfır bayt ve Next Header, RFC 8200 bölüm 8.1.
+          const pseudo =
+            ip.layer === 'ipv4'
+              ? [...ipv4Bytes(ip.values.src ?? '', 'ipv4.src'), ...ipv4Bytes(ip.values.dst ?? '', 'ipv4.dst'), 0, proto, ...uintBytes(segment.length, 2, 'length')]
+              : [...ipv6Bytes(ip.values.src ?? '', 'ipv6.src'), ...ipv6Bytes(ip.values.dst ?? '', 'ipv6.dst'), ...uintBytes(segment.length, 4, 'length'), 0, 0, 0, proto];
           const sum = checksumOf([...pseudo, ...segment]);
           // UDP'de 0 sağlama toplamı yok demektir; hesap 0 çıkarsa 0xffff yazılır.
           write(layer, f.key, kind === 'udp-checksum' && sum === 0 ? 0xffff : sum);
@@ -764,6 +843,7 @@ export function fieldLine(f: FieldDef, v: FieldValue): string {
     return `${f.name}: ${name ? `${name} (${hex})` : hex}`;
   }
   if (f.format === 'mac' && String(v).toLowerCase() === 'ff:ff:ff:ff:ff:ff') return `${f.name}: Broadcast (${v})`;
+  if (f.format === 'ipv6') return `${f.name}: ${compressIpv6(parseIpv6(String(v)) ?? [])}`;
   return `${f.name}: ${name ? `${name} (${v})` : v}`;
 }
 
