@@ -1,0 +1,109 @@
+---
+baslik: Hub ve switch
+terim: Hub and Switch
+karsilik: Hub, switch ve çakışma alanı
+tanim: Hub fiziksel katmanda çalışır, bir porttan gelen sinyali adrese bakmadan diğer bütün portlara tekrarlar; bağlı cihazların hepsi tek bir çakışma alanındadır. Switch veri bağı katmanında çalışır, çerçevenin hedef MAC adresine bakıp onu yalnızca hedefin portuna iletir; her port ayrı bir çakışma alanıdır.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: 24 portlu, 100 Mbit/s hızında bir hub ve aynı özellikte bir switch var. Her porta bir bilgisayar bağlı, bilgisayarlar ikişer ikişer eşleşmiş ve hepsi aynı anda eşine veri gönderiyor. Bir bilgisayarın gönderebildiği en yüksek hız hub'da ve switch'te ne olur?
+  adimlar:
+    - Hub'da 24 bilgisayarın hepsi tek bir çakışma alanında. Kabloyu aynı anda yalnızca biri kullanabilir, 100 Mbit/s hepsi arasında paylaşılır.
+    - 100 bölü 24 yaklaşık 4,2 Mbit/s eder. Çakışmalar ve bekleme süreleri yüzünden gerçek hız bundan da düşük olur.
+    - Switch'te her port ayrı bir çakışma alanı ve bağlantılar full duplex. Hedefler farklı portlarda olduğu için 12 iletim aynı anda yapılır.
+  cevap: Hub'da bir bilgisayara en fazla yaklaşık 4,2 Mbit/s düşer, switch'te her bilgisayar 100 Mbit/s hızla gönderebilir.
+sorular:
+  - soru: Hub hangi katmanda çalışır?
+    secenekler:
+      - Fiziksel katman
+      - Veri bağı katmanı
+      - Ağ katmanı
+      - Taşıma katmanı
+    dogru: 0
+    aciklama: Hub çerçeveyi tanımaz, yalnızca gelen bitleri güçlendirip diğer portlara tekrarlar. Adreslere bakmadığı için fiziksel katman cihazıdır.
+  - soru: Hub'a bağlı iki bilgisayar aynı anda gönderirse ne olur?
+    secenekler:
+      - Sinyaller çakışır, iki çerçeve de bozulur
+      - Hub birini sıraya alır
+      - Hub ikisini de doğru porta iletir
+      - Daha yavaş olan çerçeve kaybolur
+    dogru: 0
+    aciklama: Hub'ın tamponu yoktur, iki sinyali de aynı anda bütün portlara tekrarlar. Gönderenler çakışmayı fark edip rastgele bir süre bekler ve yeniden dener.
+  - soru: 8 portlu bir switch'in her portuna bir cihaz bağlıysa kaç çakışma alanı vardır?
+    secenekler:
+      - '8'
+      - '1'
+      - '0'
+      - '16'
+    dogru: 0
+    aciklama: Her port ayrı bir çakışma alanıdır. Bağlantılar full duplex çalışıyorsa portlarda çakışma hiç olmaz.
+  - soru: Switch yayın alanını böler mi?
+    secenekler:
+      - Hayır, yayın çerçevesi bütün portlara gider
+      - Evet, her port ayrı bir yayın alanıdır
+      - Yalnızca full duplex portlarda böler
+      - Yalnızca MAC tablosu doluysa böler
+    dogru: 0
+    aciklama: Hedefi FF:FF:FF:FF:FF:FF olan çerçeveyi switch de bütün portlara kopyalar. Yayın alanını router ya da VLAN böler.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '6.4.3'
+    baslik: Link-Layer Switches
+  - eser: IEEE 802.3
+    baslik: Ethernet
+cihazlar:
+  a:
+    ad: Bilgisayar A
+    rol: B'ye ping atıyor. Kasanın port 3'üne bağlı.
+  b:
+    ad: Bilgisayar B
+    rol: A'nın ping'inin hedefi. Kasanın port 6'sına bağlı.
+  switch:
+    ad: Switch
+    rol: Hub'ın yerine takıldı. Çerçevenin hedef MAC adresine bakar ve onu yalnızca hedefin portuna iletir.
+  hub:
+    ad: Hub
+    rol: Adreslere bakmaz. Bir porttan gelen sinyali diğer bütün portlara tekrarlar, bağlı cihazların hepsi tek bir çakışma alanındadır.
+  router:
+    ad: Router
+    rol: Port 1'e bağlı. Sunucunun ping'inin hedefi.
+  sunucu:
+    ad: Sunucu
+    rol: Port 8'e bağlı. Router'a ping atıyor.
+cerceveler:
+  ping-b: A'dan B'ye ping
+  ping-router: Sunucudan router'a ping
+etiketler:
+  cakisma: çakışma
+adimlar:
+  hub:
+    baslik: Masada bir hub var
+    metin: Switch'in yerinde 8 portlu bir hub duruyor. Hub fiziksel katman cihazıdır, MAC adresi okumaz ve tablosu yoktur. Bir porttan gelen sinyali diğer bütün portlara tekrarlar.
+  gonder:
+    baslik: A, B'ye ping atar
+    metin: A'nın çerçevesi port 3'ten hub'a girer. Çerçevenin hedef adresi B'nin MAC adresi, ama hub buna bakmaz.
+  tekrar:
+    baslik: Hub herkese tekrarlar
+    metin: Hub sinyali port 1, 6 ve 8'e aynen kopyalar. Bu her çerçevede olur, hedef bilinse de bilinmese de. Router ve sunucu da A'nın çerçevesini alır.
+  eleme:
+    baslik: Yalnızca B alır
+    metin: Router ve sunucunun ağ kartı hedef adrese bakıp çerçeveyi atar, B alır. Sunucuda Wireshark açık olsaydı A'nın çerçevesini okuyabilirdi; hub'da trafik dinlemek bu kadar kolaydır.
+  ayni-anda:
+    baslik: İki cihaz aynı anda gönderir
+    metin: A, B'ye yeniden ping atarken sunucu da router'a ping atıyor. İki çerçeve aynı anda hub'a ulaşır.
+  cakisma:
+    baslik: Çakışma
+    metin: Hub iki sinyali de bütün portlara tekrarlar, kablolarda sinyaller üst üste biner ve iki çerçeve de bozulur. A ve sunucu çakışmayı fark eder, rastgele bir süre bekleyip yeniden dener. Hub'a bağlı bütün cihazlar tek bir çakışma alanındadır, aynı anda yalnızca biri gönderebilir.
+  degisim:
+    baslik: Hub yerine switch
+    metin: Hub çıkarılır, aynı yere bir switch takılır. Switch hangi MAC adresinin hangi portta olduğunu biliyor; bunu nasıl öğrendiği Switch MAC tablosu konusunda anlatılıyor.
+  giris:
+    baslik: Yine aynı anda
+    metin: A, B'ye ve sunucu router'a aynı anda ping atar. İki çerçeve switch'e girer; switch her birinin hedef adresini tablosunda arar.
+  ayri-yollar:
+    baslik: Her çerçeve kendi portuna
+    metin: A'nın çerçevesi yalnızca port 6'ya, sunucununki yalnızca port 1'e gider. İki iletim aynı anda olur ve çakışma yoktur. Her port ayrı bir çakışma alanıdır, kablolar full duplex çalışır ve her portun hızı yalnızca o porta aittir.
+  yayin-alani:
+    baslik: Yayın alanı ortak kalır
+    metin: Switch çakışma alanlarını böler ama yayın alanını bölmez. Hedefi FF:FF:FF:FF:FF:FF olan bir çerçeve, örneğin ARP isteği, switch'te de bütün portlara gider. Yayın alanını router ya da VLAN böler.
+---

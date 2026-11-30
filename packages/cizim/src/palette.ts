@@ -8,6 +8,8 @@ export type Tones = readonly [top: string, front: string, side: string];
 export const TONES = {
   desk: ['#e6ebef', '#cdd5dc', '#b8c2cb'],
   switch: ['#76828e', '#5c6773', '#47515b'],
+  // Eski hub'lar bej kasalıydı; switch'ten ilk bakışta ayrılsın.
+  hub: ['#d9cfb4', '#bfb393', '#a49877'],
   router: ['#fbfcfd', '#e5e9ed', '#cdd4da'],
   server: ['#66717c', '#4f5a64', '#3b444d'],
   laptop: ['#e4e8ec', '#c9d0d7', '#b2bbc4'],

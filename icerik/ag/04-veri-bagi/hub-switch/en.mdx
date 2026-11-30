@@ -1,0 +1,109 @@
+---
+baslik: Hub and switch
+terim: Hub and Switch
+karsilik: hub, switch and collision domain
+tanim: A hub works at the physical layer and repeats the signal from one port to every other port without looking at addresses; all the devices plugged into it share one collision domain. A switch works at the link layer, reads the destination MAC address of the frame and forwards it only to the destination's port; every port is a collision domain of its own.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: There is a 24-port hub running at 100 Mbit/s and a switch with the same specs. Each port has a computer plugged in, the computers are paired up and all of them send data to their pair at the same time. What is the highest rate a computer can send at on the hub and on the switch?
+  adimlar:
+    - On the hub all 24 computers share one collision domain. Only one of them can use the wire at a time, so the 100 Mbit/s is shared by all.
+    - 100 divided by 24 is about 4.2 Mbit/s. Collisions and waiting times make the real rate even lower.
+    - On the switch every port is a collision domain of its own and the links are full duplex. The destinations are on different ports, so the 12 transfers happen at the same time.
+  cevap: On the hub a computer gets about 4.2 Mbit/s at most, on the switch every computer can send at 100 Mbit/s.
+sorular:
+  - soru: Which layer does a hub work at?
+    secenekler:
+      - Physical layer
+      - Link layer
+      - Network layer
+      - Transport layer
+    dogru: 0
+    aciklama: A hub does not know frames; it only boosts the incoming bits and repeats them to the other ports. Since it never looks at addresses it is a physical-layer device.
+  - soru: What happens if two computers on a hub send at the same time?
+    secenekler:
+      - The signals collide and both frames are corrupted
+      - The hub queues one of them
+      - The hub forwards both to the right ports
+      - The slower frame is lost
+    dogru: 0
+    aciklama: A hub has no buffer; it repeats both signals to every port at once. The senders notice the collision, wait a random time and try again.
+  - soru: How many collision domains does an 8-port switch have when every port has a device?
+    secenekler:
+      - '8'
+      - '1'
+      - '0'
+      - '16'
+    dogru: 0
+    aciklama: Every port is a collision domain of its own. When the links run full duplex there are no collisions on the ports at all.
+  - soru: Does a switch split the broadcast domain?
+    secenekler:
+      - No, a broadcast frame goes to every port
+      - Yes, every port is a broadcast domain of its own
+      - Only on full duplex ports
+      - Only when the MAC table is full
+    dogru: 0
+    aciklama: A switch also copies a frame with destination FF:FF:FF:FF:FF:FF to every port. A router or a VLAN splits the broadcast domain.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '6.4.3'
+    baslik: Link-Layer Switches
+  - eser: IEEE 802.3
+    baslik: Ethernet
+cihazlar:
+  a:
+    ad: Computer A
+    rol: It pings B. It is plugged into port 3 of the box.
+  b:
+    ad: Computer B
+    rol: The target of A's ping. It is plugged into port 6 of the box.
+  switch:
+    ad: Switch
+    rol: Plugged in where the hub was. It reads the destination MAC address of a frame and forwards it only to the destination's port.
+  hub:
+    ad: Hub
+    rol: It never looks at addresses. It repeats the signal from one port to every other port; all the devices plugged into it share one collision domain.
+  router:
+    ad: Router
+    rol: Plugged into port 1. The target of the server's ping.
+  sunucu:
+    ad: Server
+    rol: Plugged into port 8. It pings the router.
+cerceveler:
+  ping-b: Ping from A to B
+  ping-router: Ping from the server to the router
+etiketler:
+  cakisma: collision
+adimlar:
+  hub:
+    baslik: There is a hub on the desk
+    metin: An 8-port hub sits where the switch was. A hub is a physical-layer device; it does not read MAC addresses and has no table. It repeats the signal from one port to every other port.
+  gonder:
+    baslik: A pings B
+    metin: A's frame enters the hub on port 3. Its destination address is B's MAC address, but the hub does not look at it.
+  tekrar:
+    baslik: The hub repeats it to everyone
+    metin: The hub copies the signal as it is to ports 1, 6 and 8. This happens for every frame, whether the destination is known or not. The router and the server get A's frame too.
+  eleme:
+    baslik: Only B takes it
+    metin: The network cards of the router and the server look at the destination address and drop the frame, B takes it. Had Wireshark been running on the server, it could have read A's frame; on a hub, listening to traffic is that easy.
+  ayni-anda:
+    baslik: Two devices send at once
+    metin: While A pings B again, the server pings the router. Both frames reach the hub at the same time.
+  cakisma:
+    baslik: Collision
+    metin: The hub repeats both signals to every port, the signals overlap on the wires and both frames are corrupted. A and the server notice the collision, wait a random time and try again. All the devices on a hub share one collision domain; only one of them can send at a time.
+  degisim:
+    baslik: A switch replaces the hub
+    metin: The hub is unplugged and a switch goes in its place. The switch knows which MAC address sits on which port; how it learns that is covered in the Switch MAC table topic.
+  giris:
+    baslik: At the same time again
+    metin: A pings B and the server pings the router at the same time. Both frames enter the switch; it looks up the destination address of each in its table.
+  ayri-yollar:
+    baslik: Each frame to its own port
+    metin: A's frame goes only to port 6 and the server's only to port 1. The two transfers happen at once with no collision. Every port is a collision domain of its own, the links run full duplex and each port's rate belongs to that port alone.
+  yayin-alani:
+    baslik: The broadcast domain stays shared
+    metin: A switch splits collision domains but not the broadcast domain. A frame with destination FF:FF:FF:FF:FF:FF, an ARP request for example, still goes to every port on a switch. A router or a VLAN splits the broadcast domain.
+---

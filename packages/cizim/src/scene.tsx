@@ -20,6 +20,8 @@ export interface DeviceSpec {
   readonly leds?: readonly LedState[];
   readonly screen?: ScreenMode;
   readonly power?: boolean;
+  // Switch kasası hub olarak çizilir; hub ve switch karşılaştırmasında aynı yerde ikisi de görünür.
+  readonly model?: 'hub';
 }
 
 export interface CableSpec {
@@ -80,7 +82,7 @@ const depth = (d: DeviceSpec) => d.x + d.y;
 function DeviceView({ d }: { d: DeviceSpec }) {
   switch (d.kind) {
     case 'switch':
-      return <Switch8 x={d.x} y={d.y} leds={d.leds ?? []} />;
+      return <Switch8 x={d.x} y={d.y} leds={d.leds ?? []} hub={d.model === 'hub'} />;
     case 'router':
       return <Router x={d.x} y={d.y} />;
     case 'server':
