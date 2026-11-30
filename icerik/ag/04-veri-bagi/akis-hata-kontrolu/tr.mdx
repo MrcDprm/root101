@@ -1,0 +1,94 @@
+---
+baslik: Akış ve hata kontrolü
+terim: Sliding Window and Go-Back-N
+karsilik: Kayan pencere ve geri dönüp N tane gönderme
+tanim: Kayan pencerede gönderen onay beklemeden pencere kadar çerçeve gönderir, böylece hat boş beklemez. Go-Back-N'de alıcı yalnızca sıradaki çerçeveyi kabul eder; bir çerçeve kaybolursa gönderen o çerçeveden başlayarak penceredeki her şeyi yeniden gönderir.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: Go-Back-N'de pencere 4 çerçeve. Gönderen F0'dan F3'e kadar gönderir, F2 kaybolur ve bu arada başka çerçeve gönderilmez. Alıcı hangi onayları gönderir, zaman aşımından sonra hangi çerçeveler yeniden gider?
+  adimlar:
+    - F0 gelince alıcı ACK 1, F1 gelince ACK 2 gönderir.
+    - F2 kaybolur. F3 gelince alıcı F2'yi beklediği için F3'ü atar ve yine ACK 2 gönderir.
+    - F2'nin zamanlayıcısı dolar. Gönderen F2'den başlayarak penceredeki çerçeveleri yeniden gönderir, F2 ve F3.
+  cevap: Alıcı ACK 1, ACK 2 ve yine ACK 2 gönderir. Zaman aşımından sonra F2 ve F3 yeniden gider; F3 iki kez gönderilmiş olur.
+sorular:
+  - soru: Kayan pencere neden kullanılır?
+    secenekler:
+      - Gönderen her çerçevede onay beklemesin, hat dolu kalsın diye
+      - Çerçeveler daha küçük olsun diye
+      - Alıcı hiç onay göndermesin diye
+      - Sağlama toplamını hızlandırmak için
+    dogru: 0
+    aciklama: Dur ve bekle yönteminde gönderen her çerçeveden sonra bir gidiş dönüş süresi boş bekler. Pencereyle bu sürede birden çok çerçeve yola çıkar.
+  - soru: Go-Back-N alıcısı sıra dışı gelen bir çerçeveyi ne yapar?
+    secenekler:
+      - Atar ve beklediği çerçevenin numarasıyla yeniden onay gönderir
+      - Saklar ve eksik çerçeveyi bekler
+      - Göndericiye geri yollar
+      - Hiçbir şey yapmaz, onay da göndermez
+    dogru: 0
+    aciklama: Go-Back-N alıcısında tampon yoktur, yalnızca sıradaki numarayı kabul eder. Sıra dışı çerçeveleri saklayan yöntem Selective Repeat'tir.
+  - soru: Zaman aşımında Go-Back-N göndericisi neleri yeniden gönderir?
+    secenekler:
+      - Kayıp çerçeveden başlayarak penceredeki bütün çerçeveleri
+      - Yalnızca kayıp çerçeveyi
+      - Bütün çerçeveleri en baştan
+      - Hiçbirini
+    dogru: 0
+    aciklama: Yöntemin adı buradan gelir, geri dönüp N tane gönderir. Bu basittir ama zaten ulaşmış çerçeveler de yeniden gider.
+  - soru: Selective Repeat, Go-Back-N'den neyle ayrılır?
+    secenekler:
+      - Alıcı sıra dışı çerçeveleri saklar, gönderen yalnızca kaybolanı yeniden gönderir
+      - Pencere kullanmaz
+      - Onay göndermez
+      - Yalnızca tek çerçeve gönderir
+    dogru: 0
+    aciklama: Selective Repeat'te her çerçeve ayrı onaylanır ve ayrı zamanlayıcıya sahiptir. Gereksiz yeniden gönderim olmaz ama alıcının tampona ihtiyacı vardır.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '3.4.3'
+    baslik: Go-Back-N
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '3.4.2'
+    baslik: A Protocol Using Go-Back-N
+cihazlar:
+  gonderen:
+    ad: Gönderen
+    rol: Penceresi 3 çerçeve. Onay beklemeden en fazla 3 çerçeveyi yolda tutabilir. En eski onaylanmamış çerçeve için bir zamanlayıcı çalıştırır.
+  alici:
+    ad: Alıcı
+    rol: Yalnızca sıradaki numaralı çerçeveyi kabul eder. Her çerçeveden sonra beklediği sıradaki numarayı onaylar.
+cerceveler: {}
+adimlar:
+  baslangic:
+    baslik: Pencere 3 çerçeve
+    metin: Gönderen onay beklemeden en fazla 3 çerçeve gönderebilir; bu sayı penceredir. Alıcı yalnızca sıradaki çerçeveyi kabul eder, şu an F0'ı bekliyor. Onaydaki sayı alıcının beklediği sıradaki çerçevedir.
+  f0:
+    baslik: F0 ulaşır
+    metin: Gönderen F0'ı gönderir ve beklemeden pencerenin geri kalanına geçer. F0 sorunsuz ulaşır, alıcı artık F1'i bekler.
+  f1-kayip:
+    baslik: F1 kaybolur
+    metin: F1 yolda kaybolur. Gönderen bunu bilmez ve F1 için zamanlayıcıyı başlatır. Alıcıya hiçbir şey ulaşmadığı için alıcı da kaybı fark etmez.
+  ack1:
+    baslik: F0'ın onayı, ACK 1
+    metin: Alıcı F0 için ACK 1 gönderir, yani F0 geldi ve sıradaki F1. Onay gönderene ulaşınca F0 pencereden çıkar, pencere bir kayar.
+  f2-atilir:
+    baslik: F2 sıra dışı, atılır
+    metin: F2 ulaşır ama alıcı F1'i bekliyor. Go-Back-N alıcısı sıra dışı çerçeveyi saklamaz, atar. Yine ACK 1 göndererek hala F1'i beklediğini söyler.
+  kaydir:
+    baslik: Pencere kayar, F3 de atılır
+    metin: İlk ACK 1 ile pencere F1, F2 ve F3 oldu, gönderen F3'ü gönderir. Alıcı F3'ü de atar ve bir ACK 1 daha gönderir. Gönderen aynı onayı tekrar tekrar görüyor.
+  zaman-asimi:
+    baslik: F1'in zamanlayıcısı dolar
+    metin: F1 için beklenen onay, ACK 2, hiç gelmedi. Zamanlayıcı dolar. Gönderen F1'in ve arkasından gönderdiği her şeyin yeniden gönderilmesi gerektiğine karar verir.
+  geri-don:
+    baslik: Geri dönüp yeniden gönder
+    metin: Gönderen F1'den başlayarak pencerede ne varsa yeniden gönderir, önce F1, sonra F2. Yöntemin adı buradan gelir, Go-Back-N.
+  yeniden-son:
+    baslik: F3 de yeniden gider
+    metin: F3 de yeniden gider, oysa daha önce alıcıya ulaşmıştı. Bu sırada F1 alıcıya varır ve alıcı ACK 2 gönderir.
+  onaylar:
+    baslik: Onaylar gelir
+    metin: F2 ve F3 sırayla gelir, alıcı ACK 3 ve ACK 4 gönderir. Kayıp tek bir çerçeveydi ama üç çerçeve yeniden gönderildi. Selective Repeat yalnızca F1'i gönderirdi, karşılığında alıcının sıra dışı çerçeveleri saklaması gerekirdi.
+---

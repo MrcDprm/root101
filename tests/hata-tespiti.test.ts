@@ -120,3 +120,29 @@ describe('bit ızgarası grupları', () => {
     expect(groups(16, 8).map((g) => g.length)).toEqual([8, 8]);
   });
 });
+
+import { FLAG, parseStuffInput, stuff, stuffTimeline, unstuff } from '../src/lib/hesap/bitdolgu.ts';
+
+describe('bit doldurma', () => {
+  it('Tanenbaum örneği', () => {
+    expect(stuff('011011111111111111110010').bits).toBe('011011111011111011111010010');
+  });
+
+  it('doldurulmuş veride bayrak deseni çıkmaz, alıcı veriyi geri alır', () => {
+    for (let n = 0; n < 2 ** 12; n++) {
+      const data = n.toString(2).padStart(12, '0');
+      const { bits } = stuff(data);
+      expect(bits.includes('111111')).toBe(false);
+      expect(unstuff(bits)).toBe(data);
+    }
+    expect(FLAG).toBe('01111110');
+  });
+
+  it('adımlar ve girdi denetimi', () => {
+    expect(stuffTimeline('01011010').steps.map((s) => s.id)).toEqual(['veri', 'dolgusuz', 'bayrak', 'alici']);
+    expect(stuffTimeline('01111110').steps.map((s) => s.id)).toEqual(['veri', 'ekleme-1', 'bayrak', 'alici']);
+    expect(parseStuffInput('0101 1010').ok).toBe(true);
+    expect(parseStuffInput('0102')).toEqual({ ok: false, error: 'format' });
+    expect(parseStuffInput('010')).toEqual({ ok: false, error: 'uzunluk' });
+  });
+});

@@ -39,6 +39,8 @@ export interface MessageView {
   readonly color: string;
   // Yolda kaybolan mesaj: ok karşıya varmaz, yolun bir kısmında çarpıyla biter.
   readonly lost: boolean;
+  // Etiketin ok boyunca yeri, 0 gönderen 1 alıcı ucu. Verilmezse ortası; kesişen oklarda etiketler ayrı uçlara kayar.
+  readonly labelAt?: number;
 }
 
 // Kaybolan mesajın okunun çizildiği kısım.
@@ -63,6 +65,8 @@ export interface WaitView {
   readonly end: number;
   readonly t: number;
   readonly label: string;
+  // Etiketin bekleme boyunca yeri; verilmezse ortası.
+  readonly labelAt?: number;
 }
 
 export interface SequenceView {
@@ -92,6 +96,7 @@ export function sequenceView(frame: SceneState): SequenceView {
       color: str(e, 'color') ?? '#26303a',
       lost: (num(e, 'lost') ?? 0) >= 0.5,
       ...(ref ? { frame: ref } : {}),
+      ...(num(e, 'labelAt') !== undefined ? { labelAt: num(e, 'labelAt') as number } : {}),
     };
   });
   const raw = ofKind(frame, 'state').map(([id, e]) => ({
@@ -112,6 +117,7 @@ export function sequenceView(frame: SceneState): SequenceView {
     end: num(e, 'end') ?? 0,
     t: num(e, 't') ?? 0,
     label: str(e, 'label') ?? '',
+    ...(num(e, 'labelAt') !== undefined ? { labelAt: num(e, 'labelAt') as number } : {}),
   }));
   return { messages, states, waits };
 }
@@ -184,12 +190,15 @@ export function messageEnds(spec: SequenceSpec, l: SequenceLayout, m: Pick<Messa
 export function labelRect(
   spec: SequenceSpec,
   l: SequenceLayout,
-  m: Pick<MessageView, 'from' | 'to' | 'start' | 'end' | 'label'> & { readonly lost?: boolean },
+  m: Pick<MessageView, 'from' | 'to' | 'start' | 'end' | 'label'> & { readonly lost?: boolean; readonly labelAt?: number },
 ): Rect {
   const [[x1, y1], [x2, y2]] = messageEnds(spec, l, m);
   const w = monoWidth(m.label, l.font) + 2 * PAD;
   const h = chipHeight(l);
-  if (!m.lost) return { x: (x1 + x2) / 2 - w / 2, y: (y1 + y2) / 2 - h / 2, width: w, height: h };
+  if (!m.lost) {
+    const k = m.labelAt ?? 0.5;
+    return { x: x1 + (x2 - x1) * k - w / 2, y: y1 + (y2 - y1) * k - h / 2, width: w, height: h };
+  }
   const x = x2 > x1 ? x1 + 8 : x1 - 8 - w;
   const cx = x + w / 2;
   const cy = y1 + ((cx - x1) / (x2 - x1)) * (y2 - y1);
@@ -204,13 +213,14 @@ export function lostMarkRect(spec: SequenceSpec, l: SequenceLayout, m: Pick<Mess
   return { x: x - LOST_MARK, y: y - LOST_MARK, width: 2 * LOST_MARK, height: 2 * LOST_MARK };
 }
 
-export function waitRect(spec: SequenceSpec, l: SequenceLayout, w: Pick<WaitView, 'lane' | 'start' | 'end' | 'label'>): Rect {
+export function waitRect(spec: SequenceSpec, l: SequenceLayout, w: Pick<WaitView, 'lane' | 'start' | 'end' | 'label'> & { readonly labelAt?: number }): Rect {
   const x = laneX(spec, l, w.lane);
   // Bekleme etiketi şemanın içine doğru yazılır: en soldaki ve ortadaki cihazda sağa, en sağdakinde sola.
   const left = spec.lanes[spec.lanes.length - 1]?.id !== w.lane;
   const width = monoWidth(w.label, l.font) + 2 * PAD;
   const h = chipHeight(l);
-  const y = (timeY(l, w.start) + timeY(l, w.end)) / 2 - h / 2;
+  const k = w.labelAt ?? 0.5;
+  const y = timeY(l, w.start) + (timeY(l, w.end) - timeY(l, w.start)) * k - h / 2;
   return { x: left ? x + 16 : x - 16 - width, y, width, height: h };
 }
 
