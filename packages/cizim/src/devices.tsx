@@ -46,7 +46,7 @@ function TopLabel({ x, y, z, text }: { x: number; y: number; z: number; text: st
   );
 }
 
-// 8 portlu switch. Port i, ön yüzde soldan sağa sıralanır.
+// 8 portlu switch. Port i, ön yüzde soldan sağa sıralanır. Aynı kasa hub olarak da çizilir.
 export const SWITCH_SIZE = { w: 6, d: 2.2, h: 0.8 } as const;
 const portU = (i: number) => 0.6 + i * 0.7;
 
@@ -54,19 +54,20 @@ export function switchPort(x: number, y: number, i: number): Vec3 {
   return [x + portU(i), y + SWITCH_SIZE.d + 0.42, 0.3];
 }
 
-export function Switch8({ x, y, leds = [] }: { x: number; y: number; leds?: readonly LedState[] }) {
+export function Switch8({ x, y, leds = [], hub = false }: { x: number; y: number; leds?: readonly LedState[]; hub?: boolean }) {
   const box: Box = { x, y, z: 0, ...SWITCH_SIZE };
+  const vent = hub ? '#8c8164' : '#3c454e';
   const vents = [];
   for (let r = 0; r < 3; r++)
     for (let k = 0; k < 9; k++)
-      vents.push(<Poly key={`${r}-${k}`} pts={faceRect(box, 'top', 3.2 + k * 0.3, 3.35 + k * 0.3, 0.35 + r * 0.42, 0.6 + r * 0.42)} fill="#3c454e" stroke="none" />);
+      vents.push(<Poly key={`${r}-${k}`} pts={faceRect(box, 'top', 3.2 + k * 0.3, 3.35 + k * 0.3, 0.35 + r * 0.42, 0.6 + r * 0.42)} fill={vent} stroke="none" />);
   return (
-    <g data-device="switch">
+    <g data-device="switch" data-model={hub ? 'hub' : 'switch'}>
       <Shadow x={x} y={y} w={box.w} d={box.d} />
-      <IsoBox box={box} tones={TONES.switch} />
+      <IsoBox box={box} tones={hub ? TONES.hub : TONES.switch} />
       {vents}
       <Poly pts={faceRect(box, 'top', 0.35, 2.95, 0.5, 1.4)} fill="#e9edf0" strokeWidth={1.1} />
-      <TopLabel x={x + 0.6} y={y + 1.18} z={box.h} text="SWITCH" />
+      <TopLabel x={x + 0.6} y={y + 1.18} z={box.h} text={hub ? 'HUB' : 'SWITCH'} />
       {Array.from({ length: 8 }, (_, i) => {
         const u = portU(i);
         return (
