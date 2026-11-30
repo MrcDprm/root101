@@ -31,7 +31,8 @@ function frame(d: Datagram): FrameSpec {
 
 const C = 'istemci';
 const S = 'sunucu';
-const message = (from: string, start: number, label: string, ref: string, lost = 0) => ({
+// lab: deneydeki kimlik; q1.2 ikinci alan adının ikinci sorgusu, r1.2 onun cevabı.
+const message = (from: string, start: number, label: string, ref: string, lab: string, lost = 0) => ({
   kind: 'message',
   from,
   to: from === C ? S : C,
@@ -42,6 +43,7 @@ const message = (from: string, start: number, label: string, ref: string, lost =
   frame: ref,
   color: from === C ? SIGNAL.request : SIGNAL.reply,
   lost,
+  lab,
 });
 
 const DIG1 = '$ dig +short +noedns example.com';
@@ -77,6 +79,14 @@ export default defineTopic({
     ],
     end: 9,
   },
+  lab: {
+    kind: 'datagram',
+    client: C,
+    server: S,
+    addresses: { clientIp: CLIENT_IP, serverIp: DNS_IP, macClient: MAC_CLIENT, macServer: MAC_ROUTER, answer: ANSWER },
+    names: ['example.com', 'www.example.com', 'mail.example.com'],
+    lesson: { port: 'open', queries: 2, lost: ['q1.1'] },
+  },
   frames: {
     sorgu: frame({ fromClient: true, port: 53211, ipId: 0x2b11, dnsId: 0x8f3a, name: 'example.com' }),
     cevap: frame({ fromClient: false, port: 53211, ipId: 0x6e02, dnsId: 0x8f3a, name: 'example.com' }),
@@ -86,11 +96,11 @@ export default defineTopic({
   },
   timeline: {
     initial: {
-      'ok-sorgu': message(C, 1, 'A? example.com', 'sorgu'),
-      'ok-cevap': message(S, 2, `A ${ANSWER}`, 'cevap'),
-      'ok-kayip': message(C, 4, 'A? www.example.com', 'kayip', 1),
-      'ok-yeniden': message(C, 6.4, 'A? www.example.com', 'yeniden'),
-      'ok-cevap-2': message(S, 7.4, `A ${ANSWER}`, 'cevap-2'),
+      'ok-sorgu': message(C, 1, 'A? example.com', 'sorgu', 'q0.1'),
+      'ok-cevap': message(S, 2, `A ${ANSWER}`, 'cevap', 'r0.1'),
+      'ok-kayip': message(C, 4, 'A? www.example.com', 'kayip', 'q1.1', 1),
+      'ok-yeniden': message(C, 6.4, 'A? www.example.com', 'yeniden', 'q1.2'),
+      'ok-cevap-2': message(S, 7.4, `A ${ANSWER}`, 'cevap-2', 'r1.2'),
       bekleme: { kind: 'wait', lane: C, start: 4, end: 6.4, t: 0, label: '5 s' },
       'terminal-dig': { kind: 'terminal', title: 'dig', ...dig([DIG1], -1) },
       'terminal-dump': { kind: 'terminal', title: 'tcpdump', text: DUMP, highlight: -1 },

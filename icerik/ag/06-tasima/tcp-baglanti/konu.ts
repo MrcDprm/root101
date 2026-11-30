@@ -56,7 +56,8 @@ function segment(dir: 'out' | 'in', id: number, flags: number, seq: number, ack:
 
 const C = 'istemci';
 const S = 'sunucu';
-const message = (from: string, start: number, label: string, frame: string) => ({
+// lab: deneydeki kimlik, örneğin syn.1 ilk SYN, fin-a.1 önce kapatan tarafın FIN segmenti.
+const message = (from: string, start: number, label: string, frame: string, lab: string) => ({
   kind: 'message',
   from,
   to: from === C ? S : C,
@@ -66,6 +67,7 @@ const message = (from: string, start: number, label: string, frame: string) => (
   label,
   frame,
   color: from === C ? SIGNAL.request : SIGNAL.reply,
+  lab,
 });
 const state = (lane: string, at: number, text: string) => ({ kind: 'state', lane, at, text });
 
@@ -107,6 +109,13 @@ export default defineTopic({
     ],
     end: 11,
   },
+  lab: {
+    kind: 'handshake',
+    client: C,
+    server: S,
+    addresses: { clientIp: CLIENT_IP, serverIp: SERVER_IP, port: CLIENT_PORT, macClient: MAC_CLIENT, macGateway: MAC_GATEWAY, isn: X, irs: Y },
+    lesson: { server: 'listen', closer: 'client', lost: [] },
+  },
   frames: {
     syn: segment('out', 0x1c46, SYN, X, 0),
     synack: segment('in', 0x0000, SYN | ACK, Y, X + 1),
@@ -118,13 +127,13 @@ export default defineTopic({
   },
   timeline: {
     initial: {
-      'ok-syn': message(C, 1, 'SYN seq=x', 'syn'),
-      'ok-synack': message(S, 2, 'SYN,ACK seq=y ack=x+1', 'synack'),
-      'ok-ack': message(C, 3, 'ACK ack=y+1', 'ack'),
-      'ok-fin1': message(C, 4.6, 'FIN seq=x+1', 'fin1'),
-      'ok-ack-fin1': message(S, 5.6, 'ACK ack=x+2', 'ack-fin1'),
-      'ok-fin2': message(S, 7.2, 'FIN seq=y+1', 'fin2'),
-      'ok-ack-fin2': message(C, 8.2, 'ACK ack=y+2', 'ack-fin2'),
+      'ok-syn': message(C, 1, 'SYN seq=x', 'syn', 'syn.1'),
+      'ok-synack': message(S, 2, 'SYN,ACK seq=y ack=x+1', 'synack', 'synack.1'),
+      'ok-ack': message(C, 3, 'ACK ack=y+1', 'ack', 'ack.1'),
+      'ok-fin1': message(C, 4.6, 'FIN seq=x+1', 'fin1', 'fin-a.1'),
+      'ok-ack-fin1': message(S, 5.6, 'ACK ack=x+2', 'ack-fin1', 'ackfin-a.1'),
+      'ok-fin2': message(S, 7.2, 'FIN seq=y+1', 'fin2', 'fin-b.1'),
+      'ok-ack-fin2': message(C, 8.2, 'ACK ack=y+2', 'ack-fin2', 'ackfin-b.1'),
       bekleme: { kind: 'wait', lane: C, start: 8.2, end: 10.6, t: 0, label: '2MSL' },
       'durum-istemci-closed': state(C, 0, 'CLOSED'),
       'terminal-nc': { kind: 'terminal', title: 'nc', text: NC, highlight: -1 },

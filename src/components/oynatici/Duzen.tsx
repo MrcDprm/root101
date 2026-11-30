@@ -111,6 +111,8 @@ interface Props {
   readonly notice?: ReactNode;
   // Seçimin yapıldığı adım; aynı parça başka bir adımda yeniden seçilince değişir.
   readonly selectKey?: number;
+  // Verilmişse bir sekmeye tıklanınca seçim kaldırılır; aynı parçaya bir kez tıklamak kartı yeniden açar.
+  readonly onDismissCard?: () => void;
   // Seçili parçanın kimliği; telefonda kart, sahneyi ezmesin diye adım metninin yerini alır.
   readonly selectedId: string | null;
   readonly stepIndex: number;
@@ -128,7 +130,7 @@ interface Props {
 // Tek ekran düzeni. Ortada konunun başlığı, sahne ve altında adım çizgisi; sağda adım kartı ve sekmeler.
 // Sahnede seçilen parçanın kartı sahnenin üstünde açılır, sağ sütundan yer almaz.
 // Sayfa kaymaz; uzun bir sekme içeriği yalnızca kendi kutusunda kayar. Telefonda sekmeler alttan açılır.
-export default function Duzen({ rootRef, className, label, onKeyDown, scene, card, notice, selectedId, selectKey, stepIndex, step, player, dispatch, steps, heading, tabs, ui, focusKey }: Props) {
+export default function Duzen({ rootRef, className, label, onKeyDown, scene, card, notice, selectedId, selectKey, onDismissCard, stepIndex, step, player, dispatch, steps, heading, tabs, ui, focusKey }: Props) {
   // Telefonda kart yalnızca seçimin yapıldığı adımda görünür; adım değişince yeni adımın metni gelir.
   const [cardStep, setCardStep] = useState(-1);
   // selectKey her seçimde değişir; aynı parça yeniden seçilince de kart o adımda açılır.
@@ -150,7 +152,8 @@ export default function Duzen({ rootRef, className, label, onKeyDown, scene, car
   const inspecting = !compact && !!selectedId && selectedId !== dismissed;
 
   const choose = (tab: string) => {
-    setDismissed(selectedId);
+    if (onDismissCard && selectedId) onDismissCard();
+    else setDismissed(selectedId);
     if (compact && sheetOpen && tab === current?.id) {
       setSheetOpen(false);
       return;

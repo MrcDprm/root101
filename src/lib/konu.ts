@@ -2,7 +2,7 @@ import type { Timeline } from '@root101/cekirdek';
 import type { SceneSpec } from '@root101/cizim';
 import type { FrameSpec } from './cerceve.ts';
 import type { LabConfig } from './deney.ts';
-import type { ReliableLab } from './sira-deney.ts';
+import type { SeqLab } from './sira-senaryo.ts';
 import type { GeneratorId } from './hesap/index.ts';
 import type { SequenceSpec } from './sira.ts';
 import type { StackSpec } from './yigin.ts';
@@ -47,7 +47,7 @@ export interface SequenceTopic extends BaseTopic {
   readonly frames?: Readonly<Record<string, FrameSpec>>;
   readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
   // Varsa kullanıcı pencereyi, yöntemi ve kaybolan okları değiştirip konuşmayı yeniden oynatır.
-  readonly lab?: ReliableLab;
+  readonly lab?: SeqLab;
 }
 
 // Verinin katmanlar arasında inip çıktığı konu, örneğin kapsülleme; adımlar elle yazılır.

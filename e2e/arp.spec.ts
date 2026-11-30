@@ -1378,3 +1378,47 @@ test.describe('Sıra şeması deneyi', () => {
     await noViolations(page);
   });
 });
+
+test.describe('TCP ve UDP deneyi', () => {
+  async function pick(page: Page, id: string) {
+    await page.locator(`[data-id="${id}"]`).first().focus();
+    await page.keyboard.press('Enter');
+  }
+
+  test('kapalı porta bağlanınca RST gelir, son ACK kaybolunca TIME-WAIT işe yarar', async ({ page }, info) => {
+    await openTopic(page, 'tcp-baglanti');
+    await pick(page, 'sunucu');
+    await page.locator('.deney').getByRole('radiogroup', { name: 'Sunucuda port 80' }).getByRole('radio', { name: 'Kapalı' }).click();
+    const bar = page.locator('.adim-cubugu button');
+    await bar.last().click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Bağlantı reddedilir');
+    await openTab(page, 'Terminal nc');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('Connection refused');
+    await closeSheet(page);
+    await pick(page, 'sunucu');
+    await expect(page.locator('.deney')).toBeVisible();
+    await page.locator('.deney').getByRole('radiogroup', { name: 'Sunucuda port 80' }).getByRole('radio', { name: 'Dinliyor' }).click();
+    await bar.last().click();
+    // Son ACK'e tıklanıp kaybettirilir; karşı taraf FIN'i yeniden gönderir.
+    await pick(page, (await page.locator('[data-id$="-ackfin-b.1"]').first().getAttribute('data-id')) ?? '');
+    await page.locator('.deney').getByRole('button', { name: 'Bu ok yolda kaybolsun' }).click();
+    const labels = await bar.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+    const i = labels.findIndex((l) => l.includes('TIME-WAIT işe yarar'));
+    expect(i).toBeGreaterThan(0);
+    await bar.nth(i).click();
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tcp-deney.png` });
+  });
+
+  test('UDP kapalı porta ICMP port unreachable döner', async ({ page }, info) => {
+    await openTopic(page, 'udp');
+    await pick(page, 'sunucu');
+    await page.locator('.deney').getByRole('radiogroup', { name: 'Router üzerinde port 53' }).getByRole('radio', { name: 'Kapalı' }).click();
+    const bar = page.locator('.adim-cubugu button');
+    await bar.last().click();
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/udp-deney.png` });
+    await openTab(page, 'Terminal dig');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('connection refused');
+  });
+});

@@ -5,7 +5,7 @@ import tcpTopic from '../icerik/ag/06-tasima/guvenilir-iletim/konu.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
 import { renderPart } from '../src/lib/deney.ts';
 import type { NetworkTopic, SequenceTopic } from '../src/lib/konu.ts';
-import { runReliable, type ReliableParams } from '../src/lib/sira-deney.ts';
+import { runReliable, type ReliableLab, type ReliableParams } from '../src/lib/sira-deney.ts';
 import { sequenceLayout, sequenceOutOfBounds, sequenceShapes, sequenceView, validateSequence } from '../src/lib/sira.ts';
 import { seqLabTexts } from '../src/i18n/sira-deney.ts';
 
@@ -15,6 +15,10 @@ const seq = (t: NetworkTopic): SequenceTopic => {
 };
 const gbn = seq(gbnTopic);
 const tcp = seq(tcpTopic);
+const relLab = (t: SequenceTopic): ReliableLab => {
+  if (t.lab?.kind !== 'reliable') throw new Error('güvenilir iletim deneyi değil');
+  return t.lab;
+};
 const STYLE = /[()"“”«»âÂ]/;
 
 // Dersteki okların deney kimlikleri, çiziliş sırasıyla.
@@ -25,7 +29,7 @@ const lessonKeys = (topic: SequenceTopic) =>
     .map((e) => String(e.lab));
 
 const runKeys = (topic: SequenceTopic, p: ReliableParams) => {
-  const run = runReliable(topic.lab!, p, topic.sequence, 'd');
+  const run = runReliable(relLab(topic), p, topic.sequence, 'd');
   const last = resolveStates(run.timeline as never).at(-1) ?? {};
   return Object.values(last)
     .filter((e) => e.kind === 'message')
@@ -35,14 +39,14 @@ const runKeys = (topic: SequenceTopic, p: ReliableParams) => {
 
 describe('güvenilir iletim deneyi', () => {
   it('Go-Back-N dersini aynı oklarla ve aynı zamanlarla yeniden üretir', () => {
-    const run = runReliable(gbn.lab!, gbn.lab!.lesson, gbn.sequence, 'd');
+    const run = runReliable(relLab(gbn), relLab(gbn).lesson as ReliableParams, gbn.sequence, 'd');
     const lesson = resolveStates(gbn.timeline).at(-1) ?? {};
     const startOf = (s: SceneState) => Object.fromEntries(Object.values(s).filter((e) => e.kind === 'message').map((e) => [String(e.lab), Number(e.start)]));
     expect(startOf(resolveStates(run.timeline as never).at(-1) ?? {})).toEqual(startOf(lesson));
   });
 
   it('TCP dersindeki gönderimleri aynı sırayla yeniden üretir', () => {
-    expect(runKeys(tcp, tcp.lab!.lesson).sort()).toEqual(lessonKeys(tcp).sort());
+    expect(runKeys(tcp, relLab(tcp).lesson as ReliableParams).sort()).toEqual(lessonKeys(tcp).sort());
   });
 
   it('Go-Back-N zaman aşımında penceredeki her şeyi, Selective Repeat yalnızca kaybı yeniden gönderir', () => {
@@ -52,7 +56,7 @@ describe('güvenilir iletim deneyi', () => {
   });
 
   it('TCP üç yinelenen onayda zamanlayıcıyı beklemeden yeniden gönderir', () => {
-    const run = runReliable(tcp.lab!, { mode: 'tcp', window: 4, count: 6, lost: ['d1.1'] }, tcp.sequence, 'd');
+    const run = runReliable(relLab(tcp), { mode: 'tcp', window: 4, count: 6, lost: ['d1.1'] }, tcp.sequence, 'd');
     expect(run.texts.flatMap((t) => t.body.map((b) => b.key))).toContain('hizli-yeniden');
     expect(run.texts.flatMap((t) => t.body.map((b) => b.key))).not.toContain('zaman-tcp');
   });
@@ -64,7 +68,7 @@ describe.each([
   ['akis-hata-kontrolu', gbn],
   ['guvenilir-iletim', tcp],
 ] as const)('%s deneyinin her ayarı', (_name, topic) => {
-  const lab = topic.lab!;
+  const lab = relLab(topic);
   const cases = lab.modes.flatMap((mode) => lab.windows.flatMap((window) => lab.counts.flatMap((count) => LOSSES.map((lost) => ({ mode, window, count, lost })))));
   it(`${cases.length} ayar geçerli, sonunda her şey onaylanıyor ve hiçbir şey üst üste binmiyor`, () => {
     const problems: string[] = [];
