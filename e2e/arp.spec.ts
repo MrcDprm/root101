@@ -1203,3 +1203,34 @@ test.describe('Switch MAC tablosu', () => {
     await noViolations(page);
   });
 });
+
+test.describe('Hub ve switch', () => {
+  test('hub herkese tekrarlar, çakışma olur, switch her çerçeveyi kendi portuna iletir', async ({ page }, info) => {
+    await openTopic(page, 'hub-switch');
+    const bar = await shootSteps(page, 'hubswitch', 10, info.project.name);
+    const box = page.locator('[data-device="switch"]');
+    await bar.nth(0).click();
+    await expect(box).toHaveAttribute('data-model', 'hub');
+    await page.locator('[data-id="switch"]').click();
+    const card = page.locator('.panel.bilgi');
+    await expect(card.locator('h3')).toHaveText('Hub');
+    await expect(card).not.toContainText('kayıt');
+    await page.locator('[data-id="switch"]').click();
+    await bar.nth(5).click();
+    await expect(page.locator('svg text', { hasText: 'çakışma' })).toHaveCount(1);
+    await bar.nth(7).click();
+    await expect(box).toHaveAttribute('data-model', 'switch');
+    await openTab(page, 'Switch MAC tablosu');
+    await expect(page.locator('.sekme-icerigi:not([hidden])')).toContainText('Bilgisayar A');
+    await closeSheet(page);
+    await page.locator('[data-id="switch"]').click();
+    await expect(card.locator('h3')).toHaveText('Switch');
+    await expect(card).toContainText('4 kayıt');
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'hub-switch');
+    await page.locator('.adim-cubugu button').nth(5).click();
+    await noViolations(page);
+  });
+});
