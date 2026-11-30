@@ -2,6 +2,7 @@ import { findOverlaps, resolveStates, type SceneState } from '@root101/cekirdek'
 import { describe, expect, it } from 'vitest';
 import tcpTopic from '../icerik/ag/06-tasima/tcp-baglanti/konu.ts';
 import udpTopic from '../icerik/ag/06-tasima/udp/konu.ts';
+import flowTopic from '../icerik/ag/06-tasima/akis-kontrolu/konu.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
 import { renderPart } from '../src/lib/deney.ts';
 import type { NetworkTopic, SequenceTopic } from '../src/lib/konu.ts';
@@ -16,6 +17,7 @@ const seq = (t: NetworkTopic): SequenceTopic => {
 };
 const tcp = seq(tcpTopic);
 const udp = seq(udpTopic);
+const flow = seq(flowTopic);
 const STYLE = /[()"“”«»âÂ]/;
 
 function run(topic: SequenceTopic, p: SeqParams) {
@@ -83,17 +85,45 @@ describe('UDP deneyi', () => {
   });
 });
 
+describe('akış kontrolü deneyi', () => {
+  it('dersteki gibi tampon dolar, pencere sıfırlanır, yoklama ve güncellemeyle veri yine ulaşır', () => {
+    const { keys, last } = run(flow, flow.lab!.lesson);
+    for (const k of ['akis-sifir', 'akis-yoklama', 'akis-guncelleme', 'akis-son']) expect(keys).toContain(k);
+    expect(arrowKeys(last).filter((k) => k !== 'undefined')).toEqual(expect.arrayContaining(['ack.1', 'probe.1', 'pack.1', 'upd.1']));
+  });
+
+  it('uygulama hemen okursa pencere hiç sıfırlanmaz', () => {
+    const { keys } = run(flow, { buffer: 200, read: 'hizli', segments: 5, lost: [] });
+    expect(keys).not.toContain('akis-sifir');
+    expect(keys).toContain('akis-son');
+  });
+
+  it('pencere güncellemesi kaybolursa yoklama pencerenin açıldığını öğrenir', () => {
+    const { keys } = run(flow, { buffer: 200, read: 'durdu', segments: 3, lost: ['upd.1'] });
+    expect(keys).toContain('akis-yoklama-cevap');
+    expect(keys).toContain('akis-son');
+  });
+});
+
 const TCP_LOSSES = [[], ['syn.1'], ['synack.1'], ['ack.1'], ['fin-a.1'], ['ackfin-a.1'], ['fin-b.1'], ['ackfin-b.1'], ['syn.1', 'synack.1'], ['ackfin-b.1', 'ackfin-b.2'], ['rst.1']];
 const UDP_LOSSES = [[], ['q0.1'], ['r0.1'], ['q0.1', 'q0.2'], ['q1.1', 'r2.1'], ['q0.1', 'r0.2', 'q0.3']];
 const cases: [string, SequenceTopic, SeqParams][] = [
   ...['listen', 'closed'].flatMap((server) => ['client', 'server'].flatMap((closer) => TCP_LOSSES.map((lost): [string, SequenceTopic, SeqParams] => [`tcp ${server} ${closer} ${lost.join(',') || 'kayıpsız'}`, tcp, { server, closer, lost }]))),
+  ...[200, 400, 800].flatMap((buffer) =>
+    ['durdu', 'yavas', 'hizli'].flatMap((read) =>
+      [3, 6].flatMap((segments) =>
+        [[], ['ack.1'], ['upd.1'], ['probe.1'], ['pack.1'], ['ack.1', 'upd.1']].map((lost): [string, SequenceTopic, SeqParams] => [`akış ${buffer} ${read} ${segments} ${lost.join(',') || 'kayıpsız'}`, flow, { buffer, read, segments, lost }]),
+      ),
+    ),
+  ),
   ...['open', 'closed'].flatMap((port) => [1, 2, 3].flatMap((queries) => UDP_LOSSES.map((lost): [string, SequenceTopic, SeqParams] => [`udp ${port} ${queries} ${lost.join(',') || 'kayıpsız'}`, udp, { port, queries, lost }]))),
 ];
 
 it(`${cases.length} deney ayarının her adımı geçerli, metinleri eksiksiz ve hiçbir şey üst üste binmiyor`, () => {
   const problems: string[] = [];
   for (const [name, topic, p] of cases) {
-    const { r, states } = run(topic, p);
+    const { r, states, keys } = run(topic, p);
+    if (topic === flow && !keys.includes('akis-son')) problems.push(`${name}: veri ulaşmadı`);
     for (const f of Object.values(r.frames)) expect(() => encodeFrame(f)).not.toThrow();
     const names = Object.fromEntries(topic.sequence.lanes.map((l) => [l.id, l.id]));
     states.forEach((s, i) => {

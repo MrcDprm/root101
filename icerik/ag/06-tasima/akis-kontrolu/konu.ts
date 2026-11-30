@@ -52,7 +52,8 @@ function segment(s: Segment): FrameSpec {
 
 const C = 'gonderen';
 const S = 'alici';
-const message = (from: string, start: number, label: string, ref: string) => ({
+// lab: deneydeki kimlik; ack.1 ilk onay, probe.1 ilk yoklama, upd.1 ilk pencere güncellemesi. Veri oklarının kimliği yok.
+const message = (from: string, start: number, label: string, ref: string, lab?: string) => ({
   kind: 'message',
   from,
   to: from === C ? S : C,
@@ -62,6 +63,7 @@ const message = (from: string, start: number, label: string, ref: string) => ({
   label,
   frame: ref,
   color: from === C ? SIGNAL.request : SIGNAL.reply,
+  ...(lab ? { lab } : {}),
 });
 const state = (lane: string, at: number, text: string) => ({ kind: 'state', lane, at, text });
 
@@ -97,6 +99,13 @@ export default defineTopic({
     ],
     end: 10.2,
   },
+  lab: {
+    kind: 'flow',
+    sender: C,
+    receiver: S,
+    addresses: { clientIp: CLIENT_IP, serverIp: SERVER_IP, port: PORT, macClient: MAC_CLIENT, macGateway: MAC_GATEWAY, isn: X, irs: Y },
+    lesson: { buffer: 200, read: 'durdu', segments: 3, lost: [] },
+  },
   frames: {
     d1: segment({ out: true, id: 0x1c60, seq: 1, ack: 1, win: 64240, length: SIZE }),
     d2: segment({ out: true, id: 0x1c61, seq: 101, ack: 1, win: 64240, length: SIZE }),
@@ -110,10 +119,10 @@ export default defineTopic({
     initial: {
       'ok-d1': message(C, 1, 'seq=1, 100 B', 'd1'),
       'ok-d2': message(C, 1.7, 'seq=101, 100 B', 'd2'),
-      'ok-sifir': message(S, 2.7, 'ack=201, win=0', 'sifir'),
-      'ok-yoklama': message(C, 4.9, 'seq=200, 0 B', 'yoklama'),
-      'ok-yoklama-cevap': message(S, 5.9, 'ack=201, win=0', 'yoklama-cevap'),
-      'ok-guncelleme': message(S, 7.4, 'ack=201, win=200', 'guncelleme'),
+      'ok-sifir': message(S, 2.7, 'ack=201, win=0', 'sifir', 'ack.1'),
+      'ok-yoklama': message(C, 4.9, 'seq=200, 0 B', 'yoklama', 'probe.1'),
+      'ok-yoklama-cevap': message(S, 5.9, 'ack=201, win=0', 'yoklama-cevap', 'pack.1'),
+      'ok-guncelleme': message(S, 7.4, 'ack=201, win=200', 'guncelleme', 'upd.1'),
       'ok-d3': message(C, 8.6, 'seq=201, 100 B', 'd3'),
       bekleme: { kind: 'wait', lane: C, start: 3.7, end: 4.9, t: 0, label: 'persist' },
       'tampon-0': state(S, 0, '0/200 B'),

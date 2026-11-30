@@ -32,7 +32,15 @@ export interface DatagramLab {
   readonly lesson: SeqParams;
 }
 
-export type SeqLab = ReliableLab | HandshakeLab | DatagramLab;
+export interface FlowLab {
+  readonly kind: 'flow';
+  readonly sender: string;
+  readonly receiver: string;
+  readonly addresses: HandshakeLab['addresses'];
+  readonly lesson: SeqParams;
+}
+
+export type SeqLab = ReliableLab | HandshakeLab | DatagramLab | FlowLab;
 export type SeqParams = { readonly lost: readonly string[] } & Readonly<Record<string, string | number | readonly string[]>>;
 
 export function controlsOf(cfg: SeqLab): SeqControl[] {
@@ -43,6 +51,12 @@ export function controlsOf(cfg: SeqLab): SeqControl[] {
       { param: 'server', options: ['listen', 'closed'] },
       { param: 'closer', options: ['client', 'server'] },
     ];
+  if (cfg.kind === 'flow')
+    return [
+      { param: 'buffer', options: [200, 400, 800] },
+      { param: 'read', options: ['durdu', 'yavas', 'hizli'] },
+      { param: 'segments', options: [3, 4, 5, 6] },
+    ];
   return [
     { param: 'port', options: ['open', 'closed'] },
     { param: 'queries', options: [1, 2, 3] },
@@ -52,6 +66,7 @@ export function controlsOf(cfg: SeqLab): SeqControl[] {
 export function runSeqLab(cfg: SeqLab, p: SeqParams, spec: SequenceSpec, prefix: string): SeqLabRun {
   if (cfg.kind === 'reliable') return runReliable(cfg, p as unknown as ReliableParams, spec, prefix);
   if (cfg.kind === 'handshake') return runHandshake(cfg, p, spec, prefix);
+  if (cfg.kind === 'flow') return runFlow(cfg, p, spec, prefix);
   return runDatagram(cfg, p, spec, prefix);
 }
 
@@ -67,6 +82,11 @@ interface GenMsg {
   readonly name?: TextPart;
   // Gönderende çalışan tcpdump'ın satırı; kaybolan gelen mesaj görünmez.
   readonly dump?: string;
+  // Sabit ok kaybettirilemez; deneyde bu okun kaybı ayrı bir konu, örneğin akış kontrolünde veri segmentleri.
+  readonly fixed?: boolean;
+  // Akış kontrolünde onayın taşıdığı ack ve yoklama segmenti olduğu.
+  readonly ack?: number;
+  readonly probe?: boolean;
 }
 
 class Gen {
@@ -112,7 +132,7 @@ function buildSequence(
       color: m.reply ? SIGNAL.reply : SIGNAL.request,
       lost: m.lost ? 1 : 0,
       labelAt: 0.5,
-      lab: m.key,
+      ...(m.fixed ? {} : { lab: m.key }),
       ...(m.frame ? { frame: id(m.key) } : {}),
     };
   }
@@ -522,6 +542,158 @@ function runDatagram(cfg: DatagramLab, p: SeqParams, spec: SequenceSpec, prefix:
       body: [{ key: open ? 'giris-udp' : 'giris-udp-kapali', vars: { sayi: queries } }, lostNames.length ? { key: 'giris-kayip', vars: { liste: lostNames.join('|') } } : { key: 'giris-kayipsiz' }],
     },
     { 'terminal-dig': { title: 'dig', text: '' }, 'terminal-dump': { title: 'tcpdump', text: DUMP } },
+    t,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Akış kontrolü: alıcı tamponundaki boş yeri win alanıyla bildirir, gönderen yolda bundan fazla veri tutmaz.
+// Ayarlar: tampon boyu, uygulamanın veriyi okuma biçimi ve segment sayısı. Veri okları sabittir; kaybettirilebilenler
+// onaylar, pencere güncellemeleri ve yoklamalardır. Kaybolan onay yüzünden onay gelmezse gönderen veriyi yeniden gönderir.
+
+const PERSIST = 2;
+const FLOW_RTO = 4;
+const MSS = 100;
+
+function runFlow(cfg: FlowLab, p: SeqParams, spec: SequenceSpec, prefix: string): SeqLabRun {
+  const a = cfg.addresses;
+  const C = cfg.sender;
+  const S = cfg.receiver;
+  const lost = new Set(p.lost);
+  const buffer = Number(p.buffer ?? 200);
+  const read = String(p.read ?? 'durdu');
+  const total = Math.max(1, Number(p.segments ?? 3));
+  const gen = new Gen();
+  const DUMP = '$ sudo tcpdump -n tcp port 80';
+  const counts = new Map<string, number>();
+  let ipId = 0x1c60;
+  const stamp = (t: number) => `12:00:05.${String(100 + t * 21300).padStart(6, '0')}`;
+  const frame = (out: boolean, seq: number, ack: number, win: number, length: number): FrameSpec => [
+    { layer: 'eth', values: { dst: out ? a.macGateway : a.macClient, src: out ? a.macClient : a.macGateway, type: 0x0800 } },
+    { layer: 'ipv4', values: { verihl: 0x45, tos: 0, id: ipId++, flagsfrag: 0x4000, ttl: out ? 64 : 54, proto: 6, src: out ? a.clientIp : a.serverIp, dst: out ? a.serverIp : a.clientIp } },
+    { layer: 'tcp', values: { sport: out ? a.port : 80, dport: out ? 80 : a.port, seq: (out ? a.isn : a.irs) + seq, ack: (out ? a.irs : a.isn) + ack, flags: length > 0 ? 0x018 : 0x010, win, urg: 0 } },
+    ...(length > 0 ? [{ layer: DATA, values: { length } }] : []),
+  ];
+  const dir = (out: boolean) => (out ? `${a.clientIp}.${a.port} > ${a.serverIp}.80` : `${a.serverIp}.80 > ${a.clientIp}.${a.port}`);
+
+  // Gönderen: next gönderilecek ilk bayt, acked onaylanan son bayt, rwnd bildirilen pencere.
+  let next = 1;
+  let acked = 1;
+  let rwnd = buffer;
+  let lastProgress = 0;
+  let persistFrom = -1;
+  // Alıcı: sırayla gelen veri tampona girer, uygulama okudukça boşalır.
+  let expected = 1;
+  let buffered = 0;
+  let advertised = buffer;
+  let readAt = 0;
+  let pendingAck = 0;
+  const end = 1 + total * MSS;
+
+  const sendData = (t: number, seq: number, again: boolean) => {
+    const n = (counts.get(`d${seq}`) ?? 0) + 1;
+    counts.set(`d${seq}`, n);
+    gen.msgs.push({ key: `d${seq}.${n}`, from: C, to: S, start: t, label: `seq=${seq}`, reply: false, lost: false, fixed: true, frame: frame(true, seq, 1, 64240, MSS), name: { key: 'cerceve-veri', vars: { f: `seq=${seq}` } } });
+    gen.print(t, 'terminal-dump', `${stamp(t)} IP ${dir(true)}: Flags [P.], seq ${seq}:${seq + MSS}, ack 1, win 64240, length ${MSS}`);
+    gen.note(t, { key: again ? 'akis-rto' : 'akis-gonder', vars: { f: `seq=${seq}`, kalan: Math.max(0, acked + rwnd - seq - MSS) } });
+    gen.title(t, { key: again ? 'b-yeniden' : 'b-akis-gonder', vars: { f: `seq=${seq}` } });
+    lastProgress = t;
+  };
+  // Alıcının gönderdiği onay türleri: ack sıradan onay, upd kendiliğinden pencere güncellemesi, pack yoklamaya cevap.
+  const sendAck = (t: number, kind: 'ack' | 'upd' | 'pack') => {
+    const n = (counts.get(kind) ?? 0) + 1;
+    counts.set(kind, n);
+    const key = `${kind}.${n}`;
+    const win = buffer - buffered;
+    advertised = win;
+    const isLost = lost.has(key);
+    gen.msgs.push({ key, from: S, to: C, start: t, label: `win=${win}`, reply: true, lost: isLost, ack: expected, frame: frame(false, 1, expected, win, 0), name: { key: kind === 'ack' ? 'cerceve-akis-ack' : `cerceve-${kind}`, vars: { win } } });
+    if (!isLost) gen.print(t + 1, 'terminal-dump', `${stamp(t + 1)} IP ${dir(false)}: Flags [.], ack ${expected}, win ${win}, length 0`);
+    gen.note(t, { key: kind === 'upd' ? 'akis-guncelleme' : kind === 'pack' ? 'akis-yoklama-cevap' : win === 0 ? 'akis-sifir' : 'akis-ack', vars: { ack: `ack=${expected}`, win } });
+    if (isLost) gen.note(t, { key: 'yolda-kayip' });
+    gen.title(t, { key: kind === 'upd' ? 'b-akis-guncelleme' : win === 0 ? 'b-akis-sifir' : 'b-akis-ack' });
+    gen.states.push({ lane: S, at: t, text: `${buffered}/${buffer} B` });
+  };
+
+  gen.states.push({ lane: S, at: 0, text: `0/${buffer} B` });
+  let t = 1;
+  for (; t < 80; t++) {
+    // Varışlar.
+    for (const m of gen.msgs.filter((x) => x.start === t - 1 && !x.lost)) {
+      if (m.from === C) {
+        const seq = Number(m.label.split('=')[1]);
+        if (m.probe) {
+          gen.note(t, { key: 'akis-yoklama-al' });
+          pendingAck = Math.max(pendingAck, 2);
+        } else if (seq === expected && buffered + MSS <= buffer) {
+          expected += MSS;
+          buffered += MSS;
+          gen.note(t, { key: 'akis-al', vars: { f: `seq=${seq}`, dolu: buffered, tampon: buffer } });
+          pendingAck = Math.max(pendingAck, 1);
+        } else {
+          gen.note(t, { key: 'akis-al-kopya', vars: { f: `seq=${seq}` } });
+          pendingAck = Math.max(pendingAck, 1);
+        }
+      } else {
+        // Okun üstünde yalnızca pencere yazar, kısa kalsın; onay numarası mesajın kendisinde taşınır.
+        const ack = m.ack ?? acked;
+        const win = Number(m.label.split('win=')[1]);
+        if (ack > acked) lastProgress = t;
+        acked = Math.max(acked, ack);
+        rwnd = win;
+        gen.note(t, { key: 'akis-ack-al', vars: { ack: `ack=${ack}`, win } });
+        persistFrom = win === 0 && next < end ? t : -1;
+      }
+    }
+    // Uygulama okur.
+    const reads = read === 'hizli' || (read === 'yavas' && t % 3 === 0) || (read === 'durdu' && t >= 8);
+    if (reads && buffered > 0) {
+      const n = read === 'yavas' ? MSS : buffered;
+      buffered -= n;
+      readAt = t;
+      gen.note(t, { key: 'akis-oku', vars: { n, dolu: buffered, tampon: buffer } });
+      gen.title(t, { key: 'b-akis-oku' });
+    }
+    // Alıcının onayı: veri ya da yoklama geldiyse onay, pencere sıfırken yer açıldıysa güncelleme.
+    if (pendingAck === 2) sendAck(t, 'pack');
+    else if (pendingAck === 1) sendAck(t, 'ack');
+    else if (advertised < MSS && buffer - buffered >= MSS && readAt === t) sendAck(t, 'upd');
+    pendingAck = 0;
+    // Gönderen: pencere izin verirse yeni veri, sıfır pencerede yoklama, onay gelmezse yeniden gönderim.
+    if (next < end && next + MSS <= acked + rwnd) {
+      sendData(t, next, false);
+      next += MSS;
+    } else if (persistFrom >= 0 && t - persistFrom >= PERSIST) {
+      const n = (counts.get('probe') ?? 0) + 1;
+      counts.set('probe', n);
+      const key = `probe.${n}`;
+      const isLost = lost.has(key);
+      gen.waits.push({ lane: C, start: persistFrom, end: t - 0.4, label: 'persist' });
+      gen.msgs.push({ key, from: C, to: S, start: t, label: '0 B', reply: false, lost: isLost, probe: true, frame: frame(true, acked - 1, 1, 64240, 0), name: { key: 'cerceve-probe' } });
+      gen.print(t, 'terminal-dump', `${stamp(t)} IP ${dir(true)}: Flags [.], ack 1, win 64240, length 0`);
+      gen.note(t, { key: 'akis-yoklama' });
+      if (isLost) gen.note(t, { key: 'yolda-kayip' });
+      gen.title(t, { key: 'b-akis-yoklama' });
+      persistFrom = t;
+    } else if (acked < next && rwnd > 0 && t - lastProgress >= FLOW_RTO) {
+      gen.waits.push({ lane: C, start: lastProgress, end: t - 0.4, label: 'RTO' });
+      sendData(t, acked, true);
+    }
+    if (acked >= end && !gen.msgs.some((m) => m.start >= t)) {
+      gen.note(t, { key: 'akis-son' });
+      gen.title(t, { key: 'b-akis-son' });
+      break;
+    }
+  }
+  return buildSequence(
+    gen,
+    spec,
+    prefix,
+    {
+      title: { key: 'baslik-akis', vars: { tampon: buffer } },
+      body: [{ key: 'giris-akis', vars: { tampon: buffer, sayi: total } }, { key: `giris-okuma-${read}` }],
+    },
+    { 'terminal-dump': { title: 'tcpdump', text: DUMP } },
     t,
   );
 }
