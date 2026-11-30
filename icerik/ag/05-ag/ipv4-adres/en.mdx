@@ -1,0 +1,112 @@
+---
+baslik: IPv4 address and subnet mask
+terim: IPv4 Address and Subnet Mask
+karsilik: reading an address and its mask bit by bit
+tanim: An IPv4 address is a 32-bit number written as four numbers separated by dots. The subnet mask tells which of those bits show the network and which show the host.
+zorluk: kolay
+sure: 8
+girdi:
+  etiket: 'Try it: address and mask'
+  ipucu: Enter the address and, after a space, the mask, for example 192.168.1.20 255.255.255.0 or 8.8.8.8 255.255.255.255.
+hatalar:
+  format: Enter the address and the mask separated by a space, as 172.16.5.9 255.255.240.0.
+  ip: Each number in the address must be between 0 and 255.
+  maske: A mask is a run of 1s followed by 0s, for example 255.255.240.0. A mask with 0s in between, such as 255.0.255.0, does not exist.
+satirlar:
+  ip: IP address
+  maske: Mask
+  onluk: Decimal
+  ikilik: Binary
+  isaret-h: Octet being converted
+cozumluSoru:
+  soru: The address 10.45.200.7 is given with the mask 255.255.248.0. How is the third octet written in binary, what is the prefix and what kind of address is it?
+  adimlar:
+    - 200 is written as 128 plus 64 plus 8. Those places are 1 and the rest 0, so 200 is 11001000 in binary.
+    - The third octet of the mask is 248, 11111000 in binary. The first two octets give 16 ones and 248 adds 5 more. The prefix is /21.
+    - The address starts with 10. The block 10.0.0.0/8 is reserved for private networks by RFC 1918.
+  cevap: The third octet is 11001000, the prefix is /21 and the address is private. You can check it by entering 10.45.200.7 255.255.248.0 in the try-it box.
+sorular:
+  - soru: How is 192 written in binary?
+    secenekler:
+      - '11000000'
+      - '10100000'
+      - '11000001'
+      - '00000011'
+    dogru: 0
+    aciklama: 192 is 128 plus 64. The first two places are 1 and the remaining six are 0.
+  - soru: Which one is not a valid subnet mask?
+    secenekler:
+      - 255.255.0.255
+      - 255.255.255.0
+      - 255.255.255.128
+      - 255.255.252.0
+    dogru: 0
+    aciklama: In a mask the 1s come first in one run, with no 0s in between. In 255.255.0.255 there are 1s again after the 0s of the third octet.
+  - soru: What is the prefix of the mask 255.255.255.192?
+    secenekler:
+      - /26
+      - /24
+      - /27
+      - /192
+    dogru: 0
+    aciklama: 192 is 11000000 in binary and holds two 1s. With the three 255s that makes 24 plus 2, so 26 bits.
+  - soru: A packet to which address is not routed on the internet?
+    secenekler:
+      - 192.168.1.10
+      - 8.8.8.8
+      - 1.1.1.1
+      - 151.101.1.1
+    dogru: 0
+    aciklama: 192.168.0.0/16 is reserved for private networks. These addresses are used at home and at work and are translated to a public address by NAT on the way out.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '4.3.2'
+    baslik: IPv4 Addressing
+  - eser: RFC 1918
+    baslik: Address Allocation for Private Internets
+  - eser: RFC 6890
+    baslik: Special-Purpose IP Address Registries
+adimlar:
+  adres:
+    baslik: '{ip}'
+    metin: An IPv4 address is 32 bits, written as four numbers separated by dots. Each number is an 8-bit octet, so it is between 0 and 255. The computer sees the address as the 32 bits above.
+  oktet:
+    baslik: 'Octet {sira}, {onluk}'
+    metin: 'To turn {onluk} into binary, the place values 128, 64, 32, 16, 8, 4, 2 and 1 that add up to it are picked, {onluk} equals {toplam}. The picked places are 1, the rest 0, and the octet is written {ikilik}.'
+  maske:
+    baslik: Mask {maske}
+    metin: The subnet mask is 32 bits too. The run of 1s at the start shows the network part of the address and the 0s after it show the host part. No 0 may sit between the 1s.
+  onek:
+    baslik: Prefix /{onek}
+    metin: Counting the 1s in the mask gives {onek}, so the same mask is written as /{onek}. The first {onek} bits of the address show the network and the remaining {cihaz} bits the host. This network has {adet} usable host addresses.
+  tur-genel:
+    baslik: Public address
+    metin: '{ip} is in none of the special-purpose blocks. It is a public address, routed on the internet and belonging to a single network in the world.'
+  tur-ozel:
+    baslik: Private address, {blok}
+    metin: '{ip} is in {blok}, reserved for private networks by {rfc}. Home and company networks use this block freely, but it is not routed on the internet. Outgoing packets get a public address through NAT.'
+  tur-paylasimli:
+    baslik: Shared address, {blok}
+    metin: '{ip} is in {blok}, reserved for operators by {rfc}. It is used between a subscriber''s modem and the operator''s large NAT device and is not routed on the internet.'
+  tur-geri-donus:
+    baslik: Loopback address, {blok}
+    metin: '{ip} is in {blok}. A packet to this address never leaves through the network card and comes back to the same computer. The best known is 127.0.0.1, localhost.'
+  tur-yerel-baglanti:
+    baslik: Link-local address, {blok}
+    metin: '{ip} is in {blok}, reserved by {rfc}. A device that finds no DHCP server gives itself an address from this block and can only talk to devices on the same link.'
+  tur-belge:
+    baslik: Documentation address, {blok}
+    metin: '{rfc} reserves this block for examples in books and documents. It is not used on real networks; some of the examples on this site come from here too.'
+  tur-cok-noktaya:
+    baslik: Multicast address, {blok}
+    metin: An address in this block does not point to one device but to every device that joined that group. For example, a packet to 224.0.0.5 reaches every router running OSPF.
+  tur-ayrilmis:
+    baslik: Reserved address, {blok}
+    metin: '{rfc} set this block aside for future use and it is not used on the internet today.'
+  tur-bu-ag:
+    baslik: This network, {blok}
+    metin: Addresses starting with 0 mean this network. For example, a device without an address yet puts 0.0.0.0 as the source of its DHCP request.
+  tur-yayin:
+    baslik: Limited broadcast address
+    metin: 255.255.255.255 is the address with every bit set to 1. A packet to it reaches everyone on the local network but does not pass through routers.
+---

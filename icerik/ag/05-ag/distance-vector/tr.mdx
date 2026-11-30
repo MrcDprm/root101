@@ -1,0 +1,88 @@
+---
+baslik: Distance vector ve RIP
+terim: Distance-Vector Routing and RIP
+karsilik: Uzaklık vektörü yönlendirme ve RIP
+tanim: Distance vector yönlendirmede her router yalnızca komşularını tanır. Komşularından gelen uzaklık vektörlerini Bellman-Ford denklemiyle birleştirir ve her hedefe en ucuz yolu adım adım bulur. RIP bu yöntemi kullanan bir protokoldür.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Kendin dene: bağlantı maliyetleri'
+  ipucu: Maliyetler 1 ile 99 arasında olabilir. Yeni maliyeti eskisinden küçük yaparsan iyi haberin ne kadar hızlı yayıldığını görürsün.
+  alanlar:
+    xy: x ile y arası
+    yz: y ile z arası
+    xz: x ile z arası
+    yeni: Sonra x ile y arası
+hatalar:
+  format: Dört kutuya da bir tam sayı yaz.
+  maliyet: Maliyetler 1 ile 99 arasında olmalı.
+satirlar:
+  x: x
+  y: y
+  z: z
+cozumluSoru:
+  soru: Üç router arasında x ile y arası 2, y ile z arası 1, x ile z arası 7 maliyetli. İlk vektör alışverişinden sonra x'in z'ye uzaklığı ne olur ve x z'ye hangi komşu üzerinden gider?
+  adimlar:
+    - Başta x, z'ye doğrudan bağlantının maliyetini bilir, Dx z eşittir 7.
+    - y'nin vektöründe y'nin z'ye uzaklığı 1, z'nin vektöründe z'nin kendine uzaklığı 0.
+    - Bellman-Ford ile Dx z eşittir min 2 artı 1 ve 7 artı 0, yani min 3 ve 7. Sonuç 3.
+  cevap: x'in z'ye uzaklığı 3 olur ve x z'ye y üzerinden gider. Kendin dene kutusuna x ile y için 2, y ile z için 1, x ile z için 7 yazarak ilk turu görebilirsin.
+sorular:
+  - soru: Distance vector yönlendirmede bir router neyi bilir?
+    secenekler:
+      - Komşularına olan maliyeti ve komşularının gönderdiği vektörleri
+      - Bütün ağın haritasını
+      - Yalnızca kendi IP adresini
+      - Her router'ın her bağlantısını
+    dogru: 0
+    aciklama: Router bütün ağı görmez. Bütün ağın haritası link state yönlendirmede vardır.
+  - soru: Bellman-Ford denklemi neyi hesaplar?
+    secenekler:
+      - Her komşu için bağlantı maliyeti artı komşunun hedefe uzaklığını hesaplar ve en küçüğünü seçer
+      - Bütün bağlantıların toplamını
+      - Hedefe giden en kısa kabloyu
+      - Komşu sayısını
+    dogru: 0
+    aciklama: Dx y eşittir, her komşu v için c x v artı Dv y değerlerinin en küçüğü. Router hem uzaklığı hem de bu en küçük değeri veren komşuyu, yani sonraki durağı öğrenir.
+  - soru: Sonsuza kadar sayma ne zaman ortaya çıkar?
+    secenekler:
+      - Bir bağlantının maliyeti büyük ölçüde artınca ya da bağlantı kopunca
+      - Bir bağlantının maliyeti azalınca
+      - Ağa yeni bir router eklenince
+      - Hiçbir zaman
+    dogru: 0
+    aciklama: Router'lar birbirinin artık geçersiz olan eski uzaklığına güvenir ve uzaklığı her turda biraz artırarak birbirini besler. Kötü haber yavaş yayılır.
+  - soru: RIP hangi ölçüyü kullanır ve sonsuz kabul ettiği değer kaçtır?
+    secenekler:
+      - Atlama sayısını kullanır, 16 sonsuzdur
+      - Bant genişliğini kullanır, 100 sonsuzdur
+      - Gecikmeyi kullanır, 255 sonsuzdur
+      - Kablo uzunluğunu kullanır, sınır yoktur
+    dogru: 0
+    aciklama: RIP her bağlantıyı 1 sayar. 16 atlama ulaşılamaz demektir; bu sınır sonsuza kadar saymayı 16'da durdurur.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '5.2.2'
+    baslik: The Distance-Vector Routing Algorithm
+  - eser: RFC 2453
+    baslik: RIP Version 2
+adimlar:
+  baslangic:
+    baslik: Herkes yalnızca komşusunu bilir
+    metin: Her router kendi bağlantılarının maliyetini bilir ve uzaklık vektörünü buna göre başlatır. x'in vektörü {vx}, y'ninki {vy}, z'ninki {vz}. Henüz kimse başka bir router üzerinden gidilebileceğini bilmiyor.
+  tur:
+    baslik: '{tur}. tur, değişen {degisen}'
+    metin: Router'lar vektörlerini komşularına gönderir. Her biri, her hedef için bağlantı maliyetine komşunun uzaklığını ekler ve en küçüğünü seçer. Bu turda {degisen} uzaklıkları değişti, işaretli router'ların vektörü yenilendi. Bellman-Ford hesapları Hesap sekmesinde.
+  yakinsadi:
+    baslik: Vektörler oturdu
+    metin: '{tur}. turdan sonra hiçbir vektör değişmiyor, algoritma yakınsadı. Mavi bağlantılar yollarda kullanılanlardır. y''nin x''e uzaklığı {dyx}, z''ninki {dzx}.'
+  degisim:
+    baslik: x ile y arası artık {yeni}
+    metin: Bu bağlantının maliyeti {eski} iken {yeni} oldu. Değişikliği yalnızca x ve y fark eder; z eski vektörleriyle devam ediyor ve yeni turlar başlıyor.
+  son:
+    baslik: Yeni yollar {tur} turda oturdu
+    metin: Değişiklik {tur} turda bütün router'lara yayıldı. y artık x'e {sonyx} maliyetle, {sonyvia} üzerinden gidiyor. Kısa sürdü, çünkü kimse geçersiz bir uzaklığa uzun süre güvenmek zorunda kalmadı.
+  kotu-haber:
+    baslik: Sonsuza kadar sayma, {toplam} tur
+    metin: y, z'nin eski vektörüne güvenip x'e z üzerinden ucuza gidebileceğini sandı. z de y'ye güvendi ve iki router uzaklığı her turda biraz artırarak birbirini besledi. Vektörler ancak {toplam}. turda oturdu, y artık x'e {sonyx} maliyetle {sonyvia} üzerinden gidiyor. Zehirli ters yol, poisoned reverse, bu döngüyü iki router arasında önler.
+---

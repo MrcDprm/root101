@@ -1,0 +1,88 @@
+---
+baslik: Distance vector and RIP
+terim: Distance-Vector Routing and RIP
+karsilik: routing with neighbours' distance vectors
+tanim: In distance-vector routing each router knows only its neighbours. It combines the distance vectors its neighbours send with the Bellman-Ford equation and finds the cheapest way to every destination step by step. RIP is a protocol that uses this method.
+zorluk: orta
+sure: 10
+girdi:
+  etiket: 'Try it: link costs'
+  ipucu: Costs can be 1 to 99. Make the new cost lower than the old one to see how fast good news spreads.
+  alanlar:
+    xy: Between x and y
+    yz: Between y and z
+    xz: Between x and z
+    yeni: Later between x and y
+hatalar:
+  format: Enter a whole number in all four boxes.
+  maliyet: Costs must be between 1 and 99.
+satirlar:
+  x: x
+  y: y
+  z: z
+cozumluSoru:
+  soru: Among three routers, x to y costs 2, y to z costs 1 and x to z costs 7. After the first exchange of vectors, what is x's distance to z and through which neighbour does x reach z?
+  adimlar:
+    - At the start x knows the cost of its direct link to z, Dx z equals 7.
+    - In y's vector y's distance to z is 1, and in z's vector z's distance to itself is 0.
+    - With Bellman-Ford, Dx z equals min of 2 plus 1 and 7 plus 0, that is min of 3 and 7. The result is 3.
+  cevap: x's distance to z becomes 3 and x reaches z through y. Enter 2 for x and y, 1 for y and z and 7 for x and z in the try-it box to see the first round.
+sorular:
+  - soru: What does a router know in distance-vector routing?
+    secenekler:
+      - The costs to its neighbours and the vectors its neighbours send
+      - The map of the whole network
+      - Only its own IP address
+      - Every link of every router
+    dogru: 0
+    aciklama: The router does not see the whole network. A map of the whole network exists in link-state routing.
+  - soru: What does the Bellman-Ford equation compute?
+    secenekler:
+      - For each neighbour the link cost plus the neighbour's distance to the destination, then the smallest of these
+      - The sum of all links
+      - The shortest cable to the destination
+      - The number of neighbours
+    dogru: 0
+    aciklama: Dx y equals the smallest of c x v plus Dv y over every neighbour v. The router learns both the distance and the neighbour giving that smallest value, the next hop.
+  - soru: When does counting to infinity happen?
+    secenekler:
+      - When a link's cost rises a lot or the link fails
+      - When a link's cost drops
+      - When a new router joins the network
+      - Never
+    dogru: 0
+    aciklama: Routers trust each other's old distance that is no longer valid and feed each other, raising the distance a little every round. Bad news travels slowly.
+  - soru: Which metric does RIP use and which value does it treat as infinity?
+    secenekler:
+      - It uses hop count, 16 is infinity
+      - It uses bandwidth, 100 is infinity
+      - It uses delay, 255 is infinity
+      - It uses cable length, there is no limit
+    dogru: 0
+    aciklama: RIP counts every link as 1. 16 hops means unreachable; this limit stops counting to infinity at 16.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '5.2.2'
+    baslik: The Distance-Vector Routing Algorithm
+  - eser: RFC 2453
+    baslik: RIP Version 2
+adimlar:
+  baslangic:
+    baslik: Everyone knows only its neighbours
+    metin: Each router knows the cost of its own links and starts its distance vector with them. x's vector is {vx}, y's is {vy} and z's is {vz}. Nobody knows yet that going through another router could be cheaper.
+  tur:
+    baslik: 'Round {tur}, changed {degisen}'
+    metin: The routers send their vectors to their neighbours. For every destination each adds the link cost to the neighbour's distance and picks the smallest. In this round the distances {degisen} changed and the marked routers renewed their vectors. The Bellman-Ford sums are in the Calculation tab.
+  yakinsadi:
+    baslik: The vectors have settled
+    metin: 'After round {tur} no vector changes; the algorithm has converged. The blue links are the ones used on routes. y''s distance to x is {dyx} and z''s is {dzx}.'
+  degisim:
+    baslik: x to y now costs {yeni}
+    metin: The cost of this link was {eski} and is now {yeni}. Only x and y notice the change; z carries on with its old vectors and new rounds begin.
+  son:
+    baslik: New routes settled in {tur} rounds
+    metin: The change reached every router in {tur} rounds. y now reaches x at cost {sonyx} through {sonyvia}. It was quick because nobody had to trust an invalid distance for long.
+  kotu-haber:
+    baslik: Counting to infinity, {toplam} rounds
+    metin: y trusted z's old vector and thought it could reach x cheaply through z. z trusted y in turn, and the two routers fed each other, raising the distance a little every round. The vectors settled only in round {toplam}; y now reaches x at cost {sonyx} through {sonyvia}. Poisoned reverse prevents this loop between two routers.
+---

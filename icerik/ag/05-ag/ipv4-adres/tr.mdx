@@ -1,0 +1,112 @@
+---
+baslik: IPv4 adresi ve alt ağ maskesi
+terim: IPv4 Address and Subnet Mask
+karsilik: IPv4 adresi ve alt ağ maskesi
+tanim: IPv4 adresi, noktalarla ayrılmış dört sayı olarak yazılan 32 bitlik bir sayıdır. Alt ağ maskesi bu bitlerin hangilerinin ağı, hangilerinin cihazı gösterdiğini söyler.
+zorluk: kolay
+sure: 8
+girdi:
+  etiket: 'Kendin dene: adres ve maske'
+  ipucu: Adresi ve boşluktan sonra maskeyi yaz, örneğin 192.168.1.20 255.255.255.0 ya da 8.8.8.8 255.255.255.255.
+hatalar:
+  format: Adresi ve maskeyi aralarında boşlukla, 172.16.5.9 255.255.240.0 biçiminde yaz.
+  ip: Adresteki her sayı 0 ile 255 arasında olmalı.
+  maske: Maske baştan art arda 1'ler ve sonra 0'lardan oluşmalı, örneğin 255.255.240.0. 255.0.255.0 gibi araya 0 giren bir maske olmaz.
+satirlar:
+  ip: IP adresi
+  maske: Maske
+  onluk: Onluk
+  ikilik: İkilik
+  isaret-h: Çevrilen sekizli
+cozumluSoru:
+  soru: 10.45.200.7 adresi 255.255.248.0 maskesiyle verilmiş. Üçüncü sekizli ikilikte nasıl yazılır, önek kaçtır ve adres hangi türdendir?
+  adimlar:
+    - 200 sayısı 128 artı 64 artı 8 diye yazılır. Bu basamaklar 1, diğerleri 0 olur, 200 ikilikte 11001000'dır.
+    - Maskenin üçüncü sekizlisi 248, ikilikte 11111000. İlk iki sekizli 16 tane 1 verir, 248 de 5 tane 1 ekler. Önek /21 olur.
+    - Adres 10 ile başlıyor. 10.0.0.0/8 bloğu RFC 1918 ile özel ağlar için ayrılmıştır.
+  cevap: Üçüncü sekizli 11001000, önek /21 ve adres özel bir adrestir. Kendin dene kutusuna 10.45.200.7 255.255.248.0 yazarak kontrol edebilirsin.
+sorular:
+  - soru: 192 sayısı ikilikte nasıl yazılır?
+    secenekler:
+      - '11000000'
+      - '10100000'
+      - '11000001'
+      - '00000011'
+    dogru: 0
+    aciklama: 192, 128 artı 64'tür. İlk iki basamak 1, kalan altı basamak 0 olur.
+  - soru: Hangisi geçerli bir alt ağ maskesi değildir?
+    secenekler:
+      - 255.255.0.255
+      - 255.255.255.0
+      - 255.255.255.128
+      - 255.255.252.0
+    dogru: 0
+    aciklama: Maskede 1'ler baştan art arda gelir, araya 0 giremez. 255.255.0.255'te üçüncü sekizlinin 0'larından sonra yine 1'ler var.
+  - soru: 255.255.255.192 maskesinin öneki kaçtır?
+    secenekler:
+      - /26
+      - /24
+      - /27
+      - /192
+    dogru: 0
+    aciklama: 192 ikilikte 11000000'dır, iki tane 1 içerir. Üç tane 255 ile birlikte 24 artı 2, yani 26 bit.
+  - soru: Hangi adrese giden paket internette yönlendirilmez?
+    secenekler:
+      - 192.168.1.10
+      - 8.8.8.8
+      - 1.1.1.1
+      - 151.101.1.1
+    dogru: 0
+    aciklama: 192.168.0.0/16 özel ağlar için ayrılmıştır. Bu adresler evde ve şirkette kullanılır, internete çıkarken NAT ile genel bir adrese çevrilir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '4.3.2'
+    baslik: IPv4 Addressing
+  - eser: RFC 1918
+    baslik: Address Allocation for Private Internets
+  - eser: RFC 6890
+    baslik: Special-Purpose IP Address Registries
+adimlar:
+  adres:
+    baslik: '{ip}'
+    metin: IPv4 adresi 32 bittir ve noktalarla ayrılmış dört sayı olarak yazılır. Her sayı 8 bitlik bir sekizlidir, bu yüzden 0 ile 255 arasında olur. Bilgisayar adresi yukarıdaki 32 bit olarak görür.
+  oktet:
+    baslik: '{sira}. sekizli, {onluk}'
+    metin: '{onluk} sayısını ikiliğe çevirmek için 128, 64, 32, 16, 8, 4, 2 ve 1 basamak değerlerinden toplamı veren seçilir, {onluk} eşittir {toplam}. Seçilen basamaklar 1, diğerleri 0 olur ve sekizli {ikilik} diye yazılır.'
+  maske:
+    baslik: Maske {maske}
+    metin: Alt ağ maskesi de 32 bittir. Baştan art arda gelen 1'ler adresin ağ kısmını, sonraki 0'lar cihaz kısmını gösterir. 1'lerin arasına 0 giremez.
+  onek:
+    baslik: Önek /{onek}
+    metin: Maskedeki 1'ler sayılınca {onek} çıkar, aynı maske kısaca /{onek} diye yazılır. Adresin ilk {onek} biti ağı, kalan {cihaz} biti cihazı gösterir. Bu ağda {adet} cihaz adresi kullanılabilir.
+  tur-genel:
+    baslik: Genel adres
+    metin: '{ip} özel amaçlı blokların hiçbirinde değil. Bu bir genel adrestir, internette yönlendirilir ve dünyada tek bir ağa aittir.'
+  tur-ozel:
+    baslik: Özel adres, {blok}
+    metin: '{ip}, {rfc} ile özel ağlara ayrılan {blok} bloğunda. Bu bloğu ev ve şirket ağları serbestçe kullanır ama internette yönlendirilmez. Dışarı çıkan paketin adresi NAT ile genel bir adrese çevrilir.'
+  tur-paylasimli:
+    baslik: Paylaşımlı adres, {blok}
+    metin: '{ip}, {rfc} ile operatörlere ayrılan {blok} bloğunda. Abonenin modemi ile operatörün büyük NAT cihazı arasında kullanılır, internette yönlendirilmez.'
+  tur-geri-donus:
+    baslik: Geri dönüş adresi, {blok}
+    metin: '{ip}, {blok} bloğunda. Bu adrese giden paket ağ kartına hiç çıkmaz, aynı bilgisayara geri döner. En çok kullanılanı 127.0.0.1, yani localhost.'
+  tur-yerel-baglanti:
+    baslik: Yerel bağlantı adresi, {blok}
+    metin: '{ip}, {rfc} ile ayrılan {blok} bloğunda. DHCP sunucusu bulamayan cihaz kendine bu bloktan bir adres verir ve yalnızca aynı bağlantıdaki cihazlarla konuşabilir.'
+  tur-belge:
+    baslik: Belgeleme adresi, {blok}
+    metin: '{rfc} bu bloğu kitaplardaki ve belgelerdeki örnekler için ayırmıştır. Gerçek ağlarda kullanılmaz; bu sitedeki örneklerin bir kısmı da buradan gelir.'
+  tur-cok-noktaya:
+    baslik: Çok noktaya yayın adresi, {blok}
+    metin: Bu bloktaki bir adres tek bir cihazı değil, o gruba katılmış bütün cihazları gösterir. Örneğin 224.0.0.5'e giden paketi OSPF çalıştıran bütün router'lar alır.
+  tur-ayrilmis:
+    baslik: Ayrılmış adres, {blok}
+    metin: '{rfc} ile ileride kullanılmak üzere ayrılan bu blok bugün internette kullanılmaz.'
+  tur-bu-ag:
+    baslik: Bu ağ, {blok}
+    metin: 0 ile başlayan adresler bu ağı gösterir. Örneğin henüz adresi olmayan bir cihaz DHCP isteğinde kaynak adres olarak 0.0.0.0 yazar.
+  tur-yayin:
+    baslik: Sınırlı yayın adresi
+    metin: 255.255.255.255 bütün bitleri 1 olan adrestir. Bu adrese giden paket bulunduğu ağdaki herkese ulaşır ama router'lardan geçmez.
+---
