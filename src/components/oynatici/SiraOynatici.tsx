@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { currentFrameRef, terminals } from '@/lib/ag.ts';
 import { frameView, type FrameView } from '@/lib/cerceve.ts';
 import { renderPart, renderText } from '@/lib/deney.ts';
-import { runReliable, type ReliableLab, type ReliableParams } from '@/lib/sira-deney.ts';
+import { controlsOf, runSeqLab, type SeqLab, type SeqParams } from '@/lib/sira-senaryo.ts';
 import { seqLabTexts } from '@/i18n/sira-deney.ts';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { DRAWN, sequenceLayout, sequenceView, type SequenceSpec } from '@/lib/sira.ts';
@@ -28,14 +28,14 @@ interface Props {
   // Durum adlarının açıklamaları, örneğin SYN-SENT için.
   readonly stateTexts?: Readonly<Record<string, string>>;
   // Varsa kullanıcı pencereyi, yöntemi ve kaybolan okları değiştirip konuşmayı yeniden oynatır.
-  readonly lab?: ReliableLab;
+  readonly lab?: SeqLab;
   // Çözümlü soru, sorular ve konu hakkında; sekme olarak görünür.
   readonly extras: TopicExtras;
 }
 
 // Kullanıcının ayarlarıyla baştan simüle edilen konuşma.
 interface Experiment {
-  readonly params: ReliableParams;
+  readonly params: SeqParams;
   readonly spec: SequenceSpec;
   readonly timeline: Timeline;
   readonly texts: readonly StepText[];
@@ -75,25 +75,28 @@ export default function SiraOynatici({
 
   // Ayarlar değişince konuşma baştan simüle edilir. focus verilmişse oynatıcı o okun çizildiği adımdan devam eder.
   const params = experiment?.params ?? lab?.lesson;
-  const start = (next: ReliableParams, focus?: string) => {
+  const laneNames = Object.fromEntries(Object.entries(devices).map(([id, d]) => [id, d.ad]));
+  const start = (next: SeqParams, focus?: string) => {
     if (!lab) return;
     const count = (experiment?.count ?? 0) + 1;
     const lanes = lessonSequence.lanes.map((lane) => {
-      if (lab.tcp) return lane;
-      if (lane.id === lab.sender) return { ...lane, address: fill(strings.lanes.pencere, { n: next.window }) };
-      return { ...lane, address: next.mode === 'sr' ? fill(strings.lanes.tampon, { n: next.window }) : strings.lanes.siradaki };
+      // Veri bağı deneyinde başlıktaki pencere ve tampon yazısı ayarla değişir; diğerlerinde adresler aynen kalır.
+      if (lab.kind !== 'reliable' || lab.tcp) return lane;
+      const n = Number(next.window);
+      if (lane.id === lab.sender) return { ...lane, address: fill(strings.lanes.pencere, { n }) };
+      return { ...lane, address: next.mode === 'sr' ? fill(strings.lanes.tampon, { n }) : strings.lanes.siradaki };
     }) as unknown as SequenceSpec['lanes'];
-    const run = runReliable(lab, next, { ...lessonSequence, lanes }, `deney${count}`);
+    const run = runSeqLab(lab, next, { ...lessonSequence, lanes }, `deney${count}`);
     setExperiment({
       params: next,
       spec: run.spec,
       timeline: run.timeline,
       texts: run.timeline.steps.map((s, i) => {
         const t = run.texts[i];
-        return { id: s.id, ...(t ? renderText(t, strings.steps, {}, strings.and) : { baslik: '', metin: '' }) };
+        return { id: s.id, ...(t ? renderText(t, strings.steps, laneNames, strings.and) : { baslik: '', metin: '' }) };
       }),
       frames: Object.fromEntries(Object.entries(run.frames).map(([ref, f]) => [ref, frameView(f, ui.lang === 'en' ? 'en' : 'tr')])),
-      frameNames: Object.fromEntries(Object.entries(run.frameNames).map(([ref, part]) => [ref, renderPart(part, strings.steps, {}, strings.and)])),
+      frameNames: Object.fromEntries(Object.entries(run.frameNames).map(([ref, part]) => [ref, renderPart(part, strings.steps, laneNames, strings.and)])),
       count,
     });
     setResume({ step: focus !== undefined ? (run.stepOf[focus] ?? 0) : 0, play: true });
@@ -181,7 +184,7 @@ export default function SiraOynatici({
           </div>
         </div>
       ) : sequence.lanes.some((lane) => lane.id === active) ? (
-        <SiraDeneyPaneli lab={lab} params={params} ui={ui} modeName={(m) => strings.modes[m]} onChange={(next) => start(next)} />
+        <SiraDeneyPaneli lab={lab} params={params} ui={ui} strings={strings} onChange={(next) => start(next)} />
       ) : null
     ) : null;
   const notice = experiment ? (
@@ -223,6 +226,7 @@ export default function SiraOynatici({
       heading={extras.heading}
       selectedId={active}
       selectKey={selectedStep}
+      onDismissCard={() => setSelected(null)}
       stepIndex={player.step}
       focusKey={`${player.step}-${player.progress > 0.5 ? 1 : 0}`}
       tabs={[...wiresharkTab, ...terminalTabs, ...extraTabs(extras, ui)]}
@@ -231,37 +235,46 @@ export default function SiraOynatici({
   );
 }
 
-// Gönderen ya da alıcı seçilince açılan ayarlar: pencere, yöntem ve çerçeve sayısı.
+// Şemadaki bir cihaz seçilince açılan ayarlar; hangi ayarların olduğu deneyin türüne göre değişir.
 function SiraDeneyPaneli({
   lab,
   params,
   ui,
-  modeName,
+  strings,
   onChange,
 }: {
-  lab: ReliableLab;
-  params: ReliableParams;
+  lab: SeqLab;
+  params: SeqParams;
   ui: UiStrings;
-  modeName: (m: ReliableParams['mode']) => string;
-  onChange: (p: ReliableParams) => void;
+  strings: (typeof seqLabTexts)['tr' | 'en'];
+  onChange: (p: SeqParams) => void;
 }) {
-  const group = <T extends string | number>(title: string, options: readonly T[], value: T, label: (v: T) => string, set: (v: T) => ReliableParams) => (
-    <>
-      <p className="deney-baslik">{title}</p>
-      <div className="deney-secenekler" role="radiogroup" aria-label={title}>
-        {options.map((o) => (
-          <button key={o} type="button" role="radio" aria-checked={o === value} className="deney-dugme" onClick={() => o !== value && onChange(set(o))}>
-            {label(o)}
-          </button>
-        ))}
-      </div>
-    </>
-  );
+  const controls: Readonly<Record<string, string>> = strings.controls;
+  const options: Readonly<Record<string, string>> = strings.options;
   return (
     <div className="deney" role="group" aria-label={ui.labTry}>
-      {lab.modes.length > 1 && group(ui.seqLabMode, lab.modes, params.mode, modeName, (mode) => ({ ...params, mode }))}
-      {group(ui.seqLabWindow, lab.windows, params.window, String, (window) => ({ ...params, window }))}
-      {group(ui.seqLabCount, lab.counts, params.count, String, (count) => ({ ...params, count, lost: params.lost.filter((k) => Number(k.slice(1).split('.')[0]) < count) }))}
+      {controlsOf(lab).map((c) => {
+        const title = controls[c.param] ?? c.param;
+        return (
+          <div key={c.param}>
+            <p className="deney-baslik">{title}</p>
+            <div className="deney-secenekler" role="radiogroup" aria-label={title}>
+              {c.options.map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  role="radio"
+                  aria-checked={params[c.param] === o}
+                  className="deney-dugme"
+                  onClick={() => params[c.param] !== o && onChange({ ...params, [c.param]: o })}
+                >
+                  {typeof o === 'number' ? String(o) : (options[o] ?? o)}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
       {params.lost.length > 0 && (
         <div className="deney-secenekler">
           <button type="button" className="deney-dugme" onClick={() => onChange({ ...params, lost: [] })}>

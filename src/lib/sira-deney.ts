@@ -40,12 +40,12 @@ export interface ReliableLab {
   readonly tcp?: TcpAddresses;
 }
 
-export interface ReliableParams {
+export type ReliableParams = {
   readonly mode: ReliableMode;
   readonly window: number;
   readonly count: number;
   readonly lost: readonly string[];
-}
+};
 
 export interface SeqLabRun {
   readonly timeline: { readonly initial: SceneState; readonly steps: readonly Step[] };
@@ -285,7 +285,7 @@ export function runReliable(cfg: ReliableLab, p: ReliableParams, spec: SequenceS
     initial['terminal-dump'] = { kind: 'terminal', title: 'tcpdump', text: DUMP, highlight: -1 };
     msgs.forEach((m, i) => {
       frames[id(m.key)] = tcpSegment(tcp, m.data, 0x2a00 + i, m.data ? 1 + m.seq * size : 1 + m.ack * size, size);
-      frameNames[id(m.key)] = m.data ? { key: 'cerceve-veri', vars: { f: F(m.seq) } } : { key: 'cerceve-ack', vars: { ack: A(m.ack) } };
+      frameNames[id(m.key)] = m.data ? { key: 'cerceve-veri', vars: { f: F(m.seq) } } : { key: 'cerceve-onay', vars: { ack: A(m.ack) } };
     });
   }
 
@@ -327,7 +327,7 @@ export function runReliable(cfg: ReliableLab, p: ReliableParams, spec: SequenceS
 // Ok ve bekleme etiketlerinin yeri: her etiket için sırayla birkaç konum denenir, şemanın son halinde geniş ve dar
 // düzende hiçbir şeye değmeyen ilk konum seçilir. Okların çoğu ortada durur; kesişen ya da dar yerde kalanlar kayar.
 const SPOTS = [0.5, 0.3, 0.7, 0.2, 0.8, 0.4, 0.6];
-function placeLabels(initial: Record<string, Record<string, Value>>, spec: SequenceSpec): number {
+export function placeLabels(initial: Record<string, Record<string, Value>>, spec: SequenceSpec): number {
   const layouts = [sequenceLayout(spec, false), sequenceLayout(spec, true)];
   const drawn = () => Object.fromEntries(Object.entries(initial).map(([k, e]) => [k, e.kind === 'message' || e.kind === 'wait' ? { ...e, t: 1 } : e]));
   const problems = (id: string) =>
@@ -341,14 +341,18 @@ function placeLabels(initial: Record<string, Record<string, Value>>, spec: Seque
     for (const id of ids) {
       const e = initial[id];
       if (!e || problems(id) === 0) continue;
-      let best = { at: Number(e.labelAt ?? 0.5), n: Infinity };
-      for (const at of SPOTS) {
-        initial[id] = { ...e, labelAt: at };
-        const n = problems(id);
-        if (n < best.n) best = { at, n };
-        if (n === 0) break;
+      // Bekleme etiketi çizginin iki yanına da yazılabilir; önce durduğu yanda, sonra öbür yanda denenir.
+      const sides = e.kind === 'wait' ? [Number(e.outside ?? 0), 1 - Number(e.outside ?? 0)] : [Number(e.outside ?? 0)];
+      let best = { at: Number(e.labelAt ?? 0.5), side: sides[0] ?? 0, n: Infinity };
+      search: for (const side of sides) {
+        for (const at of SPOTS) {
+          initial[id] = { ...e, labelAt: at, ...(e.kind === 'wait' ? { outside: side } : {}) };
+          const n = problems(id);
+          if (n < best.n) best = { at, side, n };
+          if (n === 0) break search;
+        }
       }
-      initial[id] = { ...e, labelAt: best.at };
+      initial[id] = { ...e, labelAt: best.at, ...(e.kind === 'wait' ? { outside: best.side } : {}) };
     }
   }
   return ids.reduce((n, id) => n + problems(id), 0);

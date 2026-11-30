@@ -305,6 +305,7 @@ export default function AdimOynatici({ scene, timeline: lesson, steps: lessonSte
       heading={extras.heading}
       selectedId={active}
       selectKey={selectedStep}
+      onDismissCard={() => setSelected(null)}
       stepIndex={player.step}
       focusKey={`${player.step}-${player.progress > 0.5 ? 1 : 0}`}
       tabs={[...wiresharkTab, ...macTab, ...arpTab, ...terminalTabs, ...extraTabs(extras, ui)]}
