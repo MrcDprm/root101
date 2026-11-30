@@ -2040,19 +2040,23 @@ body.uygulama .alt-bilgi {
   padding: 10px 12px 4px;
 }
 
-/* Sahnenin sağ üst köşesindeki oynat düğmesi. */
-.sahne-araclari {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 2;
+/* Adım çizgisinin solundaki oynat düğmesi. */
+.serit-govde {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-.oynatici .sahne-araclari .oynat {
-  min-width: 96px;
-  min-height: 38px;
+.serit-govde .adim-cubugu {
+  flex: 1;
+  min-width: 0;
+}
+
+.oynatici .serit-govde > .oynat {
+  flex: none;
+  min-width: 88px;
+  min-height: 36px;
   font-size: 0.9rem;
-  box-shadow: 0 2px 0 var(--ink);
 }
 
 /* Sekme kartında sekmeler alt çizgili yazılardır; az yer tutar, içerik alanı büyük kalır. */
@@ -2236,4 +2240,11 @@ body.uygulama .alt-bilgi {
   .oynatici .adim-karti .kontroller {
     grid-template-columns: auto auto minmax(0, 1fr);
   }
+}
+
+/* Alt bilgideki ad kişisel siteye gider; rengini çevresinden alır, altı çizili durur. */
+.alt-bilgi .yazar {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

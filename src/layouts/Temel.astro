@@ -29,7 +29,7 @@ const { title, description, lang = 'tr', app = false } = Astro.props;
   <body class={app ? 'uygulama' : undefined}>
     <slot />
     {/* Konu sayfalarında alt bilgi, sayfa kaymasın diye sol sütunun altında durur. */}
-    {!app && <footer class="alt-bilgi">© <span id="yil">2026</span> Miraç Deprem</footer>}
+    {!app && <footer class="alt-bilgi">© <span id="yil">2026</span> <a class="yazar" href="https://www.miracdeprem.com" target="_blank" rel="noopener">Miraç Deprem</a></footer>}
     <script>
       const yil = document.getElementById('yil');
       if (yil) yil.textContent = String(new Date().getFullYear());

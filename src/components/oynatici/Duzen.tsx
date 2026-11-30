@@ -201,7 +201,18 @@ export default function Duzen({ rootRef, className, label, onKeyDown, scene, car
 
   const buttons = <AdimDugmeleri player={player} dispatch={dispatch} steps={steps} ui={ui} nextTopic={heading.next} short={compact} />;
   // Seçim ipucu masaüstünde adım çizgisinin başlık satırında durur; sahneyi ve sağ sütunu daraltmaz.
-  const timeline = <AdimCizgisi player={player} dispatch={dispatch} steps={steps} ui={ui} labels={!compact} hint={!compact && !selectedId ? card : null} />;
+  // Masaüstünde oynat düğmesi adım çizgisinin solunda durur; sahnenin hiçbir köşesini kapatmaz.
+  const timeline = (
+    <AdimCizgisi
+      player={player}
+      dispatch={dispatch}
+      steps={steps}
+      ui={ui}
+      labels={!compact}
+      hint={!compact && !selectedId ? card : null}
+      play={compact ? null : <OynatDugmesi player={player} dispatch={dispatch} ui={ui} />}
+    />
+  );
   const panels = tabs.map((t) => (
     <div
       key={t.id}
@@ -237,11 +248,6 @@ export default function Duzen({ rootRef, className, label, onKeyDown, scene, car
         </header>
         <div ref={sceneRef} className="ekran-sahne" tabIndex={compact ? 0 : undefined} role={compact ? 'region' : undefined} aria-label={compact ? label : undefined}>
           {scene}
-          {!compact && (
-            <div className="sahne-araclari">
-              <OynatDugmesi player={player} dispatch={dispatch} ui={ui} />
-            </div>
-          )}
         </div>
         {!compact && timeline}
       </div>

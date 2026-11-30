@@ -56,7 +56,15 @@ export function AdimDugmeleri({
 }
 
 // Sahnenin altındaki adım çizgisi: numaralı noktalar ve her adımın kısa adı.
-export function AdimCizgisi({ player, dispatch, steps, ui, labels = true, hint = null }: Props & { readonly labels?: boolean; readonly hint?: React.ReactNode }) {
+export function AdimCizgisi({
+  player,
+  dispatch,
+  steps,
+  ui,
+  labels = true,
+  hint = null,
+  play = null,
+}: Props & { readonly labels?: boolean; readonly hint?: React.ReactNode; readonly play?: React.ReactNode }) {
   return (
     <div className="adim-seridi">
       {labels && (
@@ -66,6 +74,8 @@ export function AdimCizgisi({ player, dispatch, steps, ui, labels = true, hint =
           <span className="sayac-kucuk">{fill(ui.stepOf, { n: player.step + 1, total: steps.length })}</span>
         </div>
       )}
+      <div className="serit-govde">
+        {play}
       <ol className="adim-cubugu" aria-label={ui.steps} style={{ '--adim-sayisi': steps.length } as React.CSSProperties}>
         {steps.map((s, i) => (
           <li key={s.id} className={i < player.step ? 'gecildi' : i === player.step ? 'simdiki' : undefined}>
@@ -86,6 +96,7 @@ export function AdimCizgisi({ player, dispatch, steps, ui, labels = true, hint =
           </li>
         ))}
       </ol>
+      </div>
     </div>
   );
 }
