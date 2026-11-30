@@ -1,4 +1,5 @@
 import type { PlayerAction, PlayerState } from '@root101/cekirdek';
+import { useEffect, useRef } from 'react';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 
 export interface StepText {
@@ -65,6 +66,17 @@ export function AdimCizgisi({
   hint = null,
   play = null,
 }: Props & { readonly labels?: boolean; readonly hint?: React.ReactNode; readonly play?: React.ReactNode }) {
+  // Şerit yana kayıyorsa o anki adım görünür alana getirilir; sayfa kaydırılmaz, yalnızca şerit kayar.
+  const listRef = useRef<HTMLOListElement | null>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const item = list?.children[player.step] as HTMLElement | undefined;
+    if (!list || !item || list.scrollWidth <= list.clientWidth) return;
+    const left = item.offsetLeft - list.offsetLeft;
+    if (left < list.scrollLeft || left + item.offsetWidth > list.scrollLeft + list.clientWidth) {
+      list.scrollLeft = Math.max(0, left - (list.clientWidth - item.offsetWidth) / 2);
+    }
+  }, [player.step, steps.length]);
   return (
     <div className="adim-seridi">
       {labels && (
@@ -76,7 +88,7 @@ export function AdimCizgisi({
       )}
       <div className="serit-govde">
         {play}
-      <ol className="adim-cubugu" aria-label={ui.steps} style={{ '--adim-sayisi': steps.length } as React.CSSProperties}>
+      <ol ref={listRef} className="adim-cubugu" aria-label={ui.steps} style={{ '--adim-sayisi': steps.length } as React.CSSProperties}>
         {steps.map((s, i) => (
           <li key={s.id} className={i < player.step ? 'gecildi' : i === player.step ? 'simdiki' : undefined}>
             <button

@@ -107,6 +107,10 @@ interface Props {
   readonly scene: ReactNode;
   // Sahnede seçilen parçanın kartı; seçim yoksa ipucu yazısı.
   readonly card: ReactNode;
+  // Adım kartında, adım metninin altında duran kısa not; örneğin kendi deneyin oynuyor, derse dön.
+  readonly notice?: ReactNode;
+  // Seçimin yapıldığı adım; aynı parça başka bir adımda yeniden seçilince değişir.
+  readonly selectKey?: number;
   // Seçili parçanın kimliği; telefonda kart, sahneyi ezmesin diye adım metninin yerini alır.
   readonly selectedId: string | null;
   readonly stepIndex: number;
@@ -124,12 +128,13 @@ interface Props {
 // Tek ekran düzeni. Ortada konunun başlığı, sahne ve altında adım çizgisi; sağda adım kartı ve sekmeler.
 // Sahnede seçilen parçanın kartı sahnenin üstünde açılır, sağ sütundan yer almaz.
 // Sayfa kaymaz; uzun bir sekme içeriği yalnızca kendi kutusunda kayar. Telefonda sekmeler alttan açılır.
-export default function Duzen({ rootRef, className, label, onKeyDown, scene, card, selectedId, stepIndex, step, player, dispatch, steps, heading, tabs, ui, focusKey }: Props) {
+export default function Duzen({ rootRef, className, label, onKeyDown, scene, card, notice, selectedId, selectKey, stepIndex, step, player, dispatch, steps, heading, tabs, ui, focusKey }: Props) {
   // Telefonda kart yalnızca seçimin yapıldığı adımda görünür; adım değişince yeni adımın metni gelir.
   const [cardStep, setCardStep] = useState(-1);
+  // selectKey her seçimde değişir; aynı parça yeniden seçilince de kart o adımda açılır.
   useEffect(() => {
     if (selectedId) setCardStep(stepIndex);
-  }, [selectedId]);
+  }, [selectedId, selectKey]);
   const selected = !!selectedId && cardStep === stepIndex;
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const id = useId();
@@ -262,6 +267,7 @@ export default function Duzen({ rootRef, className, label, onKeyDown, scene, car
               <p>{step?.metin}</p>
             </div>
           )}
+          {notice}
           {buttons}
           {compact && timeline}
         </div>

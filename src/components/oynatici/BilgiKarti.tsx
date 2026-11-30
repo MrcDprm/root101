@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 
 export type CardContent =
@@ -6,7 +7,8 @@ export type CardContent =
   | { readonly kind: 'packet'; readonly title: string; readonly layers: readonly string[] };
 
 // Sahnede seçilen parçanın kısa açıklaması; sahnenin hemen altında açılır, telefonda da göz önünde kalır.
-export default function BilgiKarti({ content, ui, onClose }: { content: CardContent | null; ui: UiStrings; onClose: () => void }) {
+// controls: deney masasında seçilen parçayı değiştiren düğmeler.
+export default function BilgiKarti({ content, ui, onClose, controls }: { content: CardContent | null; ui: UiStrings; onClose: () => void; controls?: ReactNode }) {
   return (
     <div className="panel bilgi" aria-live="polite" hidden={!content}>
       {content && (
@@ -17,6 +19,8 @@ export default function BilgiKarti({ content, ui, onClose }: { content: CardCont
               ×
             </button>
           </div>
+          {/* Deney düğmeleri başlığın hemen altında durur; kartın kaydırılması gerekmeden görünür. */}
+          {controls}
           {content.kind === 'device' && (
             <>
               <p>{content.text}</p>
