@@ -1112,6 +1112,25 @@ body.uygulama .alt-bilgi {
   max-height: none !important;
 }
 
+/* Uzun bir deney şeması sığsın diye küçülmez; okunur boyda çizilir ve yalnızca kendi kutusunda kayar,
+   oynatıcı her adımda son çizilen oku görünür alana getirir. */
+.ekran-sahne:has(.sahne.uzun) {
+  display: block;
+  overflow-y: auto;
+}
+
+.ekran-sahne .sahne.uzun {
+  display: block;
+  overflow: visible;
+}
+
+.ekran-sahne .sahne.uzun > svg {
+  height: auto !important;
+  max-width: 760px;
+  margin: 0 auto;
+  display: block;
+}
+
 .ekran-sahne .bit-sahne {
   flex-direction: column;
   justify-content: center;

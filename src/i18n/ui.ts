@@ -132,6 +132,13 @@ export const ui = {
     arpTable: 'ARP önbellekleri',
     arpCount: 'ARP önbelleğinde {n} kayıt var.',
     labUnpluggedNote: 'Kablosu takılı değil.',
+    seqLabHint: 'Gönderene ya da alıcıya tıklayıp pencereyi ve yöntemi değiştir, bir oka tıklayıp yolda kaybolmasını seç. Konuşma senin ayarlarınla yeniden oynar.',
+    seqLabWindow: 'Pencere',
+    seqLabMode: 'Yöntem',
+    seqLabCount: 'Kaç çerçeve gönderilsin',
+    seqLabLose: 'Bu ok yolda kaybolsun',
+    seqLabKeep: 'Bu ok kaybolmasın',
+    seqLabClear: 'Kayıpları kaldır',
   },
   en: {
     lang: 'en' as const,
@@ -264,6 +271,13 @@ export const ui = {
     arpTable: 'ARP caches',
     arpCount: 'The ARP cache has {n} entries.',
     labUnpluggedNote: 'Its cable is unplugged.',
+    seqLabHint: 'Click the sender or the receiver to change the window and the method, click an arrow to make it get lost on the way. The exchange plays again with your settings.',
+    seqLabWindow: 'Window',
+    seqLabMode: 'Method',
+    seqLabCount: 'How many frames to send',
+    seqLabLose: 'Lose this arrow on the way',
+    seqLabKeep: 'Do not lose this arrow',
+    seqLabClear: 'Remove the losses',
   },
 } as const;
 
