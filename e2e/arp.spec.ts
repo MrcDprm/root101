@@ -1179,3 +1179,27 @@ test.describe('Akış ve hata kontrolü', () => {
     await noViolations(page);
   });
 });
+
+test.describe('Switch MAC tablosu', () => {
+  test('boş tablo, öğrenme, taşırma ve tek porta iletim', async ({ page }, info) => {
+    await openTopic(page, 'mac-tablosu');
+    const bar = await shootSteps(page, 'mactablosu', 8, info.project.name);
+    await bar.nth(1).click();
+    await openTab(page, 'Terminal switch');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('a483.e72c.105b    DYNAMIC     Gi0/3');
+    await closeSheet(page);
+    await bar.nth(4).click();
+    await openTab(page, 'Switch MAC tablosu');
+    await expect(page.locator('.sekme-icerigi:not([hidden])')).toContainText('3c:52:82:1a:9e:07');
+    await closeSheet(page);
+    await bar.nth(6).click();
+    await openTab(page, 'Wireshark');
+    await expect(page.locator('.ws-agac')).toContainText('Echo (ping) request');
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'mac-tablosu');
+    await page.locator('.adim-cubugu button').nth(2).click();
+    await noViolations(page);
+  });
+});

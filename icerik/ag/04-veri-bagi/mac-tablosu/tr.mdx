@@ -1,0 +1,99 @@
+---
+baslik: Switch MAC tablosu
+terim: Switch Forwarding Table
+karsilik: Switch MAC tablosu ve kendi kendine öğrenme
+tanim: Switch, gelen çerçevenin kaynak MAC adresini ve geldiği portu tablosuna yazarak öğrenir. Hedef adres tabloda varsa çerçeveyi yalnızca o porta, yoksa gelen port dışındaki bütün portlara gönderir.
+zorluk: kolay
+sure: 7
+cozumluSoru:
+  soru: Switch'in tablosunda yalnızca A, port 3 var. B, port 6'dan A'ya bir çerçeve gönderiyor. Switch ne yapar? Sonra sunucu, port 8'den B'ye bir çerçeve gönderirse ne olur?
+  adimlar:
+    - B'nin çerçevesi gelince switch kaynak adresi öğrenir, B port 6'ya yazılır.
+    - Hedef A tabloda var, port 3. Çerçeve yalnızca port 3'e gider.
+    - Sunucunun çerçevesinde switch sunucuyu port 8 olarak öğrenir. Hedef B artık tabloda, çerçeve yalnızca port 6'ya gider.
+  cevap: İki çerçeve de tek bir porta iletilir, hiçbiri bütün portlara kopyalanmaz. Tabloda sonunda A port 3, B port 6 ve sunucu port 8 olur.
+sorular:
+  - soru: Switch MAC tablosunu nasıl doldurur?
+    secenekler:
+      - Gelen çerçevelerin kaynak adresini ve geldiği portu yazarak
+      - Hedef adreslere bakarak
+      - Yönetici tabloyu elle doldurarak
+      - Router'dan alarak
+    dogru: 0
+    aciklama: Buna kendi kendine öğrenme denir. Switch'i ayarlamak gerekmez, takıldığı ağı trafiği izleyerek tanır.
+  - soru: Hedef MAC adresi tabloda yoksa switch ne yapar?
+    secenekler:
+      - Çerçeveyi gelen port dışındaki bütün portlara gönderir
+      - Çerçeveyi atar
+      - Göndericiye geri yollar
+      - Router'a sorar
+    dogru: 0
+    aciklama: Bilinmeyen tek hedefli çerçeve de yayın çerçevesi gibi herkese gider. Hedef cevap verince switch onun yerini de öğrenir.
+  - soru: Hedef, çerçevenin geldiği portun arkasındaysa ne olur?
+    secenekler:
+      - Çerçeve hiçbir porta gönderilmez, filtrelenir
+      - Bütün portlara gönderilir
+      - Aynı porttan geri gönderilir
+      - Tablo silinir
+    dogru: 0
+    aciklama: İki cihaz aynı porta bağlı bir hub'ın arkasındaysa çerçeve zaten hedefe ulaşmıştır. Switch onu yeniden göndermez.
+  - soru: Bir kayıt neden yaşlanınca silinir?
+    secenekler:
+      - Cihaz başka porta taşınmış ya da ağdan çıkmış olabilir
+      - Tabloda yalnızca bir kayıt tutulabilir
+      - Şifreleme için
+      - Hiç silinmez
+    dogru: 0
+    aciklama: Çoğu switch bir adresten belirli bir süre, genellikle 300 saniye, çerçeve gelmezse kaydı siler. Böylece tablo ağın şimdiki halini gösterir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '6.4.3'
+    baslik: Link-Layer Switches
+  - eser: IEEE 802.1D
+    baslik: Media Access Control Bridges
+cihazlar:
+  a:
+    ad: Bilgisayar A
+    rol: B'nin MAC adresini ARP önbelleğinden biliyor ve ona ping atıyor. Switch'in port 3'üne bağlı.
+  b:
+    ad: Bilgisayar B
+    rol: Ping'in hedefi. Switch'in port 6'sına bağlı.
+  switch:
+    ad: Switch
+    rol: Yeni açıldı, MAC tablosu boş. Hangi adresin hangi portta olduğunu gelen çerçevelerden öğrenecek.
+  router:
+    ad: Router
+    rol: Port 1'e bağlı. Hedef adresi kendisine ait olmayan çerçeveleri atar.
+  sunucu:
+    ad: Sunucu
+    rol: Port 8'e bağlı. O da kendisine gelmeyen çerçeveleri atar.
+cerceveler:
+  istek: Ping isteği
+  cevap: Ping cevabı
+  istek-2: İkinci ping isteği
+adimlar:
+  bos:
+    baslik: Tablo boş
+    metin: Switch yeni açıldı ve hangi cihazın hangi portta olduğunu bilmiyor. Tabloda hiç kayıt yok. A, B'ye ping atacak; B'nin MAC adresini ARP önbelleğinden biliyor.
+  ogren-a:
+    baslik: Switch A'yı öğrenir
+    metin: Ping çerçevesi port 3'ten gelir. Switch kaynak adrese bakar ve A'nın MAC adresini port 3 ile tablosuna yazar. Bu öğrenme her gelen çerçevede yapılır.
+  tasma:
+    baslik: Hedef bilinmiyor, herkese
+    metin: Hedef B'nin adresi tabloda yok. Switch çerçeveyi gelen port dışındaki bütün portlara, 1, 6 ve 8'e kopyalar. Buna bilinmeyen tek hedefli çerçevenin taşırılması denir.
+  eleme:
+    baslik: Yalnızca B alır
+    metin: Router ve sunucu çerçevedeki hedef adrese bakar, kendilerinin olmadığı için atar. B çerçeveyi alır ve ping'e cevap hazırlar.
+  ogren-b:
+    baslik: Switch B'yi öğrenir
+    metin: B'nin cevabı port 6'dan gelir, switch B'yi port 6 ile tablosuna yazar. Hedef A artık tabloda, port 3.
+  tek-port:
+    baslik: Yalnızca port 3'e
+    metin: Switch cevabı yalnızca port 3'e gönderir; router ve sunucu bu çerçeveyi hiç görmez. Tabloda artık iki kayıt var.
+  iletim:
+    baslik: İkinci ping doğrudan gider
+    metin: A ikinci ping'i gönderir. Switch B'yi tanıdığı için çerçeveyi yalnızca port 6'ya iletir. Taşırma yok, diğer portlar boş kalır.
+  yaslanma:
+    baslik: Kayıtlar yaşlanır
+    metin: Bir adresten 300 saniye boyunca çerçeve gelmezse kaydı silinir. Cihaz başka bir porta taşınırsa ya da ağdan çıkarsa tablo kendiliğinden güncellenir.
+---

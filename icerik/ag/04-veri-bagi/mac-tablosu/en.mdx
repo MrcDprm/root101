@@ -1,0 +1,99 @@
+---
+baslik: Switch MAC table
+terim: Switch Forwarding Table
+karsilik: the switch MAC table and self-learning
+tanim: A switch learns by writing the source MAC address of each incoming frame and the port it came from into its table. If the destination is in the table, the frame goes only to that port; otherwise it goes to every port except the one it came in on.
+zorluk: kolay
+sure: 7
+cozumluSoru:
+  soru: The switch's table holds only A on port 3. B sends a frame to A from port 6. What does the switch do? If the server then sends a frame to B from port 8, what happens?
+  adimlar:
+    - When B's frame arrives the switch learns the source address and writes B on port 6.
+    - The destination A is in the table on port 3. The frame goes only to port 3.
+    - From the server's frame the switch learns the server on port 8. The destination B is now in the table, so the frame goes only to port 6.
+  cevap: Both frames are forwarded to a single port and neither is copied to every port. In the end the table holds A on port 3, B on port 6 and the server on port 8.
+sorular:
+  - soru: How does a switch fill its MAC table?
+    secenekler:
+      - By writing the source address of incoming frames and the port they came from
+      - By looking at destination addresses
+      - An administrator fills it by hand
+      - It gets it from the router
+    dogru: 0
+    aciklama: This is called self-learning. A switch needs no setup; it learns the network it is plugged into by watching the traffic.
+  - soru: What does a switch do when the destination MAC address is not in its table?
+    secenekler:
+      - It sends the frame to every port except the one it came in on
+      - It drops the frame
+      - It sends it back to the sender
+      - It asks the router
+    dogru: 0
+    aciklama: An unknown unicast frame goes to everyone just like a broadcast. When the destination answers, the switch learns where it is too.
+  - soru: What happens if the destination sits behind the port the frame came in on?
+    secenekler:
+      - The frame is sent to no port; it is filtered
+      - It is sent to every port
+      - It is sent back out of the same port
+      - The table is cleared
+    dogru: 0
+    aciklama: If both devices sit behind a hub on the same port, the frame has already reached the destination. The switch does not send it again.
+  - soru: Why is an entry removed when it gets old?
+    secenekler:
+      - The device may have moved to another port or left the network
+      - The table can hold only one entry
+      - For encryption
+      - It is never removed
+    dogru: 0
+    aciklama: Most switches remove an entry when no frame has come from that address for a while, usually 300 seconds. This way the table shows the network as it is now.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '6.4.3'
+    baslik: Link-Layer Switches
+  - eser: IEEE 802.1D
+    baslik: Media Access Control Bridges
+cihazlar:
+  a:
+    ad: Computer A
+    rol: It knows B's MAC address from its ARP cache and pings it. It is plugged into port 3 of the switch.
+  b:
+    ad: Computer B
+    rol: The target of the ping. It is plugged into port 6 of the switch.
+  switch:
+    ad: Switch
+    rol: Just turned on, its MAC table is empty. It will learn which address sits on which port from incoming frames.
+  router:
+    ad: Router
+    rol: Plugged into port 1. It drops frames whose destination address is not its own.
+  sunucu:
+    ad: Server
+    rol: Plugged into port 8. It also drops frames that are not for it.
+cerceveler:
+  istek: Ping request
+  cevap: Ping reply
+  istek-2: Second ping request
+adimlar:
+  bos:
+    baslik: The table is empty
+    metin: The switch has just turned on and does not know which device sits on which port. The table has no entries. A will ping B; it knows B's MAC address from its ARP cache.
+  ogren-a:
+    baslik: The switch learns A
+    metin: The ping frame comes in on port 3. The switch looks at the source address and writes A's MAC address with port 3 into its table. This learning happens for every incoming frame.
+  tasma:
+    baslik: Unknown destination, to everyone
+    metin: The destination B is not in the table. The switch copies the frame to every port except the one it came in on, 1, 6 and 8. This is called flooding an unknown unicast frame.
+  eleme:
+    baslik: Only B takes it
+    metin: The router and the server look at the destination address of the frame and drop it, since it is not theirs. B takes the frame and prepares a reply to the ping.
+  ogren-b:
+    baslik: The switch learns B
+    metin: B's reply comes in on port 6 and the switch writes B with port 6 into its table. The destination A is now in the table, on port 3.
+  tek-port:
+    baslik: Only to port 3
+    metin: The switch sends the reply only to port 3; the router and the server never see this frame. The table now has two entries.
+  iletim:
+    baslik: The second ping goes straight
+    metin: A sends the second ping. The switch knows B, so it forwards the frame only to port 6. No flooding, the other ports stay quiet.
+  yaslanma:
+    baslik: Entries age out
+    metin: If no frame comes from an address for 300 seconds, its entry is removed. If a device moves to another port or leaves the network, the table updates itself.
+---
