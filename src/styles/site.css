@@ -2020,10 +2020,16 @@ body.uygulama .alt-bilgi {
   font-weight: 400;
 }
 
-.kontroller .ileri span {
+/* Uzun adım adı üç noktayla kısalır; ok her zaman tam görünür. */
+.kontroller .ileri span:first-child {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.kontroller .ileri span + span {
+  flex: none;
 }
 
 .adim-ipuclari p {
