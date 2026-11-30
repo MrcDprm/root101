@@ -974,3 +974,68 @@ test.describe('Hamming kodu', () => {
     await noViolations(page);
   });
 });
+
+test.describe('IPv4 adresi', () => {
+  test('sekizliler ikiliğe, maske öneke, adres türü', async ({ page }, info) => {
+    await openTopic(page, 'ipv4-adres');
+    const bar = await shootSteps(page, 'ipv4', 8, info.project.name);
+    await bar.nth(1).click();
+    await expect(page.locator('.bit.i-h')).toHaveCount(8);
+    await expect(page.locator('.aciklama')).toContainText('128 + 32 + 8 + 4');
+    await bar.nth(6).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Önek /20');
+    await bar.nth(7).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Özel adres, 172.16.0.0/12');
+
+    await openTab(page, 'Kendin dene');
+    const input = page.locator('.deneme input');
+    await input.fill('10.0.0.1 255.0.255.0');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('araya 0 giren');
+    await input.fill('8.8.8.8 255.255.255.255');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toHaveCount(0);
+    await closeSheet(page);
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Genel adres');
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'ipv4-adres');
+    await page.locator('.adim-cubugu button').nth(2).click();
+    await noViolations(page);
+  });
+});
+
+test.describe('Distance vector', () => {
+  test('turlar, yakınsama, maliyet artışı ve sonsuza kadar sayma', async ({ page }, info) => {
+    await openTopic(page, 'distance-vector');
+    const bar = await shootSteps(page, 'dv', 8, info.project.name);
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama h2')).toContainText('1. tur');
+    await bar.nth(3).click();
+    await expect(page.locator('.sahne')).toContainText('60');
+    await bar.nth(7).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Sonsuza kadar sayma, 47 tur');
+    await expect(page.locator('.tablo-paneli tbody tr').nth(1)).toContainText('51,z');
+
+    await openTab(page, 'Kendin dene');
+    const boxes = page.locator('.sayi-formu input');
+    await boxes.nth(3).fill('1');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toHaveCount(0);
+    await closeSheet(page);
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aciklama h2')).toContainText('Yeni yollar');
+    await openTab(page, 'Kendin dene');
+    await boxes.nth(0).fill('0');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('1 ile 99');
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'distance-vector');
+    await page.locator('.adim-cubugu button').nth(1).click();
+    await noViolations(page);
+  });
+});
