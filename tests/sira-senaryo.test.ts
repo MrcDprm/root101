@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import tcpTopic from '../icerik/ag/06-tasima/tcp-baglanti/konu.ts';
 import udpTopic from '../icerik/ag/06-tasima/udp/konu.ts';
 import flowTopic from '../icerik/ag/06-tasima/akis-kontrolu/konu.ts';
+import dhcpTopic from '../icerik/ag/05-ag/dhcp/konu.ts';
+import natTopic from '../icerik/ag/05-ag/nat/konu.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
 import { renderPart } from '../src/lib/deney.ts';
 import type { NetworkTopic, SequenceTopic } from '../src/lib/konu.ts';
@@ -18,6 +20,8 @@ const seq = (t: NetworkTopic): SequenceTopic => {
 const tcp = seq(tcpTopic);
 const udp = seq(udpTopic);
 const flow = seq(flowTopic);
+const dhcp = seq(dhcpTopic);
+const nat = seq(natTopic);
 const STYLE = /[()"“”«»âÂ]/;
 
 function run(topic: SequenceTopic, p: SeqParams) {
@@ -105,6 +109,49 @@ describe('akış kontrolü deneyi', () => {
   });
 });
 
+describe('DHCP deneyi', () => {
+  it('dersteki altı mesajı aynı kimliklerle yeniden üretir', () => {
+    expect(arrowKeys(run(dhcp, dhcp.lab!.lesson).last)).toEqual(arrowKeys(resolveStates(dhcp.timeline).at(-1) ?? {}));
+  });
+
+  it('sunucu yoksa üç DISCOVER sonrası vazgeçilir', () => {
+    const { keys, term, last } = run(dhcp, { server: 'closed', renew: 'ack', lost: [] });
+    expect(keys).toContain('dhcp-vazgec');
+    expect(term('terminal-dhclient')).toContain('No DHCPOFFERS received');
+    expect(arrowKeys(last)).toEqual(['discover.1', 'discover.2', 'discover.3']);
+  });
+
+  it('yenilemede NAK gelirse istemci baştan başlayıp yeni adres alır', () => {
+    const { keys, term } = run(dhcp, { server: 'open', renew: 'nak', lost: [] });
+    expect(keys).toContain('dhcp-nak-al');
+    expect(term('terminal-dhclient')).toContain('bound to 192.168.1.57');
+  });
+
+  it('OFFER kaybolursa istemci DISCOVER yayınını yeniden gönderir', () => {
+    const { keys, last } = run(dhcp, { server: 'open', renew: 'ack', lost: ['offer.1'] });
+    expect(keys).toContain('dhcp-discover-yeniden');
+    expect(arrowKeys(last)).toContain('offer.2');
+  });
+});
+
+describe('NAT deneyi', () => {
+  it('dersteki mesajları aynı kimliklerle yeniden üretir', () => {
+    expect(arrowKeys(run(nat, nat.lab!.lesson).last)).toEqual(arrowKeys(resolveStates(nat.timeline).at(-1) ?? {}));
+  });
+
+  it('port yönlendirmesi varsa dışarıdan gelen bağlantı içeri iletilir', () => {
+    const { keys, last } = run(nat, { gelen: 'var', yonlendirme: 'var', lost: [] });
+    expect(keys).toContain('nat-yonlendirme-ic');
+    expect(Object.values(last).some((e) => e.kind === 'message' && e.to === 'istemci' && e.label === 'SYN :22')).toBe(true);
+  });
+
+  it('çevrilmiş SYN kaybolursa istemci yeniden dener, router aynı eşleşmeyi kullanır', () => {
+    const { keys, last } = run(nat, { gelen: 'yok', yonlendirme: 'yok', lost: ['syn-dis.1'] });
+    expect(keys).toContain('nat-ceviri-var');
+    expect(arrowKeys(last)).toContain('syn-ic.2');
+  });
+});
+
 const TCP_LOSSES = [[], ['syn.1'], ['synack.1'], ['ack.1'], ['fin-a.1'], ['ackfin-a.1'], ['fin-b.1'], ['ackfin-b.1'], ['syn.1', 'synack.1'], ['ackfin-b.1', 'ackfin-b.2'], ['rst.1']];
 const UDP_LOSSES = [[], ['q0.1'], ['r0.1'], ['q0.1', 'q0.2'], ['q1.1', 'r2.1'], ['q0.1', 'r0.2', 'q0.3']];
 const cases: [string, SequenceTopic, SeqParams][] = [
@@ -114,6 +161,16 @@ const cases: [string, SequenceTopic, SeqParams][] = [
       [3, 6].flatMap((segments) =>
         [[], ['ack.1'], ['upd.1'], ['probe.1'], ['pack.1'], ['ack.1', 'upd.1']].map((lost): [string, SequenceTopic, SeqParams] => [`akış ${buffer} ${read} ${segments} ${lost.join(',') || 'kayıpsız'}`, flow, { buffer, read, segments, lost }]),
       ),
+    ),
+  ),
+  ...['var', 'yok'].flatMap((gelen) =>
+    ['yok', 'var'].flatMap((yonlendirme) =>
+      [[], ['syn-ic.1'], ['syn-dis.1'], ['synack-dis.1'], ['synack-ic.1'], ['syn-ic.1', 'syn-ic.2', 'syn-ic.3'], ['synack-dis.1', 'syn-dis.2']].map((lost): [string, SequenceTopic, SeqParams] => [`nat ${gelen} ${yonlendirme} ${lost.join(',') || 'kayıpsız'}`, nat, { gelen, yonlendirme, lost }]),
+    ),
+  ),
+  ...['open', 'closed'].flatMap((server) =>
+    ['ack', 'nak'].flatMap((renew) =>
+      [[], ['discover.1'], ['offer.1'], ['request.1'], ['ack.1'], ['renew.1'], ['renewack.1'], ['offer.1', 'offer.2'], ['renew.1', 'renew.2', 'renew.3'], ['request.1', 'ack.2']].map((lost): [string, SequenceTopic, SeqParams] => [`dhcp ${server} ${renew} ${lost.join(',') || 'kayıpsız'}`, dhcp, { server, renew, lost }]),
     ),
   ),
   ...['open', 'closed'].flatMap((port) => [1, 2, 3].flatMap((queries) => UDP_LOSSES.map((lost): [string, SequenceTopic, SeqParams] => [`udp ${port} ${queries} ${lost.join(',') || 'kayıpsız'}`, udp, { port, queries, lost }]))),

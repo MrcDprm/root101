@@ -40,7 +40,38 @@ export interface FlowLab {
   readonly lesson: SeqParams;
 }
 
-export type SeqLab = ReliableLab | HandshakeLab | DatagramLab | FlowLab;
+export interface DhcpLab {
+  readonly kind: 'dhcp';
+  readonly client: string;
+  readonly server: string;
+  // offered ilk verilen adres, second yenileme reddedilince yeniden alınan adres.
+  readonly addresses: { readonly macClient: string; readonly macRouter: string; readonly routerIp: string; readonly offered: string; readonly second: string };
+  readonly lesson: SeqParams;
+}
+
+export interface NatLab {
+  readonly kind: 'nat';
+  readonly client: string;
+  readonly router: string;
+  readonly server: string;
+  readonly addresses: {
+    readonly clientIp: string;
+    readonly publicIp: string;
+    readonly serverIp: string;
+    readonly otherIp: string;
+    readonly clientPort: number;
+    readonly natPort: number;
+    readonly macClient: string;
+    readonly macLan: string;
+    readonly macWan: string;
+    readonly macIsp: string;
+    readonly isn: number;
+    readonly irs: number;
+  };
+  readonly lesson: SeqParams;
+}
+
+export type SeqLab = ReliableLab | HandshakeLab | DatagramLab | FlowLab | DhcpLab | NatLab;
 export type SeqParams = { readonly lost: readonly string[] } & Readonly<Record<string, string | number | readonly string[]>>;
 
 export function controlsOf(cfg: SeqLab): SeqControl[] {
@@ -50,6 +81,16 @@ export function controlsOf(cfg: SeqLab): SeqControl[] {
     return [
       { param: 'server', options: ['listen', 'closed'] },
       { param: 'closer', options: ['client', 'server'] },
+    ];
+  if (cfg.kind === 'nat')
+    return [
+      { param: 'gelen', options: ['var', 'yok'] },
+      { param: 'yonlendirme', options: ['yok', 'var'] },
+    ];
+  if (cfg.kind === 'dhcp')
+    return [
+      { param: 'server', options: ['open', 'closed'] },
+      { param: 'renew', options: ['ack', 'nak'] },
     ];
   if (cfg.kind === 'flow')
     return [
@@ -67,6 +108,8 @@ export function runSeqLab(cfg: SeqLab, p: SeqParams, spec: SequenceSpec, prefix:
   if (cfg.kind === 'reliable') return runReliable(cfg, p as unknown as ReliableParams, spec, prefix);
   if (cfg.kind === 'handshake') return runHandshake(cfg, p, spec, prefix);
   if (cfg.kind === 'flow') return runFlow(cfg, p, spec, prefix);
+  if (cfg.kind === 'dhcp') return runDhcp(cfg, p, spec, prefix);
+  if (cfg.kind === 'nat') return runNat(cfg, p, spec, prefix);
   return runDatagram(cfg, p, spec, prefix);
 }
 
@@ -694,6 +737,284 @@ function runFlow(cfg: FlowLab, p: SeqParams, spec: SequenceSpec, prefix: string)
       body: [{ key: 'giris-akis', vars: { tampon: buffer, sayi: total } }, { key: `giris-okuma-${read}` }],
     },
     { 'terminal-dump': { title: 'tcpdump', text: DUMP } },
+    t,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// DHCP: istemci DISCOVER, OFFER, REQUEST, ACK ile adres alır, kiranın yarısında yeniler. Ayarlar: sunucu çalışıyor mu,
+// yenilemede ACK mi NAK mi verir, hangi mesajlar kaybolur. Cevap gelmezse istemci 3 birim bekleyip yeniden dener.
+
+const DHCP_WAIT = 3;
+const DHCP_TRIES = 3;
+
+function runDhcp(cfg: DhcpLab, p: SeqParams, spec: SequenceSpec, prefix: string): SeqLabRun {
+  const a = cfg.addresses;
+  const C = cfg.client;
+  const S = cfg.server;
+  const lost = new Set(p.lost);
+  const serverUp = p.server !== 'closed';
+  const nak = p.renew === 'nak';
+  const gen = new Gen();
+  const counts = new Map<string, number>();
+  const ANY = '0.0.0.0';
+  const ALL = '255.255.255.255';
+  // Sunucunun verdiği ayarlar: kira bir gün, yenileme yarısında; maske, ağ geçidi ve DNS.
+  const SETTINGS = `54=${a.routerIp};51=86400;58=43200;1=255.255.255.0;3=${a.routerIp};6=${a.routerIp}`;
+  let ipId = 0x4a11;
+  let xid = 0x3903f326;
+  const frame = (fromClient: boolean, broadcast: boolean, msg: string, src: string, dst: string, ciaddr: string, yiaddr: string, options: string): FrameSpec => [
+    { layer: 'eth', values: { dst: broadcast ? 'ff:ff:ff:ff:ff:ff' : fromClient ? a.macRouter : a.macClient, src: fromClient ? a.macClient : a.macRouter, type: 0x0800 } },
+    { layer: 'ipv4', values: { verihl: 0x45, tos: fromClient ? 0x10 : 0, id: fromClient && broadcast ? 0 : ipId++, flagsfrag: 0, ttl: 64, proto: 17, src, dst } },
+    { layer: 'udp', values: { sport: fromClient ? 68 : 67, dport: fromClient ? 67 : 68 } },
+    {
+      layer: 'dhcp',
+      values: { msg, op: fromClient ? 1 : 2, htype: 1, hlen: 6, hops: 0, xid, secs: 0, flags: 0, ciaddr, yiaddr, siaddr: ANY, giaddr: ANY, chaddr: a.macClient, cookie: 0x63825363 },
+    },
+    { layer: 'dhcp-opt', values: { list: `${options};255` } },
+  ];
+  const state: { now: string } = { now: 'INIT' };
+  const enter = (t: number, text: string) => {
+    if (state.now === text) return;
+    state.now = text;
+    gen.states.push({ lane: C, at: t, text });
+  };
+  // Bir mesaj gönderir; kaybolursa false döner.
+  const send = (t: number, kind: string, fromClient: boolean, label: string, f: FrameSpec, log?: string) => {
+    const n = (counts.get(kind) ?? 0) + 1;
+    counts.set(kind, n);
+    const key = `${kind}.${n}`;
+    const isLost = lost.has(key);
+    gen.msgs.push({ key, from: fromClient ? C : S, to: fromClient ? S : C, start: t, label, reply: !fromClient, lost: isLost, frame: f, name: { key: `cerceve-dhcp-${kind}` } });
+    if (log && (fromClient || !isLost)) gen.print(fromClient ? t : t + 1, 'terminal-dhclient', log);
+    if (isLost) gen.note(t, { key: 'yolda-kayip-mesaj' });
+    return !isLost;
+  };
+  gen.states.push({ lane: C, at: 0, text: 'INIT' });
+  let t = 1;
+  let bound = '';
+  // Adres alma: en fazla üç DISCOVER; teklif gelince en fazla üç REQUEST.
+  const obtain = (address: string): boolean => {
+    for (let d = 1; d <= DHCP_TRIES; d++) {
+      xid = (xid * 7 + 0x1d) >>> 0;
+      gen.title(t, { key: d > 1 ? 'b-dhcp-yeniden' : 'b-dhcp-discover' });
+      gen.note(t, { key: d > 1 ? 'dhcp-discover-yeniden' : 'dhcp-discover' });
+      enter(t, 'SELECTING');
+      const sent = send(t, 'discover', true, 'DISCOVER', frame(true, true, 'Discover', ANY, ALL, ANY, ANY, '53=1;55=1,3,6'), `DHCPDISCOVER on eth0 to ${ALL} port 67 interval ${DHCP_WAIT * d}`);
+      if (sent && !serverUp) gen.note(t + 1, { key: 'dhcp-sunucu-yok' });
+      if (sent && serverUp) {
+        gen.note(t + 1, { key: 'dhcp-offer', vars: { ip: address } });
+        gen.title(t + 1, { key: 'b-dhcp-offer' });
+        const offered = send(t + 1, 'offer', false, `OFFER ${address}`, frame(false, false, 'Offer', a.routerIp, address, ANY, address, `53=2;${SETTINGS}`), `DHCPOFFER of ${address} from ${a.routerIp}`);
+        if (offered) {
+          t += 2;
+          for (let r = 1; r <= DHCP_TRIES; r++) {
+            gen.title(t, { key: r > 1 ? 'b-dhcp-yeniden' : 'b-dhcp-request' });
+            gen.note(t, { key: r > 1 ? 'dhcp-request-yeniden' : 'dhcp-request', vars: { ip: address } });
+            enter(t, 'REQUESTING');
+            const asked = send(t, 'request', true, `REQUEST ${address}`, frame(true, true, 'Request', ANY, ALL, ANY, ANY, `53=3;54=${a.routerIp};50=${address};55=1,3,6`), `DHCPREQUEST for ${address} on eth0 to ${ALL} port 67`);
+            if (asked) {
+              gen.note(t + 1, { key: 'dhcp-ack', vars: { ip: address } });
+              gen.title(t + 1, { key: 'b-dhcp-ack' });
+              if (send(t + 1, 'ack', false, `ACK ${address}`, frame(false, false, 'ACK', a.routerIp, address, ANY, address, `53=5;${SETTINGS}`), `DHCPACK of ${address} from ${a.routerIp}`)) {
+                t += 2;
+                enter(t, 'BOUND');
+                gen.note(t, { key: 'dhcp-bound', vars: { ip: address } });
+                gen.title(t, { key: 'b-dhcp-bound' });
+                gen.print(t, 'terminal-dhclient', `bound to ${address} -- renewal in 43200 seconds.`);
+                bound = address;
+                return true;
+              }
+            }
+            gen.waits.push({ lane: C, start: t, end: t + DHCP_WAIT - 0.4, label: `${DHCP_WAIT} s` });
+            t += DHCP_WAIT;
+            gen.note(t, { key: 'dhcp-cevap-yok' });
+          }
+          enter(t, 'INIT');
+          continue;
+        }
+      }
+      gen.waits.push({ lane: C, start: t, end: t + DHCP_WAIT - 0.4, label: `${DHCP_WAIT} s` });
+      t += DHCP_WAIT;
+      gen.note(t, { key: 'dhcp-teklif-yok' });
+    }
+    enter(t, 'INIT');
+    gen.title(t, { key: 'b-dhcp-vazgec' });
+    gen.note(t, { key: 'dhcp-vazgec' });
+    gen.print(t, 'terminal-dhclient', 'No DHCPOFFERS received.');
+    gen.print(t, 'terminal-dhclient', 'No working leases in persistent database - sleeping.');
+    return false;
+  };
+
+  if (obtain(a.offered)) {
+    // Kiranın yarısı, T1, dolunca istemci aynı sunucudan doğrudan yeniler.
+    const t1 = t;
+    t += DHCP_WAIT;
+    gen.waits.push({ lane: C, start: t1, end: t - 0.4, label: 'T1' });
+    let renewed = false;
+    for (let r = 1; r <= DHCP_TRIES && !renewed; r++) {
+      xid = (xid * 7 + 0x1d) >>> 0;
+      enter(t, 'RENEWING');
+      gen.title(t, { key: r > 1 ? 'b-dhcp-yeniden' : 'b-dhcp-renew' });
+      gen.note(t, { key: r > 1 ? 'dhcp-renew-yeniden' : 'dhcp-renew', vars: { ip: bound } });
+      const asked = send(t, 'renew', true, `REQUEST ${bound}`, frame(true, false, 'Request', bound, a.routerIp, bound, ANY, '53=3;55=1,3,6'), `DHCPREQUEST for ${bound} on eth0 to ${a.routerIp} port 67`);
+      if (asked && nak) {
+        gen.note(t + 1, { key: 'dhcp-nak', vars: { ip: bound } });
+        gen.title(t + 1, { key: 'b-dhcp-nak' });
+        if (send(t + 1, 'renewack', false, 'NAK', frame(false, false, 'NAK', a.routerIp, ALL, ANY, ANY, `53=6;54=${a.routerIp}`), `DHCPNAK from ${a.routerIp}`)) {
+          t += 2;
+          enter(t, 'INIT');
+          gen.note(t, { key: 'dhcp-nak-al' });
+          t += 1;
+          obtain(a.second);
+          renewed = true;
+          break;
+        }
+      } else if (asked) {
+        gen.note(t + 1, { key: 'dhcp-renew-ack', vars: { ip: bound } });
+        gen.title(t + 1, { key: 'b-dhcp-ack' });
+        if (send(t + 1, 'renewack', false, `ACK ${bound}`, frame(false, false, 'ACK', a.routerIp, bound, bound, bound, `53=5;${SETTINGS}`), `DHCPACK of ${bound} from ${a.routerIp}`)) {
+          t += 2;
+          enter(t, 'BOUND');
+          gen.note(t, { key: 'dhcp-yenilendi', vars: { ip: bound } });
+          gen.title(t, { key: 'b-dhcp-bound' });
+          gen.print(t, 'terminal-dhclient', `bound to ${bound} -- renewal in 43200 seconds.`);
+          renewed = true;
+          break;
+        }
+      }
+      gen.waits.push({ lane: C, start: t, end: t + DHCP_WAIT - 0.4, label: `${DHCP_WAIT} s` });
+      t += DHCP_WAIT;
+      gen.note(t, { key: 'dhcp-cevap-yok' });
+    }
+    if (!renewed) {
+      gen.title(t, { key: 'b-dhcp-vazgec' });
+      gen.note(t, { key: 'dhcp-yenileme-olmadi' });
+    }
+  }
+  const lostNames = [...lost].filter((k) => gen.msgs.some((m) => m.key === k)).map((k) => gen.msgs.find((m) => m.key === k)?.label ?? k);
+  return buildSequence(
+    gen,
+    spec,
+    prefix,
+    {
+      title: { key: serverUp ? (nak ? 'baslik-dhcp-nak' : 'baslik-dhcp') : 'baslik-dhcp-kapali' },
+      body: [{ key: serverUp ? 'giris-dhcp' : 'giris-dhcp-kapali' }, ...(serverUp && nak ? [{ key: 'giris-dhcp-nak' }] : []), lostNames.length ? { key: 'giris-kayip', vars: { liste: lostNames.join('|') } } : { key: 'giris-kayipsiz' }],
+    },
+    { 'terminal-dhclient': { title: 'dhclient', text: '$ sudo dhclient -v eth0' } },
+    t + 1,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// NAT: ev ağındaki bilgisayar bir web sunucusuna bağlanır, router kaynak adresi ve portu kendi genel adresiyle değiştirir
+// ve bunu conntrack tablosuna yazar. Ayarlar: dışarıdan istenmeyen bir bağlantı geliyor mu, router'da port 22
+// yönlendirmesi var mı, hangi mesajlar kaybolur. Cevap gelmezse istemci SYN'i 5 birim sonra yeniden gönderir.
+
+// Gidiş dönüş dört atlamadır: istemci, router, sunucu, router, istemci. Zamanlayıcı bundan uzun olmalı.
+const NAT_RTO = 5;
+
+function runNat(cfg: NatLab, p: SeqParams, spec: SequenceSpec, prefix: string): SeqLabRun {
+  const a = cfg.addresses;
+  const C = cfg.client;
+  const R = cfg.router;
+  const S = cfg.server;
+  const lost = new Set(p.lost);
+  const inbound = p.gelen !== 'yok';
+  const forward = p.yonlendirme === 'var';
+  const gen = new Gen();
+  const counts = new Map<string, number>();
+  const RULE = '$ sudo iptables -t nat -A POSTROUTING -o wan0 -j MASQUERADE';
+  const FWD = `$ sudo iptables -t nat -A PREROUTING -i wan0 -p tcp --dport 22 -j DNAT --to ${a.clientIp}:22`;
+  const LIST = '$ sudo conntrack -L -p tcp';
+  const entry = (state: string, timeout: number, replied: boolean) =>
+    `tcp 6 ${timeout} ${state} src=${a.clientIp} dst=${a.serverIp} sport=${a.clientPort} dport=80${replied ? '' : ' [UNREPLIED]'} src=${a.serverIp} dst=${a.publicIp} sport=80 dport=${a.natPort} mark=0 use=1`;
+  let ipId = 0x5a01;
+  const frame = (lan: boolean, out: boolean, ttl: number, flags: number, src: string, sport: number, dst: string, dport: number): FrameSpec => {
+    const [dstMac, srcMac] = lan ? (out ? [a.macLan, a.macClient] : [a.macClient, a.macLan]) : out ? [a.macIsp, a.macWan] : [a.macWan, a.macIsp];
+    return [
+      { layer: 'eth', values: { dst: dstMac, src: srcMac, type: 0x0800 } },
+      { layer: 'ipv4', values: { verihl: 0x45, tos: 0, id: ipId++, flagsfrag: 0x4000, ttl, proto: 6, src, dst } },
+      { layer: 'tcp-mss', values: { sport, dport, seq: flags & 0x010 ? a.irs : a.isn, ack: flags & 0x010 ? a.isn + 1 : 0, flags, win: out ? 64240 : 65160, urg: 0, opt: 0x020405b4 } },
+    ];
+  };
+  const send = (t: number, kind: string, from: string, to: string, label: string, f: FrameSpec, fixed = false, droppedAtRouter = false) => {
+    const n = (counts.get(kind) ?? 0) + 1;
+    counts.set(kind, n);
+    const key = `${kind}.${n}`;
+    const isLost = droppedAtRouter || lost.has(key);
+    const reply = (from === S && to === R) || (from === R && to === C);
+    gen.msgs.push({ key, from, to, start: t, label, reply, lost: isLost, fixed, frame: f, name: { key: `cerceve-nat-${kind}` } });
+    if (isLost && !droppedAtRouter) gen.note(t, { key: 'yolda-kayip-mesaj' });
+    return !isLost;
+  };
+  let t = 1;
+  let connected = false;
+  let tableShown = false;
+  for (let attempt = 1; attempt <= 3 && !connected; attempt++) {
+    gen.title(t, { key: attempt > 1 ? 'b-nat-yeniden' : 'b-nat-syn' });
+    gen.note(t, { key: attempt > 1 ? 'nat-syn-yeniden' : 'nat-syn', vars: { port: a.clientPort } });
+    const start = t;
+    if (send(t, 'syn-ic', C, R, `SYN :${a.clientPort}`, frame(true, true, 64, 0x002, a.clientIp, a.clientPort, a.serverIp, 80))) {
+      gen.note(t + 1, { key: tableShown ? 'nat-ceviri-var' : 'nat-ceviri', vars: { ic: a.clientPort, dis: a.natPort, genel: a.publicIp } });
+      gen.title(t + 1, { key: 'b-nat-ceviri' });
+      if (!tableShown) gen.print(t + 1, 'terminal-conntrack', entry('SYN_SENT', 120, false));
+      tableShown = true;
+      gen.print(t + 1, 'terminal-dump', `12:00:0${Math.min(9, t)}.100212 IP ${a.publicIp}.${a.natPort} > ${a.serverIp}.80: Flags [S], seq ${a.isn}, win 64240, length 0`);
+      if (send(t + 1, 'syn-dis', R, S, `SYN :${a.natPort}`, frame(false, true, 63, 0x002, a.publicIp, a.natPort, a.serverIp, 80))) {
+        gen.note(t + 2, { key: 'nat-cevap-dis', vars: { dis: a.natPort } });
+        gen.title(t + 2, { key: 'b-nat-cevap' });
+        if (send(t + 2, 'synack-dis', S, R, `SYN,ACK :${a.natPort}`, frame(false, false, 55, 0x012, a.serverIp, 80, a.publicIp, a.natPort))) {
+          gen.print(t + 2, 'terminal-dump', `12:00:0${Math.min(9, t)}.112870 IP ${a.serverIp}.80 > ${a.publicIp}.${a.natPort}: Flags [S.], seq ${a.irs}, ack ${a.isn + 1}, win 65160, length 0`);
+          gen.note(t + 3, { key: 'nat-geri-ceviri', vars: { ic: a.clientPort, dis: a.natPort } });
+          gen.title(t + 3, { key: 'b-nat-geri' });
+          gen.print(t + 3, 'terminal-conntrack', entry('SYN_RECV', 60, true));
+          if (send(t + 3, 'synack-ic', R, C, `SYN,ACK :${a.clientPort}`, frame(true, false, 54, 0x012, a.serverIp, 80, a.clientIp, a.clientPort))) {
+            gen.note(t + 4, { key: 'nat-baglandi' });
+            gen.title(t + 4, { key: 'b-nat-baglandi' });
+            connected = true;
+            t += 5;
+            break;
+          }
+        }
+      }
+    }
+    gen.waits.push({ lane: C, start, end: start + NAT_RTO - 0.4, label: 'RTO' });
+    t = start + NAT_RTO;
+    gen.note(t, { key: 'nat-cevap-yok' });
+  }
+  if (!connected) {
+    gen.note(t, { key: 'nat-vazgec' });
+    gen.title(t, { key: 'b-nat-vazgec' });
+    t += 1;
+  }
+  // Dışarıdan kimsenin istemediği bir bağlantı: tabloda karşılığı yoksa router onu atar, yönlendirme kuralı varsa içeri verir.
+  if (inbound) {
+    t += 1;
+    gen.print(t, 'terminal-dump', `12:00:09.408551 IP ${a.otherIp}.51000 > ${a.publicIp}.22: Flags [S], seq 77210000, win 64240, length 0`);
+    gen.title(t, { key: forward ? 'b-nat-yonlendirme' : 'b-nat-istenmeyen' });
+    gen.note(t, { key: forward ? 'nat-yonlendirme' : 'nat-istenmeyen', vars: { ic: a.clientIp } });
+    send(t, 'gelen', S, R, 'SYN :22', frame(false, false, 50, 0x002, a.otherIp, 51000, a.publicIp, 22), true, !forward);
+    if (forward) {
+      send(t + 1, 'gelen-ic', R, C, 'SYN :22', frame(true, false, 49, 0x002, a.otherIp, 51000, a.clientIp, 22), true);
+      gen.note(t + 1, { key: 'nat-yonlendirme-ic', vars: { ic: a.clientIp } });
+      gen.title(t + 1, { key: 'b-nat-yonlendirme' });
+      t += 2;
+    } else t += 1;
+  }
+  const lostNames = [...lost].filter((k) => gen.msgs.some((m) => m.key === k)).map((k) => gen.msgs.find((m) => m.key === k)?.label ?? k);
+  return buildSequence(
+    gen,
+    spec,
+    prefix,
+    {
+      title: { key: forward ? 'baslik-nat-yonlendirme' : 'baslik-nat' },
+      body: [{ key: 'giris-nat' }, ...(inbound ? [{ key: forward ? 'giris-nat-yonlendirme' : 'giris-nat-istenmeyen' }] : []), lostNames.length ? { key: 'giris-kayip', vars: { liste: lostNames.join('|') } } : { key: 'giris-kayipsiz' }],
+    },
+    {
+      'terminal-conntrack': { title: 'conntrack', text: forward ? `${RULE}\n${FWD}\n${LIST}` : `${RULE}\n${LIST}` },
+      'terminal-dump': { title: 'tcpdump', text: '$ sudo tcpdump -n -i wan0 tcp' },
+    },
     t,
   );
 }

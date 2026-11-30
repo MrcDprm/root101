@@ -54,7 +54,8 @@ function frame(h: Hop): FrameSpec {
 const C = 'istemci';
 const R = 'router';
 const S = 'sunucu';
-const message = (from: string, to: string, start: number, label: string, ref: string, lost = 0) => ({
+// lab: deneydeki kimlik; syn-dis.1 çevrilmiş ilk SYN. Router'ın attığı istenmeyen bağlantının kimliği yok.
+const message = (from: string, to: string, start: number, label: string, ref: string, lost = 0, lab?: string) => ({
   kind: 'message',
   from,
   to,
@@ -65,6 +66,7 @@ const message = (from: string, to: string, start: number, label: string, ref: st
   frame: ref,
   color: from === C || (from === R && to === S) ? SIGNAL.request : SIGNAL.reply,
   lost,
+  ...(lab ? { lab } : {}),
 });
 
 const RULE = '$ sudo iptables -t nat -A POSTROUTING -o wan0 -j MASQUERADE';
@@ -101,6 +103,27 @@ export default defineTopic({
     ],
     end: 8,
   },
+  lab: {
+    kind: 'nat',
+    client: C,
+    router: R,
+    server: S,
+    addresses: {
+      clientIp: CLIENT_IP,
+      publicIp: PUBLIC_IP,
+      serverIp: SERVER_IP,
+      otherIp: OTHER_IP,
+      clientPort: CLIENT_PORT,
+      natPort: NAT_PORT,
+      macClient: MAC_CLIENT,
+      macLan: MAC_LAN,
+      macWan: MAC_WAN,
+      macIsp: MAC_ISP,
+      isn: X,
+      irs: Y,
+    },
+    lesson: { gelen: 'var', yonlendirme: 'yok', lost: [] },
+  },
   frames: {
     'syn-ic': frame({ lan: true, out: true, id: 0x5a01, ttl: 64, flags: SYN, seq: X, ack: 0, src: CLIENT_IP, sport: CLIENT_PORT, dst: SERVER_IP, dport: 80 }),
     'syn-dis': frame({ lan: false, out: true, id: 0x5a01, ttl: 63, flags: SYN, seq: X, ack: 0, src: PUBLIC_IP, sport: NAT_PORT, dst: SERVER_IP, dport: 80 }),
@@ -110,10 +133,10 @@ export default defineTopic({
   },
   timeline: {
     initial: {
-      'ok-syn-ic': message(C, R, 1, `SYN :${CLIENT_PORT}`, 'syn-ic'),
-      'ok-syn-dis': message(R, S, 2, `SYN :${NAT_PORT}`, 'syn-dis'),
-      'ok-synack-dis': message(S, R, 3, `SYN,ACK :${NAT_PORT}`, 'synack-dis'),
-      'ok-synack-ic': message(R, C, 4, `SYN,ACK :${CLIENT_PORT}`, 'synack-ic'),
+      'ok-syn-ic': message(C, R, 1, `SYN :${CLIENT_PORT}`, 'syn-ic', 0, 'syn-ic.1'),
+      'ok-syn-dis': message(R, S, 2, `SYN :${NAT_PORT}`, 'syn-dis', 0, 'syn-dis.1'),
+      'ok-synack-dis': message(S, R, 3, `SYN,ACK :${NAT_PORT}`, 'synack-dis', 0, 'synack-dis.1'),
+      'ok-synack-ic': message(R, C, 4, `SYN,ACK :${CLIENT_PORT}`, 'synack-ic', 0, 'synack-ic.1'),
       'ok-istenmeyen': message(S, R, 6, 'SYN :22', 'istenmeyen', 1),
       'terminal-conntrack': { kind: 'terminal', title: 'conntrack', ...table([], 0) },
       'terminal-dump': { kind: 'terminal', title: 'tcpdump', text: DUMP, highlight: -1 },

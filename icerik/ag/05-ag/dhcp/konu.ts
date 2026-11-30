@@ -64,7 +64,8 @@ function frame(m: Message): FrameSpec {
 
 const C = 'istemci';
 const S = 'sunucu';
-const message = (from: string, start: number, label: string, ref: string) => ({
+// lab: deneydeki kimlik; discover.1 ilk DISCOVER, renewack.1 ilk yenilemenin cevabı.
+const message = (from: string, start: number, label: string, ref: string, lab: string) => ({
   kind: 'message',
   from,
   to: from === C ? S : C,
@@ -74,6 +75,7 @@ const message = (from: string, start: number, label: string, ref: string) => ({
   label,
   frame: ref,
   color: from === C ? SIGNAL.request : SIGNAL.reply,
+  lab,
 });
 const state = (at: number, text: string) => ({ kind: 'state', lane: C, at, text });
 
@@ -114,6 +116,13 @@ export default defineTopic({
       { id: S, device: 'router', address: `${ROUTER_IP}:67` },
     ],
     end: 9,
+  },
+  lab: {
+    kind: 'dhcp',
+    client: C,
+    server: S,
+    addresses: { macClient: MAC_CLIENT, macRouter: MAC_ROUTER, routerIp: ROUTER_IP, offered: OFFERED, second: '192.168.1.57' },
+    lesson: { server: 'open', renew: 'ack', lost: [] },
   },
   frames: {
     discover: frame({ fromClient: true, broadcast: true, src: ANY, dst: ALL, ipId: 0, xid: XID, secs: 0, ciaddr: ANY, yiaddr: ANY, msg: 'Discover', options: '53=1;55=1,3,6' }),
@@ -161,12 +170,12 @@ export default defineTopic({
   },
   timeline: {
     initial: {
-      'ok-discover': message(C, 1, 'DISCOVER', 'discover'),
-      'ok-offer': message(S, 2, `OFFER ${OFFERED}`, 'offer'),
-      'ok-request': message(C, 3, `REQUEST ${OFFERED}`, 'request'),
-      'ok-ack': message(S, 4, `ACK ${OFFERED}`, 'ack'),
-      'ok-renew': message(C, 6.4, `REQUEST ${OFFERED}`, 'renew'),
-      'ok-renew-ack': message(S, 7.4, `ACK ${OFFERED}`, 'renew-ack'),
+      'ok-discover': message(C, 1, 'DISCOVER', 'discover', 'discover.1'),
+      'ok-offer': message(S, 2, `OFFER ${OFFERED}`, 'offer', 'offer.1'),
+      'ok-request': message(C, 3, `REQUEST ${OFFERED}`, 'request', 'request.1'),
+      'ok-ack': message(S, 4, `ACK ${OFFERED}`, 'ack', 'ack.1'),
+      'ok-renew': message(C, 6.4, `REQUEST ${OFFERED}`, 'renew', 'renew.1'),
+      'ok-renew-ack': message(S, 7.4, `ACK ${OFFERED}`, 'renew-ack', 'renewack.1'),
       bekleme: { kind: 'wait', lane: C, start: 5, end: 6.4, t: 0, label: 'T1' },
       'durum-init': state(0, 'INIT'),
       'terminal-dhclient': { kind: 'terminal', title: 'dhclient', text: DHCLIENT, highlight: -1 },
