@@ -1,29 +1,20 @@
 ---
 import Temel from '@/layouts/Temel.astro';
-import { networkTopics, networkUnits } from '../../icerik/ag/katalog.ts';
+import { catalogTopics, catalogUnits } from '../../icerik/katalog.ts';
 import { topics } from '../../icerik/index.ts';
 
-const written = new Set(topics.filter((t) => t.course === 'ag').map((t) => t.slug));
-const readyCount = networkTopics.filter((t) => written.has(t.slug)).length;
+const written = new Set(topics.map((t) => t.slug));
+const readyCount = catalogTopics.filter((t) => written.has(t.slug)).length;
 // İlk hazır konu, Başla bağlantısının hedefi: katalog sırasında öne gelen.
-const first = networkTopics.find((t) => written.has(t.slug));
-
-// Dört ders; şimdilik yalnızca ağlar yazılıyor, diğerleri sırayla gelecek.
-const courses = [
-  { slug: 'ag', name: 'Bilgisayar Ağları', state: `${readyCount} / ${networkTopics.length} konu hazır`, active: true },
-  { slug: 'kripto', name: 'Bilgi Güvenliği ve Kriptografi', state: 'Hazırlanıyor', active: false },
-  { slug: 'sizma', name: 'Sızma Testleri', state: 'Hazırlanıyor', active: false },
-  { slug: 'isletim', name: 'İşletim Sistemleri', state: 'Hazırlanıyor', active: false },
-];
-// Üniteler beş sütuna, katalog sırası bozulmadan ve sütun boyları yakın olacak biçimde dağılır.
-const COLUMNS = [[0, 1], [2], [3], [4], [5, 6]];
-const columns = COLUMNS.map((ids) => ids.map((i) => ({ unit: networkUnits[i]!, no: i + 1 })));
-if (columns.flat().length !== networkUnits.length) throw new Error('Ana sayfa sütunları bütün üniteleri içermiyor');
+const first = catalogTopics.find((t) => written.has(t.slug));
+// Sayfa açılınca konuları gösterilen ünite: hazır konusu olan son ünite, yani şu an yazılmakta olan.
+const openUnit = catalogUnits.reduce((last, unit, i) => (unit.topics.some((t) => written.has(t.slug)) ? i : last), 0);
+const no = (i: number) => String(i + 1).padStart(2, '0');
 const description =
-  'Bilgisayar ağları, kriptografi, sızma testleri ve işletim sistemleri konuları adım adım, animasyonlu sahnelerle. Her adımda ne olduğunu görür, kendi girdinle yeniden hesaplatırsın.';
+  'Ağlar, işletim sistemleri, kriptografi ve sızma testleri tek bir öğrenme yolunda, adım adım ve animasyonlu sahnelerle. Sahnedeki parçaları kendin değiştirip ne olduğunu görürsün.';
 ---
 
-<Temel title="Root 101, adım adım bilgisayar ağları ve güvenlik" description={description}>
+<Temel title="Root 101, adım adım ağlar, işletim sistemleri ve güvenlik" description={description}>
   <div class="giris">
     <header class="giris-baslik">
       <div class="marka">
@@ -33,51 +24,60 @@ const description =
           <p class="slogan">{description}</p>
         </div>
       </div>
-      {first && <a class="basla" href={`/ag/${first.slug}/`}>İlk konudan başla</a>}
+      <div class="giris-eylemler">
+        <a class="ikincil" href="/dersler/">Okulundaki ders</a>
+        {first && <a class="basla" href={`/${first.slug}/`}>İlk konudan başla</a>}
+      </div>
     </header>
 
-    <nav class="dersler" aria-label="Dersler">
-      <ul>
+    <main class="yol" aria-labelledby="yol-baslik">
+      <div class="yol-ust">
+        <h2 id="yol-baslik">Öğrenme yolu</h2>
+        <p class="yol-durum">{catalogUnits.length} ünite, {readyCount} / {catalogTopics.length} konu hazır</p>
+      </div>
+      {/* Her ünite bir kutu; seçilen ünitenin konuları yanda açılır. Seçimi radyo düğmeleri yapar, JavaScript gerekmez. */}
+      <div class="yol-izgara">
         {
-          courses.map((c) => (
-            <li class={c.active ? 'ders etkin' : 'ders'} aria-current={c.active ? 'true' : undefined}>
-              <span class="ders-adi">{c.name}</span>
-              <span class="ders-durum">{c.state}</span>
-            </li>
-          ))
+          catalogUnits.map((unit, i) => {
+            const ready = unit.topics.filter((t) => written.has(t.slug)).length;
+            return (
+              <>
+                <input class="unite-secim" type="radio" name="unite" id={`u-${no(i)}`} checked={i === openUnit} />
+                <label class={ready ? 'unite-kutu basladi' : 'unite-kutu'} for={`u-${no(i)}`}>
+                  <span class="unite-no">{no(i)}</span>
+                  <span class="unite-adi">{unit.tr}</span>
+                  <span class="unite-ilerleme" aria-hidden="true">
+                    <span style={`width: ${Math.round((ready / unit.topics.length) * 100)}%`} />
+                  </span>
+                  <span class="unite-sayi">
+                    {ready} / {unit.topics.length}
+                    <span class="yazisiz"> konu hazır</span>
+                  </span>
+                </label>
+                <section class="unite-panel" aria-labelledby={`p-${no(i)}`}>
+                  <h3 id={`p-${no(i)}`}>
+                    <span class="unite-no">{no(i)}</span> {unit.tr}
+                  </h3>
+                  <ul>
+                    {unit.topics.map((t) =>
+                      written.has(t.slug) ? (
+                        <li class="hazir">
+                          <a href={`/${t.slug}/`}>{t.tr}</a>
+                        </li>
+                      ) : (
+                        <li class="bekliyor">
+                          {t.tr}
+                          <span class="yazisiz">, henüz hazır değil</span>
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </section>
+              </>
+            );
+          })
         }
-      </ul>
-    </nav>
-
-    <main class="katalog" aria-labelledby="katalog-baslik">
-      <h2 id="katalog-baslik" class="yazisiz">Bilgisayar Ağları konuları</h2>
-      {
-        columns.map((column) => (
-          <div class="sutun">
-          {column.map(({ unit, no }) => (
-          <section class="unite" aria-labelledby={`unite-${unit.slug}`}>
-            <h3 id={`unite-${unit.slug}`}>
-              <span class="unite-no">{String(no).padStart(2, '0')}</span> {unit.tr}
-            </h3>
-            <ul>
-              {unit.topics.map((t) =>
-                written.has(t.slug) ? (
-                  <li class="hazir">
-                    <a href={`/ag/${t.slug}/`}>{t.tr}</a>
-                  </li>
-                ) : (
-                  <li class="bekliyor">
-                    {t.tr}
-                    <span class="yazisiz">, henüz hazır değil</span>
-                  </li>
-                ),
-              )}
-            </ul>
-          </section>
-          ))}
-          </div>
-        ))
-      }
+      </div>
     </main>
     <p class="lejant" aria-hidden="true">
       <span class="nokta hazir"></span> Hazır, açmak için tıkla <span class="nokta bekliyor"></span> Sırada

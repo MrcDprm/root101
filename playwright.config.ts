@@ -16,7 +16,7 @@ export default defineConfig({
   },
   webServer: {
     command: `npx astro preview --port ${PORT}`,
-    url: `http://localhost:${PORT}/ag/arp/`,
+    url: `http://localhost:${PORT}/arp/`,
     reuseExistingServer: false,
     timeout: 60_000,
   },

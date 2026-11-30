@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test('ilk girişte tur açılır, beş bölgeyi gezer, bir kez gösterilir', async ({ page }, info) => {
-  await page.goto('/ag/arp/');
+  await page.goto('/arp/');
   const card = page.getByRole('dialog');
   await expect(card).toBeVisible();
   await expect(card.locator('.tur-sayac')).toHaveText('1 / 5');
@@ -37,7 +37,7 @@ test('ilk girişte tur açılır, beş bölgeyi gezer, bir kez gösterilir', asy
 });
 
 test('turda erişilebilirlik ihlali yok', async ({ page }) => {
-  await page.goto('/ag/arp/');
+  await page.goto('/arp/');
   await expect(page.getByRole('dialog')).toBeVisible();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
