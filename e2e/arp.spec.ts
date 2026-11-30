@@ -1322,3 +1322,59 @@ test.describe('Deney masası', () => {
     await noViolations(page);
   });
 });
+
+test.describe('Sıra şeması deneyi', () => {
+  async function pick(page: Page, id: string) {
+    await page.locator(`[data-id="${id}"]`).first().focus();
+    await page.keyboard.press('Enter');
+  }
+
+  test('yöntemi değiştirince konuşma yeniden oynar, bir ok kaybettirilebilir', async ({ page }, info) => {
+    await openTopic(page, 'akis-hata-kontrolu');
+    const bar = page.locator('.adim-cubugu button');
+    const lessonSteps = await bar.count();
+    // Derste F0 çizildikten sonra ona tıklanıp kaybettirilir; deney o oktan oynar.
+    await bar.nth(1).click();
+    await pick(page, 'ok-f0');
+    await page.locator('.deney').getByRole('button', { name: 'Bu ok yolda kaybolsun' }).click();
+    await expect(page.locator('.deney-notu')).toBeVisible();
+    await expect(page.locator('.aciklama h2')).toHaveText('Yolda kayıp');
+    await pick(page, 'gonderen');
+    await page.locator('.deney').getByRole('radio', { name: 'Selective Repeat' }).click();
+    await bar.last().click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Hepsi onaylandı');
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sira-deney-sr.png` });
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(bar).toHaveCount(lessonSteps);
+  });
+
+  test('TCP penceresi büyüyünce üç yinelenen onay hızlı yeniden gönderime yol açar', async ({ page }, info) => {
+    await openTopic(page, 'guvenilir-iletim');
+    await pick(page, 'gonderen');
+    await page.locator('.deney').getByRole('radio', { name: '4', exact: true }).first().click();
+    if (!(await page.locator('.deney').isVisible())) await pick(page, 'gonderen');
+    await page.locator('.deney').getByRole('radiogroup', { name: 'Kaç çerçeve gönderilsin' }).getByRole('radio', { name: '6' }).click();
+    if (!(await page.locator('.deney').isVisible())) await pick(page, 'gonderen');
+    // Dersteki ikinci kayıp bir ACK'ti; o da kaybolunca yalnızca iki yinelenen onay gelir. Yalnızca seq=101 kaybettirilir.
+    await page.locator('.deney').getByRole('button', { name: 'Kayıpları kaldır' }).click();
+    const bar = page.locator('.adim-cubugu button');
+    await bar.last().click();
+    await pick(page, (await page.locator('[data-id$="-d1.1"]').first().getAttribute('data-id')) ?? '');
+    await page.locator('.deney').getByRole('button', { name: 'Bu ok yolda kaybolsun' }).click();
+    const labels = await bar.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+    expect(labels.some((l) => l.includes('Hızlı yeniden gönderim'))).toBe(true);
+    const i = labels.findIndex((l) => l.includes('Hızlı yeniden gönderim'));
+    await bar.nth(i).click();
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sira-deney-tcp.png` });
+    await openTab(page, 'Wireshark');
+    await expect(page.locator('.ws-agac')).toContainText('Transmission Control Protocol');
+  });
+
+  test('deney panelinde erişilebilirlik ihlali yok', async ({ page }) => {
+    await openTopic(page, 'akis-hata-kontrolu');
+    await pick(page, 'gonderen');
+    await noViolations(page);
+  });
+});
