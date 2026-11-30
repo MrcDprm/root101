@@ -1,0 +1,86 @@
+---
+baslik: Çerçeveleme
+terim: Framing and Bit Stuffing
+karsilik: Çerçeveleme ve bit doldurma
+tanim: Çerçeveleme, kablodaki bit akışında bir çerçevenin nerede başlayıp bittiğini belirlemektir. Bit doldurmada çerçeve 01111110 bayrağıyla sınırlanır, verinin içinde bu desen çıkmasın diye art arda beş 1'den sonra bir 0 eklenir.
+zorluk: kolay
+sure: 7
+girdi:
+  etiket: 'Kendin dene: gönderilecek bitler'
+  ipucu: 4 ile 24 arasında 0 ve 1 yaz, örneğin 01111110. Art arda beş 1 içeren bir dizi dene.
+hatalar:
+  format: Yalnızca 0 ve 1 yaz. Boşluklar yok sayılır.
+  uzunluk: 4 ile 24 arasında bit yaz.
+satirlar:
+  veri: Veri
+  dolgulu: Doldurulmuş veri
+  bas: Başlangıç bayrağı
+  son: Bitiş bayrağı
+  alinan: Alıcının çıkardığı veri
+  isaret-k: Eklenen 0
+  isaret-h: Art arda beş 1
+  isaret-c: Bayrak 01111110
+  isaret-x: Alıcının attığı 0
+cozumluSoru:
+  soru: Gönderilecek veri 01111110. Bit doldurmadan sonra kabloya ne gider, çerçeve bayraklarla birlikte kaç bittir?
+  adimlar:
+    - Verinin kendisi bayrak deseniyle aynı. Doldurma yapılmasa alıcı bunu çerçevenin sonu sanırdı.
+    - Baştaki 0'dan sonra beş tane 1 gelir. Beşinci 1'den sonra bir 0 eklenir, 011111 0 10 olur.
+    - Doldurulmuş veri 011111010, 9 bit. Başa ve sona 8 bitlik bayrak eklenir.
+  cevap: Kabloya 01111110 011111010 01111110 gider, toplam 25 bit. Kendin dene kutusuna 01111110 yazarak kontrol edebilirsin.
+sorular:
+  - soru: Gönderen ne zaman bir 0 ekler?
+    secenekler:
+      - Art arda beş 1'den sonra
+      - Art arda altı 1'den sonra
+      - Her bayttan sonra
+      - Art arda beş 0'dan sonra
+    dogru: 0
+    aciklama: Bayrakta altı tane 1 art arda gelir. Beş 1'den sonra 0 eklenince veride hiçbir zaman altı 1 yan yana gelmez.
+  - soru: Alıcı 0111110 desenini gördüğünde ne yapar?
+    secenekler:
+      - Beş 1'den sonraki 0'ı atar
+      - Bunu bayrak sayar
+      - Çerçeveyi atar
+      - Bir 1 ekler
+    dogru: 0
+    aciklama: Beş 1'den sonra gelen 0, gönderenin eklediği dolgu bitidir. Alıcı onu atarak asıl veriyi geri çıkarır.
+  - soru: Veride hiç art arda beş 1 yoksa ne olur?
+    secenekler:
+      - Hiç bit eklenmez, veri olduğu gibi gider
+      - Her yere 0 eklenir
+      - Çerçeve gönderilemez
+      - Bayrak kullanılmaz
+    dogru: 0
+    aciklama: Doldurma yalnızca gerektiğinde yapılır. Eklenen bit sayısı verinin içeriğine bağlıdır.
+  - soru: Bayt düzeyinde çerçevelemede bayrak baytı verinin içinde çıkarsa ne yapılır?
+    secenekler:
+      - Önüne bir kaçış baytı konur
+      - Bayt silinir
+      - Çerçeve ikiye bölünür
+      - Hiçbir şey yapılmaz
+    dogru: 0
+    aciklama: PPP'de bayrak 0x7E, kaçış baytı 0x7D'dir. Verideki 0x7E, 0x7D 0x5E olarak gönderilir. Bu bit doldurmanın bayt düzeyindeki karşılığıdır.
+kaynaklar:
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '3.1.2'
+    baslik: Framing
+  - eser: RFC 1662
+    baslik: PPP in HDLC-like Framing
+adimlar:
+  veri:
+    baslik: '{uzunluk} bit veri'
+    metin: Gönderilecek veri {veri}. Kablo yalnızca bitleri taşır; alıcı bir çerçevenin nerede başlayıp bittiğini kendi başına bilemez. Çerçevenin başı ve sonu 01111110 bayrağıyla işaretlenecek.
+  ekleme:
+    baslik: '{sira}. dolgu biti'
+    metin: Gönderen bitleri sayarak gönderir. Art arda beş 1 gördüğü anda arkasına bir 0 ekler, yeşil kutu bu 0'dır. Böylece veride bayraktaki gibi altı 1 yan yana gelemez.
+  dolgusuz:
+    baslik: Dolgu gerekmedi
+    metin: Veride art arda beş 1 yok, bu yüzden hiç bit eklenmedi. Veri bayrakların arasına olduğu gibi konur.
+  bayrak:
+    baslik: Bayraklar eklenir
+    metin: Doldurulmuş veri {dolgulu}, toplam {eklenen} bit eklendi. Başa ve sona 01111110 bayrağı konur ve çerçeve {toplam} bit olur. Kablodaki altı art arda 1 artık yalnızca bayrak olabilir.
+  alici:
+    baslik: Alıcı dolguyu atar
+    metin: Alıcı bayraklar arasındaki bitleri okur. Art arda beş 1'den sonra gelen 0'ı gönderenin eklediğini bilir ve atar, kırmızı kutular bunlardır. Çıkan veri {alinan}, gönderilenle aynı.
+---

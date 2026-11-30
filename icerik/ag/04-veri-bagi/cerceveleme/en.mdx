@@ -1,0 +1,86 @@
+---
+baslik: Framing
+terim: Framing and Bit Stuffing
+karsilik: framing and bit stuffing
+tanim: Framing tells where a frame starts and ends in the stream of bits on the wire. With bit stuffing a frame is bounded by the flag 01111110, and a 0 is added after every five 1s in a row so the pattern never shows up inside the data.
+zorluk: kolay
+sure: 7
+girdi:
+  etiket: 'Try it: bits to send'
+  ipucu: Enter 4 to 24 zeros and ones, for example 01111110. Try a string with five 1s in a row.
+hatalar:
+  format: Enter only 0 and 1. Spaces are ignored.
+  uzunluk: Enter 4 to 24 bits.
+satirlar:
+  veri: Data
+  dolgulu: Stuffed data
+  bas: Opening flag
+  son: Closing flag
+  alinan: Data recovered by the receiver
+  isaret-k: Added 0
+  isaret-h: Five 1s in a row
+  isaret-c: Flag 01111110
+  isaret-x: 0 removed by the receiver
+cozumluSoru:
+  soru: The data to send is 01111110. What goes onto the wire after bit stuffing and how many bits is the frame with its flags?
+  adimlar:
+    - The data itself equals the flag pattern. Without stuffing, the receiver would take it for the end of the frame.
+    - After the leading 0 come five 1s. A 0 is added after the fifth 1, giving 011111 0 10.
+    - The stuffed data is 011111010, 9 bits. An 8-bit flag is added at both ends.
+  cevap: 01111110 011111010 01111110 goes onto the wire, 25 bits in all. You can check it by entering 01111110 in the try-it box.
+sorular:
+  - soru: When does the sender add a 0?
+    secenekler:
+      - After five 1s in a row
+      - After six 1s in a row
+      - After every byte
+      - After five 0s in a row
+    dogru: 0
+    aciklama: The flag has six 1s in a row. When a 0 follows every five 1s, the data never holds six 1s side by side.
+  - soru: What does the receiver do when it sees 0111110?
+    secenekler:
+      - It removes the 0 after the five 1s
+      - It takes it for a flag
+      - It drops the frame
+      - It adds a 1
+    dogru: 0
+    aciklama: A 0 after five 1s is the stuffing bit the sender added. The receiver removes it and gets the original data back.
+  - soru: What happens if the data never has five 1s in a row?
+    secenekler:
+      - No bit is added and the data goes as it is
+      - A 0 is added everywhere
+      - The frame cannot be sent
+      - No flag is used
+    dogru: 0
+    aciklama: Stuffing happens only when needed. The number of added bits depends on the content of the data.
+  - soru: In byte-oriented framing, what is done when the flag byte appears inside the data?
+    secenekler:
+      - An escape byte is put in front of it
+      - The byte is deleted
+      - The frame is split in two
+      - Nothing
+    dogru: 0
+    aciklama: In PPP the flag is 0x7E and the escape byte 0x7D. A 0x7E in the data is sent as 0x7D 0x5E. This is the byte-level counterpart of bit stuffing.
+kaynaklar:
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '3.1.2'
+    baslik: Framing
+  - eser: RFC 1662
+    baslik: PPP in HDLC-like Framing
+adimlar:
+  veri:
+    baslik: '{uzunluk} bits of data'
+    metin: The data to send is {veri}. The wire only carries bits; the receiver cannot tell on its own where a frame starts and ends. The start and end of the frame will be marked with the flag 01111110.
+  ekleme:
+    baslik: 'Stuffing bit {sira}'
+    metin: The sender counts the bits as it sends them. As soon as it sees five 1s in a row it adds a 0 after them; the green box is that 0. This way the data can never hold six 1s side by side like the flag.
+  dolgusuz:
+    baslik: No stuffing needed
+    metin: The data has no five 1s in a row, so no bit was added. The data goes between the flags as it is.
+  bayrak:
+    baslik: The flags are added
+    metin: The stuffed data is {dolgulu}, with {eklenen} bits added in all. The flag 01111110 goes at the start and the end, and the frame is {toplam} bits. Six 1s in a row on the wire can now only be a flag.
+  alici:
+    baslik: The receiver removes the stuffing
+    metin: The receiver reads the bits between the flags. It knows that a 0 after five 1s was added by the sender and removes it; the red boxes are those. The data it gets is {alinan}, the same as what was sent.
+---
