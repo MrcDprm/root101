@@ -1,7 +1,10 @@
 import type { Timeline } from '@root101/cekirdek';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { currentFrameRef, terminals } from '@/lib/ag.ts';
-import type { FrameView } from '@/lib/cerceve.ts';
+import { frameView, type FrameView } from '@/lib/cerceve.ts';
+import { renderPart, renderText } from '@/lib/deney.ts';
+import { runReliable, type ReliableLab, type ReliableParams } from '@/lib/sira-deney.ts';
+import { seqLabTexts } from '@/i18n/sira-deney.ts';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { DRAWN, sequenceLayout, sequenceView, type SequenceSpec } from '@/lib/sira.ts';
 import SiraSemasi from '../sahneler/SiraSemasi.tsx';
@@ -24,30 +27,94 @@ interface Props {
   readonly frameNames?: Readonly<Record<string, string>>;
   // Durum adlarının açıklamaları, örneğin SYN-SENT için.
   readonly stateTexts?: Readonly<Record<string, string>>;
+  // Varsa kullanıcı pencereyi, yöntemi ve kaybolan okları değiştirip konuşmayı yeniden oynatır.
+  readonly lab?: ReliableLab;
   // Çözümlü soru, sorular ve konu hakkında; sekme olarak görünür.
   readonly extras: TopicExtras;
 }
 
+// Kullanıcının ayarlarıyla baştan simüle edilen konuşma.
+interface Experiment {
+  readonly params: ReliableParams;
+  readonly spec: SequenceSpec;
+  readonly timeline: Timeline;
+  readonly texts: readonly StepText[];
+  readonly frames: Readonly<Record<string, FrameView>>;
+  readonly frameNames: Readonly<Record<string, string>>;
+  readonly count: number;
+}
+
 // İki cihaz arasındaki mesaj sırasıyla anlatılan konuların oynatıcısı, örneğin TCP bağlantısı.
 export default function SiraOynatici({
-  sequence,
-  timeline,
-  steps,
+  sequence: lessonSequence,
+  timeline: lesson,
+  steps: lessonSteps,
   ui,
   sceneTitle,
-  frames = {},
+  frames: lessonFrames = {},
   devices = {},
   details = {},
-  frameNames = {},
+  frameNames: lessonFrameNames = {},
   stateTexts = {},
+  lab,
   extras,
 }: Props) {
-  const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(timeline);
+  const [experiment, setExperiment] = useState<Experiment | null>(null);
+  const [resume, setResume] = useState<{ step: number; play: boolean } | null>(null);
+  const sequence = experiment?.spec ?? lessonSequence;
+  const timeline = experiment?.timeline ?? lesson;
+  const steps = experiment?.texts ?? lessonSteps;
+  const frames = experiment ? { ...lessonFrames, ...experiment.frames } : lessonFrames;
+  const frameNames = experiment ? { ...lessonFrameNames, ...experiment.frameNames } : lessonFrameNames;
+  const strings = seqLabTexts[ui.lang === 'en' ? 'en' : 'tr'];
+  const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(timeline, { resume });
   const rootRef = useRef<HTMLElement | null>(null);
   const narrow = useNarrow(rootRef);
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectedStep, setSelectedStep] = useState(-1);
+
+  // Ayarlar değişince konuşma baştan simüle edilir. focus verilmişse oynatıcı o okun çizildiği adımdan devam eder.
+  const params = experiment?.params ?? lab?.lesson;
+  const start = (next: ReliableParams, focus?: string) => {
+    if (!lab) return;
+    const count = (experiment?.count ?? 0) + 1;
+    const lanes = lessonSequence.lanes.map((lane) => {
+      if (lab.tcp) return lane;
+      if (lane.id === lab.sender) return { ...lane, address: fill(strings.lanes.pencere, { n: next.window }) };
+      return { ...lane, address: next.mode === 'sr' ? fill(strings.lanes.tampon, { n: next.window }) : strings.lanes.siradaki };
+    }) as unknown as SequenceSpec['lanes'];
+    const run = runReliable(lab, next, { ...lessonSequence, lanes }, `deney${count}`);
+    setExperiment({
+      params: next,
+      spec: run.spec,
+      timeline: run.timeline,
+      texts: run.timeline.steps.map((s, i) => {
+        const t = run.texts[i];
+        return { id: s.id, ...(t ? renderText(t, strings.steps, {}, strings.and) : { baslik: '', metin: '' }) };
+      }),
+      frames: Object.fromEntries(Object.entries(run.frames).map(([ref, f]) => [ref, frameView(f, ui.lang === 'en' ? 'en' : 'tr')])),
+      frameNames: Object.fromEntries(Object.entries(run.frameNames).map(([ref, part]) => [ref, renderPart(part, strings.steps, {}, strings.and)])),
+      count,
+    });
+    setResume({ step: focus !== undefined ? (run.stepOf[focus] ?? 0) : 0, play: true });
+  };
+  const backToLesson = () => {
+    setExperiment(null);
+    setResume({ step: 0, play: false });
+  };
 
   const layout = sequenceLayout(sequence, narrow);
+  // Şema kutuya sığmak için çok küçülecekse, örneğin uzun bir deneyde, okunur boyda çizilir ve kutusunda kayar.
+  const sceneBox = useRef<HTMLDivElement | null>(null);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = sceneBox.current?.parentElement;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setBox({ width: entry?.contentRect.width ?? 0, height: entry?.contentRect.height ?? 0 }));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const long = !narrow && box.height > 0 && Math.min(box.width / layout.width, box.height / layout.height) < 0.75;
   const view = sequenceView(frame);
   const terms = terminals(frame);
   const current = steps[player.step];
@@ -86,7 +153,45 @@ export default function SiraOynatici({
     const m = arrows.find((x) => x.id === active);
     return { kind: 'packet', title: titles[active] ?? '', layers: m?.frame ? (frames[m.frame]?.layers.map((x) => x.title) ?? []) : [] };
   })();
-  const selection = { selected: active, names, onSelect: (id: string) => setSelected((s) => (s === id ? null : id)) };
+  // Telefonda adım değiştikten sonra aynı parçaya dokunmak kartı yeniden açar.
+  const selection = {
+    selected: active,
+    names,
+    onSelect: (id: string) => {
+      const reopen = narrow && selectedStep !== player.step;
+      // Bir parçayı incelemek ya da değiştirmek için seçen kişi için oynatma durur; kart adım değişince kapanmaz.
+      dispatch({ type: 'pause' });
+      setSelectedStep(player.step);
+      setSelected((s) => (s === id && !reopen ? null : id));
+    },
+  };
+  const labKey = active ? frame[active]?.lab : undefined;
+  const controls =
+    lab && params && active ? (
+      typeof labKey === 'string' ? (
+        <div className="deney" role="group" aria-label={ui.labTry}>
+          <div className="deney-secenekler">
+            <button
+              type="button"
+              className="deney-dugme birincil"
+              onClick={() => start({ ...params, lost: params.lost.includes(labKey) ? params.lost.filter((k) => k !== labKey) : [...params.lost, labKey] }, labKey)}
+            >
+              {params.lost.includes(labKey) ? ui.seqLabKeep : ui.seqLabLose}
+            </button>
+          </div>
+        </div>
+      ) : sequence.lanes.some((lane) => lane.id === active) ? (
+        <SiraDeneyPaneli lab={lab} params={params} ui={ui} modeName={(m) => strings.modes[m]} onChange={(next) => start(next)} />
+      ) : null
+    ) : null;
+  const notice = experiment ? (
+    <p className="deney-notu">
+      <span>{ui.labRunning}</span>
+      <button type="button" className="deney-dugme" onClick={backToLesson}>
+        {ui.labBack}
+      </button>
+    </p>
+  ) : null;
   const hasFrames = Object.keys(frames).length > 0;
 
 
@@ -105,21 +210,65 @@ export default function SiraOynatici({
       label={sceneTitle}
       onKeyDown={onKeyDown}
       scene={
-        <div className="sahne">
+        <div ref={sceneBox} className={long ? 'sahne uzun' : 'sahne'}>
           <SiraSemasi spec={sequence} layout={layout} view={view} names={headers} title={sceneTitle} selection={selection} />
         </div>
       }
-      card={card ? <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} /> : <p className="ipucu secim-ipucu">{ui.sequenceHint}</p>}
+      card={card ? <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} controls={controls} /> : <p className="ipucu secim-ipucu">{lab ? ui.seqLabHint : ui.sequenceHint}</p>}
+      notice={notice}
       step={current}
       player={player}
       dispatch={dispatch}
       steps={steps}
       heading={extras.heading}
       selectedId={active}
+      selectKey={selectedStep}
       stepIndex={player.step}
       focusKey={`${player.step}-${player.progress > 0.5 ? 1 : 0}`}
       tabs={[...wiresharkTab, ...terminalTabs, ...extraTabs(extras, ui)]}
       ui={ui}
     />
+  );
+}
+
+// Gönderen ya da alıcı seçilince açılan ayarlar: pencere, yöntem ve çerçeve sayısı.
+function SiraDeneyPaneli({
+  lab,
+  params,
+  ui,
+  modeName,
+  onChange,
+}: {
+  lab: ReliableLab;
+  params: ReliableParams;
+  ui: UiStrings;
+  modeName: (m: ReliableParams['mode']) => string;
+  onChange: (p: ReliableParams) => void;
+}) {
+  const group = <T extends string | number>(title: string, options: readonly T[], value: T, label: (v: T) => string, set: (v: T) => ReliableParams) => (
+    <>
+      <p className="deney-baslik">{title}</p>
+      <div className="deney-secenekler" role="radiogroup" aria-label={title}>
+        {options.map((o) => (
+          <button key={o} type="button" role="radio" aria-checked={o === value} className="deney-dugme" onClick={() => o !== value && onChange(set(o))}>
+            {label(o)}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  return (
+    <div className="deney" role="group" aria-label={ui.labTry}>
+      {lab.modes.length > 1 && group(ui.seqLabMode, lab.modes, params.mode, modeName, (mode) => ({ ...params, mode }))}
+      {group(ui.seqLabWindow, lab.windows, params.window, String, (window) => ({ ...params, window }))}
+      {group(ui.seqLabCount, lab.counts, params.count, String, (count) => ({ ...params, count, lost: params.lost.filter((k) => Number(k.slice(1).split('.')[0]) < count) }))}
+      {params.lost.length > 0 && (
+        <div className="deney-secenekler">
+          <button type="button" className="deney-dugme" onClick={() => onChange({ ...params, lost: [] })}>
+            {ui.seqLabClear}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

@@ -196,7 +196,7 @@ export default function Duzen({ rootRef, className, label, onKeyDown, scene, car
   useEffect(() => {
     const box = sceneRef.current;
     const target = box?.querySelector('[data-odak]');
-    if (!compact || !box || !target || box.scrollHeight <= box.clientHeight) return;
+    if (!box || !target || box.scrollHeight <= box.clientHeight + 1) return;
     const b = box.getBoundingClientRect();
     const r = target.getBoundingClientRect();
     const top = box.scrollTop + (r.top - b.top) - (b.height - r.height) / 2;

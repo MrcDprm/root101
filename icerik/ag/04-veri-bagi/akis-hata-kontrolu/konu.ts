@@ -10,7 +10,8 @@ const G = 'gonderen';
 const A = 'alici';
 
 // Çerçeve okları ile onay okları şemanın ortasında kesişir; etiketler kendi gönderenlerine yakın durur ki çakışmasın.
-const frame = (id: string, start: number, lost = 0) => ({
+// lab: deneydeki kimlik; d2.1 F2'nin ilk gönderimi, a2.1 F2'nin ilk varışıyla gönderilen onay.
+const frame = (id: string, start: number, lab: string, lost = 0) => ({
   kind: 'message',
   from: G,
   to: A,
@@ -21,8 +22,9 @@ const frame = (id: string, start: number, lost = 0) => ({
   color: SIGNAL.request,
   lost,
   labelAt: 0.25,
+  lab,
 });
-const ack = (n: number, start: number) => ({
+const ack = (n: number, start: number, lab: string) => ({
   kind: 'message',
   from: A,
   to: G,
@@ -33,6 +35,7 @@ const ack = (n: number, start: number) => ({
   color: SIGNAL.reply,
   lost: 0,
   labelAt: 0.25,
+  lab,
 });
 
 export default defineTopic({
@@ -51,23 +54,32 @@ export default defineTopic({
     // Kesişen okların etiketleri arasında yarım birim kalır; birim büyütülür ki etiketler birbirine değmesin.
     unitScale: 1.4,
   },
+  lab: {
+    kind: 'reliable',
+    sender: G,
+    receiver: A,
+    modes: ['gbn', 'sr'],
+    windows: [1, 2, 3, 4],
+    counts: [3, 4, 5, 6],
+    lesson: { mode: 'gbn', window: 3, count: 4, lost: ['d1.1'] },
+  },
   timeline: {
     // Her ok bir birim sürer ve tam sayılı anlarda yola çıkar; kesişen iki ok tam ortada kesişir,
     // uçlara yakın duran etiketleri yarım birim arayla ayrı kalır.
     initial: {
-      'ok-f0': frame('F0', 1),
-      'ok-f1': frame('F1', 2, 1),
-      'ok-ack1': ack(1, 2),
-      'ok-f2': frame('F2', 3),
-      'ok-ack1-b': { ...ack(1, 4), t: -1 },
-      'ok-f3': frame('F3', 4),
-      'ok-ack1-c': { ...ack(1, 5), t: -1 },
-      'ok-f1-yeniden': frame('F1', 7),
-      'ok-f2-yeniden': { ...frame('F2', 8), t: -1 },
-      'ok-ack2': ack(2, 8),
-      'ok-f3-yeniden': { ...frame('F3', 9), t: -1 },
-      'ok-ack3': ack(3, 9),
-      'ok-ack4': { ...ack(4, 10), t: -1 },
+      'ok-f0': frame('F0', 1, 'd0.1'),
+      'ok-f1': frame('F1', 2, 'd1.1', 1),
+      'ok-ack1': ack(1, 2, 'a0.1'),
+      'ok-f2': frame('F2', 3, 'd2.1'),
+      'ok-ack1-b': { ...ack(1, 4, 'a2.1'), t: -1 },
+      'ok-f3': frame('F3', 4, 'd3.1'),
+      'ok-ack1-c': { ...ack(1, 5, 'a3.1'), t: -1 },
+      'ok-f1-yeniden': frame('F1', 7, 'd1.2'),
+      'ok-f2-yeniden': { ...frame('F2', 8, 'd2.2'), t: -1 },
+      'ok-ack2': ack(2, 8, 'a1.1'),
+      'ok-f3-yeniden': { ...frame('F3', 9, 'd3.2'), t: -1 },
+      'ok-ack3': ack(3, 9, 'a2.2'),
+      'ok-ack4': { ...ack(4, 10, 'a3.2'), t: -1 },
       // Etiket, gönderenin çizgisinde ok olmayan bir ana, bekleme süresinin sonuna yakın durur.
       zamanlayici: { kind: 'wait', lane: G, start: 2, end: 6.6, t: 0, label: 'RTO', labelAt: 0.72 },
     },

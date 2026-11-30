@@ -158,6 +158,8 @@ export default function AdimOynatici({ scene, timeline: lesson, steps: lessonSte
     // seçimi kaldırmaz, kartı yeniden açar; ikinci dokunuş gerekmez.
     onSelect: (id: string) => {
       const reopen = narrow && selectedStep !== player.step;
+      // Bir parçayı incelemek ya da değiştirmek için seçen kişi için oynatma durur; kart adım değişince kapanmaz.
+      dispatch({ type: 'pause' });
       setSelectedStep(player.step);
       setSelected((s) => (s === id && !reopen ? null : id));
     },
