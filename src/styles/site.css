@@ -786,7 +786,8 @@ body {
 
 .bit.i-h,
 .ornek.i-h {
-  background: #dce8f6;
+  background: #cfe0f5;
+  border-color: var(--focus);
 }
 
 .bit.i-x,
@@ -863,6 +864,7 @@ body {
 }
 
 .panel.formul p {
+  white-space: pre-line;
   margin: 0;
   padding: 10px;
   font-size: 0.95rem;

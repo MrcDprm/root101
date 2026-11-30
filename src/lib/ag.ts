@@ -66,10 +66,12 @@ export function frameToScene(base: SceneSpec, frame: SceneState): SceneSpec {
     const state = str(e, 'state');
     if (device && (state === 'current' || state === 'done')) marks[device] = state;
   }
-  const labelText = new Map(ofKind(frame, 'label').map(([, e]) => [str(e, 'tag'), str(e, 'ip')]));
+  // Etiketin ikinci satırı ip ile, adı name ile değişir; örneğin bağlantı maliyeti sonradan değişebilir.
+  const labelText = new Map(ofKind(frame, 'label').map(([, e]) => [str(e, 'tag'), { ip: str(e, 'ip'), name: str(e, 'name') }]));
   const tags = base.tags.map((t) => {
-    const ip = labelText.get(t.id);
-    return ip ? { ...t, ip } : t;
+    const l = labelText.get(t.id);
+    if (!l) return t;
+    return { ...t, ...(l.ip ? { ip: l.ip } : {}), ...(l.name ? { name: l.name } : {}) };
   });
   return { ...base, devices, packets, cables, tags, ...(Object.keys(marks).length ? { marks } : {}) };
 }
