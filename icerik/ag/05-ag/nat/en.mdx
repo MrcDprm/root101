@@ -1,0 +1,90 @@
+---
+baslik: NAT
+terim: Network Address Translation
+karsilik: translating private addresses to a public one
+tanim: With NAT the router rewrites the source address and port of packets leaving private-address devices to its own public address, and does the reverse on the reply. This way a whole home network goes to the internet with a single public address.
+zorluk: orta
+sure: 8
+cozumluSoru:
+  soru: Two computers on a home network, 192.168.1.10 and 192.168.1.11, connect to the same web server at the same time, both from source port 51514. The router's public address is 198.51.100.7. How does the server tell the connections apart and how do the replies reach the right computer?
+  adimlar:
+    - The server sees the same source address on both connections, 198.51.100.7. If the source ports stayed the same, the two connections could not be told apart.
+    - So NAT gives the second connection another outside port, for example 40001 for the first and 40002 for the second.
+    - The table has two rows, 198.51.100.7:40001 equals 192.168.1.10:51514 and 198.51.100.7:40002 equals 192.168.1.11:51514.
+    - When a reply arrives at port 40002 the router looks up the table, sets the destination to 192.168.1.11:51514 and sends the packet to that computer.
+  cevap: The server tells the connections apart by their outside ports. NAT gives each connection its own outside port and translates the reply back to its match in the table.
+sorular:
+  - soru: What does NAT change in an outgoing packet?
+    secenekler:
+      - The source IP address and the source port
+      - The destination IP address and the destination port
+      - Only the MAC addresses
+      - The TCP sequence number
+    dogru: 0
+    aciklama: The router changes the source address to its public address and the source port to a free port in its table. That is why it recomputes the IP and TCP checksums too.
+  - soru: What happens to an unsolicited connection request from outside?
+    secenekler:
+      - It is dropped because there is no match in the table
+      - It is sent to every device on the home network
+      - It goes to the first device connected to the router
+      - It is sent back to the sender
+    dogru: 0
+    aciklama: NAT can only translate an incoming packet inward if the table has a match for it. Without a port forwarding rule the packet is dropped.
+  - soru: At most how many TCP connections can sit behind one public address at the same time?
+    secenekler:
+      - About 65 thousand to the same destination, since the port field is 16 bits
+      - Only one
+      - '256'
+      - There is no limit
+    dogru: 0
+    aciklama: The outside port is a 16-bit number. For the same destination address and port at most 65536 different outside ports can be used.
+  - soru: Why is NAT often criticised?
+    secenekler:
+      - It uses the port field like an address and breaks end-to-end connectivity
+      - It is designed to slow packets down
+      - It only works with UDP
+      - It turns encryption off
+    dogru: 0
+    aciklama: Ports are meant to tell applications apart, not devices. Someone outside cannot start a connection straight to a device inside. IPv6's large address space removes the need for NAT.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '4.3.4'
+    baslik: Network Address Translation
+  - eser: RFC 3022
+    baslik: Traditional IP Network Address Translator
+cihazlar:
+  istemci:
+    ad: Laptop
+    rol: On the home network with a private address. It connects to the web server on the internet from source port 51514.
+  router:
+    ad: Home router
+    rol: It has 192.168.1.1 inside and 198.51.100.7 outside. It rewrites the source of packets leaving the home network to its public address and keeps the mapping in its conntrack table.
+  sunucu:
+    ad: Web server
+    rol: On the internet, waiting on port 80. It does not know the connection comes from a computer on a home network; it only sees the router's public address.
+cerceveler:
+  syn-ic: SYN on the home network
+  syn-dis: SYN on the internet
+  synack-dis: SYN,ACK on the internet
+  synack-ic: SYN,ACK on the home network
+  istenmeyen: Unsolicited SYN
+adimlar:
+  baslangic:
+    baslik: Private address, public address
+    metin: The laptop's address is 192.168.1.10, a private address. It is not routed on the internet. The only address seen on the internet is the router's outside address, 198.51.100.7. The MASQUERADE rule is on and the NAT table is still empty.
+  syn-ic:
+    baslik: SYN on the home network
+    metin: The laptop sends a SYN to connect to the web server. The source is 192.168.1.10:51514 and the destination 203.0.113.80:80. The packet goes to the router first, because the destination is on another network.
+  ceviri:
+    baslik: The router rewrites the source
+    metin: The router changes the source address to its public address and the source port to a free one, 198.51.100.7:40001. It writes the mapping into its table and recomputes the IP and TCP checksums. The server sees the packet as if it came from the router.
+  cevap-dis:
+    baslik: The reply goes to the router's public address
+    metin: The server sends the SYN,ACK to the address the packet came from, 198.51.100.7:40001. It does not know who is inside and does not need to.
+  geri-ceviri:
+    baslik: The router rewrites the destination back
+    metin: The router finds port 40001 in its table. It sets the destination to 192.168.1.10:51514 and sends the packet into the home network. The UNREPLIED mark is gone from the conntrack row; the connection has been seen in both directions.
+  istenmeyen:
+    baslik: An unsolicited packet is dropped
+    metin: Another device on the internet tries to connect to port 22 of the router. There is no row for that port in the table and no port forwarding rule, so the router does not know whom to give the packet to and drops it. That is why NAT acts like a firewall on its own.
+---

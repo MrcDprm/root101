@@ -12,10 +12,10 @@ test('ana sayfa: dersler, bütün konular, hazır olanlar bağlantılı', async 
   await expect(page.locator('.unite li.hazir a')).toHaveCount(ready);
   await expect(page.locator('.ders.etkin')).toContainText(`${ready} / ${networkTopics.length}`);
   // Her bağlantı gerçekten bir konu sayfasına gider.
-  for (const href of await page.locator('.unite a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
-    const res = await page.request.get(href ?? '');
-    expect(res.status(), href ?? '').toBe(200);
-  }
+  // İstekler aynı anda gönderilir; sırayla gönderilince konu sayısı arttıkça test süresi aşılıyordu.
+  const hrefs = await page.locator('.unite a').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+  const statuses = await Promise.all(hrefs.map(async (href) => [href, (await page.request.get(href)).status()] as const));
+  expect(statuses.filter(([, status]) => status !== 200)).toEqual([]);
   await page.locator('.basla').click();
   await expect(page.locator('.oynatici')).toBeVisible();
   await expect(page).toHaveURL(/\/ag\/kapsulleme\/$/);
@@ -36,4 +36,8 @@ test('ana sayfada erişilebilirlik ihlali yok, ikonlar yükleniyor', async ({ pa
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   for (const path of ['/favicon.svg', '/apple-touch-icon.png']) expect((await page.request.get(path)).status()).toBe(200);
+  // Alt bilgideki ad kişisel siteye yeni sekmede gider.
+  const author = page.locator('.alt-bilgi a.yazar');
+  await expect(author).toHaveAttribute('href', 'https://www.miracdeprem.com');
+  await expect(author).toHaveAttribute('target', '_blank');
 });

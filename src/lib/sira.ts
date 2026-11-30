@@ -2,7 +2,7 @@ import type { EntityState, SceneState } from '@root101/cekirdek';
 import { outOfView } from '@root101/cekirdek';
 import { deviceOutline, rectPolygon, screenBounds, strokeParts, type Projection, type Rect, type Shape, type Vec2 } from '@root101/cizim';
 
-// Sıra şeması: iki cihaz yan yana, aşağı doğru akan zaman ve aralarında giden mesaj okları.
+// Sıra şeması: iki ya da üç cihaz yan yana, aşağı doğru akan zaman ve aralarında giden mesaj okları.
 // Zaman, şemadaki satır birimidir; 1 birim bir mesajın karşıya varma süresidir.
 export interface Lane {
   readonly id: string;
@@ -12,7 +12,8 @@ export interface Lane {
 }
 
 export interface SequenceSpec {
-  readonly lanes: readonly [Lane, Lane];
+  // İki ya da üç cihaz; üçte ortadaki çoğunlukla aradaki router'dır, örneğin NAT.
+  readonly lanes: readonly [Lane, Lane] | readonly [Lane, Lane, Lane];
   // Şemanın aşağıda ulaştığı son zaman.
   readonly end: number;
   // Uzun konuşmalarda oklar arasındaki dikey boşluğu daraltır, örneğin 0,82. Verilmezse 1.
@@ -119,7 +120,7 @@ export function sequenceView(frame: SceneState): SequenceView {
 export interface SequenceLayout {
   readonly width: number;
   readonly height: number;
-  readonly laneX: readonly [number, number];
+  readonly laneX: readonly number[];
   // Zaman 0'ın y değeri ve bir zaman biriminin piksel boyu.
   readonly top: number;
   readonly unit: number;
@@ -140,10 +141,14 @@ export const headerLines = (l: SequenceLayout): { name: number; address: number 
   return { name, address: name + l.font + 3 };
 };
 
+// Üç cihazlı şemada şeritler genişliğe yayılır; iki cihazlıda yukarıdaki konumlar kullanılır.
+const THREE_LANES = { wide: [100, 340, 580], narrow: [66, 176, 286] } as const;
+
 export const sequenceLayout = (spec: SequenceSpec, narrow: boolean): SequenceLayout => {
   const base = narrow ? NARROW : WIDE;
   const unit = base.unit * (spec.unitScale ?? 1);
-  return { ...base, unit, height: Math.round(base.top + spec.end * unit + 22) };
+  const lanes = spec.lanes.length === 3 ? THREE_LANES[narrow ? 'narrow' : 'wide'] : base.laneX;
+  return { ...base, laneX: lanes, unit, height: Math.round(base.top + spec.end * unit + 22) };
 };
 
 export const timeY = (l: SequenceLayout, at: number): number => l.top + at * l.unit;
@@ -155,10 +160,10 @@ export const chipHeight = (l: SequenceLayout): number => Math.round(l.font + 8);
 
 export function laneX(spec: SequenceSpec, l: SequenceLayout, lane: string): number {
   const i = spec.lanes.findIndex((x) => x.id === lane);
-  return l.laneX[i === 1 ? 1 : 0];
+  return l.laneX[Math.max(0, i)] ?? 0;
 }
 
-// Durumlar çizginin dış tarafına yazılır: soldaki cihazda sola, sağdakinde sağa.
+// Durumlar çizginin dış tarafına yazılır: en soldaki cihazda sola, diğerlerinde sağa.
 export function stateRect(spec: SequenceSpec, l: SequenceLayout, s: Pick<StateView, 'lane' | 'at' | 'text'>): Rect {
   const x = laneX(spec, l, s.lane);
   const w = monoWidth(s.text, l.font) + 2 * PAD;
@@ -201,7 +206,8 @@ export function lostMarkRect(spec: SequenceSpec, l: SequenceLayout, m: Pick<Mess
 
 export function waitRect(spec: SequenceSpec, l: SequenceLayout, w: Pick<WaitView, 'lane' | 'start' | 'end' | 'label'>): Rect {
   const x = laneX(spec, l, w.lane);
-  const left = spec.lanes[0].id === w.lane;
+  // Bekleme etiketi şemanın içine doğru yazılır: en soldaki ve ortadaki cihazda sağa, en sağdakinde sola.
+  const left = spec.lanes[spec.lanes.length - 1]?.id !== w.lane;
   const width = monoWidth(w.label, l.font) + 2 * PAD;
   const h = chipHeight(l);
   const y = (timeY(l, w.start) + timeY(l, w.end)) / 2 - h / 2;
