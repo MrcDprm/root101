@@ -1,0 +1,92 @@
+---
+baslik: IPv6 header
+terim: IPv6 Header
+karsilik: the IPv6 packet header
+tanim: The IPv6 header is a fixed 40 bytes made of eight fields. The checksum, the fragmentation fields and the options of the IPv4 header are gone, which makes the routers' work easier.
+zorluk: orta
+sure: 8
+girdi:
+  etiket: 'Try it: text to send'
+  ipucu: The text is put into an IPv6 packet over UDP. You can enter up to 200 bytes.
+hatalar:
+  bos: Enter a text to send.
+  uzun: The text can be at most 200 bytes. Letters such as ğ count as two bytes.
+satirlar:
+  bit: Bits
+  toplam: Total
+  paket: IPv6 packet, {n} bytes
+cozumluSoru:
+  soru: An IPv6 packet carries a UDP datagram of 100 bytes. What is the Payload Length and how many bytes is the whole packet? If the same datagram went over IPv4 without options, what would the Total Length be?
+  adimlar:
+    - Payload Length counts what follows the header, only the UDP datagram. The value is 100.
+    - The IPv6 header is always 40 bytes. The packet is 100 plus 40, which is 140 bytes.
+    - In IPv4 Total Length counts the header too. Without options the header is 20 bytes, so Total Length is 100 plus 20, which is 120.
+  cevap: Payload Length is 100 and the packet is 140 bytes. In IPv4 Total Length would be 120.
+sorular:
+  - soru: How many bytes is the IPv6 header?
+    secenekler:
+      - Always 40
+      - Between 20 and 60
+      - Always 20
+      - It depends on the payload
+    dogru: 0
+    aciklama: The IPv6 header has no options field, so its size is fixed. When more information is needed, extension headers chained through Next Header are used.
+  - soru: Which field is not in the IPv6 header?
+    secenekler:
+      - Header Checksum
+      - Hop Limit
+      - Next Header
+      - Flow Label
+    dogru: 0
+    aciklama: The checksum had to be recomputed at every router as the hop count changed. Since the link and transport layers already check for errors, it was removed from IPv6.
+  - soru: Does a router fragment an IPv6 packet on the way?
+    secenekler:
+      - No, only the sender may fragment; if the packet is too big the router sends back ICMPv6 Packet Too Big
+      - Yes, as in IPv4
+      - Only when Hop Limit is zero
+      - Only UDP packets are fragmented
+    dogru: 0
+    aciklama: The fragmentation fields were removed from the header. The sender finds the smallest MTU on the path and sizes its packets for it.
+  - soru: If Next Header holds 17, what follows the header?
+    secenekler:
+      - UDP
+      - TCP
+      - ICMPv6
+      - Another IPv6 header
+    dogru: 0
+    aciklama: Next Header uses the same numbers as the Protocol field in IPv4. 6 means TCP, 17 UDP and 58 ICMPv6.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '4.3.4'
+    baslik: IPv6
+  - eser: RFC 8200
+    baslik: Internet Protocol, Version 6 Specification
+adimlar:
+  paket:
+    baslik: A fixed 40-byte header
+    metin: The {veri}-byte text you entered was put into an IPv6 packet over UDP. The header is always 40 bytes and the {udp}-byte UDP datagram follows it. The packet is {toplam} bytes in all.
+  surum:
+    baslik: Version, 6
+    metin: The first four bits are the version and say 6 for IPv6. The receiving device learns from these four bits how to read the rest of the header.
+  trafik:
+    baslik: Traffic Class
+    metin: The priority class of the packet, the counterpart of the ToS field in IPv4. Delay-sensitive traffic such as a voice call can be marked with it. It stays 0 for ordinary traffic.
+  akis:
+    baslik: Flow Label, {akis}
+    metin: A 20-bit number that marks packets of the same flow. A router can use it to send every packet of a connection along the same path, so the packets keep their order. IPv4 has no such field.
+  uzunluk:
+    baslik: Payload Length, {udp}
+    metin: The number of bytes of the payload after the header, here the {udp} bytes of the UDP datagram. Unlike IPv4's Total Length it does not count the header, since the header is always 40 bytes anyway.
+  sonraki:
+    baslik: Next Header, 17
+    metin: Says what comes after the header, the counterpart of the Protocol field in IPv4. 17 means UDP. If an extension header is needed, this field points to it and extension headers are chained one after another.
+  atlama:
+    baslik: Hop Limit, {atlama}
+    metin: Every router lowers this number by one; at zero the packet is dropped and an ICMPv6 message goes back to the sender. It is the TTL of IPv4 under a name that says what it does.
+  adresler:
+    baslik: Source and destination address
+    metin: The source is {kaynak} and the destination {hedef}. Each address is 128 bits, four times an IPv4 address. The two addresses take 32 of the header's 40 bytes.
+  karsilastirma:
+    baslik: What was removed from IPv4
+    metin: The IPv6 header has no Header Checksum, no fragmentation fields and no options. A router does not recompute a checksum for every packet, does not fragment, and reads the fixed-size header quickly. In all 320 bits, 40 bytes.
+---

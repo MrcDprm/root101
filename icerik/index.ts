@@ -13,6 +13,8 @@ import routingTable from './ag/05-ag/yonlendirme-tablosu/konu.ts';
 import dhcp from './ag/05-ag/dhcp/konu.ts';
 import nat from './ag/05-ag/nat/konu.ts';
 import ipHeader from './ag/05-ag/ip-baslik/konu.ts';
+import ipv6Address from './ag/05-ag/ipv6-adres/konu.ts';
+import ipv6Header from './ag/05-ag/ipv6-baslik/konu.ts';
 import linkState from './ag/05-ag/link-state/konu.ts';
 import tcpConnection from './ag/06-tasima/tcp-baglanti/konu.ts';
 import udp from './ag/06-tasima/udp/konu.ts';
@@ -25,4 +27,4 @@ import congestionControl from './ag/06-tasima/tikaniklik-kontrolu/konu.ts';
 import type { NetworkTopic } from '@/lib/konu.ts';
 
 // Sitedeki bütün konular. Yeni konu buraya eklenir.
-export const topics: readonly NetworkTopic[] = [encapsulation, lineCoding, parityChecksum, crc, hamming, macEthernet, arp, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];
+export const topics: readonly NetworkTopic[] = [encapsulation, lineCoding, parityChecksum, crc, hamming, macEthernet, arp, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, ipv6Address, ipv6Header, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];

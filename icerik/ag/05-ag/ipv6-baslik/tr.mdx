@@ -1,0 +1,92 @@
+---
+baslik: IPv6 başlığı
+terim: IPv6 Header
+karsilik: IPv6 paket başlığı
+tanim: IPv6 başlığı sabit 40 bayttır ve sekiz alandan oluşur. IPv4 başlığındaki sağlama toplamı, parçalama alanları ve seçenekler çıkarılmış, router'ların işi kolaylaştırılmıştır.
+zorluk: orta
+sure: 8
+girdi:
+  etiket: 'Kendin dene: gönderilecek metin'
+  ipucu: Metin UDP ile bir IPv6 paketine konur. En fazla 200 bayt yazabilirsin.
+hatalar:
+  bos: Gönderilecek bir metin yaz.
+  uzun: Metin en fazla 200 bayt olabilir. Türkçe harfler iki bayt sayılır.
+satirlar:
+  bit: Bit
+  toplam: Toplam
+  paket: IPv6 paketi, {n} bayt
+cozumluSoru:
+  soru: Bir IPv6 paketi 100 baytlık bir UDP datagramı taşıyor. Payload Length kaçtır ve paket toplam kaç bayttır? Aynı datagram IPv4 ile seçeneksiz gitseydi Total Length kaç olurdu?
+  adimlar:
+    - Payload Length başlıktan sonrasını sayar, yani yalnızca UDP datagramını. Değer 100'dür.
+    - IPv6 başlığı her zaman 40 bayttır. Paket 100 artı 40, yani 140 bayttır.
+    - IPv4'te Total Length başlığı da sayar. Seçeneksiz başlık 20 bayt, Total Length 100 artı 20, yani 120 olur.
+  cevap: Payload Length 100, paket 140 bayt. IPv4'te Total Length 120 olurdu.
+sorular:
+  - soru: IPv6 başlığı kaç bayttır?
+    secenekler:
+      - Her zaman 40
+      - 20 ile 60 arası
+      - Her zaman 20
+      - Yüke göre değişir
+    dogru: 0
+    aciklama: IPv6 başlığının seçenek alanı yoktur, bu yüzden boyu sabittir. Ek bilgi gerekirse Next Header ile zincirlenen ek başlıklar kullanılır.
+  - soru: Hangi alan IPv6 başlığında yoktur?
+    secenekler:
+      - Header Checksum
+      - Hop Limit
+      - Next Header
+      - Flow Label
+    dogru: 0
+    aciklama: Sağlama toplamı her router'da Hop Limit değişince yeniden hesaplanmak zorundaydı. Bağlantı katmanı ve taşıma katmanı zaten hata denetimi yaptığı için IPv6'dan çıkarıldı.
+  - soru: IPv6'da paket yolda router tarafından parçalanır mı?
+    secenekler:
+      - Hayır, yalnızca gönderen parçalayabilir; paket büyükse router geri ICMPv6 Packet Too Big gönderir
+      - Evet, IPv4'teki gibi
+      - Yalnızca Hop Limit sıfırsa
+      - Yalnızca UDP paketleri parçalanır
+    dogru: 0
+    aciklama: Parçalama alanları başlıktan çıkarıldı. Gönderen yol üzerindeki en küçük MTU'yu bulur ve paketlerini ona göre boyutlar.
+  - soru: Next Header alanında 17 yazıyorsa başlıktan sonra ne gelir?
+    secenekler:
+      - UDP
+      - TCP
+      - ICMPv6
+      - Başka bir IPv6 başlığı
+    dogru: 0
+    aciklama: Next Header, IPv4'teki Protocol alanıyla aynı numaraları kullanır. 6 TCP, 17 UDP, 58 ICMPv6 demektir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '4.3.4'
+    baslik: IPv6
+  - eser: RFC 8200
+    baslik: Internet Protocol, Version 6 Specification
+adimlar:
+  paket:
+    baslik: 40 bayt sabit başlık
+    metin: Yazdığın {veri} baytlık metin UDP ile bir IPv6 paketine kondu. Başlık her zaman 40 bayttır, arkasından {udp} baytlık UDP datagramı gelir. Paket toplam {toplam} bayt.
+  surum:
+    baslik: Version, 6
+    metin: İlk dört bit sürümdür ve IPv6 için 6 yazar. Paketi alan cihaz başlığın geri kalanını nasıl okuyacağını bu dört bitten anlar.
+  trafik:
+    baslik: Traffic Class
+    metin: Paketin öncelik sınıfı, IPv4'teki ToS alanının karşılığı. Sesli görüşme gibi gecikmeye duyarlı trafik bu alanla işaretlenebilir. Sıradan trafikte 0 kalır.
+  akis:
+    baslik: Flow Label, {akis}
+    metin: Aynı akışa ait paketleri işaretleyen 20 bitlik bir sayı. Router bu etiketle bir bağlantının bütün paketlerini aynı yoldan gönderebilir, böylece paketler sırasını korur. IPv4'te bu alanın karşılığı yoktur.
+  uzunluk:
+    baslik: Payload Length, {udp}
+    metin: Başlıktan sonra gelen yükün bayt sayısı, burada UDP datagramının {udp} baytı. IPv4'teki Total Length'in aksine başlığı saymaz, çünkü başlık zaten hep 40 bayttır.
+  sonraki:
+    baslik: Next Header, 17
+    metin: Başlıktan sonra ne geldiğini söyler, IPv4'teki Protocol alanının karşılığı. 17, UDP demektir. Ek bir başlık gerekirse bu alan onu gösterir ve ek başlıklar zincir gibi birbirine bağlanır.
+  atlama:
+    baslik: Hop Limit, {atlama}
+    metin: Her router bu sayıyı bir azaltır, sıfır olunca paket atılır ve gönderene ICMPv6 mesajı döner. IPv4'teki TTL'in yeni adı, ne yaptığını daha doğru söylüyor.
+  adresler:
+    baslik: Kaynak ve hedef adres
+    metin: Kaynak {kaynak}, hedef {hedef}. Her adres 128 bit, yani IPv4 adresinin dört katı. İki adres başlığın 40 baytının 32 baytını kaplar.
+  karsilastirma:
+    baslik: IPv4'ten çıkarılanlar
+    metin: IPv6 başlığında Header Checksum, parçalama alanları ve seçenekler yoktur. Router her pakette sağlama toplamını yeniden hesaplamaz, parçalama yapmaz ve sabit boyutlu başlığı hızlıca okur. Toplam 320 bit, 40 bayt.
+---

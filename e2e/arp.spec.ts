@@ -1068,3 +1068,50 @@ test.describe('NAT', () => {
     await noViolations(page);
   });
 });
+
+test.describe('IPv6 adresi', () => {
+  test('uzun yazım, baştaki sıfırlar, :: ve /64', async ({ page }, info) => {
+    await openTopic(page, 'ipv6-adres');
+    const bar = await shootSteps(page, 'ipv6', 5, info.project.name);
+    await bar.nth(2).click();
+    await expect(page.locator('.bit.i-c')).toHaveCount(8);
+    await expect(page.locator('.aciklama')).toContainText('2001:db8::8:800:200c:417a');
+    await bar.nth(3).click();
+    await expect(page.locator('.bit.i-h')).toHaveCount(16);
+    await openTab(page, 'Kendin dene');
+    const input = page.locator('.deneme input');
+    await input.fill('2001:db8::1::2');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('en fazla bir kez');
+    await input.fill('fe80::1a2b:3cff:fe4d:5e6f');
+    await page.locator('.deneme button[type=submit]').click();
+    await closeSheet(page);
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Yerel bağlantı adresi, fe80::/10');
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'ipv6-adres');
+    await page.locator('.adim-cubugu button').nth(2).click();
+    await noViolations(page);
+  });
+});
+
+test.describe('IPv6 başlığı', () => {
+  test('alanlar sırayla, adresler ve karşılaştırma', async ({ page }, info) => {
+    await openTopic(page, 'ipv6-baslik');
+    const bar = await shootSteps(page, 'ipv6baslik', 9, info.project.name);
+    await bar.nth(4).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Payload Length, 15');
+    await bar.nth(7).click();
+    await expect(page.locator('.baslik-sahne')).toContainText('2001:db8:aaaa:1::10');
+    await page.locator('.sahne [data-id="hlim"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hop Limit');
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'ipv6-baslik');
+    await page.locator('.adim-cubugu button').nth(7).click();
+    await noViolations(page);
+  });
+});

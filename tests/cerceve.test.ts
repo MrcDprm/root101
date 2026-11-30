@@ -124,8 +124,8 @@ describe('IPv4 ve TCP', () => {
     expect(encodeFrame(forged).bytes).toEqual(encodeFrame(syn).bytes);
   });
 
-  it('TCP önünde IPv4 yoksa ya da bayrak geçersizse reddeder', () => {
-    expect(() => encodeFrame([syn[0] as FrameSpec[number], syn[2] as FrameSpec[number]])).toThrow(/IPv4 katmanı/);
+  it('TCP önünde IP katmanı yoksa ya da bayrak geçersizse reddeder', () => {
+    expect(() => encodeFrame([syn[0] as FrameSpec[number], syn[2] as FrameSpec[number]])).toThrow(/IP katmanı/);
     const bad: FrameSpec = syn.map((l, i) => (i === 2 ? { ...l, values: { ...l.values, flags: 0x400 } } : l));
     expect(() => encodeFrame(bad)).toThrow(/geçersiz bayrak/);
   });
