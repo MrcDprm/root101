@@ -2254,3 +2254,99 @@ body.uygulama .alt-bilgi {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Tanıtım turu: hedefin çevresi karartılır, yanında açıklama kartı durur. */
+.tur-ac {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tur {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.tur-delik {
+  position: fixed;
+  border-radius: 12px;
+  outline: 2.5px solid var(--request);
+  pointer-events: none;
+}
+
+.tur-perde {
+  position: fixed;
+  background: rgba(23, 33, 43, 0.62);
+}
+
+.tur-karti {
+  position: fixed;
+  width: min(340px, calc(100vw - 16px));
+  padding: 14px 16px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgba(23, 33, 43, 0.28);
+}
+
+.tur-sayac {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.tur-karti h2 {
+  margin: 2px 0 4px;
+  font-size: 1.15rem;
+}
+
+.tur-karti p#tur-metin {
+  margin: 0 0 12px;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.tur-dugmeler {
+  display: flex;
+  gap: 6px;
+}
+
+.tur-dugmeler button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tur-dugmeler .tur-gec {
+  margin-right: auto;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.tur-dugmeler .tur-ileri {
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.tur-dugmeler button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+

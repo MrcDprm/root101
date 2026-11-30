@@ -1115,3 +1115,26 @@ test.describe('IPv6 başlığı', () => {
     await noViolations(page);
   });
 });
+
+test.describe('ICMP ve traceroute', () => {
+  test('TTL 1 router da biter, TTL 2 hedefe varır, ICMP eski paketi taşır', async ({ page }, info) => {
+    await openTopic(page, 'icmp-traceroute');
+    const bar = await shootSteps(page, 'traceroute', 6, info.project.name);
+    await bar.nth(2).click();
+    await openTab(page, 'Wireshark');
+    await expect(page.locator('.ws-agac')).toContainText('Time-to-live exceeded');
+    await closeSheet(page);
+    await openTab(page, 'Terminal traceroute');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('1  198.51.100.1');
+    await closeSheet(page);
+    await bar.nth(4).click();
+    await openTab(page, 'Terminal traceroute');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('2  203.0.113.80');
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'icmp-traceroute');
+    await page.locator('.adim-cubugu button').nth(4).click();
+    await noViolations(page);
+  });
+});

@@ -9,7 +9,11 @@ export default defineConfig({
   outputDir: './test-results',
   fullyParallel: true,
   reporter: [['list']],
-  use: { baseURL: `http://localhost:${PORT}` },
+  // Tanıtım turu görülmüş sayılır; tur kendi testinde boş depolamayla denenir.
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: 'root101-tur', value: '1' }] }] },
+  },
   webServer: {
     command: `npx astro preview --port ${PORT}`,
     url: `http://localhost:${PORT}/ag/arp/`,
