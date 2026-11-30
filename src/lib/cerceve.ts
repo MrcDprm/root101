@@ -16,7 +16,7 @@ export interface FieldDef {
   // Bilinen değerlerin adları, örneğin Opcode 1 = request.
   readonly names?: Readonly<Record<number, string>>;
   // Değeri elle yazılmaz, çerçevenin baytlarından hesaplanır: uzunluk, sağlama toplamı gibi.
-  readonly compute?: 'ipv4-length' | 'ipv6-length' | 'ipv4-checksum' | 'tcp-offset-flags' | 'tcp-checksum' | 'udp-length' | 'udp-checksum';
+  readonly compute?: 'ipv4-length' | 'ipv6-length' | 'ipv4-checksum' | 'icmp-checksum' | 'tcp-offset-flags' | 'tcp-checksum' | 'udp-length' | 'udp-checksum';
   // Wireshark'taki satırın iki noktadan sonraki kısmı; verilmezse değer ve adı yazılır.
   readonly show?: (value: number) => string;
   // Başlık yapısı çiziminde kutudaki kısa ad; verilmezse name kullanılır.
@@ -666,7 +666,50 @@ const IPV6: LayerDef = {
   ],
 };
 
-export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, ipv6: IPV6, tcp: TCP, 'tcp-mss': TCP_MSS, udp: UDP, dhcp: DHCP, dns: DNS };
+// ICMP: hata ve bilgi mesajları. Time Exceeded ve Destination Unreachable, sorun çıkaran paketin IP başlığını ve
+// verisinin başını taşır; gönderen hangi paketinin başına ne geldiğini buradan anlar. RFC 792.
+const ICMP: LayerDef = {
+  key: 'icmp',
+  title: () => 'Internet Control Message Protocol',
+  fields: [
+    {
+      key: 'type',
+      name: 'Type',
+      bytes: 1,
+      format: 'uint',
+      names: { 0: 'Echo (ping) reply', 3: 'Destination unreachable', 8: 'Echo (ping) request', 11: 'Time-to-live exceeded' },
+      tr: 'Mesajın türü. 11 yolda TTL sıfırlandı, 3 hedefe ulaşılamadı, 8 ve 0 ping isteği ve cevabı demektir.',
+      en: 'The message type. 11 means the TTL ran out on the way, 3 the destination is unreachable, 8 and 0 are the ping request and reply.',
+    },
+    {
+      key: 'code',
+      name: 'Code',
+      bytes: 1,
+      format: 'uint',
+      tr: 'Türün ayrıntısı. Time Exceeded için 0 TTL bitti demektir. Destination Unreachable için 3, porta ulaşılamadı demektir.',
+      en: 'The detail of the type. For Time Exceeded, 0 means the TTL ran out. For Destination Unreachable, 3 means the port is unreachable.',
+    },
+    {
+      key: 'csum',
+      name: 'Checksum',
+      bytes: 2,
+      format: 'hex',
+      compute: 'icmp-checksum',
+      tr: 'ICMP mesajının tamamının, içindeki eski paket dahil, birler tümleyeni sağlama toplamı.',
+      en: "The ones' complement checksum of the whole ICMP message, the quoted old packet included.",
+    },
+    {
+      key: 'rest',
+      name: 'Unused',
+      bytes: 4,
+      format: 'hex',
+      tr: "Bu iki türde kullanılmaz ve sıfırdır. Ping'de burada kimlik ve sıra numarası bulunur.",
+      en: 'Unused and zero for these two types. In ping it holds the identifier and the sequence number.',
+    },
+  ],
+};
+
+export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, ipv6: IPV6, icmp: ICMP, tcp: TCP, 'tcp-mss': TCP_MSS, udp: UDP, dhcp: DHCP, dns: DNS };
 
 // Birler tümleyeni toplamı: 16 bitlik sözcükler toplanır, taşan bitler başa eklenir, sonuç ters çevrilir.
 export function onesComplementSum(bytes: readonly number[]): number {
@@ -797,7 +840,7 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
   };
   const layerBytes = (layer: number) => bytes.slice(layerStart[layer], layerStart[layer + 1]);
   // Sıra önemli: uzunluk ve bayraklar önce, sağlama toplamları en son yazılır.
-  const order = ['ipv4-length', 'ipv6-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'ipv4-checksum'] as const;
+  const order = ['ipv4-length', 'ipv6-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'ipv4-checksum', 'icmp-checksum'] as const;
   for (const kind of order) {
     frame.forEach((spec, layer) => {
       const def = LAYERS[spec.layer];
@@ -807,6 +850,8 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
         if (kind === 'ipv4-length') write(layer, f.key, bytes.length - start);
         if (kind === 'ipv6-length') write(layer, f.key, bytes.length - (layerStart[layer + 1] as number));
         if (kind === 'ipv4-checksum') write(layer, f.key, checksumOf(layerBytes(layer)));
+        // ICMP toplamı mesajın sonuna kadar gider; içindeki eski paketin baytları önce yerine yazılmış olmalı.
+        if (kind === 'icmp-checksum') write(layer, f.key, checksumOf(bytes.slice(start)));
         if (kind === 'tcp-offset-flags') {
           const flags = Number(spec.values.flags ?? 0);
           if (!Number.isInteger(flags) || flags < 0 || flags > 0x1ff) throw new FrameError(`${spec.layer}.flags: geçersiz bayrak ${flags}`);
