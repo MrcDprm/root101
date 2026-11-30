@@ -13,7 +13,8 @@ import type { CableColor, LedState, PacketSpec, ScreenMode, SceneSpec } from '@r
 // label:    bir etiketin ikinci satırı, örneğin bir router'ın D değeri
 // table:    tablo paneli; json, başlık ve satırları taşır
 // vars:     adım metinlerindeki {yer}lerin değerleri
-export type EntityKind = 'packet' | 'led' | 'screen' | 'mac' | 'terminal' | 'frame' | 'link' | 'mark' | 'label' | 'table' | 'vars';
+// model:    switch kasasının hub mı switch mi olduğu; hub ve switch karşılaştırmasında kutu değişir
+export type EntityKind = 'packet' | 'led' | 'screen' | 'mac' | 'terminal' | 'frame' | 'link' | 'mark' | 'label' | 'table' | 'vars' | 'model';
 
 const str = (e: EntityState, k: string): string | undefined => (typeof e[k] === 'string' ? (e[k] as string) : undefined);
 const num = (e: EntityState, k: string): number | undefined => (typeof e[k] === 'number' ? (e[k] as number) : undefined);
@@ -24,6 +25,7 @@ const LED_STATES: readonly string[] = ['off', 'on', 'blink'];
 const LINK_COLORS: Readonly<Record<string, CableColor>> = { tree: 'blue', check: 'yellow', idle: 'gray' };
 const MARK_STATES: readonly string[] = ['current', 'done', 'none'];
 const SCREEN_MODES: readonly string[] = ['idle', 'busy', 'done'];
+const MODELS: readonly string[] = ['hub', 'switch'];
 
 // Sabit sahnenin üstüne o anki kareyi giydirir: paketler, LED'ler, ekranlar.
 export function frameToScene(base: SceneSpec, frame: SceneState): SceneSpec {
@@ -41,6 +43,7 @@ export function frameToScene(base: SceneSpec, frame: SceneState): SceneSpec {
   });
   const leds = ofKind(frame, 'led');
   const screens = ofKind(frame, 'screen');
+  const hubs = new Set(ofKind(frame, 'model').filter(([, e]) => str(e, 'model') === 'hub').map(([, e]) => str(e, 'device')));
   const devices = base.devices.map((d) => {
     if (d.kind === 'switch') {
       const states: LedState[] = Array.from({ length: 8 }, () => 'off');
@@ -49,7 +52,7 @@ export function frameToScene(base: SceneSpec, frame: SceneState): SceneSpec {
         const state = str(e, 'state');
         if (str(e, 'device') === d.id && port && state && LED_STATES.includes(state)) states[port - 1] = state as LedState;
       }
-      return { ...d, leds: states };
+      return { ...d, leds: states, ...(hubs.has(d.id) ? { model: 'hub' as const } : {}) };
     }
     const screen = screens.find(([, e]) => str(e, 'device') === d.id)?.[1];
     const mode = screen && str(screen, 'mode');
@@ -74,6 +77,11 @@ export function frameToScene(base: SceneSpec, frame: SceneState): SceneSpec {
     return { ...t, ...(l.ip ? { ip: l.ip } : {}), ...(l.name ? { name: l.name } : {}) };
   });
   return { ...base, devices, packets, cables, tags, ...(Object.keys(marks).length ? { marks } : {}) };
+}
+
+// Paket etiketleri konu dosyasında anahtar olarak yazılır, örneğin cevap; dil dosyasında karşılığı varsa o gösterilir.
+export function translateLabels(spec: SceneSpec, labels: Readonly<Record<string, string>>): SceneSpec {
+  return { ...spec, packets: spec.packets.map((p) => (p.label && labels[p.label] ? { ...p, label: labels[p.label] } : p)) };
 }
 
 export interface TableView {
@@ -161,6 +169,9 @@ export function validateFrame(base: SceneSpec, frame: SceneState, frameRefs: rea
       if (!MARK_STATES.includes(str(e, 'state') ?? '')) errors.push(`${id}: işaret durumu geçersiz`);
     } else if (kind === 'label') {
       if (!base.tags.some((t) => t.id === str(e, 'tag'))) errors.push(`${id}: etiket yok`);
+    } else if (kind === 'model') {
+      if (base.devices.find((d) => d.id === str(e, 'device'))?.kind !== 'switch') errors.push(`${id}: switch yok`);
+      if (!MODELS.includes(str(e, 'model') ?? '')) errors.push(`${id}: model hub ya da switch olmalı`);
     } else if (kind === 'table' || kind === 'vars') {
       // Tablo ve değerler sahneye çizilmez; panel ve metinler kullanır.
     } else {

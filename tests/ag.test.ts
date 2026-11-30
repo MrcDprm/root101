@@ -1,7 +1,7 @@
 import type { SceneState } from '@root101/cekirdek';
 import type { SceneSpec } from '@root101/cizim';
 import { describe, expect, it } from 'vitest';
-import { frameToScene, macRows, terminals, validateFrame } from '../src/lib/ag.ts';
+import { frameToScene, macRows, terminals, translateLabels, validateFrame } from '../src/lib/ag.ts';
 
 const base: SceneSpec = {
   width: 100,
@@ -39,6 +39,20 @@ describe('frameToScene', () => {
     expect(spec.devices[0]?.leds?.[1]).toBe('off');
     expect(spec.devices[1]?.screen).toBeUndefined();
   });
+
+  it('kasa hub olarak işaretlenince yalnızca o adımda hub çizilir', () => {
+    expect(frameToScene(base, { m: { kind: 'model', device: 'switch', model: 'hub' } }).devices[0]?.model).toBe('hub');
+    expect(frameToScene(base, { m: { kind: 'model', device: 'switch', model: 'switch' } }).devices[0]?.model).toBeUndefined();
+    expect(frameToScene(base, {}).devices[0]?.model).toBeUndefined();
+  });
+
+  it('paket etiketini dil dosyasındaki karşılığıyla değiştirir, karşılığı olmayanı olduğu gibi bırakır', () => {
+    const spec = frameToScene(base, {
+      p: { kind: 'packet', cable: 'k', t: 0.5, color: '#fff', label: 'cevap' },
+      q: { kind: 'packet', cable: 'k', t: 0.9, color: '#fff', label: 'ping' },
+    });
+    expect(translateLabels(spec, { cevap: 'reply' }).packets.map((p) => p.label)).toEqual(['reply', 'ping']);
+  });
 });
 
 describe('macRows ve terminals', () => {
@@ -64,8 +78,16 @@ describe('validateFrame', () => {
       p: { kind: 'packet', cable: 'yok', t: 2, color: '#fff' },
       l: { kind: 'led', device: 'switch', port: 9, state: 'on' },
       x: { kind: 'bilinmeyen' },
+      m: { kind: 'model', device: 'a', model: 'router' },
     });
-    expect(errors).toEqual(['p: kablo yok', 'p: t 0 ile 1 arasında olmalı', 'l: port 1 ile 8 arasında olmalı', 'x: bilinmeyen tür bilinmeyen']);
+    expect(errors).toEqual([
+      'p: kablo yok',
+      'p: t 0 ile 1 arasında olmalı',
+      'l: port 1 ile 8 arasında olmalı',
+      'x: bilinmeyen tür bilinmeyen',
+      'm: switch yok',
+      'm: model hub ya da switch olmalı',
+    ]);
   });
 
   it('doğru veride hata vermez', () => {

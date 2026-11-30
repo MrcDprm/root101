@@ -1,7 +1,7 @@
 import { easeInOutCubic, type Timeline } from '@root101/cekirdek';
 import { isSelectable, Scene, type SceneSpec } from '@root101/cizim';
 import { useMemo, useRef, useState } from 'react';
-import { currentFrameRef, frameToScene, macRows, terminals } from '@/lib/ag.ts';
+import { currentFrameRef, frameToScene, macRows, terminals, translateLabels } from '@/lib/ag.ts';
 import { lerpRect, stepFocusRects, tagScaleFor } from '@/lib/odak.ts';
 import type { FrameView } from '@/lib/cerceve.ts';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
@@ -26,19 +26,21 @@ interface Props {
   readonly devices?: Readonly<Record<string, { readonly ad: string; readonly rol: string }>>;
   readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
   readonly frameNames?: Readonly<Record<string, string>>;
+  // Paket etiketlerinin bu dildeki karşılıkları.
+  readonly labels?: Readonly<Record<string, string>>;
   // Çözümlü soru, sorular ve konu hakkında; sekme olarak görünür.
   readonly extras: TopicExtras;
 }
 
 // Masa sahnesi olan ağ konularının oynatıcısı.
-export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, frames = {}, devices = {}, details = {}, frameNames = {}, extras }: Props) {
+export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, frames = {}, devices = {}, details = {}, frameNames = {}, labels = {}, extras }: Props) {
   const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(timeline);
   const focus = useMemo(() => stepFocusRects(scene, timeline), [scene, timeline]);
   const rootRef = useRef<HTMLElement | null>(null);
   const narrow = useNarrow(rootRef);
   const [selected, setSelected] = useState<string | null>(null);
 
-  const spec = frameToScene(scene, frame);
+  const spec = translateLabels(frameToScene(scene, frame), labels);
   const rows = macRows(frame);
   const terms = terminals(frame);
   const hasMacTable = useMemo(() => states.some((s) => macRows(s).length > 0), [states]);
@@ -48,13 +50,16 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, f
     const ref = frame[id]?.frame;
     return typeof ref === 'string' ? ref : undefined;
   };
-  const deviceName = (id: string) => devices[id]?.ad ?? id;
+  // Switch kasası o adımda hub olarak çiziliyorsa adı ve rolü dil dosyasındaki hub kaydından gelir.
+  const textId = (id: string) => (spec.devices.find((d) => d.id === id)?.model === 'hub' && devices.hub ? 'hub' : id);
+  const deviceName = (id: string) => devices[textId(id)]?.ad ?? id;
   const names: Record<string, string> = {};
   for (const d of scene.devices) if (devices[d.id]) names[d.id] = deviceName(d.id);
   for (const c of scene.cables) names[c.id] = fill(ui.cableName, { from: deviceName(c.from) });
   for (const p of spec.packets) {
     const ref = packetFrame(p.id);
-    names[p.id] = (ref && frameNames[ref]) || ui.packetName;
+    // Çerçevesi olmayan paket, örneğin çakışmadaki bozuk sinyal, üstündeki yazıyla adlandırılır; ekran okuyucu da aynısını okur.
+    names[p.id] = (ref && frameNames[ref]) || p.label || ui.packetName;
   }
   // Seçilen paket bu adımda kaybolduysa seçim de görünmez olur.
   const active = selected && isSelectable(spec, selected) && names[selected] ? selected : null;
@@ -63,11 +68,11 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, f
     const device = scene.devices.find((d) => d.id === active);
     if (device) {
       const info = details[active];
-      const extra = device.kind === 'switch' ? fill(ui.macCount, { n: rows.length }) : undefined;
+      const extra = device.kind === 'switch' && textId(active) !== 'hub' ? fill(ui.macCount, { n: rows.length }) : undefined;
       return {
         kind: 'device',
         title: deviceName(active),
-        text: devices[active]?.rol ?? '',
+        text: devices[textId(active)]?.rol ?? '',
         ...(info?.ip ? { ip: info.ip } : {}),
         ...(info?.mac ? { mac: info.mac } : {}),
         ...(extra ? { extra } : {}),
@@ -123,7 +128,7 @@ export default function AdimOynatici({ scene, timeline, steps, ui, sceneTitle, f
                       <tr key={r.port}>
                         <td>{r.port}</td>
                         <td className="mono">{r.mac}</td>
-                        <td>{r.device}</td>
+                        <td>{devices[r.device]?.ad ?? r.device}</td>
                       </tr>
                     ))
                   )}

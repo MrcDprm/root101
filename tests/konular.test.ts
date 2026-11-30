@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { findTopic, networkTopics, networkUnits } from '../icerik/ag/katalog.ts';
 import { topics } from '../icerik/index.ts';
-import { frameToScene, validateFrame } from '../src/lib/ag.ts';
+import { frameToScene, translateLabels, validateFrame } from '../src/lib/ag.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
 import { buildTimeline, generatorErrors, generators, textKeyOf } from '../src/lib/hesap/index.ts';
 import type { ComputedTopic, NetworkTopic, SceneTopic, SequenceTopic, StackTopic } from '../src/lib/konu.ts';
@@ -66,6 +66,7 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s metinleri', (_slug, t
       ...Object.values(text.hatalar),
       ...Object.values(text.durumlar),
       ...Object.values(text.cerceveler),
+      ...Object.values(text.etiketler),
       ...(text.girdi ? [text.girdi.etiket, text.girdi.ipucu] : []),
     ];
     expect(all.filter((s) => STYLE.test(s))).toEqual([]);
@@ -104,6 +105,16 @@ describe.each(sceneTopics.map((t) => [t.slug, t] as const))('%s sahnesi', (_slug
     const devices = topic.scene.devices.filter((d) => d.kind !== 'notebook' && d.kind !== 'mug').map((d) => d.id);
     expect(devices.filter((id) => !text.cihazlar[id])).toEqual([]);
     expect(Object.keys(topic.frames ?? {}).filter((ref) => !text.cerceveler[ref])).toEqual([]);
+    // Kasa hub olarak çizilen adımlarda bilgi kartı hub kaydını gösterir.
+    if (states.some((s) => frameToScene(topic.scene, s).devices.some((d) => d.model === 'hub'))) expect(text.cihazlar.hub).toBeDefined();
+  });
+
+  it.each(LANGS)('%s metninde paket etiketlerinin hepsinin karşılığı ya da dilden bağımsız bir yazısı var', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const labels = new Set(states.flatMap((s) => frameToScene(topic.scene, s).packets.flatMap((p) => (p.label ? [p.label] : []))));
+    // Etiket ya dil dosyasında çevrilir ya da ping, ARP ? gibi iki dilde aynı yazılır; Türkçe bir kelime çevrilmeden kalmamalı.
+    const NEUTRAL = /^(ping|ARP \?)$/;
+    expect([...labels].filter((l) => !text.etiketler[l] && !NEUTRAL.test(l))).toEqual([]);
   });
 
   it('her kablonun switch portu yazılı ve portlar tekrar etmiyor', () => {
@@ -117,9 +128,13 @@ describe.each(sceneTopics.map((t) => [t.slug, t] as const))('%s sahnesi', (_slug
     if (!view) throw new Error('odak bölgesi yok');
     const scale = tagScaleFor(view.width);
     const spec = frameToScene(topic.scene, states[i] ?? {});
-    const shapes = sceneShapes(spec, scale);
-    expect(findOverlaps(shapes)).toEqual([]);
-    expect(outOfBounds(spec, shapes)).toEqual([]);
+    // Paket etiketinin uzunluğu dile göre değişir; iki dilde de sığmalı.
+    for (const lang of LANGS) {
+      const translated = translateLabels(spec, readText(topic.textPath, lang).etiketler);
+      const shapes = sceneShapes(translated, scale);
+      expect(findOverlaps(shapes)).toEqual([]);
+      expect(outOfBounds(translated, shapes)).toEqual([]);
+    }
     const focused = focusIds(topic.scene, states[i - 1], states[i] ?? {}, Object.keys(topic.timeline.steps[i]?.patch ?? {}));
     const cut = spec.tags
       .filter((t) => t.for && focused.includes(t.for))
@@ -132,10 +147,12 @@ describe.each(sceneTopics.map((t) => [t.slug, t] as const))('%s sahnesi', (_slug
   });
 
   it.each(ids.map((id, i) => [id, i] as const))('%s adımının sonunda hiçbir şey üst üste binmiyor', (_id, i) => {
-    const spec = frameToScene(topic.scene, states[i] ?? {});
-    const shapes = sceneShapes(spec);
-    expect(findOverlaps(shapes)).toEqual([]);
-    expect(outOfBounds(spec, shapes)).toEqual([]);
+    for (const lang of LANGS) {
+      const spec = translateLabels(frameToScene(topic.scene, states[i] ?? {}), readText(topic.textPath, lang).etiketler);
+      const shapes = sceneShapes(spec);
+      expect(findOverlaps(shapes)).toEqual([]);
+      expect(outOfBounds(spec, shapes)).toEqual([]);
+    }
   });
 });
 
