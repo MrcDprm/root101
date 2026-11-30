@@ -24,7 +24,7 @@ for (const topic of topics) {
     // Sunucu çıktısı ile tarayıcının çizdiği arasında fark olursa React hata verir; hiçbir sayfada hata olmamalı.
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(`/ag/${topic.slug}/`);
+    await page.goto(`/${topic.slug}/`);
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
     await page.locator('.adim-cubugu button').nth(1).click();
     await page.waitForTimeout(200);

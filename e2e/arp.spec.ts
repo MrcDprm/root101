@@ -5,7 +5,7 @@ const STEPS = 7;
 
 // Oynatıcı ekrana girince yüklenir; testler yüklenmesini bekler.
 async function openPlayer(page: Page) {
-  await page.goto('/ag/arp/');
+  await page.goto('/arp/');
   await page.locator('.oynatici').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
 }
@@ -116,7 +116,7 @@ test('sahnedeki parçaya tıklayınca bilgi kartı açılır, klavyeyle de seçi
 
 test.describe('CIDR', () => {
   test('örnek adresin adımları, kendin dene ve hatalı girdi', async ({ page }, info) => {
-    await page.goto('/ag/cidr/');
+    await page.goto('/cidr/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
     const bar = page.locator('.adim-cubugu button');
@@ -155,7 +155,7 @@ test.describe('CIDR', () => {
   });
 
   test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
-    await page.goto('/ag/cidr/');
+    await page.goto('/cidr/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
     await page.locator('.adim-cubugu button').nth(3).click();
@@ -166,7 +166,7 @@ test.describe('CIDR', () => {
 
 test.describe('Link state ve Dijkstra', () => {
   test('adımlar, tablo ve maliyet değiştirme', async ({ page }, info) => {
-    await page.goto('/ag/link-state/');
+    await page.goto('/link-state/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
     const bar = page.locator('.adim-cubugu button');
@@ -196,7 +196,7 @@ test.describe('Link state ve Dijkstra', () => {
   });
 
   test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
-    await page.goto('/ag/link-state/');
+    await page.goto('/link-state/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
     await page.locator('.adim-cubugu button').nth(3).click();
@@ -207,7 +207,7 @@ test.describe('Link state ve Dijkstra', () => {
 
 test.describe('TCP bağlantısı', () => {
   async function open(page: Page) {
-    await page.goto('/ag/tcp-baglanti/');
+    await page.goto('/tcp-baglanti/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
   }
@@ -283,7 +283,7 @@ test('çözümlü soru adım adım açılır, sorular kontrol edilir', async ({ 
 
 test.describe('IP başlığı ve parçalama', () => {
   async function open(page: Page) {
-    await page.goto('/ag/ip-baslik/');
+    await page.goto('/ip-baslik/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
   }
@@ -345,7 +345,7 @@ test.describe('IP başlığı ve parçalama', () => {
 
 test.describe('Kapsülleme', () => {
   async function open(page: Page) {
-    await page.goto('/ag/kapsulleme/');
+    await page.goto('/kapsulleme/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
   }
@@ -402,7 +402,7 @@ test.describe('Kapsülleme', () => {
 
 test.describe('Hat kodlama', () => {
   async function open(page: Page) {
-    await page.goto('/ag/hat-kodlama/');
+    await page.goto('/hat-kodlama/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
   }
@@ -460,7 +460,7 @@ test.describe('Hat kodlama', () => {
 
 test.describe('Tıkanıklık kontrolü', () => {
   async function open(page: Page) {
-    await page.goto('/ag/tikaniklik-kontrolu/');
+    await page.goto('/tikaniklik-kontrolu/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
   }
@@ -521,7 +521,7 @@ test.describe('Tıkanıklık kontrolü', () => {
 
 test.describe('DHCP', () => {
   async function open(page: Page) {
-    await page.goto('/ag/dhcp/');
+    await page.goto('/dhcp/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
   }
@@ -575,7 +575,7 @@ test.describe('DHCP', () => {
 
 test.describe('UDP', () => {
   async function open(page: Page) {
-    await page.goto('/ag/udp/');
+    await page.goto('/udp/');
     await page.locator('.oynatici').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
   }
@@ -618,7 +618,7 @@ test.describe('UDP', () => {
 
 // Sıra şeması konuları: her adımın görüntüsü, ilgili kontroller ve erişilebilirlik taraması.
 async function openTopic(page: Page, slug: string) {
-  await page.goto(`/ag/${slug}/`);
+  await page.goto(`/${slug}/`);
   await page.locator('.oynatici').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
 }
