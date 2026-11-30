@@ -1,0 +1,97 @@
+---
+import Temel from '@/layouts/Temel.astro';
+import { catalogUnits } from '../../icerik/katalog.ts';
+import { topics } from '../../icerik/index.ts';
+
+// Okullarda aynı konular farklı ders adlarıyla okutulur. Bu sayfa yaygın ders adlarını Root 101 ünitelerine eşler.
+// Ünite numaraları katalogdaki sıradır; ünite eklenir ya da yer değiştirirse burası da güncellenir, test bunu kontrol eder.
+interface Course {
+  readonly names: readonly string[];
+  readonly units: readonly number[];
+  // Bu dersten önce göz atılması iyi olan üniteler.
+  readonly before: readonly number[];
+}
+
+const courses: readonly Course[] = [
+  { names: ['Bilgisayar Ağları', 'Veri İletişimi ve Bilgisayar Ağları', 'Veri Haberleşmesi'], units: [1, 2, 3, 4, 5, 6, 7], before: [] },
+  { names: ['İşletim Sistemleri', 'Sistem Programlama'], units: [8, 9, 10, 11, 12, 13], before: [] },
+  { names: ['Bilgi Güvenliği ve Kriptografi', 'Kriptografi', 'Kriptoloji'], units: [14, 15, 16, 17, 18], before: [6, 7] },
+  { names: ['Bilgi Güvenliği', 'Siber Güvenlik', 'Bilgi Sistemleri Güvenliği'], units: [14, 17, 18, 19, 20], before: [5, 6, 13] },
+  { names: ['Ağ Güvenliği'], units: [18, 19, 20], before: [4, 5, 6, 14] },
+  { names: ['Sızma Testleri', 'Etik Hacking', 'Siber Güvenlik Uygulamaları'], units: [21, 22, 23, 24, 25], before: [5, 6, 13, 19, 20] },
+];
+
+const written = new Set(topics.map((t) => t.slug));
+const unitLink = (n: number) => {
+  const unit = catalogUnits[n - 1];
+  if (!unit) throw new Error(`Ders eşleştirmesinde olmayan ünite: ${n}`);
+  const first = unit.topics.find((t) => written.has(t.slug));
+  return { no: String(n).padStart(2, '0'), name: unit.tr, href: first ? `/${first.slug}/` : undefined };
+};
+const description = 'Okulundaki dersin adı ne olursa olsun, Root 101 ünitelerinden hangilerinin o derse karşılık geldiğini buradan bulursun.';
+---
+
+<Temel title="Okulundaki ders, Root 101" description={description}>
+  <div class="giris dersler-sayfa">
+    <header class="giris-baslik">
+      <div class="marka">
+        <a href="/"><img src="/favicon.svg" alt="Root 101 ana sayfa" width="48" height="48" /></a>
+        <div>
+          <h1>Okulundaki ders</h1>
+          <p class="slogan">{description} Root 101 tek bir öğrenme yoludur; dersler ünitelerin bir kısmını kapsar.</p>
+        </div>
+      </div>
+      <div class="giris-eylemler">
+        <a class="ikincil" href="/">Bütün üniteler</a>
+      </div>
+    </header>
+
+    <main class="yol">
+      <table class="eslestirme">
+        <thead>
+          <tr>
+            <th scope="col">Dersin adı</th>
+            <th scope="col">Karşılık gelen üniteler</th>
+            <th scope="col">Önce göz atılması iyi olanlar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            courses.map((c) => (
+              <tr>
+                <th scope="row">
+                  <span class="ders-adi">{c.names[0]}</span>
+                  {c.names.length > 1 && <span class="ders-diger">{c.names.slice(1).join(', ')}</span>}
+                </th>
+                {[c.units, c.before].map((list) => (
+                  <td>
+                    {list.length === 0 ? (
+                      <span class="ders-diger">Ön bilgi gerekmez</span>
+                    ) : (
+                      <ul class="unite-cipleri">
+                        {list.map(unitLink).map((u) => (
+                          <li>
+                            {u.href ? (
+                              <a href={u.href}>
+                                <span class="unite-no">{u.no}</span> {u.name}
+                              </a>
+                            ) : (
+                              <span class="bekliyor">
+                                <span class="unite-no">{u.no}</span> {u.name}
+                                <span class="yazisiz">, henüz hazır değil</span>
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </main>
+  </div>
+</Temel>

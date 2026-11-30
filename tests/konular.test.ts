@@ -4,7 +4,7 @@ import { resolveStates, translationDiff } from '@root101/cekirdek';
 import { findOverlaps, outOfBounds, sceneShapes, tagRect } from '@root101/cizim';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { findTopic, networkTopics, networkUnits } from '../icerik/ag/katalog.ts';
+import { findTopic, catalogTopics, catalogUnits } from '../icerik/katalog.ts';
 import { topics } from '../icerik/index.ts';
 import { frameToScene, translateLabels, validateFrame } from '../src/lib/ag.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
@@ -389,10 +389,29 @@ describe.each(stackTopics.map((t) => [t.slug, t] as const))('%s yığını', (_s
   });
 });
 
-describe('ağ kataloğu', () => {
-  it('planlanan 56 konuyu ve 7 üniteyi içeriyor, konu adları tekrar etmiyor', () => {
-    expect(networkUnits).toHaveLength(7);
-    expect(networkTopics).toHaveLength(56);
-    expect(new Set(networkTopics.map((t) => t.slug)).size).toBe(56);
+describe('öğrenme yolu kataloğu', () => {
+  it('ağ üniteleri başta, sırası ve konuları değişmedi', () => {
+    expect(catalogUnits.slice(0, 7).map((u) => u.slug)).toEqual(['01-temeller', '02-katmanli-mimari', '03-fiziksel', '04-veri-bagi', '05-ag', '06-tasima', '07-uygulama']);
+    expect(catalogUnits.slice(0, 7).flatMap((u) => u.topics)).toHaveLength(56);
+  });
+
+  it('konu adresleri tekrar etmiyor ve sitenin kendi sayfalarıyla çakışmıyor', () => {
+    const slugs = catalogTopics.map((t) => t.slug);
+    expect(slugs.length - new Set(slugs).size).toBe(0);
+    expect(slugs.filter((s) => ['dersler', 'en', 'index'].includes(s))).toEqual([]);
+    expect(slugs.filter((s) => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s))).toEqual([]);
+  });
+
+  it('ünite numaraları sıralı, her ünitenin konusu ve iki dilde adı var', () => {
+    catalogUnits.forEach((u, i) => {
+      expect(u.slug.startsWith(String(i + 1).padStart(2, '0') + '-')).toBe(true);
+      expect(u.topics.length).toBeGreaterThan(0);
+      expect(u.tr && u.en).toBeTruthy();
+    });
+    expect(catalogTopics.filter((t) => !t.tr || !t.en || STYLE.test(t.tr)).map((t) => t.slug)).toEqual([]);
+  });
+
+  it('yazılmış her konu katalogda', () => {
+    expect(topics.filter((t) => !findTopic(t.slug)).map((t) => t.slug)).toEqual([]);
   });
 });
