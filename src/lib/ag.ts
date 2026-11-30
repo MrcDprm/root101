@@ -1,5 +1,5 @@
 import type { EntityState, SceneState } from '@root101/cekirdek';
-import type { CableColor, LedState, PacketSpec, ScreenMode, SceneSpec } from '@root101/cizim';
+import type { CableColor, CableSpec, LedState, PacketSpec, ScreenMode, SceneSpec } from '@root101/cizim';
 
 // Ağ sahnelerinde adımların değiştirdiği varlıklar. Her varlığın kind özelliği türünü söyler.
 // packet:   bir kablo üstündeki paket; t=0 kablonun başladığı cihazda, t=1 switch portunda
@@ -14,7 +14,10 @@ import type { CableColor, LedState, PacketSpec, ScreenMode, SceneSpec } from '@r
 // table:    tablo paneli; json, başlık ve satırları taşır
 // vars:     adım metinlerindeki {yer}lerin değerleri
 // model:    switch kasasının hub mı switch mi olduğu; hub ve switch karşılaştırmasında kutu değişir
-export type EntityKind = 'packet' | 'led' | 'screen' | 'mac' | 'terminal' | 'frame' | 'link' | 'mark' | 'label' | 'table' | 'vars' | 'model';
+// arp:      bir cihazın ARP önbelleğindeki bir kayıt
+// unplug:   kablosu porttan çıkarılmış bir bağlantı; fiş masaya düşmüş çizilir
+// clock:    masa deneyinin saati; tablo kayıtlarının yaşlanması için
+export type EntityKind = 'packet' | 'led' | 'screen' | 'mac' | 'terminal' | 'frame' | 'link' | 'mark' | 'label' | 'table' | 'vars' | 'model' | 'arp' | 'unplug' | 'clock';
 
 const str = (e: EntityState, k: string): string | undefined => (typeof e[k] === 'string' ? (e[k] as string) : undefined);
 const num = (e: EntityState, k: string): number | undefined => (typeof e[k] === 'number' ? (e[k] as number) : undefined);
@@ -26,6 +29,13 @@ const LINK_COLORS: Readonly<Record<string, CableColor>> = { tree: 'blue', check:
 const MARK_STATES: readonly string[] = ['current', 'done', 'none'];
 const SCREEN_MODES: readonly string[] = ['idle', 'busy', 'done'];
 const MODELS: readonly string[] = ['hub', 'switch'];
+
+// Porttan çıkarılan kablonun fişi portun önünde masaya düşer.
+const pulledRoute = (route: CableSpec['route']): CableSpec['route'] => {
+  const end = route[route.length - 1];
+  if (!end) return route;
+  return [...route.slice(0, -1), [end[0] + 0.3, end[1] + 1.1, 0.12]];
+};
 
 // Sabit sahnenin üstüne o anki kareyi giydirir: paketler, LED'ler, ekranlar.
 export function frameToScene(base: SceneSpec, frame: SceneState): SceneSpec {
@@ -59,9 +69,11 @@ export function frameToScene(base: SceneSpec, frame: SceneState): SceneSpec {
     return mode && SCREEN_MODES.includes(mode) ? { ...d, screen: mode as ScreenMode } : d;
   });
   const linkState = new Map(ofKind(frame, 'link').map(([, e]) => [str(e, 'cable'), str(e, 'state')]));
+  const pulled = new Set(ofKind(frame, 'unplug').map(([, e]) => str(e, 'cable')));
   const cables = base.cables.map((c) => {
     const color = LINK_COLORS[linkState.get(c.id) ?? ''];
-    return color ? { ...c, color } : c;
+    const withColor = color ? { ...c, color } : c;
+    return pulled.has(c.id) ? { ...withColor, route: pulledRoute(c.route) } : withColor;
   });
   const marks: Record<string, 'current' | 'done'> = {};
   for (const [, e] of ofKind(frame, 'mark')) {
@@ -172,6 +184,13 @@ export function validateFrame(base: SceneSpec, frame: SceneState, frameRefs: rea
     } else if (kind === 'model') {
       if (base.devices.find((d) => d.id === str(e, 'device'))?.kind !== 'switch') errors.push(`${id}: switch yok`);
       if (!MODELS.includes(str(e, 'model') ?? '')) errors.push(`${id}: model hub ya da switch olmalı`);
+    } else if (kind === 'arp') {
+      if (!devices.has(str(e, 'device') ?? '')) errors.push(`${id}: cihaz yok`);
+      if (!str(e, 'ip') || !str(e, 'mac')) errors.push(`${id}: ip ve mac gerekli`);
+    } else if (kind === 'unplug') {
+      if (!cables.has(str(e, 'cable') ?? '')) errors.push(`${id}: kablo yok`);
+    } else if (kind === 'clock') {
+      if (num(e, 'seconds') === undefined) errors.push(`${id}: saniye gerekli`);
     } else if (kind === 'table' || kind === 'vars') {
       // Tablo ve değerler sahneye çizilmez; panel ve metinler kullanır.
     } else {

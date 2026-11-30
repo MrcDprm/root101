@@ -1,6 +1,7 @@
 // Ev ağı masası: router, sunucu, switch ve iki dizüstü bilgisayar. ARP ve Switch MAC tablosu konuları bu sahneyi kullanır.
 import { laptopPort, routerPort, serverPort, switchPort } from '@root101/cizim';
 import type { SceneSpec } from '@root101/cizim';
+import { arpId, type LabConfig } from '@/lib/deney.ts';
 
 const SW = { x: 5, y: 5 } as const;
 const A = { x: 1, y: 8.6 } as const;
@@ -32,6 +33,23 @@ export const DESK_DETAILS = {
   router: { ip: '192.168.1.1', mac: MAC_ROUTER },
   sunucu: { ip: '192.168.1.50', mac: MAC_SERVER },
 };
+
+// Deney masası: kullanıcı bu cihazlarla kendi senaryosunu kurar.
+export const DESK_LAB: LabConfig = {
+  box: 'switch',
+  hosts: [
+    { id: 'a', ip: '192.168.1.10', mac: MAC_A, cable: 'kablo-a', port: 3, screen: true },
+    { id: 'b', ip: '192.168.1.20', mac: MAC_B, cable: 'kablo-b', port: 6, screen: true },
+    { id: 'router', ip: '192.168.1.1', mac: MAC_ROUTER, cable: 'kablo-router', port: 1 },
+    { id: 'sunucu', ip: '192.168.1.50', mac: MAC_SERVER, cable: 'kablo-sunucu', port: 8 },
+  ],
+  spareIp: '192.168.1.99',
+  agingSeconds: 300,
+};
+
+// ARP önbelleğindeki bir kayıt; konular başlangıçta kimin kimi bildiğini bununla yazar.
+// Kimlik deneyin kullandığıyla aynıdır; deney bu adımdan dallanınca kayıt yerinde kalır.
+export const arpEntry = (device: string, ip: string, mac: string) => ({ [arpId(device, ip)]: { kind: 'arp', device, ip, mac } });
 
 export const DESK_SCENE: SceneSpec = {
   width: 680,

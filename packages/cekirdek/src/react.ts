@@ -26,6 +26,10 @@ export function usePrefersReducedMotion(): boolean {
 
 export interface StepPlayerOptions {
   readonly holdMs?: number;
+  // Zaman çizelgesi değişince oynatıcının gideceği adım. Örneğin kullanıcı dersin ortasında kendi deneyini
+  // başlatınca yeni adımlar o adımdan sonra eklenir ve oynatıcı onlardan oynamaya devam eder.
+  // Verilmezse oynatıcı baştan başlar.
+  readonly resume?: { readonly step: number; readonly play: boolean } | null;
 }
 
 // Adım oynatıcısının bütün mantığı: durumlar, oynatma, animasyon döngüsü ve klavye.
@@ -51,8 +55,12 @@ export function useStepPlayer(timeline: Timeline, options: StepPlayerOptions = {
   const dispatch = useCallback((a: PlayerAction) => setPlayer((s) => playerReducer(s, a, configRef.current)), []);
 
   const firstTimeline = useRef(timeline);
+  const resumeRef = useRef(options.resume);
+  resumeRef.current = options.resume;
   useEffect(() => {
-    if (firstTimeline.current !== timeline) setPlayer(initialPlayer());
+    if (firstTimeline.current === timeline) return;
+    const resume = resumeRef.current;
+    setPlayer(resume ? { step: resume.step, progress: configRef.current.instant ? 1 : 0, playing: resume.play, held: 0 } : initialPlayer());
   }, [timeline]);
 
   const animating = player.playing || player.progress < 1;

@@ -1885,8 +1885,11 @@ body.uygulama .alt-bilgi {
 
 .adim-seridi .adim-cubugu {
   display: grid;
-  grid-template-columns: repeat(var(--adim-sayisi, 6), minmax(0, 1fr));
+  /* Her adım en az dairesi kadar yer alır; adım çok olunca, örneğin kendi deneyinde, şerit yana kayar. */
+  grid-template-columns: repeat(var(--adim-sayisi, 6), minmax(36px, 1fr));
   gap: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .adim-seridi .adim-cubugu li {
@@ -2350,3 +2353,70 @@ body.uygulama .alt-bilgi {
   cursor: default;
 }
 
+
+/* Deney masası: seçilen parçanın kartındaki düğmeler. Seçili seçenek koyu dolguyla, diğerleri çerçeveyle görünür. */
+.deney {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.deney-baslik {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.deney-secenekler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+
+.oynatici .deney-dugme {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+
+.oynatici .deney-dugme[aria-checked='true'],
+.oynatici .deney-dugme.birincil {
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.deney-kutu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.deney-kutu input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.deney-liste p {
+  margin: 2px 0;
+  font-size: 0.88rem;
+}
+
+.deney-notu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fdf3dc;
+  font-size: 0.88rem;
+}

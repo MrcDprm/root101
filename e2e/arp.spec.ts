@@ -1185,7 +1185,7 @@ test.describe('Switch MAC tablosu', () => {
     await openTopic(page, 'mac-tablosu');
     const bar = await shootSteps(page, 'mactablosu', 8, info.project.name);
     await bar.nth(1).click();
-    await openTab(page, 'Terminal switch');
+    await openTab(page, 'Terminal Switch');
     await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('a483.e72c.105b    DYNAMIC     Gi0/3');
     await closeSheet(page);
     await bar.nth(4).click();
@@ -1231,6 +1231,94 @@ test.describe('Hub ve switch', () => {
   test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
     await openTopic(page, 'hub-switch');
     await page.locator('.adim-cubugu button').nth(5).click();
+    await noViolations(page);
+  });
+});
+
+test.describe('Deney masası', () => {
+  // Sahnedeki parça klavyeyle seçilir; telefonda kutunun tam ortasına kablo fişleri denk gelebiliyor.
+  async function pick(page: Page, id: string) {
+    await page.locator(`[data-id="${id}"]`).focus();
+    await page.keyboard.press('Enter');
+  }
+
+  // Deneyin son adımına gidilir; adım çubuğunun son düğmesi.
+  async function lastStep(page: Page) {
+    const bar = page.locator('.adim-cubugu button');
+    await bar.last().click();
+    return bar;
+  }
+
+  test('cihaza tıklayıp ping atınca ders o adımdan deneyle devam eder, derse dönülebilir', async ({ page }, info) => {
+    await openTopic(page, 'mac-tablosu');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(8);
+    await pick(page, 'router');
+    await page.locator('.deney').getByRole('button', { name: 'Sunucu', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toBeVisible();
+    expect(await bar.count()).toBeGreaterThan(8);
+    await page.waitForTimeout(400);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/deney-1.png` });
+    await lastStep(page);
+    await openTab(page, 'Terminal Router');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('64 bytes from 192.168.1.50');
+    await closeSheet(page);
+    await openTab(page, 'ARP önbellekleri');
+    await expect(page.locator('.sekme-icerigi:not([hidden])')).toContainText('192.168.1.50');
+    await closeSheet(page);
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(bar).toHaveCount(8);
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+  });
+
+  test('hub ile aynı anda iki ping çakışır, kablo çıkarılınca cevap gelmez', async ({ page }, info) => {
+    await openTopic(page, 'hub-switch');
+    await pick(page, 'a');
+    await page.getByRole('checkbox').check();
+    await page.locator('.deney').getByRole('button', { name: 'Bilgisayar B', exact: true }).click();
+    await pick(page, 'sunucu');
+    await page.locator('.deney').getByRole('button', { name: 'Router', exact: true }).click();
+    await expect(page.locator('.deney-liste')).toContainText('Bilgisayar A → Bilgisayar B, Sunucu → Router');
+    await page.getByRole('button', { name: 'Hepsini aynı anda gönder' }).click();
+    const bar = page.locator('.adim-cubugu button');
+    const total = await bar.count();
+    // Giriş, gönderim ve çakışma adımları.
+    await bar.nth(3).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Çakışma');
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/deney-cakisma.png` });
+    await lastStep(page);
+    await expect(page.locator('.aciklama h2')).toHaveText('Ping başarılı');
+    expect(total).toBeGreaterThan(10);
+
+    await clickCable(page, 'kablo-b');
+    await page.getByRole('button', { name: 'Kabloyu çıkar' }).click();
+    await lastStep(page);
+    await expect(page.locator('.aciklama h2')).toHaveText('Kablo çıkarıldı');
+    await pick(page, 'a');
+    await page.locator('.deney').getByRole('button', { name: 'Bilgisayar B', exact: true }).click();
+    await lastStep(page);
+    await expect(page.locator('.aciklama h2')).toHaveText('Cevap yok');
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/deney-kablo.png` });
+  });
+
+  test('kasa hub ile switch arasında değiştirilir', async ({ page }, info) => {
+    await openTopic(page, 'arp');
+    await pick(page, 'switch');
+    await page.getByRole('radio', { name: 'Hub' }).click();
+    await lastStep(page);
+    await expect(page.locator('[data-device="switch"]')).toHaveAttribute('data-model', 'hub');
+    // Telefonda adım değişince kart kapanır; aynı parçaya bir kez dokunmak kartı yeniden açar.
+    if (info.project.name === 'telefon') await pick(page, 'switch');
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/deney-kasa.png` });
+    await expect(page.getByRole('radio', { name: 'Hub' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('deney panelinde erişilebilirlik ihlali yok', async ({ page }) => {
+    await openTopic(page, 'arp');
+    await pick(page, 'a');
     await noViolations(page);
   });
 });

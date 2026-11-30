@@ -1,7 +1,8 @@
 import { SIGNAL } from '@root101/cizim';
 import { DATA, type FrameSpec } from '@/lib/cerceve.ts';
 import { defineTopic } from '@/lib/konu.ts';
-import { DESK_DETAILS, DESK_SCENE, led, MAC_A, MAC_B, packet } from '../masa.ts';
+import { macId } from '@/lib/deney.ts';
+import { arpEntry, DESK_DETAILS, DESK_LAB, DESK_SCENE, led, MAC_A, MAC_B, packet } from '../masa.ts';
 
 // Switch yeni açıldı, MAC tablosu boş. A, B'nin MAC adresini ARP önbelleğinden biliyor ve ona ping atıyor.
 // Switch kaynak adresten öğrenir; hedefi bilmiyorsa çerçeveyi gelen port dışındaki bütün portlara kopyalar,
@@ -40,6 +41,7 @@ export default defineTopic({
   requires: ['mac-ethernet', 'hub-switch'],
   related: ['arp', 'vlan', 'spanning-tree'],
   details: DESK_DETAILS,
+  lab: DESK_LAB,
   frames: {
     istek: echo(true, 1),
     cevap: echo(false, 1),
@@ -57,6 +59,9 @@ export default defineTopic({
       'terminal-a': { kind: 'terminal', title: 'A', text: PING, highlight: -1 },
       'terminal-switch': { kind: 'terminal', title: 'switch', ...table([], -1) },
       'paket-istek': packet('kablo-a', 0, SIGNAL.request, 0, 'istek', 'ping'),
+      // A ile B daha önce konuşmuş, ikisi de birbirinin MAC adresini ARP önbelleğinden biliyor.
+      ...arpEntry('a', B_IP, MAC_B),
+      ...arpEntry('b', A_IP, MAC_A),
     },
     steps: [
       // Port ışığı yeniden yazılır ki telefonda kamera ilk adımda switch'e yaklaşsın.
@@ -70,7 +75,7 @@ export default defineTopic({
           'paket-istek': { t: 0.8, opacity: 1 },
           cerceve: { kind: 'frame', ref: 'istek' },
           'led-3': { state: 'blink' },
-          'mac-a': { kind: 'mac', port: 3, mac: MAC_A, device: 'A' },
+          [macId(MAC_A)]: { kind: 'mac', port: 3, mac: MAC_A, device: 'a' },
           'terminal-switch': table([ROW_A], 5),
           'paket-router': packet('kablo-router', 1, SIGNAL.request, 0, 'istek'),
           'paket-sunucu': packet('kablo-sunucu', 1, SIGNAL.request, 0, 'istek'),
@@ -114,7 +119,7 @@ export default defineTopic({
           'paket-cevap-b': { t: 0.8, opacity: 1 },
           cerceve: { ref: 'cevap' },
           'led-6': { state: 'blink' },
-          'mac-b': { kind: 'mac', port: 6, mac: MAC_B, device: 'B' },
+          [macId(MAC_B)]: { kind: 'mac', port: 6, mac: MAC_B, device: 'b' },
           'terminal-switch': table([ROW_B, ROW_A], 5),
           'paket-cevap-a': packet('kablo-a', 0.8, SIGNAL.reply, 0, 'cevap', 'cevap'),
         },
