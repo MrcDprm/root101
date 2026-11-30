@@ -1437,3 +1437,36 @@ test('akış kontrolü: uygulama hemen okuyunca pencere sıfırlanmaz, tampon k�
   await page.waitForTimeout(200);
   await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/akis-deney.png` });
 });
+
+test.describe('DHCP ve NAT deneyi', () => {
+  async function open(page: Page, slug: string) {
+    await page.goto(`/${slug}/`);
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+  async function pick(page: Page, id: string) {
+    await page.locator(`[data-id="${id}"]`).first().focus();
+    await page.keyboard.press('Enter');
+  }
+
+  test('yenilemede NAK gelince istemci yeni adres alır', async ({ page }, info) => {
+    await open(page, 'dhcp');
+    await pick(page, 'sunucu');
+    await page.locator('.deney').getByRole('radiogroup', { name: 'Yenilemede sunucu' }).getByRole('radio', { name: 'NAK verir' }).click();
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Adres alındı');
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dhcp-deney.png` });
+    await openTab(page, 'Terminal dhclient');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('bound to 192.168.1.57');
+  });
+
+  test('port yönlendirmesi açılınca dışarıdan gelen bağlantı içeri girer', async ({ page }, info) => {
+    await open(page, 'nat');
+    await pick(page, 'router');
+    await page.locator('.deney').getByRole('radiogroup', { name: 'Port 22 yönlendirmesi' }).getByRole('radio', { name: 'Var' }).click();
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Port yönlendirme');
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/nat-deney.png` });
+  });
+});
