@@ -12,6 +12,8 @@ import { HAMMING_STEP_IDS, hammingTimeline, parseHammingInput } from './hamming.
 import { CHECKSUM_STEP_IDS, checksumTimeline, parseChecksumInput } from './checksum.ts';
 import { IPV4_STEP_IDS, ipv4Timeline, parseIpv4Input } from './ipv4.ts';
 import { DV_STEP_IDS, dvScene, dvTimeline, MAX_COST as DV_MAX, parseDvInput } from './dv.ts';
+import { IPV6_STEP_IDS, ipv6Timeline, parseIpv6Input } from './ipv6adres.ts';
+import { IPV6_HEADER_STEP_IDS, ipv6HeaderTimeline, parseIpv6HeaderInput } from './ipv6baslik.ts';
 import { CONGESTION_STEP_IDS, congestionTimeline, MAX_THRESHOLD, MIN_THRESHOLD, parseCongestionInput, ROUNDS } from './tikaniklik.ts';
 
 // Adımları kullanıcının girdisinden üreten konular. Tarayıcıya fonksiyon gönderilemediği için konu, üreticisini adıyla seçer.
@@ -42,6 +44,18 @@ export const generators = {
     form: 'text',
     inputMode: 'decimal',
     table: { title: 'octetTable', first: 'octetColumn' },
+  },
+  ipv6: {
+    stepIds: IPV6_STEP_IDS as readonly string[],
+    form: 'text',
+    inputMode: 'text',
+    table: { title: 'groupTable', first: 'groupColumn' },
+  },
+  ipv6baslik: {
+    stepIds: IPV6_HEADER_STEP_IDS as readonly string[],
+    form: 'text',
+    inputMode: 'text',
+    table: { title: 'ipv6Table', first: 'fieldColumn' },
   },
   dv: {
     stepIds: DV_STEP_IDS as readonly string[],
@@ -134,6 +148,14 @@ export function buildTimeline(id: GeneratorId, input: string): BuildResult {
       const parsed = parseIpv4Input(input);
       return parsed.ok ? { ok: true, timeline: ipv4Timeline(parsed.value) } : { ok: false, error: parsed.error };
     }
+    case 'ipv6': {
+      const parsed = parseIpv6Input(input);
+      return parsed.ok ? { ok: true, timeline: ipv6Timeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
+    case 'ipv6baslik': {
+      const parsed = parseIpv6HeaderInput(input);
+      return parsed.ok ? { ok: true, timeline: ipv6HeaderTimeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
     case 'dv': {
       const parsed = parseDvInput(input);
       return parsed.ok ? { ok: true, timeline: dvTimeline(parsed.value), scene: dvScene(parsed.value) } : { ok: false, error: parsed.error };
@@ -185,6 +207,8 @@ export const generatorErrors: Readonly<Record<GeneratorId, readonly string[]>> =
   checksum: ['bos', 'uzun'],
   ipv4: ['format', 'ip', 'maske'],
   dv: ['format', 'maliyet'],
+  ipv6: ['format'],
+  ipv6baslik: ['bos', 'uzun'],
   crc: ['format', 'veri', 'uretec', 'bas'],
   hamming: ['format', 'uzunluk', 'konum'],
   yonlendirme: ['format', 'ip'],
