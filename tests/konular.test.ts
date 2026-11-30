@@ -46,6 +46,12 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s metinleri', (_slug, t
     expect(Object.keys(text.adimlar).sort()).toEqual([...ids].sort());
   });
 
+  // Sayfa adım metnini kimliğin sonundaki -sayı atılmış haliyle arar; ttl-1 gibi bir kimlik ttl metnini arar.
+  it.each(LANGS)('%s metninde sayfanın aradığı her adım metni var', (lang) => {
+    const text = readText(topic.textPath, lang);
+    expect([...new Set(ids.map(textKeyOf))].filter((k) => !text.adimlar[k])).toEqual([]);
+  });
+
   it.each(LANGS)('%s metni yazım kurallarına uyuyor', (lang) => {
     const text = readText(topic.textPath, lang);
     const all = [
