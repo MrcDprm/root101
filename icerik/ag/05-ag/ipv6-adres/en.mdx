@@ -1,0 +1,109 @@
+---
+baslik: IPv6 address
+terim: IPv6 Address
+karsilik: IPv6 addresses and their short form
+tanim: An IPv6 address is 128 bits, written as eight hexadecimal groups. Its short form drops leading zeros and replaces a run of zero groups with ::.
+zorluk: kolay
+sure: 8
+girdi:
+  etiket: 'Try it: IPv6 address'
+  ipucu: For example fe80::1a2b:3cff:fe4d:5e6f, ff02::1, ::1 or 2001:db8:0:1:1:1:1:1.
+hatalar:
+  format: 'Write the IPv6 address as hexadecimal groups separated by colons, for example 2001:db8::1. Each group has at most four digits and :: can be used at most once.'
+satirlar:
+  uzun: Full form
+  ilk: First 64 bits
+  son: Last 64 bits
+  kisa: Short form
+  isaret-c: Zero groups being shortened
+  isaret-h: Network prefix, 64 bits
+  isaret-k: Interface identifier, 64 bits
+cozumluSoru:
+  soru: How is 2001:0db8:0000:0000:0001:0000:0000:0001 written in short form?
+  adimlar:
+    - Leading zeros are dropped, giving 2001:db8:0:0:1:0:0:1.
+    - There are two runs of two zero groups, groups three and four and groups six and seven.
+    - ':: can be used only once. The runs are equally long, so by RFC 5952 the leftmost one is shortened.'
+  cevap: The short form is 2001:db8::1:0:0:1. You can check it by entering the full form in the try-it box.
+sorular:
+  - soru: How many bits is an IPv6 address?
+    secenekler:
+      - '128'
+      - '32'
+      - '64'
+      - '48'
+    dogru: 0
+    aciklama: Each of the eight groups is 16 bits. 8 times 16 equals 128.
+  - soru: Which one is not a valid IPv6 address?
+    secenekler:
+      - 2001:db8::1::5
+      - 2001:db8::1
+      - fe80::a
+      - '::1'
+    dogru: 0
+    aciklama: 'If :: appears twice, nobody can tell how many zero groups each one stands for. That is why it may appear only once in an address.'
+  - soru: What is an address starting with fe80?
+    secenekler:
+      - A link-local address, valid only on the same link
+      - A public address routed on the internet
+      - A multicast address
+      - The loopback address
+    dogru: 0
+    aciklama: Every IPv6 interface gives itself an address from fe80::/10. Such an address does not pass through routers.
+  - soru: Which IPv6 address is the counterpart of 127.0.0.1 in IPv4?
+    secenekler:
+      - '::1'
+      - '::'
+      - ff02::1
+      - fe80::1
+    dogru: 0
+    aciklama: '::1 is the loopback address; a packet to it comes back to the same computer.'
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '4.3.4'
+    baslik: IPv6
+  - eser: RFC 4291
+    baslik: IP Version 6 Addressing Architecture
+  - eser: RFC 5952
+    baslik: A Recommendation for IPv6 Address Text Representation
+adimlar:
+  adres:
+    baslik: 128 bits, 32 hexadecimal digits
+    metin: An IPv6 address is 128 bits. It is written in hexadecimal and each digit is 4 bits. The 32 digits are split into eight groups of four separated by colons. The full form is {uzun}.
+  sifirlar:
+    baslik: Leading zeros are dropped
+    metin: The zeros at the start of each group may be left out; the faded digits are those. 0db8 becomes db8 and 0000 shrinks to a single 0. The address becomes {sifirsiz}.
+  kisaltma:
+    baslik: 'The longest run of zeros becomes ::'
+    metin: A run of zero groups is shortened to ::. It can be used only once in an address, otherwise nobody could tell how many groups were dropped. The longest run is chosen, here {grup} groups. The short form is {kisa}.
+  kisaltma-yok:
+    baslik: No run to shorten
+    metin: The address has no two zero groups in a row. A single zero group is not shortened to ::, it is written as 0. The short form is {kisa}.
+  onek:
+    baslik: /64, network prefix and interface identifier
+    metin: On local networks a subnet is /64. The first 64 bits, {ag}, show the network and routers forward by them. The last 64 bits, {arayuz}, identify the interface on that network.
+  tur-genel:
+    baslik: Global unicast address, {blok}
+    metin: Addresses starting with 2 or 3 are global addresses routed on the internet. Unlike IPv4 no NAT is needed; every device can get its own global address.
+  tur-belge:
+    baslik: Documentation address, {blok}
+    metin: RFC 3849 reserves this block for examples in books and documents. In form it is a global address, but it is not used on real networks.
+  tur-yerel-baglanti:
+    baslik: Link-local address, {blok}
+    metin: It starts with fe80. Every interface that turns on IPv6 gives itself such an address. It is valid only on the same link and does not pass through routers; neighbour discovery uses these addresses.
+  tur-yerel-tekil:
+    baslik: Unique local address, {blok}
+    metin: It starts with fc or fd and is the counterpart of private addresses in IPv4. It is used inside an organisation and not routed on the internet.
+  tur-cok-noktaya:
+    baslik: Multicast address, {blok}
+    metin: It starts with ff. IPv6 has no broadcast address; ff02::1 is the multicast group that reaches every device on the same link.
+  tur-geri-donus:
+    baslik: Loopback address, {blok}
+    metin: '::1 is the counterpart of 127.0.0.1 in IPv4. A packet to this address comes back to the same computer.'
+  tur-belirsiz:
+    baslik: Unspecified address, {blok}
+    metin: 'The address :: with every bit zero is used as the source address of a device that has no address yet.'
+  tur-diger:
+    baslik: Reserved block
+    metin: This address is in none of the known blocks. The IETF has set these ranges aside for future use.
+---

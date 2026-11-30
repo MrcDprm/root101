@@ -1,0 +1,109 @@
+---
+baslik: IPv6 adresi
+terim: IPv6 Address
+karsilik: IPv6 adresi ve kısa yazımı
+tanim: 'IPv6 adresi 128 bittir ve onaltılık sekiz grup olarak yazılır. Baştaki sıfırlar atılarak ve art arda sıfır grupları :: ile kısaltılarak kısa yazılır.'
+zorluk: kolay
+sure: 8
+girdi:
+  etiket: 'Kendin dene: IPv6 adresi'
+  ipucu: Örneğin fe80::1a2b:3cff:fe4d:5e6f, ff02::1, ::1 ya da 2001:db8:0:1:1:1:1:1 yaz.
+hatalar:
+  format: 'IPv6 adresini iki nokta üst üste ile ayrılmış onaltılık gruplarla yaz, örneğin 2001:db8::1. Her grup en fazla dört hanelidir ve :: en fazla bir kez kullanılabilir.'
+satirlar:
+  uzun: Uzun yazım
+  ilk: İlk 64 bit
+  son: Son 64 bit
+  kisa: Kısa yazım
+  isaret-c: Kısaltılan sıfır grupları
+  isaret-h: Ağ öneki, 64 bit
+  isaret-k: Arayüz kimliği, 64 bit
+cozumluSoru:
+  soru: 2001:0db8:0000:0000:0001:0000:0000:0001 adresi kısa nasıl yazılır?
+  adimlar:
+    - Baştaki sıfırlar atılır, 2001:db8:0:0:1:0:0:1 olur.
+    - Art arda iki sıfır grubundan oluşan iki dizi var, üçüncü ve dördüncü gruplar ile altıncı ve yedinci gruplar.
+    - ':: yalnızca bir kez kullanılabilir. İki dizi eşit uzunlukta olduğu için RFC 5952''ye göre soldaki kısaltılır.'
+  cevap: Kısa yazım 2001:db8::1:0:0:1 olur. Kendin dene kutusuna uzun yazımı girerek kontrol edebilirsin.
+sorular:
+  - soru: IPv6 adresi kaç bittir?
+    secenekler:
+      - '128'
+      - '32'
+      - '64'
+      - '48'
+    dogru: 0
+    aciklama: Sekiz grubun her biri 16 bittir. 8 çarpı 16 eşittir 128.
+  - soru: Hangisi geçerli bir IPv6 adresi değildir?
+    secenekler:
+      - 2001:db8::1::5
+      - 2001:db8::1
+      - fe80::a
+      - '::1'
+    dogru: 0
+    aciklama: ':: iki kez kullanılırsa her birinin kaç sıfır grubunun yerini tuttuğu anlaşılamaz. Bu yüzden bir adreste yalnızca bir kez bulunabilir.'
+  - soru: fe80 ile başlayan bir adres nedir?
+    secenekler:
+      - Yalnızca aynı bağlantıda geçerli olan yerel bağlantı adresi
+      - İnternette yönlendirilen genel adres
+      - Çok noktaya yayın adresi
+      - Geri dönüş adresi
+    dogru: 0
+    aciklama: Her IPv6 arayüzü kendine fe80::/10 bloğundan bir adres verir. Bu adres router'lardan geçmez.
+  - soru: IPv4'teki 127.0.0.1'in IPv6'daki karşılığı hangisidir?
+    secenekler:
+      - '::1'
+      - '::'
+      - ff02::1
+      - fe80::1
+    dogru: 0
+    aciklama: '::1 geri dönüş adresidir; bu adrese giden paket aynı bilgisayara geri döner.'
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '4.3.4'
+    baslik: IPv6
+  - eser: RFC 4291
+    baslik: IP Version 6 Addressing Architecture
+  - eser: RFC 5952
+    baslik: A Recommendation for IPv6 Address Text Representation
+adimlar:
+  adres:
+    baslik: 128 bit, 32 onaltılık hane
+    metin: IPv6 adresi 128 bittir. Onaltılık yazılır ve her hane 4 bit eder. 32 hane, iki nokta üst üste ile ayrılmış dört haneli sekiz gruba bölünür. Uzun yazımı {uzun}.
+  sifirlar:
+    baslik: Baştaki sıfırlar atılır
+    metin: Her grubun başındaki sıfırlar yazılmayabilir, soluk haneler bunlardır. 0db8 db8 olur, 0000 ise tek bir 0'a iner. Adres {sifirsiz} olur.
+  kisaltma:
+    baslik: 'En uzun sıfır dizisi :: olur'
+    metin: 'Art arda gelen sıfır grupları :: ile kısaltılır. Bir adreste yalnızca bir kez kullanılabilir, yoksa kaç grubun atıldığı anlaşılamaz. En uzun dizi seçilir, burada {grup} grup. Kısa yazım {kisa}.'
+  kisaltma-yok:
+    baslik: Kısaltılacak dizi yok
+    metin: 'Adreste art arda iki sıfır grubu yok. Tek bir sıfır grubu :: ile kısaltılmaz, 0 diye yazılır. Kısa yazım {kisa}.'
+  onek:
+    baslik: /64, ağ öneki ve arayüz kimliği
+    metin: Yerel ağlarda alt ağ /64'tür. İlk 64 bit, {ag}, ağı gösterir ve router'lar ona bakarak yönlendirir. Son 64 bit, {arayuz}, ağdaki arayüzün kimliğidir.
+  tur-genel:
+    baslik: Genel tekil adres, {blok}
+    metin: 2 ya da 3 ile başlayan adresler internette yönlendirilen genel adreslerdir. IPv4'teki gibi NAT gerekmez, her cihaz kendi genel adresini alabilir.
+  tur-belge:
+    baslik: Belgeleme adresi, {blok}
+    metin: RFC 3849 bu bloğu kitaplardaki ve belgelerdeki örnekler için ayırmıştır. Biçim olarak genel bir adrestir ama gerçek ağlarda kullanılmaz.
+  tur-yerel-baglanti:
+    baslik: Yerel bağlantı adresi, {blok}
+    metin: fe80 ile başlar. IPv6 açılan her arayüz kendine böyle bir adres verir. Yalnızca aynı bağlantıda geçerlidir ve router'lardan geçmez; komşu bulma bu adreslerle yapılır.
+  tur-yerel-tekil:
+    baslik: Yerel tekil adres, {blok}
+    metin: fc ya da fd ile başlar, IPv4'teki özel adreslerin karşılığıdır. Kurum içinde kullanılır, internette yönlendirilmez.
+  tur-cok-noktaya:
+    baslik: Çok noktaya yayın adresi, {blok}
+    metin: ff ile başlar. IPv6'da yayın adresi yoktur; ff02::1 aynı bağlantıdaki bütün cihazlara giden çok noktaya yayın grubudur.
+  tur-geri-donus:
+    baslik: Geri dönüş adresi, {blok}
+    metin: '::1, IPv4''teki 127.0.0.1''in karşılığıdır. Bu adrese giden paket aynı bilgisayara geri döner.'
+  tur-belirsiz:
+    baslik: Belirsiz adres, {blok}
+    metin: 'Bütün bitleri sıfır olan :: adresi, henüz adresi olmayan bir cihazın kaynak adresi olarak kullanılır.'
+  tur-diger:
+    baslik: Ayrılmış blok
+    metin: Bu adres tanınmış blokların hiçbirinde değil. IETF bu aralıkları ileride kullanmak üzere ayırmıştır.
+---
