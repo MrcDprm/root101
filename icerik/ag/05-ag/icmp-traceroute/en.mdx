@@ -1,0 +1,92 @@
+---
+baslik: ICMP and traceroute
+terim: ICMP and traceroute
+karsilik: ICMP messages and tracing a path
+tanim: ICMP is the protocol routers and hosts use to report IP errors and information. traceroute sends packets with a TTL that grows by one and finds the routers on the path from the ICMP messages that come back.
+zorluk: orta
+sure: 8
+cozumluSoru:
+  soru: A destination is five hops away. traceroute sends one packet per TTL. How many Time Exceeded and how many Port Unreachable messages come back? At which TTL does traceroute stop?
+  adimlar:
+    - The packets sent with TTL 1, 2, 3 and 4 run out at one of the four routers on the way. Each sends back a Time Exceeded.
+    - The packet sent with TTL 5 reaches the destination. No application listens on that port, so the destination sends back Port Unreachable.
+    - When Port Unreachable arrives, traceroute knows it has reached the destination and stops.
+  cevap: Four Time Exceeded and one Port Unreachable arrive; traceroute stops at TTL 5.
+sorular:
+  - soru: What does a router do with a packet whose TTL drops to zero?
+    secenekler:
+      - It drops it and sends ICMP Time Exceeded to the sender
+      - It still forwards it to the destination
+      - It sends it back to the sender
+      - It resets the TTL to 64
+    dogru: 0
+    aciklama: The TTL keeps packets caught in a routing loop from circling forever. The packet is dropped and the sender is told.
+  - soru: How does traceroute know it has reached the destination?
+    secenekler:
+      - ICMP Port Unreachable comes from the destination
+      - A router does not send Time Exceeded
+      - The TTL reaches 30
+      - The destination sends a TCP ACK
+    dogru: 0
+    aciklama: Linux traceroute sends packets to high UDP ports nobody listens on. When a packet reaches the destination, the destination reports that the port is unreachable.
+  - soru: Why does an ICMP error message carry the header of the packet that caused it?
+    secenekler:
+      - So the sender can find out what happened to which of its packets
+      - So the router can resend it
+      - For the checksum
+      - To hide the destination address
+    dogru: 0
+    aciklama: The old packet's IP and UDP headers are inside the message. traceroute looks at the destination port to match the reply to the right probe.
+  - soru: Which ICMP messages does ping use?
+    secenekler:
+      - Echo request, type 8, and echo reply, type 0
+      - Time Exceeded, type 11
+      - Destination Unreachable, type 3
+      - Redirect, type 5
+    dogru: 0
+    aciklama: ping sends an echo request to the destination, which answers with an echo reply. The time in between is the round-trip time.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '5.6'
+    baslik: ICMP, The Internet Control Message Protocol
+  - eser: RFC 792
+    baslik: Internet Control Message Protocol
+cihazlar:
+  bilgisayar:
+    ad: Laptop
+    rol: It runs traceroute. For every probe it raises the TTL by one and sends a packet to a high UDP port.
+  router:
+    ad: Router
+    rol: The first hop on the path. It lowers the TTL of every packet by one; if it reaches zero, it drops the packet and sends ICMP Time Exceeded to the sender.
+  sunucu:
+    ad: Destination server
+    rol: The destination traceroute is looking for, two hops away. No application listens on port 33435.
+cerceveler:
+  ttl-1: Probe with TTL 1
+  zaman-asimi: ICMP Time Exceeded
+  ttl-2: Probe with TTL 2
+  ttl-2-dis: The probe leaving the router
+  port-dis: The server's ICMP reply
+  port-ic: ICMP Port Unreachable
+durumlar:
+  TTL 0: The packet's TTL dropped to zero at this router. The packet was dropped.
+adimlar:
+  baslangic:
+    baslik: Finding the path
+    metin: The laptop wants to learn the routers on the path to 203.0.113.80. IP has no field that asks for the path. traceroute uses the TTL field and the ICMP error messages routers send instead.
+  ttl-bir:
+    baslik: First probe, TTL 1
+    metin: traceroute sends a UDP packet with TTL 1. The destination port is 33434, a high port nobody listens on. The packet reaches the first router.
+  zaman-asimi:
+    baslik: The router sends Time Exceeded
+    metin: The router lowers the TTL by one and gets 0. It drops the packet and sends ICMP Time Exceeded, type 11, to the sender. The message also holds the IP and UDP headers of the dropped packet. traceroute prints the first hop and the round-trip time.
+  ttl-iki:
+    baslik: Second probe, TTL 2
+    metin: This time the TTL is 2 and the destination port 33435. The router lowers the TTL to 1 and forwards the packet. The packet reaches the destination server with TTL 1.
+  port:
+    baslik: The destination sends Port Unreachable
+    metin: No application on the server listens on port 33435. The server answers with ICMP Destination Unreachable, type 3, code 3. traceroute sees that the reply came from the destination, prints the second line and stops.
+  ozet:
+    baslik: The path is two hops
+    metin: The path to the destination is the laptop, 198.51.100.1 and 203.0.113.80. Each line shows a router and the round-trip time to it. Routers that block ICMP show up as an asterisk in their line.
+---

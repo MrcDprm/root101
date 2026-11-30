@@ -1,0 +1,92 @@
+---
+baslik: ICMP ve traceroute
+terim: ICMP and traceroute
+karsilik: ICMP mesajları ve yol izleme
+tanim: ICMP, router'ların ve cihazların IP ile ilgili hataları ve bilgileri bildirdiği protokoldür. traceroute, TTL'i birer birer artan paketler gönderip dönen ICMP mesajlarından hedefe giden yoldaki router'ları bulur.
+zorluk: orta
+sure: 8
+cozumluSoru:
+  soru: Bir hedef beş atlama uzakta. traceroute her TTL için bir paket gönderiyor. Kaç Time Exceeded ve kaç Port Unreachable mesajı gelir? Hangi TTL'de traceroute durur?
+  adimlar:
+    - TTL 1, 2, 3 ve 4 ile giden paketler yoldaki dört router'dan birinde sıfırlanır. Her biri bir Time Exceeded döndürür.
+    - TTL 5 ile giden paket hedefe varır. Hedefte o portu dinleyen bir uygulama olmadığı için hedef Port Unreachable döner.
+    - traceroute Port Unreachable gelince hedefe vardığını anlar ve durur.
+  cevap: Dört Time Exceeded ve bir Port Unreachable gelir; traceroute TTL 5'te durur.
+sorular:
+  - soru: Bir router TTL'i sıfıra inen paketi ne yapar?
+    secenekler:
+      - Atar ve gönderene ICMP Time Exceeded gönderir
+      - Hedefe yine de iletir
+      - Gönderene geri iletir
+      - TTL'i yeniden 64 yapar
+    dogru: 0
+    aciklama: TTL'in amacı yönlendirme döngüsündeki paketlerin sonsuza kadar dolaşmasını önlemektir. Paket atılır ve gönderen bilgilendirilir.
+  - soru: traceroute hedefe vardığını nereden anlar?
+    secenekler:
+      - Hedeften ICMP Port Unreachable gelir
+      - Bir router Time Exceeded göndermez
+      - TTL 30 olur
+      - Hedef bir TCP ACK gönderir
+    dogru: 0
+    aciklama: Linux traceroute, kimsenin dinlemediği yüksek numaralı UDP portlarına paket gönderir. Paket hedefe varınca hedef porta ulaşılamadığını bildirir.
+  - soru: ICMP hata mesajı neden sorun çıkaran paketin başlığını taşır?
+    secenekler:
+      - Gönderen hangi paketinin başına ne geldiğini bulabilsin diye
+      - Router onu yeniden gönderebilsin diye
+      - Sağlama toplamı için
+      - Hedef adresi gizlemek için
+    dogru: 0
+    aciklama: Eski paketin IP başlığı ve UDP başlığı mesajın içindedir. traceroute hedef porta bakarak cevabı hangi denemeye eşleyeceğini bilir.
+  - soru: ping hangi ICMP mesajlarını kullanır?
+    secenekler:
+      - Echo request, tip 8, ve echo reply, tip 0
+      - Time Exceeded, tip 11
+      - Destination Unreachable, tip 3
+      - Redirect, tip 5
+    dogru: 0
+    aciklama: ping hedefe echo request gönderir, hedef echo reply ile cevap verir. Aradaki süre gidiş dönüş süresidir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '5.6'
+    baslik: ICMP, The Internet Control Message Protocol
+  - eser: RFC 792
+    baslik: Internet Control Message Protocol
+cihazlar:
+  bilgisayar:
+    ad: Dizüstü bilgisayar
+    rol: traceroute komutunu çalıştırıyor. Her denemede TTL'i bir artırıp yüksek numaralı bir UDP portuna paket gönderiyor.
+  router:
+    ad: Router
+    rol: Yoldaki ilk atlama. Gelen her paketin TTL'ini bir azaltır; sıfıra inerse paketi atar ve gönderene ICMP Time Exceeded yollar.
+  sunucu:
+    ad: Hedef sunucu
+    rol: traceroute'un aradığı hedef, iki atlama uzakta. 33435 numaralı portu dinleyen bir uygulama yok.
+cerceveler:
+  ttl-1: TTL 1 ile deneme
+  zaman-asimi: ICMP Time Exceeded
+  ttl-2: TTL 2 ile deneme
+  ttl-2-dis: Router'dan çıkan deneme
+  port-dis: Sunucunun ICMP cevabı
+  port-ic: ICMP Port Unreachable
+durumlar:
+  TTL 0: Paketin TTL'i bu router'da sıfıra indi. Paket atıldı.
+adimlar:
+  baslangic:
+    baslik: Yolu bulmak
+    metin: Bilgisayar 203.0.113.80'e giden yoldaki router'ları öğrenmek istiyor. IP'de yolu soran bir alan yok. traceroute bunun için TTL alanını ve router'ların gönderdiği ICMP hata mesajlarını kullanır.
+  ttl-bir:
+    baslik: İlk deneme, TTL 1
+    metin: traceroute TTL'i 1 olan bir UDP paketi gönderir. Hedef port 33434, kimsenin dinlemediği yüksek bir port. Paket ilk router'a varır.
+  zaman-asimi:
+    baslik: Router Time Exceeded döner
+    metin: Router TTL'i bir azaltır ve 0 bulur. Paketi atar, gönderene ICMP Time Exceeded, tip 11, gönderir. Mesajın içinde atılan paketin IP ve UDP başlıkları da var. traceroute ilk atlamayı ve gidiş dönüş süresini yazar.
+  ttl-iki:
+    baslik: İkinci deneme, TTL 2
+    metin: Bu kez TTL 2 ve hedef port 33435. Router TTL'i 1'e indirir ve paketi iletir. Paket hedef sunucuya TTL 1 ile varır.
+  port:
+    baslik: Hedef Port Unreachable döner
+    metin: Sunucuda 33435 numaralı portu dinleyen bir uygulama yok. Sunucu ICMP Destination Unreachable, tip 3, kod 3 ile cevap verir. traceroute cevabın hedeften geldiğini görür, ikinci satırı yazar ve durur.
+  ozet:
+    baslik: Yol iki atlama
+    metin: Hedefe giden yol bilgisayar, 198.51.100.1 ve 203.0.113.80. Her satırda bir router ve paketin oraya gidip gelme süresi var. ICMP'yi engelleyen router'lar satırda yıldız olarak görünür.
+---
