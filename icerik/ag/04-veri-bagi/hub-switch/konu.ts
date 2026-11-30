@@ -1,7 +1,8 @@
 import { SIGNAL } from '@root101/cizim';
 import { DATA, type FrameSpec } from '@/lib/cerceve.ts';
 import { defineTopic } from '@/lib/konu.ts';
-import { DESK_DETAILS, DESK_SCENE, led, MAC_A, MAC_B, MAC_ROUTER, MAC_SERVER, packet } from '../masa.ts';
+import { macId } from '@/lib/deney.ts';
+import { arpEntry, DESK_DETAILS, DESK_LAB, DESK_SCENE, led, MAC_A, MAC_B, MAC_ROUTER, MAC_SERVER, packet } from '../masa.ts';
 
 // Önce masada 8 portlu bir hub var: gelen sinyali diğer bütün portlara tekrarlar, iki cihaz aynı anda
 // gönderince sinyaller çakışır. Sonra aynı yere switch takılır: çerçeveyi yalnızca hedefin portuna iletir,
@@ -28,6 +29,7 @@ export default defineTopic({
   requires: ['mac-ethernet'],
   related: ['csma-cd', 'mac-tablosu', 'vlan'],
   details: DESK_DETAILS,
+  lab: DESK_LAB,
   frames: {
     'ping-b': echo(MAC_A, MAC_B, IP.a, IP.b, 0x5a10),
     'ping-router': echo(MAC_SERVER, MAC_ROUTER, IP.sunucu, IP.router, 0x7e21),
@@ -43,6 +45,11 @@ export default defineTopic({
       'ekran-a': { kind: 'screen', device: 'a', mode: 'idle' },
       'ekran-b': { kind: 'screen', device: 'b', mode: 'idle' },
       'paket-a': packet('kablo-a', 0, SIGNAL.request, 0, 'ping-b', 'ping'),
+      // Cihazlar birbirinin MAC adresini ARP önbelleğinden biliyor; konu ARP'yi değil hub ile switch farkını anlatır.
+      ...arpEntry('a', IP.b, MAC_B),
+      ...arpEntry('b', IP.a, MAC_A),
+      ...arpEntry('sunucu', IP.router, MAC_ROUTER),
+      ...arpEntry('router', IP.sunucu, MAC_SERVER),
     },
     steps: [
       // Port ışığı yeniden yazılır ki telefonda kamera ilk adımda hub'a yaklaşsın.
@@ -129,10 +136,10 @@ export default defineTopic({
           kasa: { model: 'switch' },
           'ekran-a': { mode: 'idle' },
           // Switch'in adresleri nasıl öğrendiği Switch MAC tablosu konusunda; burada tablo dolu başlar.
-          'mac-router': { kind: 'mac', port: 1, mac: MAC_ROUTER, device: 'router' },
-          'mac-a': { kind: 'mac', port: 3, mac: MAC_A, device: 'a' },
-          'mac-b': { kind: 'mac', port: 6, mac: MAC_B, device: 'b' },
-          'mac-sunucu': { kind: 'mac', port: 8, mac: MAC_SERVER, device: 'sunucu' },
+          [macId(MAC_ROUTER)]: { kind: 'mac', port: 1, mac: MAC_ROUTER, device: 'router' },
+          [macId(MAC_A)]: { kind: 'mac', port: 3, mac: MAC_A, device: 'a' },
+          [macId(MAC_B)]: { kind: 'mac', port: 6, mac: MAC_B, device: 'b' },
+          [macId(MAC_SERVER)]: { kind: 'mac', port: 8, mac: MAC_SERVER, device: 'sunucu' },
           'paket-a3': packet('kablo-a', 0, SIGNAL.request, 0, 'ping-b', 'ping'),
           'paket-s3': packet('kablo-sunucu', 0, SIGNAL.request, 0, 'ping-router', 'ping'),
           'cikis-b': packet('kablo-b', 1, SIGNAL.request, 0, 'ping-b', 'ping'),

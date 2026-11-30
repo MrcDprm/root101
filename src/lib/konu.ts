@@ -1,6 +1,7 @@
 import type { Timeline } from '@root101/cekirdek';
 import type { SceneSpec } from '@root101/cizim';
 import type { FrameSpec } from './cerceve.ts';
+import type { LabConfig } from './deney.ts';
 import type { GeneratorId } from './hesap/index.ts';
 import type { SequenceSpec } from './sira.ts';
 import type { StackSpec } from './yigin.ts';
@@ -25,6 +26,8 @@ export interface SceneTopic extends BaseTopic {
   readonly frames?: Readonly<Record<string, FrameSpec>>;
   // Cihazların adresleri; bilgi kartında gösterilir. Adlar ve roller dil dosyalarındadır.
   readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
+  // Varsa sahne bir deney masasıdır: kullanıcı cihazları seçip ping atar, kablo çıkarır, kasayı değiştirir.
+  readonly lab?: LabConfig;
 }
 
 // Adımları algoritmanın kendisi üretir; kullanıcı girdiyi değiştirince adımlar yeniden üretilir.

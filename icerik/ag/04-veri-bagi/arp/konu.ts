@@ -1,6 +1,7 @@
 import { SIGNAL } from '@root101/cizim';
 import { defineTopic } from '@/lib/konu.ts';
-import { DESK_DETAILS, DESK_SCENE, led, MAC_A, MAC_B, packet } from '../masa.ts';
+import { macId } from '@/lib/deney.ts';
+import { arpEntry, DESK_DETAILS, DESK_LAB, DESK_SCENE, led, MAC_A, MAC_B, packet } from '../masa.ts';
 
 const PING = '$ ping -c 1 192.168.1.20\nPING 192.168.1.20 (192.168.1.20) 56(84) bytes of data.';
 const DUMP = '$ sudo tcpdump -n arp';
@@ -15,6 +16,7 @@ export default defineTopic({
   requires: ['mac-ethernet', 'ipv4-adres', 'hub-switch'],
   related: ['mac-tablosu', 'dhcp', 'icmp-traceroute'],
   details: DESK_DETAILS,
+  lab: DESK_LAB,
   frames: {
     istek: [
       { layer: 'eth', values: { dst: 'ff:ff:ff:ff:ff:ff', src: MAC_A, type: 0x0806 } },
@@ -73,7 +75,7 @@ export default defineTopic({
           'led-1': { state: 'blink' },
           'led-6': { state: 'blink' },
           'led-8': { state: 'blink' },
-          'mac-a': { kind: 'mac', port: 3, mac: MAC_A, device: 'A' },
+          [macId(MAC_A)]: { kind: 'mac', port: 3, mac: MAC_A, device: 'a' },
         },
       },
       {
@@ -86,6 +88,7 @@ export default defineTopic({
           'led-8': { state: 'on' },
           'ekran-b': { mode: 'busy' },
           'terminal-b': { text: `${DUMP}\n${REQUEST_LINE}`, highlight: 1 },
+          ...arpEntry('b', '192.168.1.10', MAC_A),
           'paket-cevap-b': packet('kablo-b', 0.25, SIGNAL.reply, 0, 'cevap', 'cevap'),
         },
       },
@@ -102,7 +105,7 @@ export default defineTopic({
           'led-6': { state: 'blink' },
           'ekran-b': { mode: 'idle' },
           'terminal-b': { text: `${DUMP}\n${REQUEST_LINE}\n${REPLY_LINE}`, highlight: 2 },
-          'mac-b': { kind: 'mac', port: 6, mac: MAC_B, device: 'B' },
+          [macId(MAC_B)]: { kind: 'mac', port: 6, mac: MAC_B, device: 'b' },
         },
       },
       {
@@ -122,6 +125,7 @@ export default defineTopic({
           cerceve: null,
           'led-3': { state: 'on' },
           'ekran-a': { mode: 'done' },
+          ...arpEntry('a', '192.168.1.20', MAC_B),
           'terminal-a': {
             text: `${PING}\n64 bytes from 192.168.1.20: icmp_seq=1 ttl=64 time=0.41 ms\n$ ip neigh\n192.168.1.20 dev eth0 lladdr ${MAC_B} REACHABLE`,
             highlight: 4,
