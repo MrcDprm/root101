@@ -1,0 +1,90 @@
+---
+baslik: NAT
+terim: Network Address Translation
+karsilik: Ağ adresi çevirisi
+tanim: NAT, router'ın özel adresli cihazlardan çıkan paketlerin kaynak adresini ve portunu kendi genel adresine çevirmesi, gelen cevapta da tersini yapmasıdır. Böylece bütün ev ağı internete tek bir genel adresle çıkar.
+zorluk: orta
+sure: 8
+cozumluSoru:
+  soru: Ev ağında iki bilgisayar, 192.168.1.10 ve 192.168.1.11, aynı anda aynı web sunucusuna 51514 kaynak portuyla bağlanıyor. Router'ın genel adresi 198.51.100.7. Sunucu iki bağlantıyı nasıl ayırt eder, cevaplar doğru bilgisayara nasıl gider?
+  adimlar:
+    - Sunucu iki bağlantıda da aynı kaynak adresi görür, 198.51.100.7. Kaynak portlar aynı kalsaydı iki bağlantı birbirinden ayrılamazdı.
+    - Bu yüzden NAT ikinci bağlantıya başka bir dış port verir, örneğin birincisine 40001, ikincisine 40002.
+    - Tabloda iki satır olur, 198.51.100.7:40001 eşittir 192.168.1.10:51514 ve 198.51.100.7:40002 eşittir 192.168.1.11:51514.
+    - Cevap 40002 numaralı porta gelince router tabloya bakar, hedefi 192.168.1.11:51514 yapar ve paketi o bilgisayara gönderir.
+  cevap: Sunucu bağlantıları dış portlardan ayırt eder. NAT her bağlantıya ayrı bir dış port verir ve cevabı tablodaki eşine geri çevirir.
+sorular:
+  - soru: NAT giden pakette neyi değiştirir?
+    secenekler:
+      - Kaynak IP adresini ve kaynak portu
+      - Hedef IP adresini ve hedef portu
+      - Yalnızca MAC adreslerini
+      - TCP sıra numarasını
+    dogru: 0
+    aciklama: Router kaynak adresi kendi genel adresine, kaynak portu da tablosunda boş olan bir porta çevirir. Bu yüzden IP ve TCP sağlama toplamlarını da yeniden hesaplar.
+  - soru: Dışarıdan istenmeden gelen bir bağlantı isteğine ne olur?
+    secenekler:
+      - Tabloda eşi olmadığı için atılır
+      - Ev ağındaki bütün cihazlara gönderilir
+      - Router'a bağlı ilk cihaza gider
+      - Göndericiye yönlendirilir
+    dogru: 0
+    aciklama: NAT gelen paketi ancak tabloda bir eşi varsa içeri çevirebilir. Port yönlendirme kuralı yoksa paket atılır.
+  - soru: Bir genel adresin arkasında aynı anda en fazla kaç TCP bağlantısı olabilir?
+    secenekler:
+      - Port alanı 16 bit olduğu için yaklaşık 65 bin, aynı hedef için
+      - Yalnızca bir
+      - '256'
+      - Sınır yoktur
+    dogru: 0
+    aciklama: Dış port 16 bitlik bir sayıdır. Aynı hedef adres ve port için en fazla 65536 farklı dış port kullanılabilir.
+  - soru: NAT neden çoğu zaman eleştirilir?
+    secenekler:
+      - Port alanını adres gibi kullanır ve uçtan uca bağlantıyı bozar
+      - Paketleri yavaşlatmak için tasarlanmıştır
+      - Yalnızca UDP ile çalışır
+      - Şifrelemeyi kapatır
+    dogru: 0
+    aciklama: Portlar uygulamaları ayırmak içindir, cihaz ayırmak için değil. Dışarıdaki biri içerideki bir cihaza doğrudan bağlantı başlatamaz. IPv6'nın geniş adres alanı NAT ihtiyacını ortadan kaldırır.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '4.3.4'
+    baslik: Network Address Translation
+  - eser: RFC 3022
+    baslik: Traditional IP Network Address Translator
+cihazlar:
+  istemci:
+    ad: Dizüstü bilgisayar
+    rol: Ev ağında, özel bir adresle çalışıyor. İnternetteki web sunucusuna 51514 kaynak portundan bağlanıyor.
+  router:
+    ad: Ev router'ı
+    rol: İçeride 192.168.1.1, dışarıda 198.51.100.7 adresi var. İçeriden çıkan paketin kaynağını kendi genel adresine çevirir ve eşleşmeyi conntrack tablosunda tutar.
+  sunucu:
+    ad: Web sunucusu
+    rol: İnternette, 80 numaralı portta bekliyor. Bağlantının ev ağındaki bir bilgisayardan geldiğini bilmez, yalnızca router'ın genel adresini görür.
+cerceveler:
+  syn-ic: Ev ağında SYN
+  syn-dis: İnternette SYN
+  synack-dis: İnternette SYN,ACK
+  synack-ic: Ev ağında SYN,ACK
+  istenmeyen: İstenmeyen SYN
+adimlar:
+  baslangic:
+    baslik: Özel adres, genel adres
+    metin: Bilgisayarın adresi 192.168.1.10, özel bir adres. Bu adres internette yönlendirilmez. İnternette görünen tek adres router'ın dış adresi 198.51.100.7. Router'da MASQUERADE kuralı açık, NAT tablosu henüz boş.
+  syn-ic:
+    baslik: SYN ev ağında
+    metin: Bilgisayar web sunucusuna bağlanmak için SYN gönderir. Kaynak 192.168.1.10:51514, hedef 203.0.113.80:80. Paket önce router'a gelir, çünkü hedef başka bir ağda.
+  ceviri:
+    baslik: Router kaynağı çevirir
+    metin: Router kaynak adresi kendi genel adresine, kaynak portu boş bir porta çevirir, 198.51.100.7:40001. Eşleşmeyi tabloya yazar ve IP ile TCP sağlama toplamlarını yeniden hesaplar. Sunucu paketi router'dan gelmiş gibi görür.
+  cevap-dis:
+    baslik: Cevap router'ın genel adresine
+    metin: Sunucu SYN,ACK'i paketin geldiği adrese, 198.51.100.7:40001'e gönderir. İçeride kimin olduğunu bilmez ve bilmesi de gerekmez.
+  geri-ceviri:
+    baslik: Router hedefi geri çevirir
+    metin: Router 40001 numaralı portu tablosunda bulur. Hedefi 192.168.1.10:51514 yapar ve paketi ev ağına gönderir. conntrack satırından UNREPLIED işareti kalktı, bağlantı iki yönde de görüldü.
+  istenmeyen:
+    baslik: İstenmeyen paket atılır
+    metin: İnternetteki başka bir cihaz router'ın 22 numaralı portuna bağlanmak ister. Tabloda bu porta ait bir satır ve bir port yönlendirme kuralı yok, router paketi kime vereceğini bilemez ve atar. NAT bu yüzden kendiliğinden bir güvenlik duvarı gibi davranır.
+---
