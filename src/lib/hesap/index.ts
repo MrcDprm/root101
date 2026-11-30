@@ -14,6 +14,7 @@ import { IPV4_STEP_IDS, ipv4Timeline, parseIpv4Input } from './ipv4.ts';
 import { DV_STEP_IDS, dvScene, dvTimeline, MAX_COST as DV_MAX, parseDvInput } from './dv.ts';
 import { IPV6_STEP_IDS, ipv6Timeline, parseIpv6Input } from './ipv6adres.ts';
 import { IPV6_HEADER_STEP_IDS, ipv6HeaderTimeline, parseIpv6HeaderInput } from './ipv6baslik.ts';
+import { parseStuffInput, STUFF_STEP_IDS, stuffTimeline } from './bitdolgu.ts';
 import { CONGESTION_STEP_IDS, congestionTimeline, MAX_THRESHOLD, MIN_THRESHOLD, parseCongestionInput, ROUNDS } from './tikaniklik.ts';
 
 // Adımları kullanıcının girdisinden üreten konular. Tarayıcıya fonksiyon gönderilemediği için konu, üreticisini adıyla seçer.
@@ -57,6 +58,7 @@ export const generators = {
     inputMode: 'text',
     table: { title: 'ipv6Table', first: 'fieldColumn' },
   },
+  bitdolgu: { stepIds: STUFF_STEP_IDS as readonly string[], form: 'text', inputMode: 'numeric' },
   dv: {
     stepIds: DV_STEP_IDS as readonly string[],
     form: 'numbers',
@@ -156,6 +158,10 @@ export function buildTimeline(id: GeneratorId, input: string): BuildResult {
       const parsed = parseIpv6HeaderInput(input);
       return parsed.ok ? { ok: true, timeline: ipv6HeaderTimeline(parsed.value) } : { ok: false, error: parsed.error };
     }
+    case 'bitdolgu': {
+      const parsed = parseStuffInput(input);
+      return parsed.ok ? { ok: true, timeline: stuffTimeline(parsed.value) } : { ok: false, error: parsed.error };
+    }
     case 'dv': {
       const parsed = parseDvInput(input);
       return parsed.ok ? { ok: true, timeline: dvTimeline(parsed.value), scene: dvScene(parsed.value) } : { ok: false, error: parsed.error };
@@ -207,6 +213,7 @@ export const generatorErrors: Readonly<Record<GeneratorId, readonly string[]>> =
   checksum: ['bos', 'uzun'],
   ipv4: ['format', 'ip', 'maske'],
   dv: ['format', 'maliyet'],
+  bitdolgu: ['format', 'uzunluk'],
   ipv6: ['format'],
   ipv6baslik: ['bos', 'uzun'],
   crc: ['format', 'veri', 'uretec', 'bas'],
