@@ -1138,3 +1138,44 @@ test.describe('ICMP ve traceroute', () => {
     await noViolations(page);
   });
 });
+
+test.describe('Çerçeveleme', () => {
+  test('beş 1 den sonra 0, bayraklar ve alıcı', async ({ page }, info) => {
+    await openTopic(page, 'cerceveleme');
+    const bar = await shootSteps(page, 'cerceveleme', 6, info.project.name);
+    await bar.nth(3).click();
+    await expect(page.locator('.bit.i-k')).toHaveCount(3);
+    await bar.nth(4).click();
+    await expect(page.locator('.bit.i-c')).toHaveCount(16);
+    await bar.nth(5).click();
+    await expect(page.locator('.bit.i-x')).toHaveCount(3);
+    await openTab(page, 'Kendin dene');
+    const input = page.locator('.deneme input');
+    await input.fill('0102');
+    await page.locator('.deneme button[type=submit]').click();
+    await expect(page.locator('.deneme .hata')).toContainText('0 ve 1');
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'cerceveleme');
+    await page.locator('.adim-cubugu button').nth(4).click();
+    await noViolations(page);
+  });
+});
+
+test.describe('Akış ve hata kontrolü', () => {
+  test('pencere, kayıp, sıra dışı çerçeveler ve geri dönüş', async ({ page }, info) => {
+    await openTopic(page, 'akis-hata-kontrolu');
+    const bar = await shootSteps(page, 'gobackn', 10, info.project.name);
+    await bar.nth(4).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('F2 sıra dışı, atılır');
+    await bar.nth(9).click();
+    await expect(page.locator('.aciklama')).toContainText('ACK 4');
+  });
+
+  test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
+    await openTopic(page, 'akis-hata-kontrolu');
+    await page.locator('.adim-cubugu button').nth(7).click();
+    await noViolations(page);
+  });
+});
