@@ -102,6 +102,13 @@ export default defineTopic({
     ],
     end: 8,
   },
+  lab: {
+    kind: 'http',
+    client: C,
+    server: S,
+    addresses: { clientIp: CLIENT_IP, serverIp: SERVER_IP, port: PORT, macClient: MAC_CLIENT, macGateway: MAC_GATEWAY, isn: X, irs: Y },
+    lesson: { baglanti: 'kalici', onbellek: 'yok', sayfa: 'var', lost: [] },
+  },
   frames: {
     syn: segment(true, 0x1c46, SYN, X, 0),
     synack: segment(false, 0, SYN | ACK, Y, X + 1),

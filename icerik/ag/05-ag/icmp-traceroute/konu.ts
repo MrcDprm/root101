@@ -41,7 +41,8 @@ const icmpError = (link: LayerSpec, id: number, ttl: number, src: string, type: 
 const C = 'bilgisayar';
 const R = 'router';
 const S = 'sunucu';
-const message = (from: string, to: string, start: number, label: string, frame: string, t0 = 0) => ({
+// lab: deneydeki kimlik; p2.1 TTL=2 yoklaması, r2.1 onun cevabı. Router'ın ilettiği ikinci ayaklar sabit.
+const message = (from: string, to: string, start: number, label: string, frame: string, t0 = 0, lab?: string) => ({
   kind: 'message',
   from,
   to,
@@ -52,6 +53,7 @@ const message = (from: string, to: string, start: number, label: string, frame: 
   frame,
   color: from === C || (from === R && to === S) ? SIGNAL.request : SIGNAL.reply,
   lost: 0,
+  ...(lab ? { lab } : {}),
 });
 
 const CMD = `$ traceroute -n -q 1 ${SERVER}`;
@@ -89,6 +91,14 @@ export default defineTopic({
     ],
     end: 8.5,
   },
+  lab: {
+    kind: 'trace',
+    host: C,
+    router: R,
+    server: S,
+    addresses: { host: HOST, router: ROUTER, server: SERVER, sport: SPORT, macHost: MAC_HOST, macLan: MAC_LAN, macWan: MAC_WAN, macServer: MAC_SERVER },
+    lesson: { router: 'cevap', sunucu: 'port', lost: [] },
+  },
   frames: {
     'ttl-1': [eth(MAC_LAN, MAC_HOST), ...probe(0x7a01, 1, PORT1)],
     'zaman-asimi': icmpError(eth(MAC_HOST, MAC_LAN), 0x1c40, 64, ROUTER, 11, 0, probe(0x7a01, 1, PORT1)),
@@ -99,11 +109,11 @@ export default defineTopic({
   },
   timeline: {
     initial: {
-      'ok-ttl-1': message(C, R, 1, 'UDP TTL=1', 'ttl-1'),
-      'ok-zaman-asimi': message(R, C, 2, 'Time Exceeded', 'zaman-asimi'),
-      'ok-ttl-2': message(C, R, 3.5, 'UDP TTL=2', 'ttl-2'),
+      'ok-ttl-1': message(C, R, 1, 'UDP TTL=1', 'ttl-1', 0, 'p1.1'),
+      'ok-zaman-asimi': message(R, C, 2, 'Time Exceeded', 'zaman-asimi', 0, 'r1.1'),
+      'ok-ttl-2': message(C, R, 3.5, 'UDP TTL=2', 'ttl-2', 0, 'p2.1'),
       'ok-ttl-2-dis': message(R, S, 4.5, 'UDP TTL=1', 'ttl-2-dis', -1),
-      'ok-port-dis': message(S, R, 6, 'Unreachable', 'port-dis'),
+      'ok-port-dis': message(S, R, 6, 'Unreachable', 'port-dis', 0, 'r2.1'),
       'ok-port-ic': message(R, C, 7, 'Unreachable', 'port-ic', -1),
       'durum-dusur': { kind: 'state', lane: R, at: 2, text: 'TTL 0', opacity: 0 },
       'terminal-traceroute': { kind: 'terminal', title: 'traceroute', ...trace([], 0) },

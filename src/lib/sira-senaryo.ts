@@ -71,7 +71,33 @@ export interface NatLab {
   readonly lesson: SeqParams;
 }
 
-export type SeqLab = ReliableLab | HandshakeLab | DatagramLab | FlowLab | DhcpLab | NatLab;
+export interface TraceLab {
+  readonly kind: 'trace';
+  readonly host: string;
+  readonly router: string;
+  readonly server: string;
+  readonly addresses: {
+    readonly host: string;
+    readonly router: string;
+    readonly server: string;
+    readonly sport: number;
+    readonly macHost: string;
+    readonly macLan: string;
+    readonly macWan: string;
+    readonly macServer: string;
+  };
+  readonly lesson: SeqParams;
+}
+
+export interface HttpLab {
+  readonly kind: 'http';
+  readonly client: string;
+  readonly server: string;
+  readonly addresses: HandshakeLab['addresses'];
+  readonly lesson: SeqParams;
+}
+
+export type SeqLab = ReliableLab | HandshakeLab | DatagramLab | FlowLab | DhcpLab | NatLab | TraceLab | HttpLab;
 export type SeqParams = { readonly lost: readonly string[] } & Readonly<Record<string, string | number | readonly string[]>>;
 
 export function controlsOf(cfg: SeqLab): SeqControl[] {
@@ -81,6 +107,17 @@ export function controlsOf(cfg: SeqLab): SeqControl[] {
     return [
       { param: 'server', options: ['listen', 'closed'] },
       { param: 'closer', options: ['client', 'server'] },
+    ];
+  if (cfg.kind === 'http')
+    return [
+      { param: 'baglanti', options: ['kalici', 'kisa'] },
+      { param: 'onbellek', options: ['yok', 'var'] },
+      { param: 'sayfa', options: ['var', 'yok'] },
+    ];
+  if (cfg.kind === 'trace')
+    return [
+      { param: 'router', options: ['cevap', 'sessiz'] },
+      { param: 'sunucu', options: ['port', 'firewall'] },
     ];
   if (cfg.kind === 'nat')
     return [
@@ -110,6 +147,8 @@ export function runSeqLab(cfg: SeqLab, p: SeqParams, spec: SequenceSpec, prefix:
   if (cfg.kind === 'flow') return runFlow(cfg, p, spec, prefix);
   if (cfg.kind === 'dhcp') return runDhcp(cfg, p, spec, prefix);
   if (cfg.kind === 'nat') return runNat(cfg, p, spec, prefix);
+  if (cfg.kind === 'trace') return runTrace(cfg, p, spec, prefix);
+  if (cfg.kind === 'http') return runHttp(cfg, p, spec, prefix);
   return runDatagram(cfg, p, spec, prefix);
 }
 
@@ -145,6 +184,11 @@ class Gen {
   }
   title(t: number, e: TextPart) {
     if (!this.titles.has(t)) this.titles.set(t, e);
+  }
+  // Yedek başlık: o birimde daha önemli bir olayın başlığı yoksa kullanılır, örneğin yalnızca bir onayın geldiği adım.
+  readonly weakTitles = new Map<number, TextPart>();
+  weak(t: number, e: TextPart) {
+    if (!this.weakTitles.has(t)) this.weakTitles.set(t, e);
   }
   print(t: number, term: string, line: string) {
     const slot = this.terminal.get(t) ?? this.terminal.set(t, {}).get(t);
@@ -239,7 +283,7 @@ function buildSequence(
       patch[tid] = { text: (lines[tid] ?? []).join('\n'), highlight: (lines[tid]?.length ?? 1) - 1 };
     }
     steps.push({ id: `${prefix}-${s}`, duration: starting.length > 1 ? 1400 : 1200, patch });
-    texts.push({ title: gen.titles.get(s) ?? { key: 'b-devam' }, body: ev });
+    texts.push({ title: gen.titles.get(s) ?? gen.weakTitles.get(s) ?? { key: 'b-devam' }, body: ev });
   }
   return { timeline: { initial, steps }, texts, frames, frameNames, spec: out, stepOf };
 }
@@ -685,6 +729,7 @@ function runFlow(cfg: FlowLab, p: SeqParams, spec: SequenceSpec, prefix: string)
         acked = Math.max(acked, ack);
         rwnd = win;
         gen.note(t, { key: 'akis-ack-al', vars: { ack: `ack=${ack}`, win } });
+        gen.weak(t, { key: 'b-akis-ack-al' });
         persistFrom = win === 0 && next < end ? t : -1;
       }
     }
@@ -801,7 +846,10 @@ function runDhcp(cfg: DhcpLab, p: SeqParams, spec: SequenceSpec, prefix: string)
       gen.note(t, { key: d > 1 ? 'dhcp-discover-yeniden' : 'dhcp-discover' });
       enter(t, 'SELECTING');
       const sent = send(t, 'discover', true, 'DISCOVER', frame(true, true, 'Discover', ANY, ALL, ANY, ANY, '53=1;55=1,3,6'), `DHCPDISCOVER on eth0 to ${ALL} port 67 interval ${DHCP_WAIT * d}`);
-      if (sent && !serverUp) gen.note(t + 1, { key: 'dhcp-sunucu-yok' });
+      if (sent && !serverUp) {
+        gen.note(t + 1, { key: 'dhcp-sunucu-yok' });
+        gen.title(t + 1, { key: 'b-dhcp-sessiz' });
+      }
       if (sent && serverUp) {
         gen.note(t + 1, { key: 'dhcp-offer', vars: { ip: address } });
         gen.title(t + 1, { key: 'b-dhcp-offer' });
@@ -865,6 +913,7 @@ function runDhcp(cfg: DhcpLab, p: SeqParams, spec: SequenceSpec, prefix: string)
           t += 2;
           enter(t, 'INIT');
           gen.note(t, { key: 'dhcp-nak-al' });
+          gen.title(t, { key: 'b-dhcp-init' });
           t += 1;
           obtain(a.second);
           renewed = true;
@@ -1016,5 +1065,256 @@ function runNat(cfg: NatLab, p: SeqParams, spec: SequenceSpec, prefix: string): 
       'terminal-dump': { title: 'tcpdump', text: '$ sudo tcpdump -n -i wan0 tcp' },
     },
     t,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// traceroute: TTL'i 1'den başlayarak artan UDP yoklamaları. TTL'i sıfıra düşen router ICMP Time Exceeded, hedef
+// kapalı porta gelen yoklamaya ICMP Port Unreachable döner. Ayarlar: router ve sunucu cevap veriyor mu, hangi
+// yoklama ya da cevap kaybolur. Cevap gelmeyen atlama traceroute çıktısında yıldız olarak görünür.
+
+const TRACE_WAIT = 3;
+const MAX_HOPS = 4;
+
+function runTrace(cfg: TraceLab, p: SeqParams, spec: SequenceSpec, prefix: string): SeqLabRun {
+  const a = cfg.addresses;
+  const C = cfg.host;
+  const R = cfg.router;
+  const S = cfg.server;
+  const lost = new Set(p.lost);
+  const routerAnswers = p.router !== 'sessiz';
+  const serverAnswers = p.sunucu !== 'firewall';
+  const gen = new Gen();
+  let ipId = 0x7a01;
+  const ip = (id: number, ttl: number, proto: number, src: string, dst: string) => ({ layer: 'ipv4', values: { verihl: 0x45, tos: 0, id, flagsfrag: 0, ttl, proto, src, dst } });
+  const probe = (id: number, ttl: number, dport: number): FrameSpec => [ip(id, ttl, 17, a.host, a.server), { layer: 'udp', values: { sport: a.sport, dport } }, { layer: DATA, values: { length: 32 } }];
+  const eth = (dst: string, src: string) => ({ layer: 'eth', values: { dst, src, type: 0x0800 } });
+  const icmp = (link: FrameSpec[number], from: string, ttl: number, type: number, code: number, quoted: FrameSpec): FrameSpec => [link, ip(0x1c40 + ipId++, ttl, 1, from, a.host), { layer: 'icmp', values: { type, code, rest: 0 } }, ...quoted];
+  const lines: string[] = [];
+  const max = serverAnswers ? 30 : MAX_HOPS;
+  const CMD = `$ traceroute -n -q 1${serverAnswers ? '' : ` -m ${MAX_HOPS}`} ${a.server}`;
+  let t = 1;
+  for (let ttl = 1; ttl <= MAX_HOPS; ttl++) {
+    const port = 33433 + ttl;
+    const id = ipId++;
+    const key = `p${ttl}.1`;
+    const pLost = lost.has(key);
+    gen.title(t, { key: 'b-trace-yoklama', vars: { ttl } });
+    gen.note(t, { key: 'trace-yoklama', vars: { ttl, port } });
+    gen.msgs.push({ key, from: C, to: R, start: t, label: `UDP TTL=${ttl}`, reply: false, lost: pLost, frame: [eth(a.macLan, a.macHost), ...probe(id, ttl, port)], name: { key: 'cerceve-trace-yoklama', vars: { ttl } } });
+    gen.print(t, 'terminal-dump', `IP (ttl ${ttl}, proto UDP, length 60) ${a.host}.${a.sport} > ${a.server}.${port}: UDP, length 32`);
+    let answered = '';
+    if (pLost) gen.note(t, { key: 'yolda-kayip-mesaj' });
+    else if (ttl === 1) {
+      // Router TTL'i bir azaltır, sıfır olunca paketi atar.
+      gen.states.push({ lane: R, at: t + 1, text: 'TTL 0' });
+      if (routerAnswers) {
+        const rKey = `r${ttl}.1`;
+        const rLost = lost.has(rKey);
+        gen.note(t + 1, { key: 'trace-zaman-asimi' });
+        gen.title(t + 1, { key: 'b-trace-zaman' });
+        gen.msgs.push({ key: rKey, from: R, to: C, start: t + 1, label: 'Time Exceeded', reply: true, lost: rLost, frame: icmp(eth(a.macHost, a.macLan), a.router, 64, 11, 0, probe(id, 1, port)), name: { key: 'cerceve-trace-zaman' } });
+        if (rLost) gen.note(t + 1, { key: 'yolda-kayip-mesaj' });
+        else {
+          gen.print(t + 1, 'terminal-dump', `IP (ttl 64, proto ICMP, length 88) ${a.router} > ${a.host}: ICMP time exceeded in-transit, length 68`);
+          answered = a.router;
+          gen.note(t + 2, { key: 'trace-atlama', vars: { no: ttl, ip: a.router } });
+        }
+      } else {
+        gen.note(t + 1, { key: 'trace-router-sessiz' });
+        gen.title(t + 1, { key: 'b-trace-sessiz' });
+      }
+    } else {
+      // Router TTL'i azaltıp yoklamayı sunucuya iletir.
+      gen.note(t + 1, { key: 'trace-ilet', vars: { ttl: ttl - 1 } });
+      gen.weak(t + 1, { key: 'b-trace-ilet' });
+      gen.msgs.push({ key: `p${ttl}.dis`, from: R, to: S, start: t + 1, label: `UDP TTL=${ttl - 1}`, reply: false, lost: false, fixed: true, frame: [eth(a.macServer, a.macWan), ...probe(id, ttl - 1, port)], name: { key: 'cerceve-trace-yoklama', vars: { ttl: ttl - 1 } } });
+      if (serverAnswers) {
+        const rKey = `r${ttl}.1`;
+        const rLost = lost.has(rKey);
+        gen.note(t + 2, { key: 'trace-port', vars: { port } });
+        gen.title(t + 2, { key: 'b-trace-port' });
+        gen.msgs.push({ key: rKey, from: S, to: R, start: t + 2, label: 'Unreachable', reply: true, lost: rLost, frame: icmp(eth(a.macWan, a.macServer), a.server, 64, 3, 3, probe(id, 1, port)), name: { key: 'cerceve-trace-port' } });
+        if (rLost) gen.note(t + 2, { key: 'yolda-kayip-mesaj' });
+        else {
+          gen.msgs.push({ key: `r${ttl}.ic`, from: R, to: C, start: t + 3, label: 'Unreachable', reply: true, lost: false, fixed: true, frame: icmp(eth(a.macHost, a.macLan), a.server, 63, 3, 3, probe(id, 1, port)), name: { key: 'cerceve-trace-port' } });
+          gen.print(t + 3, 'terminal-dump', `IP (ttl 63, proto ICMP, length 88) ${a.server} > ${a.host}: ICMP ${a.server} udp port ${port} unreachable, length 68`);
+          gen.note(t + 3, { key: 'trace-geri' });
+          gen.weak(t + 3, { key: 'b-trace-ilet' });
+          answered = a.server;
+          gen.note(t + 4, { key: 'trace-hedef', vars: { no: ttl, ip: a.server } });
+        }
+      } else {
+        gen.note(t + 2, { key: 'trace-sunucu-sessiz' });
+        gen.title(t + 2, { key: 'b-trace-sunucu-sessiz' });
+      }
+    }
+    const replySlot = ttl === 1 ? t + 2 : t + 4;
+    if (answered) {
+      lines.push(` ${ttl}  ${answered}  ${(0.6 + ttl * 0.65).toFixed(3)} ms`);
+      gen.print(replySlot, 'terminal-traceroute', lines[lines.length - 1] ?? '');
+      gen.title(replySlot, { key: answered === a.server ? 'b-trace-son' : 'b-trace-atlama', vars: { no: ttl } });
+      t = replySlot + 1;
+      if (answered === a.server) break;
+    } else {
+      // Cevap gelmedi: traceroute 5 saniye bekler, satıra yıldız yazar ve bir sonraki TTL'e geçer.
+      gen.waits.push({ lane: C, start: t, end: t + TRACE_WAIT + (ttl === 1 ? 0 : 1) - 0.4, label: '5 s' });
+      const at = t + TRACE_WAIT + (ttl === 1 ? 0 : 1);
+      lines.push(` ${ttl}  *`);
+      gen.print(at, 'terminal-traceroute', ` ${ttl}  *`);
+      gen.note(at, { key: 'trace-yildiz', vars: { no: ttl } });
+      gen.title(at, { key: 'b-trace-yildiz', vars: { no: ttl } });
+      t = at + 1;
+    }
+    if (ttl >= max) break;
+  }
+  if (!serverAnswers) {
+    gen.note(t, { key: 'trace-sinir', vars: { n: MAX_HOPS } });
+    gen.title(t, { key: 'b-trace-sinir' });
+    t += 1;
+  }
+  const lostNames = [...lost].filter((k) => gen.msgs.some((m) => m.key === k)).map((k) => gen.msgs.find((m) => m.key === k)?.label ?? k);
+  return buildSequence(
+    gen,
+    spec,
+    prefix,
+    {
+      title: { key: 'baslik-trace' },
+      body: [
+        { key: 'giris-trace' },
+        ...(routerAnswers ? [] : [{ key: 'giris-trace-router' }]),
+        ...(serverAnswers ? [] : [{ key: 'giris-trace-sunucu' }]),
+        lostNames.length ? { key: 'giris-kayip', vars: { liste: lostNames.join('|') } } : { key: 'giris-kayipsiz' },
+      ],
+    },
+    {
+      'terminal-traceroute': { title: 'traceroute', text: `${CMD}\ntraceroute to ${a.server} (${a.server}), ${serverAnswers ? 30 : MAX_HOPS} hops max, 60 byte packets` },
+      'terminal-dump': { title: 'tcpdump', text: '$ sudo tcpdump -n -v icmp or udp portrange 33434-33534' },
+    },
+    t,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// HTTP: curl iki dosya ister, index.html ve logo.svg. Ayarlar: bağlantı kalıcı mı yoksa her cevaptan sonra kapanıyor mu,
+// logo.svg önbellekte mi, sayfa sunucuda var mı. Oklar sabittir; TCP kayıpları kendi konularında anlatılır.
+
+function runHttp(cfg: HttpLab, p: SeqParams, spec: SequenceSpec, prefix: string): SeqLabRun {
+  const a = cfg.addresses;
+  const C = cfg.client;
+  const S = cfg.server;
+  const keepAlive = p.baglanti !== 'kisa';
+  const cached = p.onbellek === 'var';
+  const pageExists = p.sayfa !== 'yok';
+  const gen = new Gen();
+  const ETAG = '"5f2a-3c"';
+  const HTML = '<!doctype html><title>Root 101</title><img src="logo.svg" alt="">';
+  const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>';
+  const NOT_FOUND = '<html><body><h1>404 Not Found</h1></body></html>';
+  const request = (path: string, conditional: boolean) =>
+    `GET ${path} HTTP/1.1\r\nHost: ${a.serverIp}\r\nUser-Agent: curl/8.5.0\r\nAccept: */*\r\n${conditional ? `If-None-Match: ${ETAG}\r\n` : ''}${keepAlive ? '' : 'Connection: close\r\n'}\r\n`;
+  const response = (status: string, type: string, body: string, etag: boolean) =>
+    `HTTP/1.1 ${status}\r\nServer: nginx\r\n${type ? `Content-Type: ${type}\r\n` : ''}${etag ? `ETag: ${ETAG}\r\n` : ''}Content-Length: ${body.length}\r\n${keepAlive ? '' : 'Connection: close\r\n'}\r\n${body}`;
+  const lines = (http: string, dir: '>' | '<') =>
+    http
+      .split('\r\n')
+      .map((l, i, all) => (i === all.length - 1 && dir === '<' ? l : `${dir} ${l}`.trimEnd()))
+      .filter((l, i, all) => !(dir === '>' && i === all.length - 1) && l !== '');
+  let ipId = 0x2c01;
+  let conn = 0;
+  let cSeq = 0;
+  let sSeq = 0;
+  const segment = (out: boolean, flags: number, text?: string): FrameSpec => [
+    { layer: 'eth', values: { dst: out ? a.macGateway : a.macClient, src: out ? a.macClient : a.macGateway, type: 0x0800 } },
+    { layer: 'ipv4', values: { verihl: 0x45, tos: 0, id: ipId++, flagsfrag: 0x4000, ttl: out ? 64 : 54, proto: 6, src: out ? a.clientIp : a.serverIp, dst: out ? a.serverIp : a.clientIp } },
+    {
+      layer: flags & 0x002 ? 'tcp-mss' : 'tcp',
+      values: {
+        sport: out ? a.port + conn : 80,
+        dport: out ? 80 : a.port + conn,
+        seq: out ? cSeq : sSeq,
+        ack: flags & 0x010 ? (out ? sSeq : cSeq) : 0,
+        flags,
+        win: out ? 64240 : 65160,
+        urg: 0,
+        ...(flags & 0x002 ? { opt: 0x020405b4 } : {}),
+      },
+    },
+    ...(text ? [{ layer: DATA, values: { text, title: 'Hypertext Transfer Protocol' } }] : []),
+  ];
+  const send = (t: number, key: string, out: boolean, label: string, f: FrameSpec, name: TextPart) => {
+    gen.msgs.push({ key, from: out ? C : S, to: out ? S : C, start: t, label, reply: !out, lost: false, fixed: true, frame: f, name });
+  };
+  const files = [
+    { path: '/index.html', name: 'index.html', type: 'text/html', body: HTML, exists: pageExists, conditional: false },
+    { path: '/logo.svg', name: 'logo.svg', type: 'image/svg+xml', body: SVG, exists: true, conditional: cached },
+  ];
+  let t = 1;
+  let open = false;
+  gen.print(1, 'terminal-curl', `$ curl -v${keepAlive ? '' : ' -H "Connection: close"'} http://${a.serverIp}/index.html http://${a.serverIp}/logo.svg`);
+  files.forEach((file, i) => {
+    if (!open) {
+      // Yeni bir TCP bağlantısı: el sıkışmanın son ACK'i isteğin içinde gider, şemada iki ok görünür.
+      conn = i;
+      cSeq = a.isn + i * 100000;
+      sSeq = a.irs + i * 100000;
+      send(t, `syn.${i + 1}`, true, 'SYN', segment(true, 0x002), { key: 'cerceve-http-syn' });
+      gen.note(t, { key: i === 0 ? 'http-baglan' : 'http-yeni-baglanti', vars: { port: a.port + i } });
+      gen.title(t, { key: i === 0 ? 'b-http-baglan' : 'b-http-yeni' });
+      gen.print(t, 'terminal-curl', `*   Trying ${a.serverIp}:80...`);
+      cSeq += 1;
+      send(t + 1, `synack.${i + 1}`, false, 'SYN,ACK', segment(false, 0x012), { key: 'cerceve-http-synack' });
+      sSeq += 1;
+      gen.note(t + 1, { key: 'http-synack' });
+      gen.title(t + 1, { key: 'b-http-synack' });
+      gen.print(t + 1, 'terminal-curl', `* Connected to ${a.serverIp} (${a.serverIp}) port 80`);
+      t += 2;
+      open = true;
+    } else {
+      gen.note(t, { key: 'http-ayni-baglanti' });
+      gen.print(t, 'terminal-curl', `* Re-using existing connection with host ${a.serverIp}`);
+    }
+    const req = request(file.path, file.conditional);
+    send(t, `get.${i + 1}`, true, `GET ${file.path}`, segment(true, 0x018, req), { key: 'cerceve-http-get', vars: { ad: file.name } });
+    gen.note(t, { key: file.conditional ? 'http-kosullu' : 'http-get', vars: { ad: file.name, etag: ETAG.replaceAll('"', '') } });
+    gen.title(t, { key: 'b-http-get', vars: { ad: file.name } });
+    for (const l of lines(req, '>')) gen.print(t, 'terminal-curl', l);
+    cSeq += req.length;
+    const res = !file.exists
+      ? response('404 Not Found', 'text/html', NOT_FOUND, false)
+      : file.conditional
+        ? response('304 Not Modified', '', '', true)
+        : response('200 OK', file.type, file.body, true);
+    const status = !file.exists ? '404 Not Found' : file.conditional ? '304 Not Modified' : `200 OK ${file.name}`;
+    send(t + 1, `cevap.${i + 1}`, false, status, segment(false, 0x018, res), { key: 'cerceve-http-cevap', vars: { ad: file.name } });
+    gen.note(t + 1, { key: !file.exists ? 'http-404' : file.conditional ? 'http-304' : 'http-200', vars: { ad: file.name, boyut: file.body.length } });
+    gen.title(t + 1, { key: !file.exists ? 'b-http-404' : file.conditional ? 'b-http-304' : 'b-http-200' });
+    for (const l of lines(res, '<')) gen.print(t + 1, 'terminal-curl', l);
+    sSeq += res.length;
+    t += 2;
+    if (!keepAlive) {
+      // Connection: close: sunucu cevaptan sonra bağlantıyı kapatır, istemci de kapatır.
+      send(t, `fin-s.${i + 1}`, false, 'FIN', segment(false, 0x011), { key: 'cerceve-http-fin' });
+      gen.note(t, { key: 'http-kapat' });
+      gen.title(t, { key: 'b-http-kapat' });
+      send(t + 1, `fin-c.${i + 1}`, true, 'FIN', segment(true, 0x011), { key: 'cerceve-http-fin' });
+      gen.title(t + 1, { key: 'b-http-kapat' });
+      gen.print(t + 1, 'terminal-curl', `* Closing connection`);
+      t += 2;
+      open = false;
+    } else gen.print(t - 1, 'terminal-curl', `* Connection #0 to host ${a.serverIp} left intact`);
+  });
+  gen.note(t, { key: keepAlive ? 'http-ozet-kalici' : 'http-ozet-kisa', vars: { n: keepAlive ? 1 : files.length } });
+  gen.title(t, { key: 'b-http-ozet' });
+  return buildSequence(
+    gen,
+    spec,
+    prefix,
+    {
+      title: { key: keepAlive ? 'baslik-http-kalici' : 'baslik-http-kisa' },
+      body: [{ key: keepAlive ? 'giris-http-kalici' : 'giris-http-kisa' }, ...(cached ? [{ key: 'giris-http-onbellek' }] : []), ...(pageExists ? [] : [{ key: 'giris-http-yok' }])],
+    },
+    { 'terminal-curl': { title: 'curl', text: '' } },
+    t + 1,
   );
 }
