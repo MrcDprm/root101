@@ -133,10 +133,13 @@ interface Props {
 export default function Duzen({ rootRef, className, label, onKeyDown, scene, card, notice, selectedId, selectKey, onDismissCard, stepIndex, step, player, dispatch, steps, heading, tabs, ui, focusKey }: Props) {
   // Telefonda kart yalnızca seçimin yapıldığı adımda görünür; adım değişince yeni adımın metni gelir.
   const [cardStep, setCardStep] = useState(-1);
-  // selectKey her seçimde değişir; aynı parça yeniden seçilince de kart o adımda açılır.
-  useEffect(() => {
+  // Seçim değişince, ya da aynı parça başka bir adımda yeniden seçilince selectKey değişir, kart o adımda açılır.
+  // Bu güncelleme efektte değil render sırasında yapılır; React'in önceki değeri saklama kalıbı, ikinci bir render gerektirmez.
+  const [seen, setSeen] = useState({ id: selectedId, key: selectKey });
+  if (seen.id !== selectedId || seen.key !== selectKey) {
+    setSeen({ id: selectedId, key: selectKey });
     if (selectedId) setCardStep(stepIndex);
-  }, [selectedId, selectKey]);
+  }
   const selected = !!selectedId && cardStep === stepIndex;
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const id = useId();

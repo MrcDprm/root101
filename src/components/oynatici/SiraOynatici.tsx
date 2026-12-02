@@ -195,8 +195,6 @@ export default function SiraOynatici({
       </button>
     </p>
   ) : null;
-  const hasFrames = Object.keys(frames).length > 0;
-
 
   const terminalIds = [...new Set(states.flatMap((s) => terminals(s).map((x) => x.id)))];
   const terminalTabs: Tab[] = terminalIds.map((tid) => {
