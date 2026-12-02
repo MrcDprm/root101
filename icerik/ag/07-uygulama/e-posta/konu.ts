@@ -107,6 +107,13 @@ export default defineTopic({
     end: 14.6,
     unitScale: 0.82,
   },
+  lab: {
+    kind: 'mail',
+    sender: S,
+    receiver: R,
+    addresses: { senderIp: SENDER_IP, mxIp: MX_IP, port: SENDER_PORT, macSender: MAC_SENDER, macGateway: MAC_GATEWAY, isn: X, irs: Y },
+    lesson: { alici: 'var', tls: 'yok', kara: 'yok', lost: [] },
+  },
   frames,
   timeline: {
     initial: { ...arrows, 'terminal-gonderen': { kind: 'terminal', title: 'mail.example.org', text: '$ dig +short MX example.com', highlight: -1 } },

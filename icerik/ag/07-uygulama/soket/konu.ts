@@ -102,6 +102,13 @@ export default defineTopic({
     ],
     end: 14,
   },
+  lab: {
+    kind: 'socket',
+    client: C,
+    server: S,
+    addresses: { clientIp: CLIENT_IP, serverIp: SERVER_IP, clientPort: CLIENT_PORT, serverPort: SERVER_PORT, macClient: MAC_CLIENT, macGateway: MAC_GATEWAY, isn: X, irs: Y },
+    lesson: { protokol: 'tcp', sunucu: 'calisiyor', lost: [] },
+  },
   frames: {
     syn: segment(true, 0x1c70, SYN, X, 0),
     synack: segment(false, 0, SYN | ACK, Y, X + 1),

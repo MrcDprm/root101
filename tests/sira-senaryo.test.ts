@@ -7,6 +7,8 @@ import dhcpTopic from '../icerik/ag/05-ag/dhcp/konu.ts';
 import natTopic from '../icerik/ag/05-ag/nat/konu.ts';
 import traceTopic from '../icerik/ag/05-ag/icmp-traceroute/konu.ts';
 import httpTopic from '../icerik/ag/07-uygulama/http/konu.ts';
+import mailTopic from '../icerik/ag/07-uygulama/e-posta/konu.ts';
+import socketTopic from '../icerik/ag/07-uygulama/soket/konu.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
 import { renderPart } from '../src/lib/deney.ts';
 import type { NetworkTopic, SequenceTopic } from '../src/lib/konu.ts';
@@ -26,6 +28,13 @@ const dhcp = seq(dhcpTopic);
 const nat = seq(natTopic);
 const trace = seq(traceTopic);
 const http = seq(httpTopic);
+const mail = seq(mailTopic);
+const sock = seq(socketTopic);
+const labelsOf = (s: SceneState) =>
+  Object.values(s)
+    .filter((e) => e.kind === 'message')
+    .map((e) => String(e.label))
+    .sort();
 const STYLE = /[()"“”«»âÂ]/;
 
 function run(topic: SequenceTopic, p: SeqParams) {
@@ -198,6 +207,36 @@ describe('HTTP deneyi', () => {
   });
 });
 
+describe('e-posta deneyi', () => {
+  it('dersteki SMTP konuşmasını aynı satırlarla yeniden üretir', () => {
+    expect(labelsOf(run(mail, mail.lab!.lesson).last)).toEqual(labelsOf(resolveStates(mail.timeline).at(-1) ?? {}));
+  });
+
+  it('alıcı yoksa 550 gelir, DATA gönderilmez, ileti geri döner', () => {
+    const { last, term } = run(mail, { alici: 'yok', tls: 'yok', kara: 'yok', lost: [] });
+    expect(labelsOf(last)).toContain('550 User unknown');
+    expect(labelsOf(last)).not.toContain('DATA');
+    expect(term('terminal-gonderen')).toContain('status=bounced');
+  });
+
+  it('STARTTLS sonrası satırlar şifreli, kara listedeki gönderen karşılamada reddedilir', () => {
+    expect(labelsOf(run(mail, { alici: 'var', tls: 'var', kara: 'yok', lost: [] }).last)).toEqual(expect.arrayContaining(['ClientHello', 'TLS: MAIL FROM']));
+    expect(labelsOf(run(mail, { alici: 'var', tls: 'yok', kara: 'var', lost: [] }).last)).toContain('554 blocked');
+  });
+});
+
+describe('soket deneyi', () => {
+  it('dersteki TCP konuşmasını aynı oklarla yeniden üretir', () => {
+    expect(labelsOf(run(sock, sock.lab!.lesson).last)).toEqual(labelsOf(resolveStates(sock.timeline).at(-1) ?? {}));
+  });
+
+  it('UDP de el sıkışma ve FIN yok, kapalı sunucuda TCP reddedilir, UDP zaman aşımına düşer', () => {
+    expect(labelsOf(run(sock, { protokol: 'udp', sunucu: 'calisiyor', lost: [] }).last)).toEqual(['MERHABA', 'merhaba']);
+    expect(run(sock, { protokol: 'tcp', sunucu: 'kapali', lost: [] }).term('terminal-istemci')).toContain('ConnectionRefusedError');
+    expect(run(sock, { protokol: 'udp', sunucu: 'kapali', lost: [] }).term('terminal-istemci')).toContain('TimeoutError');
+  });
+});
+
 const TCP_LOSSES = [[], ['syn.1'], ['synack.1'], ['ack.1'], ['fin-a.1'], ['ackfin-a.1'], ['fin-b.1'], ['ackfin-b.1'], ['syn.1', 'synack.1'], ['ackfin-b.1', 'ackfin-b.2'], ['rst.1']];
 const UDP_LOSSES = [[], ['q0.1'], ['r0.1'], ['q0.1', 'q0.2'], ['q1.1', 'r2.1'], ['q0.1', 'r0.2', 'q0.3']];
 const cases: [string, SequenceTopic, SeqParams][] = [
@@ -209,6 +248,10 @@ const cases: [string, SequenceTopic, SeqParams][] = [
       ),
     ),
   ),
+  ...['var', 'yok'].flatMap((alici) =>
+    ['yok', 'var'].flatMap((tls) => ['yok', 'var'].map((kara): [string, SequenceTopic, SeqParams] => [`mail ${alici} ${tls} ${kara}`, mail, { alici, tls, kara, lost: [] }])),
+  ),
+  ...['tcp', 'udp'].flatMap((protokol) => ['calisiyor', 'kapali'].map((sunucu): [string, SequenceTopic, SeqParams] => [`soket ${protokol} ${sunucu}`, sock, { protokol, sunucu, lost: [] }])),
   ...['kalici', 'kisa'].flatMap((baglanti) =>
     ['yok', 'var'].flatMap((onbellek) =>
       ['var', 'yok'].map((sayfa): [string, SequenceTopic, SeqParams] => [`http ${baglanti} ${onbellek} ${sayfa}`, http, { baglanti, onbellek, sayfa, lost: [] }]),
