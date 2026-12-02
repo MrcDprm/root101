@@ -167,8 +167,6 @@ export default function AdimOynatici({ scene, timeline: lesson, steps: lessonSte
   const target = focus[player.step];
   const view =
     narrow && target ? lerpRect(focus[player.step - 1] ?? target, target, easeInOutCubic(player.progress)) : undefined;
-  const hasFrames = Object.keys(frames).length > 0;
-
 
   const terminalIds = [...new Set(states.flatMap((s) => terminals(s).map((x) => x.id)))];
   const terminalTabs: Tab[] = terminalIds.map((tid) => {

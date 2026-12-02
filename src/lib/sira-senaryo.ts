@@ -1501,7 +1501,8 @@ function runSocket(cfg: SocketLab, p: SeqParams, spec: SequenceSpec, prefix: str
   const code = (t: number, term: 'terminal-sunucu' | 'terminal-istemci', line: number) => gen.highlight(t, term, line);
   const arrow = (t: number, key: string, out: boolean, label: string, flags: number, text?: string) =>
     gen.msgs.push({ key, from: out ? C : S, to: out ? S : C, start: t, label, reply: !out, lost: false, fixed: true, frame: frame(out, flags, text), name: { key: `cerceve-soket-${key}` } });
-  let t = 1;
+  // İstemcinin başladığı birim; sunucunun hazırlık adımlarına göre aşağıda belirlenir.
+  let t: number;
   if (running) {
     // Sunucu hazırlanır: soket açılır, porta bağlanır, TCP'de dinlemeye geçer.
     call(S, 0, 'socket()');

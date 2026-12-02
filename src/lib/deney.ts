@@ -214,7 +214,10 @@ export function runLab(cfg: LabConfig, base: SceneState, action: LabAction, pref
   // Sahnede şu an bulunan varlıklar; yenileri eklendikçe ve silindikçe güncellenir.
   const live = new Set(Object.keys(base));
   const push = (duration: number, patch: Record<string, Record<string, Value> | null>, text: LabText) => {
-    for (const [id, v] of Object.entries(patch)) (v === null ? live.delete(id) : live.add(id));
+    for (const [id, v] of Object.entries(patch)) {
+      if (v === null) live.delete(id);
+      else live.add(id);
+    }
     steps.push({ id: `${prefix}-${steps.length + 1}`, duration, patch });
     texts.push(text);
   };
