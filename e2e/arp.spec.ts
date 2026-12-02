@@ -1504,3 +1504,38 @@ test.describe('traceroute ve HTTP deneyi', () => {
     await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/http-deney.png` });
   });
 });
+
+test.describe('e-posta ve soket deneyi', () => {
+  async function open(page: Page, slug: string) {
+    await page.goto(`/${slug}/`);
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+  async function pick(page: Page, id: string) {
+    await page.locator(`[data-id="${id}"]`).first().focus();
+    await page.keyboard.press('Enter');
+  }
+
+  test('alıcı yoksa 550 gelir ve ileti geri döner', async ({ page }, info) => {
+    await open(page, 'e-posta');
+    await pick(page, 'alici');
+    await page.locator('.deney').getByRole('radiogroup', { name: 'Alıcı adresi sunucuda' }).getByRole('radio', { name: 'Yok' }).click();
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Geri dönüş iletisi');
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/eposta-deney.png` });
+  });
+
+  test('UDP soketinde sunucu çalışmıyorsa istemci zaman aşımına düşer', async ({ page }, info) => {
+    await open(page, 'soket');
+    await pick(page, 'sunucu');
+    await page.locator('.deney').getByRole('radio', { name: 'UDP' }).click();
+    if (!(await page.locator('.deney').isVisible())) await pick(page, 'sunucu');
+    await page.locator('.deney').getByRole('radio', { name: 'Çalışmıyor' }).click();
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Zaman aşımı');
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/soket-deney.png` });
+    await openTab(page, 'Terminal client.py');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('TimeoutError');
+  });
+});
