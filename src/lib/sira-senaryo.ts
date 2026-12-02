@@ -97,7 +97,32 @@ export interface HttpLab {
   readonly lesson: SeqParams;
 }
 
-export type SeqLab = ReliableLab | HandshakeLab | DatagramLab | FlowLab | DhcpLab | NatLab | TraceLab | HttpLab;
+export interface MailLab {
+  readonly kind: 'mail';
+  readonly sender: string;
+  readonly receiver: string;
+  readonly addresses: { readonly senderIp: string; readonly mxIp: string; readonly port: number; readonly macSender: string; readonly macGateway: string; readonly isn: number; readonly irs: number };
+  readonly lesson: SeqParams;
+}
+
+export interface SocketLab {
+  readonly kind: 'socket';
+  readonly client: string;
+  readonly server: string;
+  readonly addresses: {
+    readonly clientIp: string;
+    readonly serverIp: string;
+    readonly clientPort: number;
+    readonly serverPort: number;
+    readonly macClient: string;
+    readonly macGateway: string;
+    readonly isn: number;
+    readonly irs: number;
+  };
+  readonly lesson: SeqParams;
+}
+
+export type SeqLab = ReliableLab | HandshakeLab | DatagramLab | FlowLab | DhcpLab | NatLab | TraceLab | HttpLab | MailLab | SocketLab;
 export type SeqParams = { readonly lost: readonly string[] } & Readonly<Record<string, string | number | readonly string[]>>;
 
 export function controlsOf(cfg: SeqLab): SeqControl[] {
@@ -107,6 +132,17 @@ export function controlsOf(cfg: SeqLab): SeqControl[] {
     return [
       { param: 'server', options: ['listen', 'closed'] },
       { param: 'closer', options: ['client', 'server'] },
+    ];
+  if (cfg.kind === 'mail')
+    return [
+      { param: 'alici', options: ['var', 'yok'] },
+      { param: 'tls', options: ['yok', 'var'] },
+      { param: 'kara', options: ['yok', 'var'] },
+    ];
+  if (cfg.kind === 'socket')
+    return [
+      { param: 'protokol', options: ['tcp', 'udp'] },
+      { param: 'sunucu', options: ['calisiyor', 'kapali'] },
     ];
   if (cfg.kind === 'http')
     return [
@@ -149,6 +185,8 @@ export function runSeqLab(cfg: SeqLab, p: SeqParams, spec: SequenceSpec, prefix:
   if (cfg.kind === 'nat') return runNat(cfg, p, spec, prefix);
   if (cfg.kind === 'trace') return runTrace(cfg, p, spec, prefix);
   if (cfg.kind === 'http') return runHttp(cfg, p, spec, prefix);
+  if (cfg.kind === 'mail') return runMail(cfg, p, spec, prefix);
+  if (cfg.kind === 'socket') return runSocket(cfg, p, spec, prefix);
   return runDatagram(cfg, p, spec, prefix);
 }
 
@@ -189,6 +227,12 @@ class Gen {
   readonly weakTitles = new Map<number, TextPart>();
   weak(t: number, e: TextPart) {
     if (!this.weakTitles.has(t)) this.weakTitles.set(t, e);
+  }
+  // Kod terminallerinde o birimde çalışan satır; metin değişmez, yalnızca vurgu kayar.
+  readonly highlights = new Map<number, Record<string, number>>();
+  highlight(t: number, term: string, line: number) {
+    const slot = this.highlights.get(t) ?? this.highlights.set(t, {}).get(t);
+    if (slot) slot[term] = line;
   }
   print(t: number, term: string, line: string) {
     const slot = this.terminal.get(t) ?? this.terminal.set(t, {}).get(t);
@@ -234,7 +278,7 @@ function buildSequence(
   const lines: Record<string, string[]> = {};
   for (const [tid, t] of Object.entries(terminals)) {
     initial[tid] = { kind: 'terminal', title: t.title, text: t.text, highlight: -1 };
-    lines[tid] = t.text ? [t.text] : [];
+    lines[tid] = t.text ? t.text.split('\n') : [];
   }
   const end = last + 0.6;
   let out: SequenceSpec = spec;
@@ -265,7 +309,8 @@ function buildSequence(
     const waits = gen.waits.map((w, i) => [w, i] as const).filter(([w]) => Math.ceil(w.end) === s);
     const ev = gen.events.get(s) ?? [];
     const term = gen.terminal.get(s);
-    if (!starting.length && !states.length && !waits.length && !ev.length && !term) continue;
+    const marks = gen.highlights.get(s);
+    if (!starting.length && !states.length && !waits.length && !ev.length && !term && !marks) continue;
     const patch: Record<string, Record<string, Value> | null> = {};
     for (const m of starting) {
       patch[id(m.key)] = { t: 1 };
@@ -278,6 +323,7 @@ function buildSequence(
       patch.cerceve = framed ? { ref: id(first.key) } : { kind: 'frame', ref: id(first.key) };
       framed = true;
     }
+    for (const [tid, line] of Object.entries(marks ?? {})) patch[tid] = { highlight: line };
     for (const [tid, added] of Object.entries(term ?? {})) {
       lines[tid] = [...(lines[tid] ?? []), ...added];
       patch[tid] = { text: (lines[tid] ?? []).join('\n'), highlight: (lines[tid]?.length ?? 1) - 1 };
@@ -1317,4 +1363,280 @@ function runHttp(cfg: HttpLab, p: SeqParams, spec: SequenceSpec, prefix: string)
     { 'terminal-curl': { title: 'curl', text: '' } },
     t + 1,
   );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// E-posta: gönderen posta sunucusu iletiyi SMTP ile alıcının MX sunucusuna teslim eder. Ayarlar: alıcı var mı, bağlantı
+// STARTTLS ile şifreleniyor mu, gönderen kara listede mi. Oklar sabittir; her komutu bir cevap izler.
+
+function runMail(cfg: MailLab, p: SeqParams, spec: SequenceSpec, prefix: string): SeqLabRun {
+  const a = cfg.addresses;
+  const S = cfg.sender;
+  const R = cfg.receiver;
+  const userExists = p.alici !== 'yok';
+  const tls = p.tls === 'var';
+  const blocked = p.kara === 'var';
+  const gen = new Gen();
+  let ipId = 0x3a00;
+  let sent = 0;
+  let received = 0;
+  let encrypted = false;
+  let n = 0;
+  const MESSAGE = 'From: ayse@example.org\r\nTo: mehmet@example.com\r\nSubject: Rapor\r\n\r\nMerhaba Mehmet, yeni rapor sende.\r\n.\r\n';
+  const frame = (fromSender: boolean, text: string): FrameSpec => [
+    { layer: 'eth', values: { dst: fromSender ? a.macGateway : a.macSender, src: fromSender ? a.macSender : a.macGateway, type: 0x0800 } },
+    { layer: 'ipv4', values: { verihl: 0x45, tos: 0, id: ipId++, flagsfrag: 0x4000, ttl: fromSender ? 64 : 52, proto: 6, src: fromSender ? a.senderIp : a.mxIp, dst: fromSender ? a.mxIp : a.senderIp } },
+    { layer: 'tcp', values: { sport: fromSender ? a.port : 25, dport: fromSender ? 25 : a.port, seq: fromSender ? a.isn + 1 + sent : a.irs + 1 + received, ack: fromSender ? a.irs + 1 + received : a.isn + 1 + sent, flags: 0x018, win: fromSender ? 64240 : 65160, urg: 0 } },
+    // STARTTLS'ten sonra içerik şifrelidir; Wireshark yalnızca uzunluğu ve TLS kaydını görür.
+    { layer: DATA, values: encrypted ? { length: text.length + 29, title: 'Transport Layer Security' } : { text, title: 'Simple Mail Transfer Protocol' } },
+  ];
+  let t = 1;
+  // Bir SMTP satırı: gönderenden ya da alıcıdan, şemadaki etiket, adım metni.
+  const line = (fromSender: boolean, text: string, label: string, note: TextPart, title?: TextPart) => {
+    n++;
+    gen.msgs.push({ key: `m${n}`, from: fromSender ? S : R, to: fromSender ? R : S, start: t, label: encrypted ? `TLS: ${label}` : label, reply: !fromSender, lost: false, fixed: true, frame: frame(fromSender, text), name: { key: encrypted ? 'cerceve-mail-tls' : 'cerceve-mail', vars: { satir: label } } });
+    gen.note(t, note);
+    if (title) gen.title(t, title);
+    else gen.weak(t, { key: 'b-mail-satir', vars: { satir: label } });
+    if (fromSender) sent += text.length;
+    else received += text.length;
+    t += 1;
+  };
+  gen.print(1, 'terminal-gonderen', '10 mx.example.com.');
+  if (blocked) {
+    line(false, '554 5.7.1 Service unavailable; Client host [198.51.100.25] blocked using zen.spamhaus.org\r\n', '554 blocked', { key: 'mail-554' }, { key: 'b-mail-554' });
+    line(true, 'QUIT\r\n', 'QUIT', { key: 'mail-quit' });
+    line(false, '221 2.0.0 Bye\r\n', '221 Bye', { key: 'mail-bye' });
+    gen.print(t, 'terminal-gonderen', `$ tail -1 /var/log/mail.log`);
+    gen.print(t, 'terminal-gonderen', `postfix/smtp[2211]: 4F2A1: to=<mehmet@example.com>, relay=mx.example.com[${a.mxIp}]:25, status=deferred (host mx.example.com refused to talk to me: 554 5.7.1 blocked)`);
+    gen.note(t, { key: 'mail-ertelendi' });
+    gen.title(t, { key: 'b-mail-ertelendi' });
+  } else {
+    line(false, '220 mx.example.com ESMTP Postfix\r\n', '220 ESMTP', { key: 'mail-220' }, { key: 'b-mail-220' });
+    line(true, 'EHLO mail.example.org\r\n', 'EHLO', { key: 'mail-ehlo' });
+    line(false, '250-mx.example.com\r\n250-PIPELINING\r\n250-SIZE 10240000\r\n250-STARTTLS\r\n250 8BITMIME\r\n', '250 mx.example.com', { key: tls ? 'mail-250-tls' : 'mail-250' });
+    if (tls) {
+      line(true, 'STARTTLS\r\n', 'STARTTLS', { key: 'mail-starttls' }, { key: 'b-mail-tls' });
+      line(false, '220 2.0.0 Ready to start TLS\r\n', '220 Ready', { key: 'mail-tls-hazir' });
+      gen.msgs.push({ key: 'tls1', from: S, to: R, start: t, label: 'ClientHello', reply: false, lost: false, fixed: true });
+      gen.msgs.push({ key: 'tls2', from: R, to: S, start: t + 1, label: 'ServerHello', reply: true, lost: false, fixed: true });
+      gen.note(t, { key: 'mail-tls-el-sikisma' });
+      gen.title(t, { key: 'b-mail-tls' });
+      gen.note(t + 1, { key: 'mail-tls-anahtar' });
+      gen.title(t + 1, { key: 'b-mail-tls' });
+      t += 2;
+      encrypted = true;
+      line(true, 'EHLO mail.example.org\r\n', 'EHLO', { key: 'mail-ehlo-tekrar' });
+      line(false, '250-mx.example.com\r\n250-PIPELINING\r\n250-SIZE 10240000\r\n250 8BITMIME\r\n', '250 mx.example.com', { key: 'mail-250' });
+    }
+    line(true, 'MAIL FROM:<ayse@example.org>\r\n', 'MAIL FROM', { key: 'mail-from' });
+    line(false, '250 2.1.0 Ok\r\n', '250 Ok', { key: 'mail-from-ok' });
+    line(true, 'RCPT TO:<mehmet@example.com>\r\n', 'RCPT TO', { key: 'mail-rcpt' });
+    if (!userExists) {
+      line(false, '550 5.1.1 <mehmet@example.com>: Recipient address rejected: User unknown\r\n', '550 User unknown', { key: 'mail-550' }, { key: 'b-mail-550' });
+      line(true, 'QUIT\r\n', 'QUIT', { key: 'mail-quit-550' });
+      line(false, '221 2.0.0 Bye\r\n', '221 Bye', { key: 'mail-bye' });
+      gen.print(t, 'terminal-gonderen', `$ tail -1 /var/log/mail.log`);
+      gen.print(t, 'terminal-gonderen', `postfix/smtp[2211]: 4F2A1: to=<mehmet@example.com>, relay=mx.example.com[${a.mxIp}]:25, status=bounced (host mx.example.com said: 550 5.1.1 User unknown)`);
+      gen.note(t, { key: 'mail-geri-donus' });
+      gen.title(t, { key: 'b-mail-geri-donus' });
+    } else {
+      line(false, '250 2.1.5 Ok\r\n', '250 Ok', { key: 'mail-rcpt-ok' });
+      line(true, 'DATA\r\n', 'DATA', { key: 'mail-data' });
+      line(false, '354 End data with <CR><LF>.<CR><LF>\r\n', '354', { key: 'mail-354' });
+      line(true, MESSAGE, 'Subject: Rapor', { key: encrypted ? 'mail-ileti-tls' : 'mail-ileti' }, { key: 'b-mail-ileti' });
+      line(false, '250 2.0.0 Ok: queued as 7B1C3\r\n', '250 queued', { key: 'mail-kuyruk' });
+      line(true, 'QUIT\r\n', 'QUIT', { key: 'mail-quit' });
+      line(false, '221 2.0.0 Bye\r\n', '221 Bye', { key: 'mail-bye' });
+      gen.print(t, 'terminal-gonderen', `$ tail -1 /var/log/mail.log`);
+      gen.print(t, 'terminal-gonderen', `postfix/smtp[2211]: 4F2A1: to=<mehmet@example.com>, relay=mx.example.com[${a.mxIp}]:25, delay=0.31,${encrypted ? ' tls=TLSv1.3,' : ''} status=sent (250 2.0.0 Ok: queued as 7B1C3)`);
+      gen.note(t, { key: 'mail-teslim' });
+      gen.title(t, { key: 'b-mail-teslim' });
+    }
+  }
+  return buildSequence(
+    gen,
+    spec,
+    prefix,
+    {
+      title: { key: blocked ? 'baslik-mail-kara' : !userExists ? 'baslik-mail-yok' : tls ? 'baslik-mail-tls' : 'baslik-mail' },
+      body: [{ key: 'giris-mail' }, ...(blocked ? [{ key: 'giris-mail-kara' }] : []), ...(userExists ? [] : [{ key: 'giris-mail-yok' }]), ...(tls && !blocked ? [{ key: 'giris-mail-tls' }] : [])],
+    },
+    { 'terminal-gonderen': { title: 'mail.example.org', text: '$ dig +short MX example.com' } },
+    t + 1,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Soket programlama: Python'da küçük bir sunucu ve istemci. İstemci bir satır gönderir, sunucu büyük harfe çevirip
+// geri yollar. Ayarlar: TCP mi UDP mi, sunucu programı çalışıyor mu. Kod panelinde o an çalışan satır vurgulanır.
+
+function runSocket(cfg: SocketLab, p: SeqParams, spec: SequenceSpec, prefix: string): SeqLabRun {
+  const a = cfg.addresses;
+  const C = cfg.client;
+  const S = cfg.server;
+  const udp = p.protokol === 'udp';
+  const running = p.sunucu !== 'kapali';
+  const gen = new Gen();
+  const MSG = 'merhaba\n';
+  const REPLY = MSG.toUpperCase();
+  let ipId = 0x1c70;
+  let cSeq = a.isn;
+  let sSeq = a.irs;
+  const frame = (out: boolean, flags: number, text?: string): FrameSpec => {
+    const ipv4 = { layer: 'ipv4', values: { verihl: 0x45, tos: 0, id: ipId++, flagsfrag: 0x4000, ttl: out ? 64 : 54, proto: udp ? 17 : 6, src: out ? a.clientIp : a.serverIp, dst: out ? a.serverIp : a.clientIp } };
+    const eth = { layer: 'eth', values: { dst: out ? a.macGateway : a.macClient, src: out ? a.macClient : a.macGateway, type: 0x0800 } };
+    const transport = udp
+      ? { layer: 'udp', values: { sport: out ? a.clientPort : a.serverPort, dport: out ? a.serverPort : a.clientPort } }
+      : { layer: flags & 0x002 ? 'tcp-mss' : 'tcp', values: { sport: out ? a.clientPort : a.serverPort, dport: out ? a.serverPort : a.clientPort, seq: out ? cSeq : sSeq, ack: flags & 0x010 ? (out ? sSeq : cSeq) : 0, flags, win: out ? 64240 : 65160, urg: 0, ...(flags & 0x002 ? { opt: 0x020405b4 } : {}) } };
+    return [eth, ipv4, transport, ...(text ? [{ layer: DATA, values: { text, title: 'Data' } }] : [])];
+  };
+  const SERVER_TCP = ['import socket', '', 'srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)', "srv.bind(('', 12000))", 'srv.listen()', 'conn, addr = srv.accept()', 'data = conn.recv(1024)', 'conn.sendall(data.upper())', 'rest = conn.recv(1024)', 'conn.close()'];
+  const CLIENT_TCP = ['import socket', '', 'sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)', `sock.connect(('${a.serverIp}', 12000))`, "sock.sendall(b'merhaba\\n')", 'reply = sock.recv(1024)', "print(reply.decode(), end='')", 'sock.close()'];
+  const SERVER_UDP = ['import socket', '', 'srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)', "srv.bind(('', 12000))", 'data, addr = srv.recvfrom(1024)', 'srv.sendto(data.upper(), addr)', 'srv.close()'];
+  const CLIENT_UDP = ['import socket', '', 'sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)', 'sock.settimeout(2)', `sock.sendto(b'merhaba\\n', ('${a.serverIp}', 12000))`, 'reply, addr = sock.recvfrom(1024)', "print(reply.decode(), end='')", 'sock.close()'];
+  const serverCode = udp ? SERVER_UDP : SERVER_TCP;
+  const clientCode = udp ? CLIENT_UDP : CLIENT_TCP;
+  const call = (lane: string, at: number, text: string) => gen.states.push({ lane, at, text });
+  const code = (t: number, term: 'terminal-sunucu' | 'terminal-istemci', line: number) => gen.highlight(t, term, line);
+  const arrow = (t: number, key: string, out: boolean, label: string, flags: number, text?: string) =>
+    gen.msgs.push({ key, from: out ? C : S, to: out ? S : C, start: t, label, reply: !out, lost: false, fixed: true, frame: frame(out, flags, text), name: { key: `cerceve-soket-${key}` } });
+  let t = 1;
+  if (running) {
+    // Sunucu hazırlanır: soket açılır, porta bağlanır, TCP'de dinlemeye geçer.
+    call(S, 0, 'socket()');
+    code(1, 'terminal-sunucu', 2);
+    call(S, 1, 'bind()');
+    code(1, 'terminal-sunucu', 3);
+    gen.note(1, { key: udp ? 'soket-udp-bind' : 'soket-bind' });
+    gen.title(1, { key: 'b-soket-sunucu' });
+    if (!udp) {
+      call(S, 2, 'listen()');
+      code(2, 'terminal-sunucu', 4);
+      gen.note(2, { key: 'soket-listen' });
+      gen.title(2, { key: 'b-soket-listen' });
+      call(S, 3, 'accept()');
+      code(3, 'terminal-sunucu', 5);
+      gen.note(3, { key: 'soket-accept' });
+      gen.title(3, { key: 'b-soket-accept' });
+      t = 4;
+    } else {
+      call(S, 2, 'recvfrom()');
+      code(2, 'terminal-sunucu', 4);
+      gen.note(2, { key: 'soket-recvfrom' });
+      gen.title(2, { key: 'b-soket-recvfrom' });
+      t = 3;
+    }
+  } else {
+    gen.note(1, { key: 'soket-sunucu-yok' });
+    gen.title(1, { key: 'b-soket-sunucu-yok' });
+    t = 2;
+  }
+  call(C, t, 'socket()');
+  code(t, 'terminal-istemci', 2);
+  gen.note(t, { key: 'soket-istemci-socket' });
+  gen.title(t, { key: 'b-soket-istemci' });
+  t += 1;
+  if (!udp) {
+    call(C, t, 'connect()');
+    code(t, 'terminal-istemci', 3);
+    gen.note(t, { key: 'soket-connect' });
+    gen.title(t, { key: 'b-soket-connect' });
+    arrow(t, 'syn', true, 'SYN', 0x002);
+    cSeq += 1;
+    if (!running) {
+      arrow(t + 1, 'rst', false, 'RST,ACK', 0x014);
+      gen.note(t + 1, { key: 'soket-rst' });
+      gen.title(t + 1, { key: 'b-soket-rst' });
+      call(C, t + 2, 'refused');
+      gen.print(t + 2, 'terminal-istemci', 'ConnectionRefusedError: [Errno 111] Connection refused');
+      gen.note(t + 2, { key: 'soket-refused' });
+      gen.title(t + 2, { key: 'b-soket-refused' });
+      return finish(t + 3);
+    }
+    arrow(t + 1, 'synack', false, 'SYN,ACK', 0x012);
+    sSeq += 1;
+    gen.note(t + 1, { key: 'soket-synack' });
+    gen.title(t + 1, { key: 'b-soket-el-sikisma' });
+    arrow(t + 2, 'ack', true, 'ACK', 0x010);
+    gen.note(t + 2, { key: 'soket-accept-doner' });
+    gen.title(t + 2, { key: 'b-soket-el-sikisma' });
+    t += 3;
+    call(S, t, 'recv()');
+    code(t, 'terminal-sunucu', 6);
+    call(C, t, 'sendall()');
+    code(t, 'terminal-istemci', 4);
+    arrow(t, 'veri', true, 'merhaba', 0x018, MSG);
+    cSeq += MSG.length;
+    gen.note(t, { key: 'soket-sendall' });
+    gen.title(t, { key: 'b-soket-gonder' });
+    t += 1;
+    call(S, t, 'sendall()');
+    code(t, 'terminal-sunucu', 7);
+    call(C, t, 'recv()');
+    code(t, 'terminal-istemci', 5);
+    arrow(t, 'cevap', false, 'MERHABA', 0x018, REPLY);
+    sSeq += REPLY.length;
+    gen.note(t, { key: 'soket-cevap' });
+    gen.title(t, { key: 'b-soket-cevap' });
+    t += 1;
+    gen.print(t, 'terminal-istemci', 'MERHABA');
+    code(t, 'terminal-istemci', 6);
+    call(C, t, 'close()');
+    arrow(t, 'fin1', true, 'FIN', 0x011);
+    gen.note(t, { key: 'soket-close-istemci' });
+    gen.title(t, { key: 'b-soket-kapat' });
+    t += 1;
+    call(S, t, 'close()');
+    code(t, 'terminal-sunucu', 9);
+    arrow(t, 'fin2', false, 'FIN', 0x011);
+    gen.note(t, { key: 'soket-close-sunucu' });
+    gen.title(t, { key: 'b-soket-kapat' });
+    return finish(t + 1);
+  }
+  // UDP: bağlantı yok; istemci doğrudan sendto ile datagram gönderir.
+  call(C, t, 'sendto()');
+  code(t, 'terminal-istemci', 4);
+  arrow(t, 'veri', true, 'merhaba', 0, MSG);
+  gen.note(t, { key: 'soket-sendto' });
+  gen.title(t, { key: 'b-soket-gonder' });
+  t += 1;
+  call(C, t, 'recvfrom()');
+  code(t, 'terminal-istemci', 5);
+  if (!running) {
+    gen.msgs.push({ key: 'icmp', from: S, to: C, start: t, label: 'ICMP unreachable', reply: true, lost: false, fixed: true });
+    gen.note(t, { key: 'soket-udp-icmp' });
+    gen.title(t, { key: 'b-soket-icmp' });
+    gen.waits.push({ lane: C, start: t, end: t + 2.6, label: '2 s' });
+    call(C, t + 3, 'timeout');
+    gen.print(t + 3, 'terminal-istemci', 'TimeoutError: timed out');
+    gen.note(t + 3, { key: 'soket-udp-timeout' });
+    gen.title(t + 3, { key: 'b-soket-timeout' });
+    return finish(t + 4);
+  }
+  call(S, t, 'sendto()');
+  code(t, 'terminal-sunucu', 5);
+  arrow(t, 'cevap', false, 'MERHABA', 0, REPLY);
+  gen.note(t, { key: 'soket-udp-cevap' });
+  gen.title(t, { key: 'b-soket-cevap' });
+  t += 1;
+  gen.print(t, 'terminal-istemci', 'MERHABA');
+  code(t, 'terminal-istemci', 6);
+  call(C, t, 'close()');
+  call(S, t, 'close()');
+  code(t, 'terminal-sunucu', 6);
+  gen.note(t, { key: 'soket-udp-kapat' });
+  gen.title(t, { key: 'b-soket-kapat' });
+  return finish(t + 1);
+
+  function finish(last: number) {
+    return buildSequence(
+      gen,
+      spec,
+      prefix,
+      { title: { key: udp ? 'baslik-soket-udp' : 'baslik-soket-tcp' }, body: [{ key: udp ? 'giris-soket-udp' : 'giris-soket-tcp' }, ...(running ? [] : [{ key: 'giris-soket-kapali' }])] },
+      { 'terminal-sunucu': { title: 'server.py', text: serverCode.join('\n') }, 'terminal-istemci': { title: 'client.py', text: clientCode.join('\n') } },
+      last,
+    );
+  }
 }
