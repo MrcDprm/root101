@@ -89,11 +89,21 @@ interface Props {
   readonly labels: Readonly<Record<string, string>>;
   readonly netLabel: string;
   readonly hostLabel: string;
+  // Değiştirilebilen bitler düğme olur; tıklanınca satırın anahtarı ve bitin satırdaki sırası bildirilir.
+  readonly selection?: BitSelection | undefined;
+}
+
+export interface BitSelection {
+  // Seçili bit, satır anahtarı ve sırasıyla, örneğin veri:3.
+  readonly selected: string | null;
+  readonly editable: (row: string, index: number) => boolean;
+  readonly name: (row: string, index: number, bit: string) => string;
+  readonly onSelect: (row: string, index: number) => void;
 }
 
 // Bit satırları gruplar halinde. Önek verildiğinde ağ ve cihaz bitleri iki renkle ayrılır;
 // işaretli bitlerin anlamı konunun satır adlarında isaret-k gibi anahtarlarla yazılır.
-export default function BitIzgarasi({ rows, prefix, labels, netLabel, hostLabel, layout = { group: 8, numbered: false }, diff = null, borrow = null, borrowLabel = '' }: Props) {
+export default function BitIzgarasi({ rows, prefix, labels, netLabel, hostLabel, layout = { group: 8, numbered: false }, diff = null, borrow = null, borrowLabel = '', selection }: Props) {
   const width = Math.max(0, ...rows.map((r) => r.offset + r.bits.length));
   const parts = groups(width, layout.group);
   const legend = marksIn(rows).filter((m) => labels[`isaret-${m}`]);
@@ -122,32 +132,54 @@ export default function BitIzgarasi({ rows, prefix, labels, netLabel, hostLabel,
           </span>
         </div>
       )}
-      {rows.map((r) => (
-        <div className="bit-satir" key={r.id} data-odak={r.id === focus ? '' : undefined} style={r.opacity < 1 ? { opacity: r.opacity } : undefined}>
-          <span className="bit-ad">{labels[r.key] ?? r.key}</span>
-          <span className="bitler" aria-hidden="true">
-            {parts.map((g, o) => (
-              <span className="oktet" key={o}>
-                {g.map((index) => {
-                  const b = r.bits[index - r.offset];
-                  if (b === undefined) return <span key={index} className="bit bos" />;
-                  const part = prefix === null ? '' : index < prefix ? ' ag' : ' cihaz';
-                  const edge = prefix !== null && index === prefix && prefix > 0 ? ' sinir' : '';
-                  const m = r.marks[index - r.offset] ?? '.';
-                  const extra = `${index === diff ? ' fark' : ''}${borrow && index >= borrow.from && index < borrow.to ? ' odunc' : ''}${isMark(m) ? ` ${MARKS[m]}` : ''}`;
-                  return (
-                    <span key={index} className={`bit${b === '1' ? ' bir' : ''}${part}${edge}${extra}`}>
-                      {b}
-                    </span>
-                  );
-                })}
-              </span>
-            ))}
-          </span>
-          <span className="yazisiz">{r.bits}</span>
-          <span className="bit-deger">{r.value}</span>
-        </div>
-      ))}
+      {rows.map((r) => {
+        // Değiştirilebilen biti olan satırda düğmeler ekran okuyucuya açıktır; diğer hücreler gizli kalır.
+        const editable = (i: number) => !!selection && i >= 0 && i < r.bits.length && r.opacity >= 0.5 && selection.editable(r.key, i);
+        const live = !!selection && [...r.bits].some((_, i) => editable(i));
+        return (
+          <div className="bit-satir" key={r.id} data-odak={r.id === focus ? '' : undefined} style={r.opacity < 1 ? { opacity: r.opacity } : undefined}>
+            <span className="bit-ad">{labels[r.key] ?? r.key}</span>
+            <span className="bitler" aria-hidden={live ? undefined : true}>
+              {parts.map((g, o) => (
+                <span className="oktet" key={o}>
+                  {g.map((index) => {
+                    const b = r.bits[index - r.offset];
+                    if (b === undefined) return <span key={index} className="bit bos" />;
+                    const part = prefix === null ? '' : index < prefix ? ' ag' : ' cihaz';
+                    const edge = prefix !== null && index === prefix && prefix > 0 ? ' sinir' : '';
+                    const m = r.marks[index - r.offset] ?? '.';
+                    const extra = `${index === diff ? ' fark' : ''}${borrow && index >= borrow.from && index < borrow.to ? ' odunc' : ''}${isMark(m) ? ` ${MARKS[m]}` : ''}`;
+                    const className = `bit${b === '1' ? ' bir' : ''}${part}${edge}${extra}`;
+                    const at = index - r.offset;
+                    if (selection && editable(at)) {
+                      const id = `${r.key}:${at}`;
+                      return (
+                        <button
+                          key={index}
+                          type="button"
+                          className={`${className} degisir${selection.selected === id ? ' secili' : ''}`}
+                          aria-label={selection.name(r.key, at, b)}
+                          aria-pressed={selection.selected === id}
+                          onClick={() => selection.onSelect(r.key, at)}
+                        >
+                          {b}
+                        </button>
+                      );
+                    }
+                    return (
+                      <span key={index} className={className} aria-hidden={live ? true : undefined}>
+                        {b}
+                      </span>
+                    );
+                  })}
+                </span>
+              ))}
+            </span>
+            <span className="yazisiz">{r.bits}</span>
+            <span className="bit-deger">{r.value}</span>
+          </div>
+        );
+      })}
       {prefix !== null && (
         <p className="bit-acik">
           <span className="ornek ag" aria-hidden="true" /> {netLabel} /{prefix}

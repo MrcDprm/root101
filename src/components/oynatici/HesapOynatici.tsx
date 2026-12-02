@@ -9,7 +9,9 @@ import BitIzgarasi, { bitRows, borrowOf, diffOf, layoutOf, prefixOf } from '@/co
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { frameToScene, tableOf, terminals } from '@/lib/ag.ts';
 import { HEADER_NARROW, HEADER_WIDE, headerCells } from '@/lib/baslik.ts';
-import { buildTimeline, generators, textKeyOf, type GeneratorId, type NumberField } from '@/lib/hesap/index.ts';
+import { calcEditTexts } from '@/i18n/hesap-deney.ts';
+import { focusStep, type InputEdit } from '@/lib/hesap/duzenleme.ts';
+import { buildTimeline, editsFor, generators, hasEdits, textKeyOf, type GeneratorId, type NumberField } from '@/lib/hesap/index.ts';
 import { barOf, headerOf } from '@/lib/hesap/parcalama.ts';
 import { signalOf } from '@/lib/hesap/hatkodlama.ts';
 import { SIGNAL_NARROW, SIGNAL_WIDE } from '@/lib/sinyal.ts';
@@ -57,7 +59,11 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   });
   const built = box.result;
   const error = box.error === null ? null : (errors[box.error] ?? box.error);
-  const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(built.timeline);
+  // Sahneden bir değişiklik yapılınca oynatıcı, değişikliğin ilgili olduğu adımdan oynar; kutudan hesaplatınca baştan başlar.
+  const [resume, setResume] = useState<{ step: number; play: boolean } | null>(null);
+  // Girdi en son sahneden mi değişti; kutudan hesaplatınca kişi girdiyi zaten kutuda görür.
+  const [edited, setEdited] = useState(false);
+  const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(built.timeline, { resume });
   const rootRef = useRef<HTMLElement | null>(null);
   const narrow = useNarrow(rootRef);
 
@@ -77,6 +83,8 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   const header = headerOf(frame);
   const cells = header ? headerCells(header.frame, 0) : [];
   const [picked, setPicked] = useState<string | null>(null);
+  // Seçimin yapıldığı adım; telefonda aynı parça başka bir adımda yeniden seçilince kart yeniden açılır.
+  const [pickedStep, setPickedStep] = useState(-1);
   const pickedCell = cells.find((c) => c.id === picked);
   // Sinyal sahnesi: satırın adına tıklayınca o kodlamanın kuralı açılır.
   const signal = signalOf(frame);
@@ -98,8 +106,50 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   }
   const pickedPart = picked && chartParts[picked] ? parts[chartParts[picked] as string] : undefined;
 
+  // Bit ızgarası: değiştirilebilen bir bite tıklanınca kart, o bitle yapılabilecek değişiklikleri gösterir.
+  // Seçim bit:veri:3 gibi yazılır; satır o adımda görünmüyorsa kart kapanır.
+  const rows = bitRows(frame);
+  const editable = hasEdits(generator);
+  const pickedBit = picked?.startsWith('bit:') ? picked.slice(4) : null;
+  const pickedRowKey = pickedBit?.split(':')[0];
+  const pickedBitRow = pickedBit ? rows.find((r) => r.key === pickedRowKey && r.opacity >= 0.5) : undefined;
+  const bitEdits = pickedBit && pickedBitRow ? editsFor(generator, box.committed, pickedBit) : [];
+  // Düğme metinleri değerleri olduğu gibi yazar; checksum'da harf | ya da @ olabilir, ayrıca işlenmez.
+  const edit: Readonly<Record<string, string>> = calcEditTexts[ui.lang === 'en' ? 'en' : 'tr'];
+  const rowName = (row: string) => rowLabels[row] ?? row;
+  const bitSelection = editable
+    ? {
+        selected: pickedBitRow ? pickedBit : null,
+        editable: (row: string, index: number) => editsFor(generator, box.committed, `${row}:${index}`).length > 0,
+        name: (row: string, index: number, bit: string) => fill(ui.bitName, { satir: rowName(row), n: index + 1, deger: bit }),
+        onSelect: (row: string, index: number) => {
+          const id = `bit:${row}:${index}`;
+          const reopen = narrow && pickedStep !== player.step;
+          // İncelemek ya da değiştirmek için bir bit seçen kişi için oynatma durur.
+          dispatch({ type: 'pause' });
+          setPickedStep(player.step);
+          setPicked((s) => (s === id && !reopen ? null : id));
+        },
+      }
+    : undefined;
+  const applyEdit = (e: InputEdit) => {
+    if (!box.apply(e.input)) return;
+    const next = buildTimeline(generator, e.input);
+    setResume({ step: next.ok ? focusStep(next.timeline.steps.map((s) => s.id), e.focus) : 0, play: true });
+    setEdited(true);
+    setPicked(null);
+  };
+  const backToFirst = () => {
+    box.apply(input);
+    setResume({ step: 0, play: false });
+    setEdited(false);
+    setPicked(null);
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    setResume(null);
+    setEdited(false);
     box.submit();
   };
 
@@ -223,6 +273,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
         netLabel={ui.networkPart}
         hostLabel={ui.hostPart}
         borrowLabel={ui.borrowedBits}
+        selection={bitSelection}
       />
       {range && (
         <p className="aralik" style={typeof range.opacity === 'number' ? { opacity: range.opacity } : undefined}>
@@ -233,9 +284,26 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
     </div>
   );
 
-  // Seçilen parçanın kartı; seçim yoksa sahnenin türüne göre ipucu. Bit ızgarasında seçilecek parça yoktur.
+  // Seçilen parçanın kartı; seçim yoksa sahnenin türüne göre ipucu.
   const close = () => setPicked(null);
-  const cardNode = pickedCell ? (
+  const cardNode = pickedBit && pickedBitRow ? (
+    <BilgiKarti
+      content={{ kind: 'device', title: fill(ui.bitCard, { satir: rowName(pickedBitRow.key), n: Number(pickedBit.split(':')[1]) + 1 }), text: ui.bitEditText }}
+      ui={ui}
+      onClose={close}
+      controls={
+        <div className="deney" role="group" aria-label={ui.labTry}>
+          <div className="deney-secenekler">
+            {bitEdits.map((e) => (
+              <button key={e.input} type="button" className="deney-dugme birincil" onClick={() => applyEdit(e)}>
+                {fill(edit[e.label.key] ?? e.label.key, e.label.vars ?? {})}
+              </button>
+            ))}
+          </div>
+        </div>
+      }
+    />
+  ) : pickedCell ? (
     <BilgiKarti content={{ kind: 'device', title: pickedCell.name, text: ui.lang === 'en' ? pickedCell.en : pickedCell.tr }} ui={ui} onClose={close} />
   ) : pickedPart ? (
     <BilgiKarti content={{ kind: 'device', title: pickedPart.ad, text: pickedPart.rol }} ui={ui} onClose={close} />
@@ -247,7 +315,19 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
     <p className="ipucu secim-ipucu">{ui.chartHint}</p>
   ) : signal ? (
     <p className="ipucu secim-ipucu">{ui.signalHint}</p>
+  ) : editable ? (
+    <p className="ipucu secim-ipucu">{ui.bitHint}</p>
   ) : null;
+  // Sahneden yapılan değişiklikten sonra adım kartının altında yeni girdi ve ilk girdiye dönüş düğmesi durur.
+  const notice =
+    edited && box.committed !== input.trim() ? (
+      <p className="deney-notu">
+        <span>{fill(ui.inputChanged, { girdi: box.committed })}</span>
+        <button type="button" className="deney-dugme" onClick={backToFirst}>
+          {ui.inputBack}
+        </button>
+      </p>
+    ) : null;
 
   // Sekmeler bütün adımlarda aynı kalsın diye, bir adımda bile görünen panel için sekme açılır.
   const hasTable = states.some((s) => tableOf(s));
@@ -330,12 +410,15 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
       onKeyDown={onKeyDown}
       scene={sceneNode}
       card={cardNode}
+      notice={notice}
       step={current}
       player={player}
       dispatch={dispatch}
       steps={steps}
       heading={extras.heading}
-      selectedId={pickedCell || pickedPart || (pickedRow && parts[pickedRow]) ? picked : null}
+      selectedId={pickedCell || pickedPart || (pickedRow && parts[pickedRow]) || (pickedBit && pickedBitRow) ? picked : null}
+      selectKey={pickedStep}
+      onDismissCard={close}
       stepIndex={player.step}
       focusKey={`${player.step}-${player.progress > 0.5 ? 1 : 0}`}
       tabs={tabs}

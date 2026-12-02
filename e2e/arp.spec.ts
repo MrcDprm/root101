@@ -634,9 +634,17 @@ async function shootSteps(page: Page, prefix: string, count: number, project: st
   return bar;
 }
 
+// Bit ızgarasında değiştirilebilen hücreler 24 pikselden küçüktür; 24 bitlik bir satır o boyda sahneye sığmaz.
+// WCAG 2.5.8'in eşdeğer kontrol istisnası: aynı değişiklik Kendin dene kutusundan yapılabilir. Yalnızca bu hücreler
+// hedef boyu kuralından ayrılır, diğer bütün kurallar onlar için de denetlenir.
+const smallBitCell = (v: { id: string }, n: { html: string }) => v.id === 'target-size' && n.html.startsWith('<button') && n.html.includes(' degisir');
+
 async function noViolations(page: Page) {
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  const violations = result.violations
+    .map((v) => ({ id: v.id, nodes: v.nodes.filter((n) => !smallBitCell(v, n)) }))
+    .filter((v) => v.nodes.length > 0);
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 }
 
 test.describe('HTTP', () => {
@@ -936,6 +944,33 @@ test.describe('CRC', () => {
     await openTopic(page, 'crc');
     await page.locator('.adim-cubugu button').nth(3).click();
     await noViolations(page);
+  });
+
+  // Karar kaydı 002: sahnede bir bite tıklayıp yolda bozulmasını seçince girdi değişir ve konu o adımdan oynar.
+  test('gönderilen bir bit yolda bozulunca alıcı bozulmayı görür', async ({ page }) => {
+    await openTopic(page, 'crc');
+    await page.locator('.adim-cubugu button').nth(7).click();
+    await page.getByRole('button', { name: 'Gönderilen, 4. bit, değeri 1' }).click();
+    await expect(page.locator('.bilgi h3')).toHaveText('Gönderilen, 4. bit');
+    await noViolations(page);
+    await page.getByRole('button', { name: 'Yolda bu bit bozulsun' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Girdi değişti: 101110 1001 4');
+    await expect(page.locator('.bit.i-x')).toHaveCount(1);
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aciklama h2')).toContainText('bozulma görüldü');
+
+    // Aynı bite yeniden tıklamak bozulmayı kaldırır; ilk girdiye dönüş notu da kaldırır.
+    await page.getByRole('button', { name: 'Alıcıya gelen, 4. bit, değeri 0' }).click();
+    await page.getByRole('button', { name: 'Bu bit bozulmasın' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(page.locator('.aciklama h2')).toHaveText('Alıcının kalanı 000');
+
+    await page.getByRole('button', { name: 'Gönderilen, 1. bit, değeri 1' }).click();
+    await page.getByRole('button', { name: 'Yolda bu bit bozulsun' }).click();
+    await page.getByRole('button', { name: 'İlk girdiye dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await openTab(page, 'Kendin dene');
+    await expect(page.locator('.deneme input')).toHaveValue('101110 1001');
   });
 });
 
