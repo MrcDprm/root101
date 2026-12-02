@@ -137,5 +137,13 @@ export function useInputBox<T, E>(initial: string, build: (input: string) => Bui
     setCommitted(draft.trim());
     return true;
   };
-  return { draft, setDraft, committed, error, result, submit };
+  // Girdiyi kutuya yazıp hemen dener; örneğin sahnede bir bite tıklayınca yapılan değişiklik böyle gelir.
+  const apply = (next: string) => {
+    if (!build(next).ok) return false;
+    setDraftState(next);
+    setError(null);
+    setCommitted(next.trim());
+    return true;
+  };
+  return { draft, setDraft, committed, error, result, submit, apply };
 }
