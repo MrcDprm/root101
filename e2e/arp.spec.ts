@@ -1470,3 +1470,37 @@ test.describe('DHCP ve NAT deneyi', () => {
     await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/nat-deney.png` });
   });
 });
+
+test.describe('traceroute ve HTTP deneyi', () => {
+  async function open(page: Page, slug: string) {
+    await page.goto(`/${slug}/`);
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+  async function pick(page: Page, id: string) {
+    await page.locator(`[data-id="${id}"]`).first().focus();
+    await page.keyboard.press('Enter');
+  }
+
+  test('router sessiz kalınca traceroute ilk atlamaya yıldız yazar', async ({ page }, info) => {
+    await open(page, 'icmp-traceroute');
+    await pick(page, 'router');
+    await page.locator('.deney').getByRole('radio', { name: 'Sessiz kalır' }).click();
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Hedefe varıldı');
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/trace-deney.png` });
+    await openTab(page, 'Terminal traceroute');
+    await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('1  *');
+  });
+
+  test('bağlantı her cevaptan sonra kapanınca ikinci dosya için yeni bağlantı açılır', async ({ page }, info) => {
+    await open(page, 'http');
+    await pick(page, 'sunucu');
+    await page.locator('.deney').getByRole('radio', { name: 'Her cevaptan sonra kapanır' }).click();
+    const labels = await page.locator('.adim-cubugu button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+    expect(labels.some((l) => l.includes('Yeni bağlantı'))).toBe(true);
+    await page.locator('.adim-cubugu button').last().click();
+    await page.waitForTimeout(200);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/http-deney.png` });
+  });
+});
