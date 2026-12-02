@@ -7,12 +7,13 @@ zorluk: orta
 sure: 10
 girdi:
   etiket: 'Try it: data and generator'
-  ipucu: Enter the data and, after a space, the generator, for example 1101011111 10011. The data can be 4 to 10 bits and the generator 3 to 6 bits.
+  ipucu: Enter the data and, after a space, the generator, for example 1101011111 10011. The data can be 4 to 10 bits and the generator 3 to 6 bits. Add one more number and the sent bit at that position is corrupted on the way, for example 101110 1001 4. You can also click a bit in the scene to change it.
 hatalar:
   format: Enter the data and the generator using only 0 and 1, separated by a space, for example 101110 1001.
   veri: The data must be 4 to 10 bits long.
   uretec: The generator must be 3 to 6 bits long.
   bas: The first bit of the generator must be 1, otherwise its degree drops by one.
+  konum: The position of the corrupted bit must be between 1 and the number of sent bits, which is the data plus the remainder.
 satirlar:
   veri: Data D
   uretec: Generator G
@@ -21,10 +22,12 @@ satirlar:
   sonuc: XOR result
   kalan: Remainder R
   gonderilen: Sent
+  alinan: Received
   alici: Receiver's remainder
   konum: Position
   isaret-k: Place of the remainder
   isaret-h: Generator
+  isaret-x: Bit corrupted on the way
 cozumluSoru:
   soru: The data is 1101011111 and the generator 10011. How many bits is the CRC and what is its value?
   adimlar:
@@ -91,4 +94,13 @@ adimlar:
   kontrol:
     baslik: Receiver's remainder {alici}
     metin: The receiver divides the incoming {gonderilen} by the same generator. The remainder is {alici}, all zeros, so no corruption was seen. A nonzero remainder would have caused the frame to be dropped.
+  bozulma:
+    baslik: Bit {bozuk} is corrupted on the way
+    metin: Bit {bozuk} of the sent {gonderilen} flips on the line, for example because of noise. The receiver gets {alinan}. It does not know which bit changed.
+  yakalandi:
+    baslik: Receiver's remainder {alici}, corruption seen
+    metin: The receiver divides the incoming {alinan} by the same generator. The remainder is {alici}, which is not zero. So at least one bit was corrupted on the way and the frame is dropped. CRC does not tell which bit changed, it only sees that something did.
+  kacti:
+    baslik: Receiver's remainder {alici}, corruption missed
+    metin: The remainder is zero, yet bit {bozuk} was corrupted. Only one bit of this generator is 1, and such a generator cannot see single-bit corruption. Every generator with at least two 1 bits sees all single-bit corruption.
 ---

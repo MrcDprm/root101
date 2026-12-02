@@ -1,8 +1,10 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
+import { flipBit, otherBit, parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // CRC: gönderilecek D bitlerinin sonuna r sıfır eklenir ve sonuç, r+1 bitlik G üretecine
 // elde ve borç olmadan, yani XOR ile bölünür. Bölümden kalan r bit, R, verinin sonuna eklenip gönderilir.
 // Alıcı gelen D ve R'yi aynı G'ye böler; kalan sıfır değilse iletimde bit bozulmuştur.
+// Girdinin isteğe bağlı üçüncü parçası, gönderilen bitlerden yolda bozulanın 1'den başlayan konumudur.
 
 export const MIN_DATA = 4;
 export const MAX_DATA = 10;
@@ -12,13 +14,15 @@ export const MAX_GEN = 6;
 export interface CrcInput {
   readonly data: string;
   readonly gen: string;
+  // Yolda bozulan bitin konumu; 0 ya da verilmemişse bit bozulmaz.
+  readonly error?: number;
 }
 
-export type CrcError = 'format' | 'veri' | 'uretec' | 'bas';
+export type CrcError = 'format' | 'veri' | 'uretec' | 'bas' | 'konum';
 export type Parsed = { readonly ok: true; readonly value: CrcInput } | { readonly ok: false; readonly error: CrcError };
 
 export function parseCrcInput(text: string): Parsed {
-  const m = /^\s*([01]+)\s+([01]+)\s*$/.exec(text);
+  const m = /^\s*([01]+)\s+([01]+)(?:\s+(\d{1,2}))?\s*$/.exec(text);
   if (!m) return { ok: false, error: 'format' };
   const data = m[1] ?? '';
   const gen = m[2] ?? '';
@@ -26,8 +30,12 @@ export function parseCrcInput(text: string): Parsed {
   if (gen.length < MIN_GEN || gen.length > MAX_GEN) return { ok: false, error: 'uretec' };
   // Üretecin ilk biti 1 olmalı; yoksa derecesi bir eksik olur ve kalan r bite sığmaz.
   if (gen[0] !== '1') return { ok: false, error: 'bas' };
-  return { ok: true, value: { data, gen } };
+  const error = Number(m[3] ?? 0);
+  if (error > data.length + gen.length - 1) return { ok: false, error: 'konum' };
+  return { ok: true, value: { data, gen, error } };
 }
+
+export const formatCrcInput = (i: CrcInput): string => `${i.data} ${i.gen}${i.error ? ` ${i.error}` : ''}`;
 
 const xorAt = (bits: string, gen: string, at: number): string =>
   bits
@@ -57,7 +65,8 @@ export function crcDivide(bits: string, gen: string): { readonly steps: XorStep[
 
 export const crcOf = (i: CrcInput): string => crcDivide(i.data + '0'.repeat(i.gen.length - 1), i.gen).remainder;
 
-export const CRC_STEP_IDS = ['veri', 'sifir', 'xor', 'kalan', 'gonder', 'kontrol'] as const;
+// Son adım üçünden biridir: bozulma yoksa kontrol, bozulma alıcının kalanında görülürse yakalandi, görülmezse kacti.
+export const CRC_STEP_IDS = ['veri', 'sifir', 'xor', 'kalan', 'gonder', 'bozulma', 'kontrol', 'yakalandi', 'kacti'] as const;
 
 // Bitlerin işaretleri: işi biten baştaki bitler soluk, kalanın yeri kontrol rengiyle.
 const marksFor = (length: number, done: number, tail: number): string => 'd'.repeat(done) + '.'.repeat(length - done - tail) + 'k'.repeat(tail);
@@ -67,7 +76,9 @@ export function crcTimeline(i: CrcInput): Timeline {
   const padded = i.data + '0'.repeat(r);
   const { steps: xors, remainder } = crcDivide(padded, i.gen);
   const sent = i.data + remainder;
-  const check = crcDivide(sent, i.gen).remainder;
+  const error = i.error ?? 0;
+  const received = error ? flipBit(sent, error - 1) : sent;
+  const check = crcDivide(received, i.gen).remainder;
   const rows: string[][] = [];
   const base = {
     kind: 'vars',
@@ -83,6 +94,8 @@ export function crcTimeline(i: CrcInput): Timeline {
     sonra: '',
     kalan: remainder,
     gonderilen: sent,
+    alinan: received,
+    bozuk: error,
     alici: check,
   };
   const steps: { id: string; duration?: number; patch: StatePatch }[] = [
@@ -138,15 +151,57 @@ export function crcTimeline(i: CrcInput): Timeline {
         formul: { kind: 'formula', text: `${i.data} ${'0'.repeat(r)} XOR ${remainder} = ${sent}` },
       },
     },
-    {
-      id: 'kontrol',
+  );
+  if (error) {
+    steps.push({
+      id: 'bozulma',
       duration: 900,
       patch: {
-        'satir-uretec': { kind: 'bits', key: 'uretec', bits: i.gen, value: i.gen, order: 2 },
-        'satir-kalan': { kind: 'bits', key: 'alici', bits: check, value: check, offset: i.data.length, marks: 'k'.repeat(r), order: 3 },
-        formul: { text: `${sent} mod ${i.gen} = ${check}` },
+        'satir-alinan': { kind: 'bits', key: 'alinan', bits: received, value: received, marks: '.'.repeat(error - 1) + 'x' + '.'.repeat(sent.length - error), order: 1.5 },
       },
+    });
+  }
+  steps.push({
+    id: !error ? 'kontrol' : check.includes('1') ? 'yakalandi' : 'kacti',
+    duration: 900,
+    patch: {
+      'satir-uretec': { kind: 'bits', key: 'uretec', bits: i.gen, value: i.gen, order: 2 },
+      'satir-kalan': { kind: 'bits', key: 'alici', bits: check, value: check, offset: i.data.length, marks: 'k'.repeat(r), order: 3 },
+      formul: { text: `${received} mod ${i.gen} = ${check}` },
     },
-  );
+  });
   return { initial: {}, steps };
+}
+
+// Sahneden değiştirme: verinin ve üretecin bitleri çevrilir, gönderilen ya da alınan bitlerden biri yolda bozulur.
+// Üretecin ilk biti değiştirilemez, 1 olmak zorundadır. Bölünenin veri kısmı veriyle aynı bitlerdir.
+export function crcEdits(text: string, part: string): InputEdit[] {
+  const parsed = parseCrcInput(text);
+  const p = parseBitPart(part);
+  if (!parsed.ok || !p) return [];
+  const i = parsed.value;
+  const flipData = (index: number): InputEdit[] => {
+    const b = i.data[index];
+    return b === undefined ? [] : [{ label: { key: 'cevir', vars: { yeni: otherBit(b) } }, input: formatCrcInput({ ...i, data: flipBit(i.data, index) }), focus: 'veri' }];
+  };
+  switch (p.row) {
+    case 'veri':
+    case 'bolunen':
+      return flipData(p.index);
+    case 'uretec': {
+      const b = i.gen[p.index];
+      if (b === undefined || p.index === 0) return [];
+      return [{ label: { key: 'cevir', vars: { yeni: otherBit(b) } }, input: formatCrcInput({ ...i, gen: flipBit(i.gen, p.index) }), focus: 'veri' }];
+    }
+    case 'gonderilen':
+    case 'alinan': {
+      const pos = p.index + 1;
+      if (pos > i.data.length + i.gen.length - 1) return [];
+      return i.error === pos
+        ? [{ label: { key: 'bozma' }, input: formatCrcInput({ ...i, error: 0 }), focus: 'kontrol' }]
+        : [{ label: { key: 'boz' }, input: formatCrcInput({ ...i, error: pos }), focus: 'bozulma' }];
+    }
+    default:
+      return [];
+  }
 }
