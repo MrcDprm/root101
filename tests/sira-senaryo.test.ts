@@ -5,6 +5,8 @@ import udpTopic from '../icerik/ag/06-tasima/udp/konu.ts';
 import flowTopic from '../icerik/ag/06-tasima/akis-kontrolu/konu.ts';
 import dhcpTopic from '../icerik/ag/05-ag/dhcp/konu.ts';
 import natTopic from '../icerik/ag/05-ag/nat/konu.ts';
+import traceTopic from '../icerik/ag/05-ag/icmp-traceroute/konu.ts';
+import httpTopic from '../icerik/ag/07-uygulama/http/konu.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
 import { renderPart } from '../src/lib/deney.ts';
 import type { NetworkTopic, SequenceTopic } from '../src/lib/konu.ts';
@@ -22,6 +24,8 @@ const udp = seq(udpTopic);
 const flow = seq(flowTopic);
 const dhcp = seq(dhcpTopic);
 const nat = seq(natTopic);
+const trace = seq(traceTopic);
+const http = seq(httpTopic);
 const STYLE = /[()"“”«»âÂ]/;
 
 function run(topic: SequenceTopic, p: SeqParams) {
@@ -152,6 +156,48 @@ describe('NAT deneyi', () => {
   });
 });
 
+describe('traceroute deneyi', () => {
+  it('dersteki okları aynı kimliklerle yeniden üretir', () => {
+    expect(arrowKeys(run(trace, trace.lab!.lesson).last)).toEqual(arrowKeys(resolveStates(trace.timeline).at(-1) ?? {}));
+  });
+
+  it('router sessiz kalırsa ilk satır yıldız olur, hedefe yine varılır', () => {
+    const { term, keys } = run(trace, { router: 'sessiz', sunucu: 'port', lost: [] });
+    expect(term('terminal-traceroute')).toContain(' 1  *');
+    expect(term('terminal-traceroute')).toContain(' 2  203.0.113.80');
+    expect(keys).toContain('trace-hedef');
+  });
+
+  it('sunucu güvenlik duvarıyla sessizse traceroute atlama sınırında durur', () => {
+    const { term, keys } = run(trace, { router: 'cevap', sunucu: 'firewall', lost: [] });
+    expect(term('terminal-traceroute')).toContain(' 4  *');
+    expect(keys).toContain('trace-sinir');
+  });
+});
+
+describe('HTTP deneyi', () => {
+  const labels = (s: SceneState) =>
+    Object.values(s)
+      .filter((e) => e.kind === 'message')
+      .map((e) => String(e.label))
+      .sort();
+
+  it('dersteki altı oku aynı yazılarla yeniden üretir', () => {
+    expect(labels(run(http, http.lab!.lesson).last)).toEqual(labels(resolveStates(http.timeline).at(-1) ?? {}));
+  });
+
+  it('bağlantı her cevaptan sonra kapanırsa ikinci dosya için yeni el sıkışma olur', () => {
+    const { last, term } = run(http, { baglanti: 'kisa', onbellek: 'yok', sayfa: 'var', lost: [] });
+    expect(labels(last).filter((l) => l === 'SYN')).toHaveLength(2);
+    expect(term('terminal-curl')).toContain('Connection: close');
+  });
+
+  it('önbellekteki dosya için 304, olmayan sayfa için 404 döner', () => {
+    expect(labels(run(http, { baglanti: 'kalici', onbellek: 'var', sayfa: 'var', lost: [] }).last)).toContain('304 Not Modified');
+    expect(labels(run(http, { baglanti: 'kalici', onbellek: 'yok', sayfa: 'yok', lost: [] }).last)).toContain('404 Not Found');
+  });
+});
+
 const TCP_LOSSES = [[], ['syn.1'], ['synack.1'], ['ack.1'], ['fin-a.1'], ['ackfin-a.1'], ['fin-b.1'], ['ackfin-b.1'], ['syn.1', 'synack.1'], ['ackfin-b.1', 'ackfin-b.2'], ['rst.1']];
 const UDP_LOSSES = [[], ['q0.1'], ['r0.1'], ['q0.1', 'q0.2'], ['q1.1', 'r2.1'], ['q0.1', 'r0.2', 'q0.3']];
 const cases: [string, SequenceTopic, SeqParams][] = [
@@ -161,6 +207,16 @@ const cases: [string, SequenceTopic, SeqParams][] = [
       [3, 6].flatMap((segments) =>
         [[], ['ack.1'], ['upd.1'], ['probe.1'], ['pack.1'], ['ack.1', 'upd.1']].map((lost): [string, SequenceTopic, SeqParams] => [`akış ${buffer} ${read} ${segments} ${lost.join(',') || 'kayıpsız'}`, flow, { buffer, read, segments, lost }]),
       ),
+    ),
+  ),
+  ...['kalici', 'kisa'].flatMap((baglanti) =>
+    ['yok', 'var'].flatMap((onbellek) =>
+      ['var', 'yok'].map((sayfa): [string, SequenceTopic, SeqParams] => [`http ${baglanti} ${onbellek} ${sayfa}`, http, { baglanti, onbellek, sayfa, lost: [] }]),
+    ),
+  ),
+  ...['cevap', 'sessiz'].flatMap((router) =>
+    ['port', 'firewall'].flatMap((sunucu) =>
+      [[], ['p1.1'], ['r1.1'], ['p2.1'], ['r2.1'], ['p1.1', 'p2.1'], ['r2.1', 'p3.1']].map((lost): [string, SequenceTopic, SeqParams] => [`trace ${router} ${sunucu} ${lost.join(',') || 'kayıpsız'}`, trace, { router, sunucu, lost }]),
     ),
   ),
   ...['var', 'yok'].flatMap((gelen) =>
@@ -180,6 +236,8 @@ it(`${cases.length} deney ayarının her adımı geçerli, metinleri eksiksiz ve
   const problems: string[] = [];
   for (const [name, topic, p] of cases) {
     const { r, states, keys } = run(topic, p);
+    // Her adımın kendi başlığı olmalı; başlıksız adım adım çubuğunda Devam diye görünür.
+    for (const x of r.texts.filter((y) => y.title.key === 'b-devam')) problems.push(`${name.split(' ')[0]}: başlıksız adım: ${x.body.map((b) => b.key).join(',')}`);
     if (topic === flow && !keys.includes('akis-son')) problems.push(`${name}: veri ulaşmadı`);
     for (const f of Object.values(r.frames)) expect(() => encodeFrame(f)).not.toThrow();
     const names = Object.fromEntries(topic.sequence.lanes.map((l) => [l.id, l.id]));
@@ -203,5 +261,5 @@ it(`${cases.length} deney ayarının her adımı geçerli, metinleri eksiksiz ve
       }
     }
   }
-  expect([...new Set(problems.map((x) => x.replace(/ adım \d+/, '')))].slice(0, 20)).toEqual([]);
+  expect([...new Set(problems.map((x) => x.replace(/ adım \d+/, '')))].slice(0, 40)).toEqual([]);
 }, 120_000);
