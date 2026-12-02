@@ -980,6 +980,8 @@ test.describe('Hamming kodu', () => {
     const bar = await shootSteps(page, 'hamming', 10, info.project.name);
     await bar.nth(0).click();
     await expect(page.locator('.bit.numara')).toHaveCount(7);
+    // Yerleşmemiş eşlik bitleri ? gösterir ve tıklanamaz; dört veri biti tıklanabilir.
+    await expect(page.locator('button.bit')).toHaveCount(4);
     await bar.nth(4).click();
     await expect(page.locator('.bit-deger').first()).toHaveText('0110011');
     await bar.nth(5).click();
