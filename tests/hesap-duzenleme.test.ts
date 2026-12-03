@@ -6,6 +6,10 @@ import { fill } from '../src/i18n/ui.ts';
 import { stuff, stuffEdits } from '../src/lib/hesap/bitdolgu.ts';
 import { DEFAULT_COSTS, dijkstraEdits, formatGraph, parseGraph } from '../src/lib/hesap/dijkstra.ts';
 import { dvEdits } from '../src/lib/hesap/dv.ts';
+import { subnetEdits } from '../src/lib/hesap/altaglar.ts';
+import { cidrEdits } from '../src/lib/hesap/cidr.ts';
+import { ipv4Edits } from '../src/lib/hesap/ipv4.ts';
+import { routeEdits } from '../src/lib/hesap/yonlendirme.ts';
 import { checksumEdits } from '../src/lib/hesap/checksum.ts';
 import { crcEdits, crcTimeline, parseCrcInput } from '../src/lib/hesap/crc.ts';
 import { focusStep, parseBitPart } from '../src/lib/hesap/duzenleme.ts';
@@ -22,6 +26,10 @@ const cases: Readonly<Partial<Record<GeneratorId, readonly string[]>>> = {
   checksum: ['Root', 'kablo', 'A', 'ağ', 'Sel am'],
   bitdolgu: ['01111110', '0101', '111111111111111111111111', '11111011111'],
   dijkstra: [kurose, kurose.replace('kaynak=u', 'kaynak=z').replace('uv=2', 'uv=-'), kurose.replace('ux=1', 'ux=99').replace('wz=5', 'wz=1')],
+  ipv4: ['172.16.5.9 255.255.240.0', '8.8.8.8 255.255.255.255', '10.0.0.1 0.0.0.0', '192.168.1.20 255.255.255.0'],
+  cidr: ['192.168.10.77/26', '10.0.0.1/0', '8.8.8.8/32', '172.16.40.7/20'],
+  altaglar: ['192.168.10.0/24 4', '10.0.0.0/8 8', '192.168.10.0/27 2', '0.0.0.0/0 3'],
+  yonlendirme: ['10.20.30.77', '8.8.8.8', '192.168.1.40', '0.0.0.0'],
   dv: ['xy=4;yz=1;xz=50;yeni=60', 'xy=1;yz=1;xz=1;yeni=2', 'xy=99;yz=99;xz=99;yeni=98', 'xy=5;yz=1;xz=50;yeni=6'],
 };
 
@@ -33,8 +41,8 @@ function partsOf(id: GeneratorId, input: string, state: Parameters<typeof bitRow
 }
 
 describe('sahneden değiştirme tablosu', () => {
-  it("değiştirme fonksiyonu olan konular bit ızgaralı dört konu ile router'lı iki konudur", () => {
-    expect((Object.keys(generators) as GeneratorId[]).filter(hasEdits).sort()).toEqual(['bitdolgu', 'checksum', 'crc', 'dijkstra', 'dv', 'hamming']);
+  it('değiştirme fonksiyonu olan konular bugüne kadar yapılan on konudur', () => {
+    expect((Object.keys(generators) as GeneratorId[]).filter(hasEdits).sort()).toEqual(['altaglar', 'bitdolgu', 'checksum', 'cidr', 'crc', 'dijkstra', 'dv', 'hamming', 'ipv4', 'yonlendirme']);
   });
 
   for (const [id, inputs] of Object.entries(cases) as [GeneratorId, readonly string[]][]) {
@@ -215,5 +223,38 @@ describe('distance vector, sahneden değiştirme', () => {
   it('iki maliyeti eşitleyecek seçenek önerilmez', () => {
     // Önceki 5, sonraki 6: önceki 6 olamaz, sonraki 5 olamaz.
     expect(dvEdits('xy=5;yz=1;xz=50;yeni=6', 'link-xy').map((e) => e.input)).toEqual(['xy=4;yz=1;xz=50;yeni=6', 'xy=5;yz=1;xz=50;yeni=7']);
+  });
+});
+
+describe('adres hesapları, sahneden değiştirme', () => {
+  it('IPv4: adresin biti çevrilir ve oynatıcı o sekizliden başlar; maskeye tıklamak öneki değiştirir', () => {
+    const input = '172.16.5.9 255.255.240.0';
+    expect(ipv4Edits(input, 'ip:31')).toEqual([{ label: { key: 'cevir', vars: { yeni: 0 } }, input: '172.16.5.8 255.255.240.0', focus: 'oktet-4' }]);
+    // /20 maskesinde 20. sıradaki bit 0'dır; tıklanınca maske o bite kadar uzar. 3. sıradaki bit 1'dir; maske ondan önce biter.
+    expect(ipv4Edits(input, 'maske:20')[0]).toEqual({ label: { key: 'onek', vars: { yeni: 21 } }, input: '172.16.5.9 255.255.248.0', focus: 'maske' });
+    expect(ipv4Edits(input, 'maske:3')[0]?.input).toBe('172.16.5.9 224.0.0.0');
+  });
+
+  it('CIDR: ağ ve yayın satırında yalnızca ağ kısmının bitleri değişir', () => {
+    expect(cidrEdits('192.168.10.77/26', 'ag:30')).toEqual([]);
+    expect(cidrEdits('192.168.10.77/26', 'ag:0')).toEqual([{ label: { key: 'cevir', vars: { yeni: 0 } }, input: '64.168.10.77/26', focus: 'ag' }]);
+    expect(cidrEdits('192.168.10.77/26', 'maske:25')).toEqual([{ label: { key: 'onek', vars: { yeni: 25 } }, input: '192.168.10.77/25', focus: 'onek' }]);
+  });
+
+  it('alt ağlar: ödünç bitlere tıklamak sayıyı değiştirir, ağı bozacak önek önerilmez', () => {
+    expect(subnetEdits('192.168.10.0/24 4', 'alt:24').map((e) => e.input)).toEqual(['192.168.10.0/24 3', '192.168.10.0/24 5']);
+    expect(subnetEdits('192.168.10.0/24 4', 'alt:23')).toEqual([]);
+    expect(subnetEdits('192.168.10.0/24 4', 'ag:24').map((e) => e.input)).toEqual(['192.168.10.0/25 4']);
+    // 10 ikilikte 00001010; 23. bit 0 olduğu için /23 geçerli, 22. bit 1 olduğu için /22 ağ adresi olmaz.
+    expect(subnetEdits('192.168.10.0/24 4', 'ag:23').map((e) => e.input)).toEqual(['192.168.11.0/24 4', '192.168.10.0/23 4']);
+    expect(subnetEdits('192.168.10.0/24 4', 'ag:22').map((e) => e.input)).toEqual(['192.168.8.0/24 4']);
+    expect(subnetEdits('192.168.10.0/28 2', 'ag:29')).toEqual([]);
+  });
+
+  it('yönlendirme: oynatıcı öneki bu biti kapsayan ilk satırdan başlar', () => {
+    expect(routeEdits('10.20.30.77', 'hedef:31')).toEqual([{ label: { key: 'cevir', vars: { yeni: 0 } }, input: '10.20.30.76', focus: 'secim-dogrudan' }]);
+    expect(routeEdits('10.20.30.77', 'hedef:20')[0]?.focus).toBe('farkli-4');
+    expect(routeEdits('10.20.30.77', 'hedef:5')[0]).toEqual({ label: { key: 'cevir', vars: { yeni: 1 } }, input: '14.20.30.77', focus: 'farkli-2' });
+    expect(routeEdits('10.20.30.77', 'rota:3')).toEqual([]);
   });
 });

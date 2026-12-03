@@ -1,5 +1,6 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
-import { maskOf, toBits, toDotted } from './cidr.ts';
+import { flipAddressBit, maskOf, prefixFromMaskClick, toBits, toDotted } from './cidr.ts';
+import { parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // IPv4 adresi ve alt ağ maskesi: noktalı yazılan dört sayı, her biri 8 bitlik bir sekizlidir.
 // Maske, baştan art arda 1'lerden ve sonra 0'lardan oluşur; 1'lerin sayısı önektir.
@@ -149,4 +150,26 @@ export function ipv4Timeline(i: Ipv4Input): Timeline {
     },
   );
   return { initial: {}, steps };
+}
+
+// --- Sahneden değiştirme, karar kaydı 002 ---
+
+export const formatIpv4Input = (i: Ipv4Input): string => `${toDotted(i.ip)} ${toDotted(i.mask)}`;
+
+// Adres satırında bit çevrilir ve oynatıcı o bitin sekizlisinden başlar. Maske satırında önek değişir, maske hep geçerli kalır.
+export function ipv4Edits(input: string, part: string): InputEdit[] {
+  const parsed = parseIpv4Input(input);
+  const bit = parseBitPart(part);
+  if (!parsed.ok || !bit || bit.index > 31) return [];
+  const { ip, mask } = parsed.value;
+  const i = bit.index;
+  if (bit.row === 'ip') {
+    const next = flipAddressBit(ip, i);
+    return [{ label: { key: 'cevir', vars: { yeni: (next >>> (31 - i)) & 1 } }, input: formatIpv4Input({ ip: next, mask }), focus: `oktet-${Math.floor(i / 8) + 1}` }];
+  }
+  if (bit.row === 'maske') {
+    const prefix = prefixFromMaskClick(prefixOfMask(mask), i);
+    return [{ label: { key: 'onek', vars: { yeni: prefix } }, input: formatIpv4Input({ ip, mask: maskOf(prefix) }), focus: 'maske' }];
+  }
+  return [];
 }

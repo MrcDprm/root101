@@ -1,5 +1,5 @@
 // Hesaplanan konularda sahneden değiştirme düğmelerinin metinleri, karar kaydı 002.
-// Anahtarlar src/lib/hesap altındaki edits fonksiyonlarından gelir; {yeni} bitin, harfin ya da maliyetin yeni değeridir.
+// Anahtarlar src/lib/hesap altındaki edits fonksiyonlarından gelir; {yeni} bitin, harfin, maliyetin, önekin ya da sayının yeni değeridir.
 export const calcEditTexts = {
   tr: {
     cevir: 'Bu biti {yeni} yap',
@@ -13,6 +13,8 @@ export const calcEditTexts = {
     kaynak: '{n} kaynak olsun',
     onceki: 'Değişiklikten önceki maliyeti {yeni} yap',
     sonraki: 'Değişiklikten sonraki maliyeti {yeni} yap',
+    onek: 'Öneki /{yeni} yap',
+    sayi: 'Alt ağ sayısını {yeni} yap',
   },
   en: {
     cevir: 'Make this bit {yeni}',
@@ -26,5 +28,7 @@ export const calcEditTexts = {
     kaynak: 'Make {n} the source',
     onceki: 'Make the cost before the change {yeni}',
     sonraki: 'Make the cost after the change {yeni}',
+    onek: 'Make the prefix /{yeni}',
+    sayi: 'Make the number of subnets {yeni}',
   },
 } as const;
