@@ -490,6 +490,17 @@ test.describe('Hat kodlama', () => {
     expect(width).toBe(info.project.name === 'telefon' ? 350 : 680);
   });
 
+  // Karar kaydı 002: sinyal sahnesinde bir bite tıklayınca bit çevrilir, dalgalar yeni diziyle çizilir.
+  test('sahnede bir bite tıklayınca bit çevrilir', async ({ page }) => {
+    await open(page);
+    await page.getByRole('button', { name: 'Bitler, 1. bit, değeri 0' }).click();
+    await expect(page.locator('.bilgi h3')).toHaveText('Bitler, 1. bit');
+    await noViolations(page);
+    await page.getByRole('button', { name: 'Bu biti 1 yap' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('11001110');
+    await expect(page.getByRole('button', { name: 'Bitler, 1. bit, değeri 1' })).toHaveCount(1);
+  });
+
   test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
     await open(page);
     await page.locator('.adim-cubugu button').nth(4).click();
@@ -515,7 +526,7 @@ test.describe('Tıkanıklık kontrolü', () => {
       await page.waitForTimeout(150);
       await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tikaniklik-${i + 1}.png` });
     }
-    const dots = page.locator('.grafik-sahne circle');
+    const dots = page.locator('.grafik-sahne circle.nokta');
     await bar.nth(0).click();
     await expect(dots).toHaveCount(1);
     await bar.nth(3).click();
@@ -549,6 +560,22 @@ test.describe('Tıkanıklık kontrolü', () => {
     expect(overflow).toBeLessThanOrEqual(0);
     const width = Number((await page.locator('.grafik-sahne svg').getAttribute('viewBox'))?.split(' ')[2]);
     expect(width).toBe(info.project.name === 'telefon' ? 350 : 680);
+  });
+
+  // Karar kaydı 002: kaybın olduğu tura tıklayınca kayıp kaldırılır, olmayan tura tıklayınca kayıp eklenir.
+  test('sahnede bir tura tıklayınca kayıp kalkar ya da eklenir', async ({ page }) => {
+    await open(page);
+    await page.locator('.adim-cubugu button').last().click();
+    await page.getByRole('button', { name: /^16\. tur, cwnd \d+$/ }).click();
+    await expect(page.locator('.bilgi h3')).toHaveText(/^16\. tur, cwnd \d+$/);
+    await page.getByRole('button', { name: '16. turdaki kayıp olmasın' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('zaman=0');
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.sahne [data-id^="olay-"]')).toHaveCount(1);
+    // 1. tur 8. turdaki kayıptan 7 tur uzakta; zaman aşımı oraya konabilir.
+    await page.getByRole('button', { name: /^1\. tur, cwnd \d+$/ }).click();
+    await page.getByRole('button', { name: '1. turda zaman aşımı olsun' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('esik=8;ack=8;zaman=1');
   });
 
   test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
@@ -1181,6 +1208,19 @@ test.describe('IPv6 adresi', () => {
     await openTopic(page, 'ipv6-adres');
     await page.locator('.adim-cubugu button').nth(2).click();
     await noViolations(page);
+  });
+
+  // Karar kaydı 002: bir haneye tıklayınca o hanenin grubu 0 ya da 1 olur, kısa yazım yeniden hesaplanır.
+  test('sahnede bir haneye tıklayınca grubu değişir', async ({ page }) => {
+    await openTopic(page, 'ipv6-adres');
+    await page.locator('.adim-cubugu button').nth(0).click();
+    await page.getByRole('button', { name: 'İlk 64 bit, 9. hane, değeri 0' }).click();
+    await expect(page.locator('.bilgi h3')).toHaveText('İlk 64 bit, 9. hane');
+    await page.getByRole('button', { name: '3. grubu 1 yap' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('2001:0db8:0001:0000');
+    // Tek sıfır grubu :: ile kısaltılmaz, kısa yazımda 0 olarak kalır.
+    await page.locator('.adim-cubugu button').nth(2).click();
+    await expect(page.locator('.bit-sahne')).toContainText('2001:db8:1:0:8:800:200c:417a');
   });
 });
 

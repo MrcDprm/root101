@@ -117,6 +117,8 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   // Düğme metinleri değerleri olduğu gibi yazar; checksum'da harf | ya da @ olabilir, ayrıca işlenmez.
   const edit: Readonly<Record<string, string>> = calcEditTexts[ui.lang === 'en' ? 'en' : 'tr'];
   const rowName = (row: string) => rowLabels[row] ?? row;
+  // IPv6 adresinde ızgaranın hücreleri onaltılık hanedir.
+  const digits = 'unit' in config && config.unit === 'digit';
   // İncelemek ya da değiştirmek için bir parça seçen kişi için oynatma durur. Telefonda kart adım değişince kapanır;
   // aynı parça başka bir adımda yeniden seçilirse kart yeniden açılır.
   const chooseEditable = (id: string) => {
@@ -129,29 +131,49 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
     ? {
         selected: pickedBitRow ? pickedBit : null,
         editable: (row: string, index: number) => editsFor(generator, box.committed, `${row}:${index}`).length > 0,
-        name: (row: string, index: number, bit: string) => fill(ui.bitName, { satir: rowName(row), n: index + 1, deger: bit }),
+        name: (row: string, index: number, bit: string) => fill(digits ? ui.digitName : ui.bitName, { satir: rowName(row), n: index + 1, deger: bit }),
         onSelect: (row: string, index: number) => chooseEditable(`bit:${row}:${index}`),
       }
     : undefined;
 
-  // Router'lı sahne: değiştirilebilen router'lara ve bağlantılara tıklanır. Seçim parca:link-uv gibi yazılır.
+  // Sahnenin değiştirilebilen parçaları: router'lı sahnede router'lar ve bağlantılar, sinyal sahnesinde bitler,
+  // grafikte tur noktaları. Seçim parca:link-uv, parca:bit-3 ya da parca:nokta-5 gibi yazılır.
   // Değişiklikler girdi başına bir kez hesaplanır; Dijkstra'da her seçenek yeni adımları kurar, her karede kurmak pahalı olurdu.
   const sceneEdits = useMemo(() => {
+    if (!editable) return {};
     const scene = built.scene;
-    if (!editable || !scene) return {};
-    const ids = [...scene.devices.map((d) => d.id), ...scene.cables.map((c) => c.id)];
+    const last = states.at(-1) ?? {};
+    const sig = signalOf(last);
+    const ch = chartOf(last);
+    const ids = scene
+      ? [...scene.devices.map((d) => d.id), ...scene.cables.map((c) => c.id)]
+      : sig
+        ? [...sig.bits].map((_, i) => `bit-${i}`)
+        : ch
+          ? ch.rounds.map((r) => `nokta-${r.round}`)
+          : [];
     return Object.fromEntries(ids.map((id) => [id, editsFor(generator, box.committed, id)]).filter(([, e]) => e.length > 0)) as Record<string, InputEdit[]>;
-  }, [editable, built.scene, generator, box.committed]);
-  const pickedScenePart = picked?.startsWith('parca:') && sceneEdits[picked.slice(6)] ? picked.slice(6) : null;
+  }, [editable, built.scene, states, generator, box.committed]);
+  // Grafikte henüz çizilmemiş turun kartı açık kalmaz.
+  const shownPart = (id: string) => !id.startsWith('nokta-') || (!!chart && Number(id.slice(6)) <= chart.shown + 0.001);
+  const pickedScenePart = picked?.startsWith('parca:') && sceneEdits[picked.slice(6)] && shownPart(picked.slice(6)) ? picked.slice(6) : null;
   const shownScene = built.scene ? frameToScene(built.scene, frame) : null;
   const sceneName = (id: string): string => {
+    if (id.startsWith('bit-')) {
+      const i = Number(id.slice(4));
+      return fill(ui.bitName, { satir: rowName('bitler'), n: i + 1, deger: signal?.bits[i] ?? '' });
+    }
+    if (id.startsWith('nokta-')) {
+      const n = Number(id.slice(6));
+      return fill(ui.roundName, { n, cwnd: chart?.rounds[n - 1]?.cwnd ?? '' });
+    }
     const cable = shownScene?.cables.find((c) => c.id === id);
     if (!cable) return fill(ui.routerName, { n: id });
     const cost = shownScene?.tags.find((t) => t.id === `maliyet-${id.slice(5)}`)?.name ?? '';
     return fill(ui.linkName, { a: cable.from, b: cable.to, maliyet: cost });
   };
   const sceneSelection =
-    Object.keys(sceneEdits).length > 0
+    Object.keys(sceneEdits).length > 0 && built.scene
       ? {
           selected: pickedScenePart,
           names: Object.fromEntries(Object.keys(sceneEdits).map((id) => [id, sceneName(id)])),
@@ -273,9 +295,9 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
         labels={rowLabels}
         title={title}
         selection={{
-          selected: pickedPart ? picked : null,
-          names: chartNames,
-          onSelect: (id: string) => setPicked((s) => (s === id ? null : id)),
+          selected: pickedPart ? picked : pickedScenePart,
+          names: { ...chartNames, ...Object.fromEntries(Object.keys(sceneEdits).map((id) => [id, sceneName(id)])) },
+          onSelect: (id: string) => (sceneEdits[id] ? chooseEditable(`parca:${id}`) : setPicked((s) => (s === id ? null : id))),
         }}
       />
     </div>
@@ -287,9 +309,12 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
         labels={rowLabels}
         title={title}
         selection={{
-          selected: pickedRow ? `satir-${pickedRow}` : null,
-          names: Object.fromEntries(Object.keys(parts).map((k) => [`satir-${k}`, rowLabels[k] ?? k])),
-          onSelect: (id: string) => setPicked((s) => (s === id ? null : id)),
+          selected: pickedRow ? `satir-${pickedRow}` : pickedScenePart,
+          names: {
+            ...Object.fromEntries(Object.keys(parts).map((k) => [`satir-${k}`, rowLabels[k] ?? k])),
+            ...Object.fromEntries(Object.keys(sceneEdits).map((id) => [id, sceneName(id)])),
+          },
+          onSelect: (id: string) => (sceneEdits[id] ? chooseEditable(`parca:${id}`) : setPicked((s) => (s === id ? null : id))),
         }}
       />
     </div>
@@ -325,14 +350,19 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   const close = () => setPicked(null);
   const cardNode = pickedBit && pickedBitRow ? (
     <BilgiKarti
-      content={{ kind: 'device', title: fill(ui.bitCard, { satir: rowName(pickedBitRow.key), n: Number(pickedBit.split(':')[1]) + 1 }), text: ui.editText }}
+      content={{ kind: 'device', title: fill(digits ? ui.digitCard : ui.bitCard, { satir: rowName(pickedBitRow.key), n: Number(pickedBit.split(':')[1]) + 1 }), text: ui.editText }}
       ui={ui}
       onClose={close}
       controls={editButtons(bitEdits)}
     />
   ) : pickedScenePart ? (
     <BilgiKarti
-      content={{ kind: 'device', title: sceneName(pickedScenePart), text: ui.editText }}
+      content={{
+        kind: 'device',
+        // Sinyal sahnesindeki bitin kartı, bit ızgarasındaki gibi değeri yazmadan adlandırılır.
+        title: pickedScenePart.startsWith('bit-') ? fill(ui.bitCard, { satir: rowName('bitler'), n: Number(pickedScenePart.slice(4)) + 1 }) : sceneName(pickedScenePart),
+        text: ui.editText,
+      }}
       ui={ui}
       onClose={close}
       controls={editButtons(sceneEdits[pickedScenePart] ?? [])}
@@ -352,7 +382,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   ) : sceneSelection ? (
     <p className="ipucu secim-ipucu">{Object.keys(sceneEdits).some((id) => !id.startsWith('link-')) ? ui.graphHint : ui.linkHint}</p>
   ) : editable ? (
-    <p className="ipucu secim-ipucu">{ui.bitHint}</p>
+    <p className="ipucu secim-ipucu">{digits ? ui.digitHint : ui.bitHint}</p>
   ) : null;
   // Sahneden yapılan değişiklikten sonra adım kartının altında yeni girdi ve ilk girdiye dönüş düğmesi durur.
   const notice =

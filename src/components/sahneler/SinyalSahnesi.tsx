@@ -71,22 +71,6 @@ export default function SinyalSahnesi({
         />
       )}
 
-      {signal.bits.split('').map((b, i) => (
-        <text
-          key={`bit-${i}`}
-          x={l.left + (i + 0.5) * bw}
-          y={bitsRow.y + bitsRow.height / 2 + l.bitFont * 0.36}
-          textAnchor="middle"
-          fontFamily={MONO}
-          fontSize={l.bitFont}
-          fontWeight={b === '1' ? 700 : 400}
-          fill={INK}
-          aria-hidden="true"
-        >
-          {b}
-        </text>
-      ))}
-
       {SIGNAL_ROWS.map((row) => {
         const r = rowRect(l, row);
         const pos = labelPosition(l, row);
@@ -131,6 +115,31 @@ export default function SinyalSahnesi({
           </g>
         );
       })}
+      {/* Bitler: değiştirilebilen konularda her bit, bit genişliğinde görünmez bir alanla birlikte tıklanır.
+          Satır adının tıklama alanı bütün satırı kapladığı için bitler satırlardan sonra, onların üstüne çizilir. */}
+      {signal.bits.split('').map((b, i) => (
+        <Pick key={`bit-${i}`} id={`bit-${i}`} selection={selection}>
+          <g>
+            <rect x={l.left + i * bw} y={bitsRow.y} width={bw} height={bitsRow.height} fill="transparent" />
+            <text
+              x={l.left + (i + 0.5) * bw}
+              y={bitsRow.y + bitsRow.height / 2 + l.bitFont * 0.36}
+              textAnchor="middle"
+              fontFamily={MONO}
+              fontSize={l.bitFont}
+              fontWeight={b === '1' ? 700 : 400}
+              fill={INK}
+              aria-hidden="true"
+            >
+              {b}
+            </text>
+            {selection.selected === `bit-${i}` && (
+              <rect x={l.left + i * bw + 2} y={bitsRow.y + 2} width={bw - 4} height={bitsRow.height - 4} rx={4} fill="none" stroke={HIGHLIGHT} strokeWidth={2} pointerEvents="none" />
+            )}
+          </g>
+        </Pick>
+      ))}
+
     </svg>
   );
 }
