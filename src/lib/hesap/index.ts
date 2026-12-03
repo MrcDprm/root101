@@ -1,7 +1,7 @@
 import type { Timeline } from '@root101/cekirdek';
 import type { SceneSpec } from '@root101/cizim';
 import { CIDR_STEP_IDS, cidrTimeline, parseCidr } from './cidr.ts';
-import { DIJKSTRA_STEP_IDS, dijkstraScene, dijkstraTimeline, parseGraph } from './dijkstra.ts';
+import { DIJKSTRA_STEP_IDS, dijkstraEdits, dijkstraScene, dijkstraTimeline, parseGraph } from './dijkstra.ts';
 import { FRAG_STEP_IDS, fragTimeline, MIN_MTU, MIN_SIZE, parseFragInput } from './parcalama.ts';
 import { LINE_STEP_IDS, lineTimeline, parseBits } from './hatkodlama.ts';
 import { ETH_STEP_IDS, ethTimeline, parseEthInput } from './ethernet.ts';
@@ -11,7 +11,7 @@ import { CRC_STEP_IDS, crcEdits, crcTimeline, parseCrcInput } from './crc.ts';
 import { HAMMING_STEP_IDS, hammingEdits, hammingTimeline, parseHammingInput } from './hamming.ts';
 import { CHECKSUM_STEP_IDS, checksumEdits, checksumTimeline, parseChecksumInput } from './checksum.ts';
 import { IPV4_STEP_IDS, ipv4Timeline, parseIpv4Input } from './ipv4.ts';
-import { DV_STEP_IDS, dvScene, dvTimeline, MAX_COST as DV_MAX, parseDvInput } from './dv.ts';
+import { DV_STEP_IDS, dvEdits, dvScene, dvTimeline, MAX_COST as DV_MAX, parseDvInput } from './dv.ts';
 import { IPV6_STEP_IDS, ipv6Timeline, parseIpv6Input } from './ipv6adres.ts';
 import { IPV6_HEADER_STEP_IDS, ipv6HeaderTimeline, parseIpv6HeaderInput } from './ipv6baslik.ts';
 import { parseStuffInput, STUFF_STEP_IDS, stuffEdits, stuffTimeline } from './bitdolgu.ts';
@@ -71,6 +71,7 @@ export const generators = {
       { key: 'yeni', min: 1, max: DV_MAX },
     ] as readonly NumberField[],
     table: { title: 'vectorTable', first: 'routerColumn' },
+    edits: dvEdits,
   },
   checksum: {
     stepIds: CHECKSUM_STEP_IDS as readonly string[],
@@ -103,6 +104,7 @@ export const generators = {
     stepIds: DIJKSTRA_STEP_IDS as readonly string[],
     form: 'graph',
     table: { title: 'algorithmTable', first: 'stepColumn' },
+    edits: dijkstraEdits,
   },
   hatkodlama: {
     stepIds: LINE_STEP_IDS as readonly string[],
@@ -211,7 +213,7 @@ export function buildTimeline(id: GeneratorId, input: string): BuildResult {
 // Her üreticinin verebileceği hata kodları; dil dosyalarında her biri için bir mesaj olmalı.
 export const generatorErrors: Readonly<Record<GeneratorId, readonly string[]>> = {
   cidr: ['format', 'ip', 'prefix'],
-  dijkstra: ['format', 'source', 'cost'],
+  dijkstra: ['format', 'source', 'cost', 'kopuk'],
   parcalama: ['format', 'boy', 'mtu', 'cok'],
   hatkodlama: ['format', 'uzunluk'],
   ethernet: ['bos', 'uzun'],

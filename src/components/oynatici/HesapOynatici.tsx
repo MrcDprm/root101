@@ -1,7 +1,7 @@
 import type { SceneState } from '@root101/cekirdek';
 import { Scene } from '@root101/cizim';
 import { useInputBox } from '@root101/cekirdek/react';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import BaslikYapisi from '@/components/sahneler/BaslikYapisi.tsx';
 import SinyalSahnesi from '@/components/sahneler/SinyalSahnesi.tsx';
 import GrafikSahnesi, { LEGEND_IDS } from '@/components/sahneler/GrafikSahnesi.tsx';
@@ -117,21 +117,58 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   // Düğme metinleri değerleri olduğu gibi yazar; checksum'da harf | ya da @ olabilir, ayrıca işlenmez.
   const edit: Readonly<Record<string, string>> = calcEditTexts[ui.lang === 'en' ? 'en' : 'tr'];
   const rowName = (row: string) => rowLabels[row] ?? row;
+  // İncelemek ya da değiştirmek için bir parça seçen kişi için oynatma durur. Telefonda kart adım değişince kapanır;
+  // aynı parça başka bir adımda yeniden seçilirse kart yeniden açılır.
+  const chooseEditable = (id: string) => {
+    const reopen = narrow && pickedStep !== player.step;
+    dispatch({ type: 'pause' });
+    setPickedStep(player.step);
+    setPicked((s) => (s === id && !reopen ? null : id));
+  };
   const bitSelection = editable
     ? {
         selected: pickedBitRow ? pickedBit : null,
         editable: (row: string, index: number) => editsFor(generator, box.committed, `${row}:${index}`).length > 0,
         name: (row: string, index: number, bit: string) => fill(ui.bitName, { satir: rowName(row), n: index + 1, deger: bit }),
-        onSelect: (row: string, index: number) => {
-          const id = `bit:${row}:${index}`;
-          const reopen = narrow && pickedStep !== player.step;
-          // İncelemek ya da değiştirmek için bir bit seçen kişi için oynatma durur.
-          dispatch({ type: 'pause' });
-          setPickedStep(player.step);
-          setPicked((s) => (s === id && !reopen ? null : id));
-        },
+        onSelect: (row: string, index: number) => chooseEditable(`bit:${row}:${index}`),
       }
     : undefined;
+
+  // Router'lı sahne: değiştirilebilen router'lara ve bağlantılara tıklanır. Seçim parca:link-uv gibi yazılır.
+  // Değişiklikler girdi başına bir kez hesaplanır; Dijkstra'da her seçenek yeni adımları kurar, her karede kurmak pahalı olurdu.
+  const sceneEdits = useMemo(() => {
+    const scene = built.scene;
+    if (!editable || !scene) return {};
+    const ids = [...scene.devices.map((d) => d.id), ...scene.cables.map((c) => c.id)];
+    return Object.fromEntries(ids.map((id) => [id, editsFor(generator, box.committed, id)]).filter(([, e]) => e.length > 0)) as Record<string, InputEdit[]>;
+  }, [editable, built.scene, generator, box.committed]);
+  const pickedScenePart = picked?.startsWith('parca:') && sceneEdits[picked.slice(6)] ? picked.slice(6) : null;
+  const shownScene = built.scene ? frameToScene(built.scene, frame) : null;
+  const sceneName = (id: string): string => {
+    const cable = shownScene?.cables.find((c) => c.id === id);
+    if (!cable) return fill(ui.routerName, { n: id });
+    const cost = shownScene?.tags.find((t) => t.id === `maliyet-${id.slice(5)}`)?.name ?? '';
+    return fill(ui.linkName, { a: cable.from, b: cable.to, maliyet: cost });
+  };
+  const sceneSelection =
+    Object.keys(sceneEdits).length > 0
+      ? {
+          selected: pickedScenePart,
+          names: Object.fromEntries(Object.keys(sceneEdits).map((id) => [id, sceneName(id)])),
+          onSelect: (id: string) => chooseEditable(`parca:${id}`),
+        }
+      : undefined;
+  const editButtons = (edits: readonly InputEdit[]) => (
+    <div className="deney" role="group" aria-label={ui.labTry}>
+      <div className="deney-secenekler">
+        {edits.map((e) => (
+          <button key={e.input} type="button" className="deney-dugme birincil" onClick={() => applyEdit(e)}>
+            {fill(edit[e.label.key] ?? e.label.key, e.label.vars ?? {})}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
   const applyEdit = (e: InputEdit) => {
     if (!box.apply(e.input)) return;
     const next = buildTimeline(generator, e.input);
@@ -259,7 +296,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   ) : built.scene ? (
     <div className="sahne">
       {/* Telefonda sahnenin tamamı görünür; etiketler okunur kalsın diye büyür. */}
-      <Scene spec={frameToScene(built.scene, frame)} title={title} tagScale={narrow ? tagScaleFor(built.scene.width) : 1} />
+      <Scene spec={shownScene ?? built.scene} title={title} tagScale={narrow ? tagScaleFor(built.scene.width) : 1} selection={sceneSelection} />
     </div>
   ) : (
     <div className="sahne bit-sahne">
@@ -288,20 +325,17 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   const close = () => setPicked(null);
   const cardNode = pickedBit && pickedBitRow ? (
     <BilgiKarti
-      content={{ kind: 'device', title: fill(ui.bitCard, { satir: rowName(pickedBitRow.key), n: Number(pickedBit.split(':')[1]) + 1 }), text: ui.bitEditText }}
+      content={{ kind: 'device', title: fill(ui.bitCard, { satir: rowName(pickedBitRow.key), n: Number(pickedBit.split(':')[1]) + 1 }), text: ui.editText }}
       ui={ui}
       onClose={close}
-      controls={
-        <div className="deney" role="group" aria-label={ui.labTry}>
-          <div className="deney-secenekler">
-            {bitEdits.map((e) => (
-              <button key={e.input} type="button" className="deney-dugme birincil" onClick={() => applyEdit(e)}>
-                {fill(edit[e.label.key] ?? e.label.key, e.label.vars ?? {})}
-              </button>
-            ))}
-          </div>
-        </div>
-      }
+      controls={editButtons(bitEdits)}
+    />
+  ) : pickedScenePart ? (
+    <BilgiKarti
+      content={{ kind: 'device', title: sceneName(pickedScenePart), text: ui.editText }}
+      ui={ui}
+      onClose={close}
+      controls={editButtons(sceneEdits[pickedScenePart] ?? [])}
     />
   ) : pickedCell ? (
     <BilgiKarti content={{ kind: 'device', title: pickedCell.name, text: ui.lang === 'en' ? pickedCell.en : pickedCell.tr }} ui={ui} onClose={close} />
@@ -315,6 +349,8 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
     <p className="ipucu secim-ipucu">{ui.chartHint}</p>
   ) : signal ? (
     <p className="ipucu secim-ipucu">{ui.signalHint}</p>
+  ) : sceneSelection ? (
+    <p className="ipucu secim-ipucu">{Object.keys(sceneEdits).some((id) => !id.startsWith('link-')) ? ui.graphHint : ui.linkHint}</p>
   ) : editable ? (
     <p className="ipucu secim-ipucu">{ui.bitHint}</p>
   ) : null;
@@ -416,7 +452,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
       dispatch={dispatch}
       steps={steps}
       heading={extras.heading}
-      selectedId={pickedCell || pickedPart || (pickedRow && parts[pickedRow]) || (pickedBit && pickedBitRow) ? picked : null}
+      selectedId={pickedCell || pickedPart || (pickedRow && parts[pickedRow]) || (pickedBit && pickedBitRow) || pickedScenePart ? picked : null}
       selectKey={pickedStep}
       onDismissCard={close}
       stepIndex={player.step}

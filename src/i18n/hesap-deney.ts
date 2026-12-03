@@ -1,5 +1,5 @@
 // Hesaplanan konularda sahneden değiştirme düğmelerinin metinleri, karar kaydı 002.
-// Anahtarlar src/lib/hesap altındaki edits fonksiyonlarından gelir; {yeni} bitin ya da harfin yeni değeridir.
+// Anahtarlar src/lib/hesap altındaki edits fonksiyonlarından gelir; {yeni} bitin, harfin ya da maliyetin yeni değeridir.
 export const calcEditTexts = {
   tr: {
     cevir: 'Bu biti {yeni} yap',
@@ -7,6 +7,11 @@ export const calcEditTexts = {
     boz: 'Yolda bu bit bozulsun',
     bozma: 'Bu bit bozulmasın',
     harf: 'Bu biti çevir, {eski} harfi {yeni} olur',
+    maliyet: 'Maliyeti {yeni} yap',
+    kopar: 'Bağlantıyı kopar',
+    tak: 'Bağlantıyı geri tak, maliyeti {yeni} olsun',
+    kaynak: '{n} kaynak olsun',
+    sonraki: 'Değişiklikten sonraki maliyeti {yeni} yap',
   },
   en: {
     cevir: 'Make this bit {yeni}',
@@ -14,5 +19,10 @@ export const calcEditTexts = {
     boz: 'Corrupt this bit on the way',
     bozma: 'Keep this bit intact',
     harf: 'Flip this bit, {eski} becomes {yeni}',
+    maliyet: 'Make the cost {yeni}',
+    kopar: 'Cut this link',
+    tak: 'Plug the link back in with cost {yeni}',
+    kaynak: 'Make {n} the source',
+    sonraki: 'Make the cost after the change {yeni}',
   },
 } as const;

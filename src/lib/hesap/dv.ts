@@ -1,5 +1,6 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
 import type { SceneSpec, Vec3 } from '@root101/cizim';
+import type { InputEdit } from './duzenleme.ts';
 
 // Distance vector: her router yalnızca komşularına olan maliyeti bilir. Her turda komşularının uzaklık
 // vektörlerini alır ve Bellman-Ford denklemiyle kendi vektörünü yeniden hesaplar:
@@ -39,6 +40,31 @@ export function parseDvInput(text: string): Parsed {
   if (keys.some((k) => values[k] === undefined)) return { ok: false, error: 'format' };
   if (keys.some((k) => (values[k] as number) < 1 || (values[k] as number) > MAX_COST)) return { ok: false, error: 'maliyet' };
   return { ok: true, value: { costs: { xy: values.xy as number, yz: values.yz as number, xz: values.xz as number }, next: values.yeni as number } };
+}
+
+// Sahneden değiştirme, karar kaydı 002: bağlantıya tıklanınca maliyeti bir azalır ya da artar.
+// x ile y arasındaki bağlantıda ayrıca değişiklikten sonraki maliyet değişir; oynatıcı o zaman değişimin olduğu adımdan başlar.
+export function dvEdits(input: string, part: string): InputEdit[] {
+  const parsed = parseDvInput(input);
+  if (!parsed.ok) return [];
+  const i = parsed.value;
+  const link = DV_LINKS.find((l) => part === `link-${l}`);
+  if (!link) return [];
+  const inRange = (c: number) => c >= 1 && c <= MAX_COST;
+  const edits: InputEdit[] = [i.costs[link] - 1, i.costs[link] + 1].filter(inRange).map((c) => ({
+    label: { key: 'maliyet', vars: { yeni: c } },
+    input: formatDvInput({ ...i, costs: { ...i.costs, [link]: c } }),
+    focus: 'baslangic',
+  }));
+  if (link !== 'xy') return edits;
+  return [
+    ...edits,
+    ...[i.next - 1, i.next + 1].filter(inRange).map((c) => ({
+      label: { key: 'sonraki', vars: { yeni: c } },
+      input: formatDvInput({ ...i, next: c }),
+      focus: 'degisim',
+    })),
+  ];
 }
 
 type Costs = Readonly<Record<DvLink, number>>;

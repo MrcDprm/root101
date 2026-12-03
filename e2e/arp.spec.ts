@@ -203,6 +203,36 @@ test.describe('Link state ve Dijkstra', () => {
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
+
+  // Karar kaydı 002: sahnede bir bağlantı değişince ya da bir router kaynak olunca adımlar yeni ağla yeniden hesaplanır.
+  test('sahnede bağlantı koparılır, maliyete tıklanır, router kaynak yapılır', async ({ page }) => {
+    await openTopic(page, 'link-state');
+    await page.locator('.adim-cubugu button').nth(1).click();
+    // Kablonun ortasında maliyet yazısı durur; kablo düğmesi klavyeyle seçilir, yazıya tıklamak aşağıda denenir.
+    await page.getByRole('button', { name: 'u ile x arası bağlantı, maliyet 1' }).press('Enter');
+    await expect(page.locator('.bilgi h3')).toHaveText('u ile x arası bağlantı, maliyet 1');
+    await noViolations(page);
+    await page.getByRole('button', { name: 'Bağlantıyı kopar' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('ux=-');
+    // u ile x arasında doğrudan bağlantı kalmadı; başlangıçta D(x) sonsuz.
+    await page.locator('.adim-cubugu button').first().click();
+    await expect(page.locator('.tablo-paneli tbody tr').first().locator('td').nth(4)).toHaveText('∞');
+
+    // Kablonun ortasındaki maliyet yazısına tıklamak da kabloyu seçer.
+    await page.locator('.sahne .etiket-hedefi').first().click();
+    await expect(page.locator('.bilgi h3')).toHaveText('u ile v arası bağlantı, maliyet 2');
+    await page.getByRole('button', { name: 'Maliyeti 3 yap' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('uv=3');
+
+    await page.getByRole('button', { name: 'Router w' }).click();
+    await page.getByRole('button', { name: 'w kaynak olsun' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('kaynak=w');
+    await page.getByRole('button', { name: 'İlk girdiye dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await openTab(page, 'Kendin dene');
+    await expect(page.locator('.graf-formu select')).toHaveValue('u');
+    await expect(page.locator('.maliyet', { hasText: 'u – x' }).locator('input')).toHaveValue('1');
+  });
 });
 
 test.describe('TCP bağlantısı', () => {
@@ -1074,6 +1104,15 @@ test.describe('Distance vector', () => {
     await openTopic(page, 'distance-vector');
     await page.locator('.adim-cubugu button').nth(1).click();
     await noViolations(page);
+  });
+
+  test('sahnede x ile y arasındaki bağlantının sonraki maliyeti değişir', async ({ page }) => {
+    await openTopic(page, 'distance-vector');
+    await page.getByRole('button', { name: 'x ile y arası bağlantı, maliyet 4' }).press('Enter');
+    await page.getByRole('button', { name: 'Değişiklikten sonraki maliyeti 59 yap' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('yeni=59');
+    await page.locator('.adim-cubugu button').nth(3).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('x ile y arası artık 59');
   });
 });
 

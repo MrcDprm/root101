@@ -2,6 +2,7 @@ import { resolveStates } from '@root101/cekirdek';
 import { describe, expect, it } from 'vitest';
 import { tableOf } from '../src/lib/ag.ts';
 import {
+  connected,
   DEFAULT_COSTS,
   dijkstra,
   dijkstraTimeline,
@@ -49,10 +50,14 @@ describe('dijkstra', () => {
     expect(dijkstra(kurose).rounds.map((r) => r.chosen)).toEqual(['x', 'v', 'y', 'w', 'z']);
   });
 
-  it('rastgele 300 grafta her kaynak için kaba kuvvetle aynı sonucu verir', () => {
+  it('rastgele 300 grafta, bazı bağlantılar kopukken de, her kaynak için kaba kuvvetle aynı sonucu verir', () => {
     const rnd = random(42);
+    let tested = 0;
     for (let k = 0; k < 300; k++) {
-      const costs = Object.fromEntries(LINKS.map((l) => [l, 1 + Math.floor(rnd() * 20)])) as Graph['costs'];
+      // Bağlantıların beşte biri kopuk; ağı bölen grafikler girdi olarak kabul edilmediği için atlanır.
+      const costs = Object.fromEntries(LINKS.map((l) => [l, rnd() < 0.2 ? null : 1 + Math.floor(rnd() * 20)])) as Graph['costs'];
+      if (!connected({ source: 'u', costs })) continue;
+      tested++;
       for (const source of NODES) {
         const g = { source, costs };
         const last = dijkstra(g).rounds.at(-1);
@@ -65,6 +70,7 @@ describe('dijkstra', () => {
         }
       }
     }
+    expect(tested).toBeGreaterThan(200);
   });
 });
 
@@ -107,7 +113,21 @@ describe('parseGraph', () => {
     expect(parseGraph(text.replace('uv=2', 'uv=100'))).toEqual({ ok: false, error: 'cost' });
     expect(parseGraph(text.replace('uv=2', 'uv=-3'))).toEqual({ ok: false, error: 'cost' });
     expect(parseGraph(text.replace('uv=2,', ''))).toEqual({ ok: false, error: 'format' });
-    expect(parseGraph(text.replace('uv=2', 'uv='))).toEqual({ ok: false, error: 'format' });
     expect(parseGraph(text.replace('uv=2', 'ab=2'))).toEqual({ ok: false, error: 'format' });
+  });
+
+  it('boş ya da - yazılan maliyet kopuk bağlantıdır, biçimlendirince - olur', () => {
+    const text = formatGraph(kurose);
+    const cut = { ...kurose, costs: { ...DEFAULT_COSTS, uv: null } };
+    expect(parseGraph(text.replace('uv=2', 'uv='))).toEqual({ ok: true, value: cut });
+    expect(parseGraph(text.replace('uv=2', 'uv=-'))).toEqual({ ok: true, value: cut });
+    expect(formatGraph(cut)).toBe(text.replace('uv=2', 'uv=-'));
+  });
+
+  it("kopuk bağlantılar bir router'ı ağdan ayırırsa girdi geçersizdir", () => {
+    // z yalnızca w ve y'ye bağlıdır; ikisi de koparsa z'ye yol kalmaz.
+    const text = formatGraph(kurose).replace('wz=5', 'wz=-').replace('yz=2', 'yz=-');
+    expect(parseGraph(text)).toEqual({ ok: false, error: 'kopuk' });
+    expect(parseGraph(formatGraph(kurose).replace('wz=5', 'wz=-')).ok).toBe(true);
   });
 });

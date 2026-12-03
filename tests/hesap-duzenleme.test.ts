@@ -4,24 +4,37 @@ import { bitRows } from '../src/components/sahneler/BitIzgarasi.tsx';
 import { calcEditTexts } from '../src/i18n/hesap-deney.ts';
 import { fill } from '../src/i18n/ui.ts';
 import { stuff, stuffEdits } from '../src/lib/hesap/bitdolgu.ts';
+import { DEFAULT_COSTS, dijkstraEdits, formatGraph, parseGraph } from '../src/lib/hesap/dijkstra.ts';
+import { dvEdits } from '../src/lib/hesap/dv.ts';
 import { checksumEdits } from '../src/lib/hesap/checksum.ts';
 import { crcEdits, crcTimeline, parseCrcInput } from '../src/lib/hesap/crc.ts';
 import { focusStep, parseBitPart } from '../src/lib/hesap/duzenleme.ts';
 import { encode, hammingEdits, parseHammingInput } from '../src/lib/hesap/hamming.ts';
 import { buildTimeline, editsFor, generators, hasEdits, type GeneratorId } from '../src/lib/hesap/index.ts';
 
-// Karar kaydı 002: her konunun sahnesindeki her bit, her adımda tıklanabilir. Tablo testi, bir değişikliğin
+const kurose = formatGraph({ source: 'u', costs: DEFAULT_COSTS });
+
+// Karar kaydı 002: her konunun sahnesindeki her bit, router ve bağlantı, her adımda tıklanabilir. Tablo testi, bir değişikliğin
 // geçerli bir girdi ürettiğini, konunun o girdiyle hatasız hesaplandığını ve odak adımının yeni adımlarda bulunduğunu dener.
 const cases: Readonly<Partial<Record<GeneratorId, readonly string[]>>> = {
   crc: ['101110 1001', '1101011111 10011', '101110 1001 4', '1011 1000 2', '1111111111 110011 15'],
   hamming: ['0101', '0101 3', '10110100111 15', '1011 7'],
   checksum: ['Root', 'kablo', 'A', 'ağ', 'Sel am'],
   bitdolgu: ['01111110', '0101', '111111111111111111111111', '11111011111'],
+  dijkstra: [kurose, kurose.replace('kaynak=u', 'kaynak=z').replace('uv=2', 'uv=-'), kurose.replace('ux=1', 'ux=99').replace('wz=5', 'wz=1')],
+  dv: ['xy=4;yz=1;xz=50;yeni=60', 'xy=1;yz=1;xz=1;yeni=1', 'xy=99;yz=99;xz=99;yeni=99'],
 };
 
+// Bir adımda tıklanabilecek parçalar: bit ızgarasında hücreler, router'lı sahnede router'lar ve kablolar.
+function partsOf(id: GeneratorId, input: string, state: Parameters<typeof bitRows>[0]): string[] {
+  const built = buildTimeline(id, input);
+  if (built.ok && built.scene) return [...built.scene.devices.map((d) => d.id), ...built.scene.cables.map((c) => c.id)];
+  return bitRows(state).flatMap((row) => Array.from(row.bits, (_, i) => `${row.key}:${i}`));
+}
+
 describe('sahneden değiştirme tablosu', () => {
-  it('değiştirme fonksiyonu olan konular bit ızgaralı dört konudur', () => {
-    expect((Object.keys(generators) as GeneratorId[]).filter(hasEdits).sort()).toEqual(['bitdolgu', 'checksum', 'crc', 'hamming']);
+  it("değiştirme fonksiyonu olan konular bit ızgaralı dört konu ile router'lı iki konudur", () => {
+    expect((Object.keys(generators) as GeneratorId[]).filter(hasEdits).sort()).toEqual(['bitdolgu', 'checksum', 'crc', 'dijkstra', 'dv', 'hamming']);
   });
 
   for (const [id, inputs] of Object.entries(cases) as [GeneratorId, readonly string[]][]) {
@@ -30,25 +43,23 @@ describe('sahneden değiştirme tablosu', () => {
         const built = buildTimeline(id, input);
         if (!built.ok) throw new Error(built.error);
         let count = 0;
-        for (const state of resolveStates(built.timeline)) {
-          for (const row of bitRows(state)) {
-            for (let i = 0; i < row.bits.length; i++) {
-              for (const edit of editsFor(id, input, `${row.key}:${i}`)) {
-                count++;
-                expect(edit.input).not.toBe(input);
-                expect(edit.input).toBe(edit.input.trim());
-                const next = buildTimeline(id, edit.input);
-                expect(next.ok, `${row.key}:${i} → ${edit.input}`).toBe(true);
-                if (!next.ok) continue;
-                const ids = next.timeline.steps.map((s) => s.id);
-                const at = focusStep(ids, edit.focus);
-                expect(ids[at] === edit.focus || ids[at]?.startsWith(`${edit.focus}-`), `${edit.focus} yok: ${ids.join(' ')}`).toBe(true);
-                for (const lang of ['tr', 'en'] as const) {
-                  const template: string | undefined = (calcEditTexts[lang] as Readonly<Record<string, string>>)[edit.label.key];
-                  expect(template, edit.label.key).toBeDefined();
-                  expect(fill(template ?? '', edit.label.vars ?? {})).not.toMatch(/\{\w+\}/);
-                }
-              }
+        // Bir parça birçok adımda görünür; her parça bir kez denenir.
+        const parts = new Set(resolveStates(built.timeline).flatMap((state) => partsOf(id, input, state)));
+        for (const part of parts) {
+          for (const edit of editsFor(id, input, part)) {
+            count++;
+            expect(edit.input).not.toBe(input);
+            expect(edit.input).toBe(edit.input.trim());
+            const next = buildTimeline(id, edit.input);
+            expect(next.ok, `${part} → ${edit.input}`).toBe(true);
+            if (!next.ok) continue;
+            const ids = next.timeline.steps.map((s) => s.id);
+            const at = focusStep(ids, edit.focus);
+            expect(ids[at] === edit.focus || ids[at]?.startsWith(`${edit.focus}-`), `${edit.focus} yok: ${ids.join(' ')}`).toBe(true);
+            for (const lang of ['tr', 'en'] as const) {
+              const template: string | undefined = (calcEditTexts[lang] as Readonly<Record<string, string>>)[edit.label.key];
+              expect(template, edit.label.key).toBeDefined();
+              expect(fill(template ?? '', edit.label.vars ?? {})).not.toMatch(/\{\w+\}/);
             }
           }
         }
@@ -145,5 +156,59 @@ describe('checksum, sahneden değiştirme', () => {
     expect(checksumEdits('Root', 'kelime-1:0')).toEqual([]);
     expect(checksumEdits('ağ', 'kelime-1:12')).toEqual([]);
     expect(checksumEdits('A', 'kelime-1:12')).toEqual([]);
+  });
+});
+
+describe('Dijkstra, sahneden değiştirme', () => {
+  it('kaynak olmayan router kaynak yapılabilir, kaynağın kendisine seçenek gelmez', () => {
+    expect(dijkstraEdits(kurose, 'u')).toEqual([]);
+    expect(dijkstraEdits(kurose, 'w')).toEqual([{ label: { key: 'kaynak', vars: { n: 'w' } }, input: kurose.replace('kaynak=u', 'kaynak=w'), focus: 'baslangic' }]);
+  });
+
+  it('maliyet 1 ise yalnızca artar; kaynağın bağlantısı ilk adımda incelendiği için oynatıcı baştan başlar', () => {
+    expect(dijkstraEdits(kurose, 'link-ux').map((e) => [e.label.key, e.input, e.focus])).toEqual([
+      ['maliyet', kurose.replace('ux=1', 'ux=2'), 'baslangic'],
+      ['kopar', kurose.replace('ux=1', 'ux=-'), 'baslangic'],
+    ]);
+  });
+
+  it('bağlantı, iki ucundan biri ilk seçildiği turdan değişir', () => {
+    // u kaynakken seçilme sırası x, v, y, w, z; y ile z arasındaki bağlantı y'nin seçildiği 3. turda incelenir.
+    for (const e of dijkstraEdits(kurose, 'link-yz')) expect(e.focus).toMatch(/^(tur|sabit)-3$/);
+  });
+
+  it('ağı bölecek kopma önerilmez, kopuk bağlantı varsayılan maliyetiyle geri takılır', () => {
+    const cut = kurose.replace('wz=5', 'wz=-');
+    expect(dijkstraEdits(cut, 'link-yz').map((e) => e.label.key)).toEqual(['maliyet', 'maliyet']);
+    expect(dijkstraEdits(cut, 'link-wz')).toEqual([
+      expect.objectContaining({ label: { key: 'tak', vars: { yeni: 5 } }, input: kurose }),
+    ]);
+    const restored = parseGraph(dijkstraEdits(cut, 'link-wz')[0]?.input ?? '');
+    expect(restored.ok && restored.value.costs.wz).toBe(5);
+  });
+
+  it('tanınmayan parça değişiklik vermez', () => {
+    expect(dijkstraEdits(kurose, 'link-ab')).toEqual([]);
+    expect(dijkstraEdits(kurose, 'maliyet-uv')).toEqual([]);
+    expect(dijkstraEdits('kaynak=u', 'link-uv')).toEqual([]);
+  });
+});
+
+describe('distance vector, sahneden değiştirme', () => {
+  const dv = 'xy=4;yz=1;xz=50;yeni=60';
+
+  it('x ile y arasındaki bağlantıda değişiklikten sonraki maliyet de değişir ve oynatıcı değişimden başlar', () => {
+    expect(dvEdits(dv, 'link-xy').map((e) => [e.label.key, e.input, e.focus])).toEqual([
+      ['maliyet', 'xy=3;yz=1;xz=50;yeni=60', 'baslangic'],
+      ['maliyet', 'xy=5;yz=1;xz=50;yeni=60', 'baslangic'],
+      ['sonraki', 'xy=4;yz=1;xz=50;yeni=59', 'degisim'],
+      ['sonraki', 'xy=4;yz=1;xz=50;yeni=61', 'degisim'],
+    ]);
+  });
+
+  it('öbür bağlantılarda yalnızca maliyet değişir, sınırın dışına çıkılmaz', () => {
+    expect(dvEdits('xy=1;yz=1;xz=99;yeni=1', 'link-xz').map((e) => e.input)).toEqual(['xy=1;yz=1;xz=98;yeni=1']);
+    expect(dvEdits('xy=1;yz=1;xz=99;yeni=1', 'link-xy').map((e) => e.input)).toEqual(['xy=2;yz=1;xz=99;yeni=1', 'xy=1;yz=1;xz=99;yeni=2']);
+    expect(dvEdits(dv, 'x')).toEqual([]);
   });
 });
