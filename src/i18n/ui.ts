@@ -87,7 +87,7 @@ export const ui = {
     inputBack: 'İlk girdiye dön',
     phaseTable: 'Evreler',
     roundColumn: 'Tur',
-    chartHint: 'Grafikte bir tura tıklayıp o turda kayıp olsun ya da olmasın. Bir olaya ya da alttaki açıklamalardan birine tıklayınca ne anlama geldiği sağdaki kartta açılır.',
+    chartHint: 'Grafikte bir tura tıklayıp o turdaki kaybı ekle ya da kaldır. Bir olaya ya da alttaki açıklamalardan birine tıklayınca ne anlama geldiği sağdaki kartta açılır.',
     frameTable: 'Çerçevenin baytları',
     fieldColumn: 'Alan',
     aboutTab: 'Konu hakkında',

@@ -70,8 +70,9 @@ export default function GrafikSahnesi({
   });
 
   const selected = selection.selected;
-  // Noktanın tıklama alanı: iki tur arasındaki mesafenin yarısı, en çok 12.
-  const hit = Math.min(12, (xOf(l, 2) - xOf(l, 1)) / 2);
+  // Turun tıklama alanı: grafiğin yüksekliği boyunca, iki tur arası genişlikte dikey bir şerit. Telefonda turlar
+  // arası 16 birim kadardır; nokta çevresindeki daire parmakla tutturulamayacak kadar küçük kalırdı.
+  const gap = xOf(l, 2) - xOf(l, 1);
   const ring = (x: number, y: number, w: number, h: number) => (
     <rect x={x - 3} y={y - 3} width={w + 6} height={h + 6} rx={5} fill="none" stroke={HIGHLIGHT} strokeWidth={2} pointerEvents="none" />
   );
@@ -124,14 +125,14 @@ export default function GrafikSahnesi({
       {pts.length > 1 && (
         <polyline points={pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')} fill="none" stroke={CABLE.blue} strokeWidth={3} strokeLinejoin="round" />
       )}
-      {/* Tur noktaları: değiştirilebilen turlarda nokta, çevresindeki görünmez daireyle birlikte tıklanır. */}
+      {/* Tur noktaları: değiştirilebilen turlarda nokta, turun görünmez dikey şeridiyle birlikte tıklanır. */}
       {rounds.slice(0, whole).map((r, i) => {
         const [x, y] = point(i);
         const id = `nokta-${r.round}`;
         return (
           <Pick key={id} id={id} selection={selection}>
             <g>
-              <circle cx={x} cy={y} r={hit} fill="transparent" />
+              <rect x={x - gap / 2} y={l.top} width={gap} height={l.bottom - l.top} fill="transparent" />
               <circle className="nokta" cx={x} cy={y} r={3.5} fill="#fff" stroke={CABLE.blue} strokeWidth={2} />
               {selected === id && <circle cx={x} cy={y} r={8} fill="none" stroke={HIGHLIGHT} strokeWidth={2} pointerEvents="none" />}
             </g>
