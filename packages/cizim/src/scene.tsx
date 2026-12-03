@@ -265,7 +265,16 @@ export function Scene({
         {selected && <Highlight spec={spec} id={selected} />}
         {spec.tags.map((t) => {
           const [dx, dy] = tagOffset(t, tagScale);
-          return <Tag key={t.id} anchor={t.anchor} dx={dx} dy={dy} name={t.name} scale={tagScale} {...(t.ip ? { ip: t.ip } : {})} />;
+          const tag = <Tag key={t.id} anchor={t.anchor} dx={dx} dy={dy} name={t.name} scale={tagScale} {...(t.ip ? { ip: t.ip } : {})} />;
+          // Kablonun üstündeki etikete, örneğin maliyete, tıklamak kabloyu seçer. Klavye ve ekran okuyucu için düğme
+          // kablonun kendisidir; etiket yalnızca fareyle ve dokunarak daha kolay tutturulan bir hedeftir.
+          const on = t.on;
+          if (!on || !selection?.names[on]) return tag;
+          return (
+            <g key={t.id} className="etiket-hedefi" onClick={() => selection.onSelect(on)}>
+              {tag}
+            </g>
+          );
         })}
       </IsoProvider>
     </svg>

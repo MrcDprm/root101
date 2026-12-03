@@ -1,5 +1,6 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
 import type { SceneSpec, Vec3 } from '@root101/cizim';
+import type { InputEdit } from './duzenleme.ts';
 
 // Distance vector: her router yalnızca komşularına olan maliyeti bilir. Her turda komşularının uzaklık
 // vektörlerini alır ve Bellman-Ford denklemiyle kendi vektörünü yeniden hesaplar:
@@ -23,7 +24,7 @@ export const MAX_COST = 99;
 // Değişiklikten sonra en fazla bu kadar tur tek tek gösterilir; uzun sürerse son adım sonucu özetler.
 export const SHOWN_ROUNDS = 3;
 
-export type DvError = 'format' | 'maliyet';
+export type DvError = 'format' | 'maliyet' | 'ayni';
 export type Parsed = { readonly ok: true; readonly value: DvInput } | { readonly ok: false; readonly error: DvError };
 
 export const formatDvInput = (i: DvInput): string => `${DV_LINKS.map((l) => `${l}=${i.costs[l]}`).join(';')};yeni=${i.next}`;
@@ -38,7 +39,36 @@ export function parseDvInput(text: string): Parsed {
   const keys = [...DV_LINKS, 'yeni'];
   if (keys.some((k) => values[k] === undefined)) return { ok: false, error: 'format' };
   if (keys.some((k) => (values[k] as number) < 1 || (values[k] as number) > MAX_COST)) return { ok: false, error: 'maliyet' };
+  // Değişiklikten sonraki maliyet eskisiyle aynıysa ortada değişiklik yoktur; değişim adımı anlamsız olurdu.
+  if (values.yeni === values.xy) return { ok: false, error: 'ayni' };
   return { ok: true, value: { costs: { xy: values.xy as number, yz: values.yz as number, xz: values.xz as number }, next: values.yeni as number } };
+}
+
+// Sahneden değiştirme, karar kaydı 002: bağlantıya tıklanınca maliyeti bir azalır ya da artar.
+// x ile y arasındaki bağlantının iki maliyeti var: değişiklikten önceki ve sonraki. Değişim adımından sonra kablonun üstünde
+// sonraki maliyet yazdığı için düğmeler hangisini değiştirdiğini açıkça söyler. Sonraki maliyeti değiştirince oynatıcı
+// değişimin olduğu adımdan başlar. İki maliyeti eşitleyen seçenek önerilmez, öyle bir girdi geçersizdir.
+export function dvEdits(input: string, part: string): InputEdit[] {
+  const parsed = parseDvInput(input);
+  if (!parsed.ok) return [];
+  const i = parsed.value;
+  const link = DV_LINKS.find((l) => part === `link-${l}`);
+  if (!link) return [];
+  const inRange = (c: number) => c >= 1 && c <= MAX_COST;
+  const edits: InputEdit[] = [i.costs[link] - 1, i.costs[link] + 1].filter((c) => inRange(c) && (link !== 'xy' || c !== i.next)).map((c) => ({
+    label: { key: link === 'xy' ? 'onceki' : 'maliyet', vars: { yeni: c } },
+    input: formatDvInput({ ...i, costs: { ...i.costs, [link]: c } }),
+    focus: 'baslangic',
+  }));
+  if (link !== 'xy') return edits;
+  return [
+    ...edits,
+    ...[i.next - 1, i.next + 1].filter((c) => inRange(c) && c !== i.costs.xy).map((c) => ({
+      label: { key: 'sonraki', vars: { yeni: c } },
+      input: formatDvInput({ ...i, next: c }),
+      focus: 'degisim',
+    })),
+  ];
 }
 
 type Costs = Readonly<Record<DvLink, number>>;

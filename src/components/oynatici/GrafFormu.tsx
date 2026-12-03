@@ -18,10 +18,20 @@ export default function GrafFormu({
   const id = useId();
   const parsed = parseGraph(value);
   // Ara değerler geçersiz olabilir; kutular kullanıcının yazdığını göstermeye devam etsin diye ham metinden okunur.
-  const raw = (key: string) => new RegExp(`${key}=(-?\\d*)`).exec(value)?.[1] ?? '';
+  // Kopuk bağlantı metinde uv=- olarak durur, kutuda boş görünür.
+  const raw = (key: string) => {
+    const v = new RegExp(`${key}=(-?\\d*)`).exec(value)?.[1] ?? '';
+    return v === '-' ? '' : v;
+  };
   const source = parsed.ok ? parsed.value.source : ((/kaynak=([a-z])/.exec(value)?.[1] ?? 'u') as Node);
+  // Boş bırakılan kutu kopuk bağlantıdır.
   const write = (patch: Partial<{ source: Node; link: Link; cost: string }>) => {
-    const costs = Object.fromEntries(LINKS.map((l) => [l, l === patch.link ? (patch.cost ?? '') : raw(l)]));
+    const costs = Object.fromEntries(
+      LINKS.map((l) => {
+        const c = l === patch.link ? (patch.cost ?? '') : raw(l);
+        return [l, c === '' ? null : c];
+      }),
+    );
     const g = { source: patch.source ?? source, costs } as unknown as Graph;
     onChange(formatGraph(g));
   };
@@ -51,7 +61,7 @@ export default function GrafFormu({
                 step={1}
                 inputMode="numeric"
                 value={raw(l)}
-                aria-invalid={invalid && !/^\d+$/.test(raw(l)) ? true : undefined}
+                aria-invalid={invalid && raw(l) !== '' && !/^\d+$/.test(raw(l)) ? true : undefined}
                 onChange={(e) => write({ link: l, cost: e.target.value })}
               />
             </label>

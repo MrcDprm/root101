@@ -92,5 +92,7 @@ describe('distance vector', () => {
     expect(parseDvInput('xy=4;yz=1;xz=50')).toEqual({ ok: false, error: 'format' });
     expect(parseDvInput('xy=0;yz=1;xz=50;yeni=60')).toEqual({ ok: false, error: 'maliyet' });
     expect(parseDvInput('xy=4;yz=1;xz=100;yeni=60')).toEqual({ ok: false, error: 'maliyet' });
+    // Sonraki maliyet ilkiyle aynıysa değişiklik yoktur.
+    expect(parseDvInput('xy=4;yz=1;xz=50;yeni=4')).toEqual({ ok: false, error: 'ayni' });
   });
 });

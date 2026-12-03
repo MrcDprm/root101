@@ -1,5 +1,6 @@
 import type { SceneState, Step, Timeline } from '@root101/cekirdek';
 import type { SceneSpec, Vec3 } from '@root101/cizim';
+import type { InputEdit } from './duzenleme.ts';
 
 // Link state yönlendirmede her router bütün ağın haritasını bilir ve Dijkstra ile kendinden herkese en kısa yolları hesaplar.
 // Graf Kurose ve Ross 5.2.1'deki altı düğümlü örnektir; kullanıcı maliyetleri ve kaynağı değiştirebilir.
@@ -9,46 +10,68 @@ export type Node = (typeof NODES)[number];
 export const LINKS = ['uv', 'ux', 'uw', 'vx', 'vw', 'wx', 'wy', 'wz', 'xy', 'yz'] as const;
 export type Link = (typeof LINKS)[number];
 
+// Maliyeti null olan bağlantı kopuktur: kablo yerinde durur ama router'lar onu kullanamaz.
 export interface Graph {
   readonly source: Node;
-  readonly costs: Readonly<Record<Link, number>>;
+  readonly costs: Readonly<Record<Link, number | null>>;
 }
 
 export const DEFAULT_COSTS: Readonly<Record<Link, number>> = { uv: 2, ux: 1, uw: 5, vx: 2, vw: 3, wx: 3, wy: 1, wz: 5, xy: 1, yz: 2 };
 export const MAX_COST = 99;
 
-export type ParseError = 'format' | 'source' | 'cost';
+export type ParseError = 'format' | 'source' | 'cost' | 'kopuk';
 export type ParseResult = { readonly ok: true; readonly value: Graph } | { readonly ok: false; readonly error: ParseError };
 
 // Girdi biçimi: kaynak=u;uv=2,ux=1,... Bütün bağlantılar yazılmalı; maliyetler 1 ile 99 arasında tam sayı.
+// Kopuk bağlantının maliyeti - ya da boş yazılır, örneğin uv=-. Kopuk bağlantılar ağı bölerse girdi geçersizdir.
 export function parseGraph(text: string): ParseResult {
   const match = /^\s*kaynak\s*=\s*([a-z])\s*;(.*)$/i.exec(text);
   if (!match) return { ok: false, error: 'format' };
   const source = (match[1] as string).toLowerCase();
   if (!(NODES as readonly string[]).includes(source)) return { ok: false, error: 'source' };
-  const costs: Partial<Record<Link, number>> = {};
+  const costs: Partial<Record<Link, number | null>> = {};
   for (const part of (match[2] as string).split(',')) {
-    const m = /^\s*([a-z]{2})\s*=\s*(-?\d+)\s*$/i.exec(part);
+    const m = /^\s*([a-z]{2})\s*=\s*(-?\d+|-|)\s*$/i.exec(part);
     if (!m) return { ok: false, error: 'format' };
     const key = (m[1] as string).toLowerCase();
     const link = (LINKS as readonly string[]).includes(key) ? (key as Link) : null;
     if (!link) return { ok: false, error: 'format' };
+    if (m[2] === '-' || m[2] === '') {
+      costs[link] = null;
+      continue;
+    }
     const cost = Number(m[2]);
     if (!Number.isInteger(cost) || cost < 1 || cost > MAX_COST) return { ok: false, error: 'cost' };
     costs[link] = cost;
   }
   if (LINKS.some((l) => costs[l] === undefined)) return { ok: false, error: 'format' };
-  return { ok: true, value: { source: source as Node, costs: costs as Record<Link, number> } };
+  const graph = { source: source as Node, costs: costs as Record<Link, number | null> };
+  return connected(graph) ? { ok: true, value: graph } : { ok: false, error: 'kopuk' };
 }
 
-export const formatGraph = (g: Graph): string => `kaynak=${g.source};${LINKS.map((l) => `${l}=${g.costs[l]}`).join(',')}`;
+export const formatGraph = (g: Graph): string => `kaynak=${g.source};${LINKS.map((l) => `${l}=${g.costs[l] ?? '-'}`).join(',')}`;
 
 const ends = (l: Link): [Node, Node] => [l[0] as Node, l[1] as Node];
+// Kopuk bağlantılar komşuluk sayılmaz.
 export const neighbours = (g: Graph, n: Node): { node: Node; cost: number; link: Link }[] =>
-  LINKS.filter((l) => l.includes(n)).map((l) => {
+  LINKS.filter((l) => l.includes(n) && g.costs[l] !== null).map((l) => {
     const [a, b] = ends(l);
-    return { node: a === n ? b : a, cost: g.costs[l], link: l };
+    return { node: a === n ? b : a, cost: g.costs[l] as number, link: l };
   });
+
+// Kopuk bağlantılar çıkarılınca her router'a hala bir yol var mı. Bağlantılar iki yönlü olduğu için kaynaktan bakmak yeter.
+export function connected(g: Graph): boolean {
+  const seen = new Set<Node>([g.source]);
+  const queue: Node[] = [g.source];
+  for (let n = queue.shift(); n; n = queue.shift()) {
+    for (const nb of neighbours(g, n)) {
+      if (seen.has(nb.node)) continue;
+      seen.add(nb.node);
+      queue.push(nb.node);
+    }
+  }
+  return seen.size === NODES.length;
+}
 
 export interface Round {
   readonly chosen: Node;
@@ -187,9 +210,20 @@ function midpoint(route: readonly Vec3[]): Vec3 {
   return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0];
 }
 
+// Kopuk bağlantı: kablo yalnızca ilk router'dan çıkar, yolun ortasına varmadan biter ve fişi yerde durur.
+function cutRoute(route: readonly Vec3[]): Vec3[] {
+  const start = route[0] as Vec3;
+  const toward = route[1] as Vec3;
+  const k = route.length === 3 ? 0.8 : 0.42;
+  return [start, [start[0] + (toward[0] - start[0]) * k, start[1] + (toward[1] - start[1]) * k, 0]];
+}
+
 export const distanceText = (d: number): string => (Number.isFinite(d) ? `D=${d}` : 'D=∞');
 
-// Maliyetler değişince yalnızca maliyet etiketleri değişir; yerleşim sabittir.
+// Kopuk bağlantının maliyeti sonsuz sayılır; etiket de bunu yazar.
+const costText = (c: number | null): string => (c === null ? '∞' : String(c));
+
+// Maliyetler değişince yalnızca maliyet etiketleri ve kopuk kablolar değişir; yerleşim sabittir.
 export function dijkstraScene(g: Graph): SceneSpec {
   return {
     width: 680,
@@ -199,14 +233,14 @@ export function dijkstraScene(g: Graph): SceneSpec {
     devices: NODES.map((n) => ({ id: n, kind: 'router', ...routerAt(n) })),
     cables: LINKS.map((l) => {
       const [a, b] = ends(l);
-      return { id: `link-${l}`, from: a, to: b, color: 'gray', route: linkRoute(l) };
+      return { id: `link-${l}`, from: a, to: b, color: 'gray', route: g.costs[l] === null ? cutRoute(linkRoute(l)) : linkRoute(l) };
     }),
     packets: [],
     tags: [
       ...LINKS.map((l) => ({
         id: `maliyet-${l}`,
         anchor: midpoint(linkRoute(l)),
-        name: String(g.costs[l]),
+        name: costText(g.costs[l]),
         on: `link-${l}`,
         // Telefonda büyüyen etiket taşmasın ya da router'a değmesin diye kablo boyunca biraz kayar.
         ...(NARROW_COST_SHIFT[l] ? { narrow: NARROW_COST_SHIFT[l] } : {}),
@@ -312,4 +346,50 @@ export function dijkstraTimeline(g: Graph): Timeline {
 
 function first(links: readonly Link[], source: Node): string {
   return links.map((l) => ends(l).find((n) => n !== source)).join(', ');
+}
+
+// --- Sahneden değiştirme, karar kaydı 002 ---
+
+// Bağlantının ilk incelendiği adımın sırası: 0 başlangıç, k ise k. tur. Kopuk bağlantı hiç incelenmez.
+// Her bağlantı, iki ucundan biri ilk kez seçildiğinde bir kez incelenir; ondan önceki adımlar bağlantının maliyetinden etkilenmez.
+function checkIndex(g: Graph, link: Link): number {
+  if (g.costs[link] === null) return Infinity;
+  const { initial, rounds } = dijkstra(g);
+  if (initial.checked.includes(link)) return 0;
+  const k = rounds.findIndex((r) => r.checked.includes(link));
+  return k < 0 ? Infinity : k + 1;
+}
+
+// Bağlantı değişince oynatıcı, bağlantının eski ya da yeni grafikte ilk incelendiği adımdan başlar; daha önceki adımlar aynıdır.
+function linkEdit(g: Graph, link: Link, cost: number | null, label: InputEdit['label']): InputEdit | null {
+  const next: Graph = { ...g, costs: { ...g.costs, [link]: cost } };
+  if (!connected(next)) return null;
+  const at = Math.min(checkIndex(g, link), checkIndex(next, link));
+  const ids = dijkstraTimeline(next).steps.map((s) => s.id);
+  return { label, input: formatGraph(next), focus: ids[Number.isFinite(at) ? at : 0] ?? 'baslangic' };
+}
+
+// Router'a tıklanınca o router kaynak olur; bağlantıya tıklanınca maliyeti bir azalır ya da artar, bağlantı kopar ya da geri takılır.
+// Ağı ikiye bölen kopma önerilmez. Parçalar sahnedeki kimliklerdir: u gibi router'lar, link-uv gibi kablolar.
+export function dijkstraEdits(input: string, part: string): InputEdit[] {
+  const parsed = parseGraph(input);
+  if (!parsed.ok) return [];
+  const g = parsed.value;
+  if ((NODES as readonly string[]).includes(part)) {
+    const node = part as Node;
+    return node === g.source ? [] : [{ label: { key: 'kaynak', vars: { n: node } }, input: formatGraph({ ...g, source: node }), focus: 'baslangic' }];
+  }
+  const key = /^link-([a-z]{2})$/.exec(part)?.[1] ?? '';
+  if (!(LINKS as readonly string[]).includes(key)) return [];
+  const link = key as Link;
+  const cost = g.costs[link];
+  const edits =
+    cost === null
+      ? [linkEdit(g, link, DEFAULT_COSTS[link], { key: 'tak', vars: { yeni: DEFAULT_COSTS[link] } })]
+      : [
+          cost > 1 ? linkEdit(g, link, cost - 1, { key: 'maliyet', vars: { yeni: cost - 1 } }) : null,
+          cost < MAX_COST ? linkEdit(g, link, cost + 1, { key: 'maliyet', vars: { yeni: cost + 1 } }) : null,
+          linkEdit(g, link, null, { key: 'kopar' }),
+        ];
+  return edits.filter((e): e is InputEdit => e !== null);
 }
