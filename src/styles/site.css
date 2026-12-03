@@ -559,7 +559,8 @@ body {
 }
 
 /* Sahnede seçilebilir parçalar ve bilgi kartı */
-.secilebilir {
+.secilebilir,
+.etiket-hedefi {
   cursor: pointer;
 }
 
