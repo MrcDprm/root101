@@ -3,7 +3,7 @@ import type { SceneSpec } from '@root101/cizim';
 import { CIDR_STEP_IDS, cidrEdits, cidrTimeline, parseCidr } from './cidr.ts';
 import { DIJKSTRA_STEP_IDS, dijkstraEdits, dijkstraScene, dijkstraTimeline, parseGraph } from './dijkstra.ts';
 import { FRAG_STEP_IDS, fragTimeline, MIN_MTU, MIN_SIZE, parseFragInput } from './parcalama.ts';
-import { LINE_STEP_IDS, lineTimeline, parseBits } from './hatkodlama.ts';
+import { LINE_STEP_IDS, lineEdits, lineTimeline, parseBits } from './hatkodlama.ts';
 import { ETH_STEP_IDS, ethTimeline, parseEthInput } from './ethernet.ts';
 import { parseDestination, ROUTE_STEP_IDS, routeEdits, routeTimeline } from './yonlendirme.ts';
 import { parseSubnetInput, SUBNET_STEP_IDS, subnetEdits, subnetTimeline } from './altaglar.ts';
@@ -12,11 +12,11 @@ import { HAMMING_STEP_IDS, hammingEdits, hammingTimeline, parseHammingInput } fr
 import { CHECKSUM_STEP_IDS, checksumEdits, checksumTimeline, parseChecksumInput } from './checksum.ts';
 import { IPV4_STEP_IDS, ipv4Edits, ipv4Timeline, parseIpv4Input } from './ipv4.ts';
 import { DV_STEP_IDS, dvEdits, dvScene, dvTimeline, MAX_COST as DV_MAX, parseDvInput } from './dv.ts';
-import { IPV6_STEP_IDS, ipv6Timeline, parseIpv6Input } from './ipv6adres.ts';
+import { IPV6_STEP_IDS, ipv6Edits, ipv6Timeline, parseIpv6Input } from './ipv6adres.ts';
 import { IPV6_HEADER_STEP_IDS, ipv6HeaderTimeline, parseIpv6HeaderInput } from './ipv6baslik.ts';
 import { parseStuffInput, STUFF_STEP_IDS, stuffEdits, stuffTimeline } from './bitdolgu.ts';
 import type { InputEdit } from './duzenleme.ts';
-import { CONGESTION_STEP_IDS, congestionTimeline, MAX_THRESHOLD, MIN_THRESHOLD, parseCongestionInput, ROUNDS } from './tikaniklik.ts';
+import { CONGESTION_STEP_IDS, congestionEdits, congestionTimeline, MAX_THRESHOLD, MIN_THRESHOLD, parseCongestionInput, ROUNDS } from './tikaniklik.ts';
 
 // Adımları kullanıcının girdisinden üreten konular. Tarayıcıya fonksiyon gönderilemediği için konu, üreticisini adıyla seçer.
 // form: girdi kutusunun türü; text tek satırlık metin, graph bağlantı maliyetleri ve kaynak düğüm,
@@ -56,6 +56,9 @@ export const generators = {
     form: 'text',
     inputMode: 'text',
     table: { title: 'groupTable', first: 'groupColumn' },
+    edits: ipv6Edits,
+    // Izgaranın hücreleri bit değil onaltılık hanedir; kart ve ekran okuyucu adları buna göre yazılır.
+    unit: 'digit',
   },
   ipv6baslik: {
     stepIds: IPV6_HEADER_STEP_IDS as readonly string[],
@@ -114,6 +117,7 @@ export const generators = {
     form: 'text',
     inputMode: 'numeric',
     table: { title: 'signalTable', first: 'codeColumn' },
+    edits: lineEdits,
   },
   tikaniklik: {
     stepIds: CONGESTION_STEP_IDS as readonly string[],
@@ -124,6 +128,7 @@ export const generators = {
       { key: 'zaman', min: 0, max: ROUNDS - 1 },
     ] as readonly NumberField[],
     table: { title: 'phaseTable', first: 'roundColumn' },
+    edits: congestionEdits,
   },
   parcalama: {
     stepIds: FRAG_STEP_IDS as readonly string[],

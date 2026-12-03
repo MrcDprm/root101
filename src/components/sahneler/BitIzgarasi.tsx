@@ -135,8 +135,9 @@ export default function BitIzgarasi({ rows, prefix, labels, netLabel, hostLabel,
       {rows.map((r) => {
         // Değiştirilebilen biti olan satırda düğmeler ekran okuyucuya açıktır; diğer hücreler gizli kalır.
         // Değeri henüz yazılmamış hücre, örneğin Hamming'de yerleşmemiş eşlik bitinin ?'i, düğme olmaz.
+        // IPv6 adresinde hücreler onaltılık hanedir; onlar da düğme olabilir.
         const editable = (i: number) =>
-          !!selection && (r.bits[i] === '0' || r.bits[i] === '1') && r.opacity >= 0.5 && selection.editable(r.key, i);
+          !!selection && /^[0-9a-f]$/i.test(r.bits[i] ?? '') && r.opacity >= 0.5 && selection.editable(r.key, i);
         const live = !!selection && [...r.bits].some((_, i) => editable(i));
         return (
           <div className="bit-satir" key={r.id} data-odak={r.id === focus ? '' : undefined} style={r.opacity < 1 ? { opacity: r.opacity } : undefined}>

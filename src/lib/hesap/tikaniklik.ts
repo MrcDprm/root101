@@ -1,4 +1,5 @@
 import type { SceneState, StatePatch, Timeline } from '@root101/cekirdek';
+import type { InputEdit } from './duzenleme.ts';
 
 // TCP Reno tıkanıklık kontrolü, tur tur. Bir tur bir RTT'dir; cwnd o turda gönderilen segment sayısıdır, MSS cinsinden.
 //   Yavaş başlangıç: cwnd ssthresh'ten küçükken her tur iki katına çıkar, ssthresh'i geçmez.
@@ -145,4 +146,35 @@ export function congestionTimeline(i: CongestionInput): Timeline {
   const peak = Math.max(...rounds.map((r) => r.cwnd));
   steps.push({ id: 'ozet', patch: { degerler: { tepe: peak, sonCwnd: at(ROUNDS).cwnd, sonEsik: at(ROUNDS).ssthresh } } });
   return { initial: {}, steps };
+}
+
+// --- Sahneden değiştirme, karar kaydı 002 ---
+
+// Grafikteki bir tur noktasına tıklanınca o turda üç yinelenen ACK ya da zaman aşımı olur; o turda zaten bir kayıp
+// varsa kaldırılır. Her olaydan bir tane olduğu için olay eski turundan bu tura taşınır. İki kaybı birbirine çok
+// yaklaştıran seçenek önerilmez. Oynatıcı, değişikliğin ilk göründüğü turu içeren adımdan başlar. Parça nokta-5 gibidir.
+export function congestionEdits(input: string, part: string): InputEdit[] {
+  const parsed = parseCongestionInput(input);
+  const m = /^nokta-(\d{1,2})$/.exec(part);
+  if (!parsed.ok || !m) return [];
+  const round = Number(m[1]);
+  if (round < 1 || round > ROUNDS - 1) return [];
+  const i = parsed.value;
+  const edit = (next: CongestionInput, key: string, changed: number): InputEdit | null => {
+    const text = formatCongestionInput(next);
+    if (!parseCongestionInput(text).ok) return null;
+    const segs = segments(trace(next));
+    const k = segs.findIndex((s) => s.to >= changed);
+    const ids = congestionTimeline(next).steps.map((s) => s.id);
+    return { label: { key, vars: { n: round } }, input: text, focus: ids[k < 0 ? 0 : k + 1] ?? 'baslangic' };
+  };
+  // Değişikliğin ilk göründüğü tur: olayın eski ve yeni turundan önce geleni.
+  const from = (old: number) => (old > 0 ? Math.min(old, round) : round);
+  const edits =
+    round === i.dupAck
+      ? [edit({ ...i, dupAck: 0 }, 'kayipYok', round)]
+      : round === i.timeout
+        ? [edit({ ...i, timeout: 0 }, 'kayipYok', round)]
+        : [edit({ ...i, dupAck: round }, 'ucAck', from(i.dupAck)), edit({ ...i, timeout: round }, 'zamanAsimi', from(i.timeout))];
+  return edits.filter((e): e is InputEdit => e !== null);
 }
