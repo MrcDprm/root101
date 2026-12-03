@@ -10,6 +10,9 @@ import { subnetEdits } from '../src/lib/hesap/altaglar.ts';
 import { cidrEdits } from '../src/lib/hesap/cidr.ts';
 import { ipv4Edits } from '../src/lib/hesap/ipv4.ts';
 import { routeEdits } from '../src/lib/hesap/yonlendirme.ts';
+import { lineEdits, signalOf } from '../src/lib/hesap/hatkodlama.ts';
+import { ipv6Edits } from '../src/lib/hesap/ipv6adres.ts';
+import { chartOf, congestionEdits, congestionTimeline, parseCongestionInput, segments, trace } from '../src/lib/hesap/tikaniklik.ts';
 import { checksumEdits } from '../src/lib/hesap/checksum.ts';
 import { crcEdits, crcTimeline, parseCrcInput } from '../src/lib/hesap/crc.ts';
 import { focusStep, parseBitPart } from '../src/lib/hesap/duzenleme.ts';
@@ -31,18 +34,40 @@ const cases: Readonly<Partial<Record<GeneratorId, readonly string[]>>> = {
   altaglar: ['192.168.10.0/24 4', '10.0.0.0/8 8', '192.168.10.0/27 2', '0.0.0.0/0 3'],
   yonlendirme: ['10.20.30.77', '8.8.8.8', '192.168.1.40', '0.0.0.0'],
   dv: ['xy=4;yz=1;xz=50;yeni=60', 'xy=1;yz=1;xz=1;yeni=2', 'xy=99;yz=99;xz=99;yeni=98', 'xy=5;yz=1;xz=50;yeni=6'],
+  hatkodlama: ['11110000', '0000', '1010101010101010', '0110'],
+  ipv6: ['fe80::1a2b:3cff:fe4d:5e6f', '::1', 'ff02::1', '2001:db8:0:1:1:1:1:1', '1:2:3:4:5:6:7:8'],
+  tikaniklik: ['esik=8;ack=0;zaman=0', 'esik=16;ack=8;zaman=16', 'esik=2;ack=19;zaman=0', 'esik=32;ack=0;zaman=1', 'esik=8;ack=1;zaman=8'],
 };
 
-// Bir adımda tıklanabilecek parçalar: bit ızgarasında hücreler, router'lı sahnede router'lar ve kablolar.
+// Bir adımda tıklanabilecek parçalar: bit ızgarasında hücreler, router'lı sahnede router'lar ve kablolar,
+// sinyal sahnesinde bitler, grafikte tur noktaları.
 function partsOf(id: GeneratorId, input: string, state: Parameters<typeof bitRows>[0]): string[] {
   const built = buildTimeline(id, input);
   if (built.ok && built.scene) return [...built.scene.devices.map((d) => d.id), ...built.scene.cables.map((c) => c.id)];
+  const signal = signalOf(state);
+  if (signal) return Array.from(signal.bits, (_, i) => `bit-${i}`);
+  const chart = chartOf(state);
+  if (chart) return chart.rounds.map((r) => `nokta-${r.round}`);
   return bitRows(state).flatMap((row) => Array.from(row.bits, (_, i) => `${row.key}:${i}`));
 }
 
 describe('sahneden değiştirme tablosu', () => {
-  it('değiştirme fonksiyonu olan konular bugüne kadar yapılan on konudur', () => {
-    expect((Object.keys(generators) as GeneratorId[]).filter(hasEdits).sort()).toEqual(['altaglar', 'bitdolgu', 'checksum', 'cidr', 'crc', 'dijkstra', 'dv', 'hamming', 'ipv4', 'yonlendirme']);
+  it('değiştirme fonksiyonu olan konular bugüne kadar yapılan on üç konudur', () => {
+    expect((Object.keys(generators) as GeneratorId[]).filter(hasEdits).sort()).toEqual([
+      'altaglar',
+      'bitdolgu',
+      'checksum',
+      'cidr',
+      'crc',
+      'dijkstra',
+      'dv',
+      'hamming',
+      'hatkodlama',
+      'ipv4',
+      'ipv6',
+      'tikaniklik',
+      'yonlendirme',
+    ]);
   });
 
   for (const [id, inputs] of Object.entries(cases) as [GeneratorId, readonly string[]][]) {
@@ -256,5 +281,65 @@ describe('adres hesapları, sahneden değiştirme', () => {
     expect(routeEdits('10.20.30.77', 'hedef:20')[0]?.focus).toBe('farkli-4');
     expect(routeEdits('10.20.30.77', 'hedef:5')[0]).toEqual({ label: { key: 'cevir', vars: { yeni: 1 } }, input: '14.20.30.77', focus: 'farkli-2' });
     expect(routeEdits('10.20.30.77', 'rota:3')).toEqual([]);
+  });
+});
+
+describe('hat kodlama, sahneden değiştirme', () => {
+  it('bite tıklamak o biti çevirir ve NRZ adımından oynatır', () => {
+    expect(lineEdits('11110000', 'bit-0')).toEqual([{ label: { key: 'cevir', vars: { yeni: '0' } }, input: '01110000', focus: 'nrz' }]);
+    expect(lineEdits('11110000', 'bit-7')[0]?.input).toBe('11110001');
+  });
+
+  it('dizinin dışındaki bit ve tanınmayan parça değişiklik vermez', () => {
+    expect(lineEdits('11110000', 'bit-8')).toEqual([]);
+    expect(lineEdits('11110000', 'satir-nrz')).toEqual([]);
+    expect(lineEdits('12', 'bit-0')).toEqual([]);
+  });
+});
+
+describe('IPv6 adresi, sahneden değiştirme', () => {
+  it('haneye tıklamak o hanenin grubunu sıfırlar ya da 1 yapar', () => {
+    // ::1'de son grup 1, diğerleri 0. Son satırın 15. hanesi 8. gruptadır.
+    expect(ipv6Edits('::1', 'son:15')).toEqual([{ label: { key: 'grupSifir', vars: { n: 8 } }, input: '0000:0000:0000:0000:0000:0000:0000:0000', focus: 'kisaltma' }]);
+    expect(ipv6Edits('::1', 'ilk:0')[0]?.input).toBe('0001:0000:0000:0000:0000:0000:0000:0001');
+    expect(ipv6Edits('::1', 'ilk:0')[0]?.label).toEqual({ key: 'grupBir', vars: { n: 1 } });
+  });
+
+  it('kısa yazım satırı ve sınır dışındaki hane değişiklik vermez', () => {
+    expect(ipv6Edits('::1', 'kisa:0')).toEqual([]);
+    expect(ipv6Edits('::1', 'son:16')).toEqual([]);
+    expect(ipv6Edits('xyz', 'ilk:0')).toEqual([]);
+  });
+});
+
+describe('tıkanıklık kontrolü, sahneden değiştirme', () => {
+  const input = 'esik=16;ack=8;zaman=0';
+
+  it('kaybı olan tura tıklamak kaybı kaldırır', () => {
+    expect(congestionEdits(input, 'nokta-8').map((e) => [e.label.key, e.input])).toEqual([['kayipYok', 'esik=16;ack=0;zaman=0']]);
+  });
+
+  it('kaybı olmayan turda iki olay önerilir, diğer kayba çok yakın olan önerilmez', () => {
+    expect(congestionEdits(input, 'nokta-15').map((e) => e.input)).toEqual(['esik=16;ack=15;zaman=0', 'esik=16;ack=8;zaman=15']);
+    // 12. tur 8. turdaki kayba 7 turdan yakın; zaman aşımı oraya konamaz, üç ACK ise 8. turdan taşınır.
+    expect(congestionEdits(input, 'nokta-12').map((e) => e.label.key)).toEqual(['ucAck']);
+  });
+
+  it('oynatıcı değişikliğin ilk göründüğü turu içeren adımdan başlar', () => {
+    // Üç ACK 8. turdan 15. tura taşınınca 8. turdan sonrası değişir.
+    const [moved] = congestionEdits(input, 'nokta-15');
+    const next = parseCongestionInput(moved?.input ?? '');
+    if (!next.ok) throw new Error('girdi geçersiz');
+    const segs = segments(trace(next.value));
+    const ids = congestionTimeline(next.value).steps.map((s) => s.id);
+    const k = ids.indexOf(moved?.focus ?? '') - 1;
+    expect(segs[k]?.from).toBeLessThanOrEqual(8);
+    expect(segs[k]?.to).toBeGreaterThanOrEqual(8);
+  });
+
+  it('son tur ve tanınmayan parça değişiklik vermez', () => {
+    expect(congestionEdits(input, 'nokta-20')).toEqual([]);
+    expect(congestionEdits(input, 'nokta-0')).toEqual([]);
+    expect(congestionEdits(input, 'olay-8')).toEqual([]);
   });
 });

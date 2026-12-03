@@ -15,6 +15,11 @@ export const calcEditTexts = {
     sonraki: 'Değişiklikten sonraki maliyeti {yeni} yap',
     onek: 'Öneki /{yeni} yap',
     sayi: 'Alt ağ sayısını {yeni} yap',
+    grupSifir: '{n}. grubu 0 yap',
+    grupBir: '{n}. grubu 1 yap',
+    ucAck: 'Üç yinelenen ACK {n}. turda gelsin',
+    zamanAsimi: '{n}. turda zaman aşımı olsun',
+    kayipYok: '{n}. turdaki kayıp olmasın',
   },
   en: {
     cevir: 'Make this bit {yeni}',
@@ -30,5 +35,10 @@ export const calcEditTexts = {
     sonraki: 'Make the cost after the change {yeni}',
     onek: 'Make the prefix /{yeni}',
     sayi: 'Make the number of subnets {yeni}',
+    grupSifir: 'Make group {n} zero',
+    grupBir: 'Make group {n} one',
+    ucAck: 'Three duplicate ACKs in round {n}',
+    zamanAsimi: 'Timeout in round {n}',
+    kayipYok: 'No loss in round {n}',
   },
 } as const;

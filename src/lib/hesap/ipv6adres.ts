@@ -1,5 +1,6 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
 import { compressIpv6, expandIpv6, longestZeroRun, parseIpv6 } from '../ipv6.ts';
+import { parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // IPv6 adresi: 32 onaltılık hane, dörderli sekiz grup. Izgarada her kutu bir hanedir, yani 4 bit.
 // 32 hane tek satıra okunur boyda sığmaz; adres ilk 64 ve son 64 bit diye iki satırda gösterilir.
@@ -103,4 +104,18 @@ export function ipv6Timeline(groups: readonly number[]): Timeline {
     { id: `tur-${kind.kind}`, patch: { ...halves('.'.repeat(32)), formul: { text: kind.block ? `${short} ∈ ${kind.block}` : short } } },
   ];
   return { initial: {}, steps };
+}
+
+// --- Sahneden değiştirme, karar kaydı 002 ---
+
+// Izgaradaki her kutu bir onaltılık hanedir; tıklanan hanenin grubu sıfırlanır, grup zaten sıfırsa 1 yapılır.
+// Sıfır grupları :: kısaltmasını belirlediği için oynatıcı kısaltma adımından başlar. Parça ilk:5 ya da son:12 gibidir.
+export function ipv6Edits(input: string, part: string): InputEdit[] {
+  const parsed = parseIpv6Input(input);
+  const cell = parseBitPart(part);
+  if (!parsed.ok || !cell || (cell.row !== 'ilk' && cell.row !== 'son') || cell.index > 15) return [];
+  const group = Math.floor(((cell.row === 'son' ? 16 : 0) + cell.index) / 4);
+  const zero = parsed.value[group] === 0;
+  const groups = parsed.value.map((g, k) => (k === group ? (zero ? 1 : 0) : g));
+  return [{ label: { key: zero ? 'grupBir' : 'grupSifir', vars: { n: group + 1 } }, input: expandIpv6(groups), focus: 'kisaltma' }];
 }

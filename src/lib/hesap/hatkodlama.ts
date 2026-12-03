@@ -1,4 +1,5 @@
 import type { SceneState, StatePatch, Timeline } from '@root101/cekirdek';
+import { flipBit, type InputEdit } from './duzenleme.ts';
 
 // Hat kodlama: aynı bitler kabloya üç farklı sinyalle çıkar.
 // Her bit iki yarıya bölünür; sinyalin seviyesi yarım bit başına 1 yüksek, 0 düşüktür.
@@ -157,4 +158,18 @@ export function lineTimeline(bits: string): Timeline {
     ...Object.fromEntries((['saat', ...CODES] as const).map((r) => [`dalga-${r}`, wave(r, 0)])),
   };
   return { initial, steps };
+}
+
+// --- Sahneden değiştirme, karar kaydı 002 ---
+
+// Sinyalin üstündeki bir bite tıklanınca bit çevrilir. Üç kodlama da aynı bitlerden çizildiği için oynatıcı ilk
+// sinyalden, NRZ-L'den başlar. Parça kimliği sahnedeki bit-3 gibi yazılır.
+export function lineEdits(input: string, part: string): InputEdit[] {
+  const parsed = parseBits(input);
+  const m = /^bit-(\d{1,2})$/.exec(part);
+  if (!parsed.ok || !m) return [];
+  const i = Number(m[1]);
+  if (i >= parsed.value.length) return [];
+  const next = flipBit(parsed.value, i);
+  return [{ label: { key: 'cevir', vars: { yeni: next[i] ?? '' } }, input: next, focus: 'nrz' }];
 }
