@@ -1,5 +1,5 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
-import { flipAddressBit, maskOf, prefixFromMaskClick, toBits, toDotted } from './cidr.ts';
+import { bitAt, flipAddressBit, maskOf, prefixFromMaskClick, toBits, toDotted } from './cidr.ts';
 import { parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // IPv4 adresi ve alt ağ maskesi: noktalı yazılan dört sayı, her biri 8 bitlik bir sekizlidir.
@@ -165,7 +165,7 @@ export function ipv4Edits(input: string, part: string): InputEdit[] {
   const i = bit.index;
   if (bit.row === 'ip') {
     const next = flipAddressBit(ip, i);
-    return [{ label: { key: 'cevir', vars: { yeni: (next >>> (31 - i)) & 1 } }, input: formatIpv4Input({ ip: next, mask }), focus: `oktet-${Math.floor(i / 8) + 1}` }];
+    return [{ label: { key: 'cevir', vars: { yeni: bitAt(next, i) } }, input: formatIpv4Input({ ip: next, mask }), focus: `oktet-${Math.floor(i / 8) + 1}` }];
   }
   if (bit.row === 'maske') {
     const prefix = prefixFromMaskClick(prefixOfMask(mask), i);

@@ -137,6 +137,9 @@ export function cidrTimeline(input: CidrInput): Timeline {
 // 32 bitlik adreste soldan i. biti çevirir; i 0'dan başlar.
 export const flipAddressBit = (n: number, i: number): number => (n ^ (2 ** (31 - i))) >>> 0;
 
+// 32 bitlik adreste soldan i. bitin değeri, 0 ya da 1. Düğme metni bitin yeni değerini buradan yazar.
+export const bitAt = (n: number, i: number): number => (n >>> (31 - i)) & 1;
+
 // Maskenin bir bitine tıklanınca yeni önek: 1 olan bite tıklanırsa maske o bitten önce biter, 0 olana tıklanırsa o bite kadar uzar.
 // Maske böylece hep baştan art arda 1'lerden oluşur.
 export const prefixFromMaskClick = (prefix: number, i: number): number => (i < prefix ? i : i + 1);
@@ -153,7 +156,7 @@ export function cidrEdits(input: string, part: string): InputEdit[] {
   const i = bit.index;
   const flip = (focus: string): InputEdit => {
     const next = flipAddressBit(ip, i);
-    return { label: { key: 'cevir', vars: { yeni: (next >>> (31 - i)) & 1 } }, input: formatCidr({ ip: next, prefix }), focus };
+    return { label: { key: 'cevir', vars: { yeni: bitAt(next, i) } }, input: formatCidr({ ip: next, prefix }), focus };
   };
   if (bit.row === 'ip') return [flip('adres')];
   if (bit.row === 'maske') {

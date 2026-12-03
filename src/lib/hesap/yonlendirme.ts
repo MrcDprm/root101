@@ -1,5 +1,5 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
-import { flipAddressBit, maskOf, toBits, toDotted } from './cidr.ts';
+import { bitAt, flipAddressBit, maskOf, toBits, toDotted } from './cidr.ts';
 import { parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // En uzun önek eşleşmesi: router hedef adresi tablodaki her satırın ağıyla, satırın öneki kadar bitte karşılaştırır.
@@ -111,7 +111,8 @@ export function routeTimeline(dest: number): Timeline {
 // --- Sahneden değiştirme, karar kaydı 002 ---
 
 // Hedef adresin bir biti çevrilir. Bir satır yalnızca öneki kadar bite bakar; bu yüzden oynatıcı, öneki bu biti
-// kapsayan ilk satırın adımından başlar. Öncekilerin sonucu değişmez. Tablodaki ağlar sabittir, değiştirilmez.
+// kapsayan ilk satırın adımından başlar. Öncekilerin sonucu değişmez. /0 varsayılan rota hiçbir bite bakmadığı için
+// hiçbir zaman bu satır olmaz. Tablodaki ağlar sabittir, değiştirilmez.
 export function routeEdits(input: string, part: string): InputEdit[] {
   const parsed = parseDestination(input);
   const bit = parseBitPart(part);
@@ -124,8 +125,6 @@ export function routeEdits(input: string, part: string): InputEdit[] {
     ? longestMatch(next).via
       ? 'secim-yonlendir'
       : 'secim-dogrudan'
-    : route.prefix === 0
-      ? 'varsayilan'
-      : `${firstDifference(next, route) === -1 ? 'esit' : 'farkli'}-${at + 1}`;
-  return [{ label: { key: 'cevir', vars: { yeni: (next >>> (31 - bit.index)) & 1 } }, input: toDotted(next), focus }];
+    : `${firstDifference(next, route) === -1 ? 'esit' : 'farkli'}-${at + 1}`;
+  return [{ label: { key: 'cevir', vars: { yeni: bitAt(next, bit.index) } }, input: toDotted(next), focus }];
 }

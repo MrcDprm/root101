@@ -1,5 +1,5 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
-import { flipAddressBit, hostFormula, maskOf, prefixFromMaskClick, toBits, toDotted } from './cidr.ts';
+import { bitAt, flipAddressBit, hostFormula, maskOf, prefixFromMaskClick, toBits, toDotted } from './cidr.ts';
 import { parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // Alt ağlara bölme: ağın cihaz kısmından k bit ödünç alınır, 2^k eşit alt ağ oluşur.
@@ -127,7 +127,7 @@ export function subnetEdits(input: string, part: string): InputEdit[] {
   if (bit.row === 'ag') {
     if (i < prefix) {
       const next = flipAddressBit(net, i);
-      candidates.push({ label: { key: 'cevir', vars: { yeni: (next >>> (31 - i)) & 1 } }, input: formatSubnetInput({ net: next, prefix, count }), focus: 'ag' });
+      candidates.push({ label: { key: 'cevir', vars: { yeni: bitAt(next, i) } }, input: formatSubnetInput({ net: next, prefix, count }), focus: 'ag' });
     }
     const p = prefixFromMaskClick(prefix, i);
     candidates.push({ label: { key: 'onek', vars: { yeni: p } }, input: formatSubnetInput({ net, prefix: p, count }), focus: 'ag' });
