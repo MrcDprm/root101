@@ -7,12 +7,13 @@ zorluk: orta
 sure: 10
 girdi:
   etiket: 'Kendin dene: veri ve üreteç'
-  ipucu: Veriyi ve boşluktan sonra üreteci yaz, örneğin 1101011111 10011. Veri 4 ile 10 bit, üreteç 3 ile 6 bit olabilir.
+  ipucu: Veriyi ve boşluktan sonra üreteci yaz, örneğin 1101011111 10011. Veri 4 ile 10 bit, üreteç 3 ile 6 bit olabilir. Sona bir sayı daha yazarsan gönderilen bitlerden o sıradaki yolda bozulur, örneğin 101110 1001 4. Sahnede bir bite tıklayarak da değiştirebilirsin.
 hatalar:
   format: Veriyi ve üreteci yalnızca 0 ve 1 ile, aralarında boşluk bırakarak yaz, örneğin 101110 1001.
   veri: Veri 4 ile 10 bit arasında olmalı.
   uretec: Üreteç 3 ile 6 bit arasında olmalı.
   bas: Üretecin ilk biti 1 olmalı, yoksa derecesi bir düşer.
+  konum: Bozulacak bitin sırası 1 ile gönderilen bit sayısı arasında olmalı. Gönderilen bit sayısı veri ve kalanın toplamıdır.
 satirlar:
   veri: Veri D
   uretec: Üreteç G
@@ -21,10 +22,12 @@ satirlar:
   sonuc: XOR sonucu
   kalan: Kalan R
   gonderilen: Gönderilen
+  alinan: Alıcıya gelen
   alici: Alıcının kalanı
   konum: Konum
   isaret-k: Kalanın yeri
   isaret-h: Üreteç
+  isaret-x: Yolda bozulan bit
 cozumluSoru:
   soru: Veri 1101011111, üreteç 10011. Gönderilecek CRC kaç bittir ve değeri nedir?
   adimlar:
@@ -91,4 +94,13 @@ adimlar:
   kontrol:
     baslik: Alıcının kalanı {alici}
     metin: Alıcı gelen {gonderilen} bitlerini aynı üretece böler. Kalan {alici}, bütün bitleri sıfır, yolda bozulma görülmedi. Kalan sıfırdan farklı çıksaydı çerçeve atılırdı.
+  bozulma:
+    baslik: Yolda {bozuk}. bit bozulur
+    metin: Hatta giden {gonderilen} bitlerinden {bozuk}. bit ters döner, örneğin bir parazit yüzünden. Alıcıya {alinan} ulaşır. Alıcı hangi bitin bozulduğunu bilmez.
+  yakalandi:
+    baslik: Alıcının kalanı {alici}, bozulma görüldü
+    metin: Alıcı gelen {alinan} bitlerini aynı üretece böler. Kalan {alici}, sıfır değil. Demek ki yolda en az bir bit bozuldu ve çerçeve atılır. CRC hangi bitin bozulduğunu söylemez, yalnızca bozulmayı görür.
+  kacti:
+    baslik: Alıcının kalanı {alici}, bozulma görülmedi
+    metin: Kalan sıfır çıktı ama {bozuk}. bit bozuktu. Bu üretecin yalnızca bir biti 1 ve böyle bir üreteç tek bitlik bozulmaları göremez. En az iki biti 1 olan her üreteç tek bitlik bozulmaların hepsini görür.
 ---

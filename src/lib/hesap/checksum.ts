@@ -1,4 +1,5 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
+import { parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // Eşlik ve Internet checksum, aynı metin üzerinde.
 // Çift eşlik: verideki 1'lerin sayısı çift olsun diye sona bir bit eklenir. Tek bit bozulursa sayı tekleşir ve
@@ -167,4 +168,31 @@ export function checksumTimeline(text: string): Timeline {
     },
   );
   return { initial: {}, steps };
+}
+
+// Sahneden değiştirme: bir kelimenin bitine tıklayınca o bitin baytı, yani metindeki harf değişir.
+// Yalnızca tek baytlık ASCII harfleri değişir ve yeni bayt da görünür bir ASCII harfi olmalıdır; boşluk ve
+// denetim karakterleri kutuya yazılamaz. Tek sayıda baytta son kelimeye eklenen dolgu baytı metinden gelmez.
+export function checksumEdits(text: string, part: string): InputEdit[] {
+  const parsed = parseChecksumInput(text);
+  const p = parseBitPart(part);
+  const m = p ? /^kelime-(\d+)$/.exec(p.row) : null;
+  if (!parsed.ok || !p || !m || p.index > 15) return [];
+  const byte = (Number(m[1]) - 1) * 2 + (p.index < 8 ? 0 : 1);
+  const chars = [...text];
+  let at = 0;
+  for (let c = 0; c < chars.length; c++) {
+    const ch = chars[c] ?? '';
+    const size = utf8(ch).length;
+    if (byte < at + size) {
+      const code = ch.charCodeAt(0);
+      const next = code ^ (1 << (7 - (p.index % 8)));
+      if (size !== 1 || code < 0x21 || code > 0x7e || next < 0x21 || next > 0x7e) return [];
+      const yeni = String.fromCharCode(next);
+      chars[c] = yeni;
+      return [{ label: { key: 'harf', vars: { eski: ch, yeni } }, input: chars.join(''), focus: 'veri' }];
+    }
+    at += size;
+  }
+  return [];
 }

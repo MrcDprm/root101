@@ -127,7 +127,8 @@ body {
   padding: 8px 4px;
 }
 
-.oynatici button {
+/* Bit hücreleri düğme olsa da ızgaradaki boylarını korur, bu genel kural onlara uygulanmaz. */
+.oynatici button:where(:not(.bit)) {
   font: inherit;
   min-height: 44px;
   min-width: 44px;
@@ -638,7 +639,7 @@ body {
 
 /* Dokunmatik ekranda dokunulan düğme gri kalmasın diye hover yalnızca fareli cihazlarda. */
 @media (hover: hover) {
-  .oynatici button:not([aria-current='step']):hover {
+  .oynatici button:not([aria-current='step']):where(:not(.bit)):hover {
     background: #e9edf1;
   }
   .cozumlu button:hover,
@@ -804,6 +805,23 @@ body {
 
 .bit.i-d {
   opacity: 0.35;
+}
+
+/* Değiştirilebilen bitler düğmedir, karar kaydı 002; görünüşleri diğer hücrelerle aynı kalır. */
+button.bit {
+  padding: 0;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bit.degisir:hover {
+  border-color: var(--focus);
+  box-shadow: inset 0 -3px 0 var(--focus);
+}
+
+.bit.degisir.secili {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 1px;
 }
 
 /* Kaydırılmış satırların önündeki boş hücreler hizayı korur ama görünmez. */
@@ -2629,4 +2647,10 @@ body.uygulama .alt-bilgi {
   border-radius: 8px;
   background: #fdf3dc;
   font-size: 0.88rem;
+}
+
+/* Not uzun bir girdiyi de gösterebilir; dar ekranda satır kırılır, sayfa yana genişlemez. */
+.deney-notu > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

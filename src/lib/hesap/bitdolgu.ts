@@ -1,4 +1,5 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
+import { flipBit, otherBit, parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // Çerçeveleme, bit doldurma: çerçevenin başı ve sonu 01111110 bayrağıyla işaretlenir. Verinin içinde aynı desen
 // çıkmasın diye gönderen art arda beş 1'den sonra bir 0 ekler; alıcı beş 1'den sonra gelen 0'ı atar. HDLC ve PPP'nin
@@ -114,4 +115,21 @@ export function stuffTimeline(data: string): Timeline {
     },
   );
   return { initial: {}, steps };
+}
+
+// Sahneden değiştirme: verinin, doldurulmuş dizinin ya da alıcının bulduğu verinin bir bitine tıklayınca
+// o veri biti çevrilir. Gönderenin eklediği 0'lar ve bayraklar veriden gelmez, değiştirilemez.
+export function stuffEdits(text: string, part: string): InputEdit[] {
+  const parsed = parseStuffInput(text);
+  const p = parseBitPart(part);
+  if (!parsed.ok || !p) return [];
+  const data = parsed.value;
+  let index = p.index;
+  if (p.row === 'dolgulu') {
+    const { inserted } = stuff(data);
+    if (inserted.includes(index)) return [];
+    index -= inserted.filter((at) => at < index).length;
+  } else if (p.row !== 'veri' && p.row !== 'alinan') return [];
+  const b = data[index];
+  return b === undefined ? [] : [{ label: { key: 'cevir', vars: { yeni: otherBit(b) } }, input: flipBit(data, index), focus: 'veri' }];
 }

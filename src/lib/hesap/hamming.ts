@@ -1,4 +1,5 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
+import { flipBit, otherBit, parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // Hamming kodu: bitler 1'den numaralanır, 2'nin kuvveti olan konumlar 1, 2, 4, 8 eşlik bitidir, gerisine veri yazılır.
 // p konumundaki eşlik biti, numarasının ikilisinde p biti 1 olan bütün konumları çift eşliğe tamamlar.
@@ -168,4 +169,32 @@ export function hammingTimeline(i: HammingInput): Timeline {
     steps.push({ id: 'dogru', patch: { 'satir-alinan': { marks: '' }, formul: { kind: 'formula', text: 'sendrom = 0' } } });
   }
   return { initial: {}, steps };
+}
+
+export const formatHammingInput = (i: HammingInput): string => `${i.data}${i.error ? ` ${i.error}` : ''}`;
+
+// Kod sözcüğündeki konum pos'a yazılan veri bitinin sırası: önündeki eşlik konumları çıkarılır.
+const dataIndexOf = (pos: number): number => pos - 1 - (Math.floor(Math.log2(pos)) + 1);
+
+// Sahneden değiştirme: kod sözcüğünde bir veri bitine tıklayınca o bit çevrilir ve eşlikler yeniden hesaplanır.
+// Kod sözcüğünün ya da alınan sözcüğün herhangi bir biti yolda bozulabilir; aynı bite yeniden tıklayınca bozulma kalkar.
+export function hammingEdits(text: string, part: string): InputEdit[] {
+  const parsed = parseHammingInput(text);
+  const p = parseBitPart(part);
+  if (!parsed.ok || !p || (p.row !== 'kod' && p.row !== 'alinan')) return [];
+  const i = parsed.value;
+  const n = i.data.length + parityCount(i.data.length);
+  const pos = p.index + 1;
+  if (pos > n) return [];
+  const out: InputEdit[] = [];
+  if (p.row === 'kod' && !isParity(pos)) {
+    const d = dataIndexOf(pos);
+    out.push({ label: { key: 'veriBiti', vars: { yeni: otherBit(i.data[d] ?? '0') } }, input: formatHammingInput({ ...i, data: flipBit(i.data, d) }), focus: 'yerlesim' });
+  }
+  out.push(
+    i.error === pos
+      ? { label: { key: 'bozma' }, input: formatHammingInput({ ...i, error: 0 }), focus: 'hatasiz' }
+      : { label: { key: 'boz' }, input: formatHammingInput({ ...i, error: pos }), focus: 'hata' },
+  );
+  return out;
 }

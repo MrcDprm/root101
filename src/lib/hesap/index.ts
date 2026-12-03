@@ -7,19 +7,21 @@ import { LINE_STEP_IDS, lineTimeline, parseBits } from './hatkodlama.ts';
 import { ETH_STEP_IDS, ethTimeline, parseEthInput } from './ethernet.ts';
 import { parseDestination, ROUTE_STEP_IDS, routeTimeline } from './yonlendirme.ts';
 import { parseSubnetInput, SUBNET_STEP_IDS, subnetTimeline } from './altaglar.ts';
-import { CRC_STEP_IDS, crcTimeline, parseCrcInput } from './crc.ts';
-import { HAMMING_STEP_IDS, hammingTimeline, parseHammingInput } from './hamming.ts';
-import { CHECKSUM_STEP_IDS, checksumTimeline, parseChecksumInput } from './checksum.ts';
+import { CRC_STEP_IDS, crcEdits, crcTimeline, parseCrcInput } from './crc.ts';
+import { HAMMING_STEP_IDS, hammingEdits, hammingTimeline, parseHammingInput } from './hamming.ts';
+import { CHECKSUM_STEP_IDS, checksumEdits, checksumTimeline, parseChecksumInput } from './checksum.ts';
 import { IPV4_STEP_IDS, ipv4Timeline, parseIpv4Input } from './ipv4.ts';
 import { DV_STEP_IDS, dvScene, dvTimeline, MAX_COST as DV_MAX, parseDvInput } from './dv.ts';
 import { IPV6_STEP_IDS, ipv6Timeline, parseIpv6Input } from './ipv6adres.ts';
 import { IPV6_HEADER_STEP_IDS, ipv6HeaderTimeline, parseIpv6HeaderInput } from './ipv6baslik.ts';
-import { parseStuffInput, STUFF_STEP_IDS, stuffTimeline } from './bitdolgu.ts';
+import { parseStuffInput, STUFF_STEP_IDS, stuffEdits, stuffTimeline } from './bitdolgu.ts';
+import type { InputEdit } from './duzenleme.ts';
 import { CONGESTION_STEP_IDS, congestionTimeline, MAX_THRESHOLD, MIN_THRESHOLD, parseCongestionInput, ROUNDS } from './tikaniklik.ts';
 
 // Adımları kullanıcının girdisinden üreten konular. Tarayıcıya fonksiyon gönderilemediği için konu, üreticisini adıyla seçer.
 // form: girdi kutusunun türü; text tek satırlık metin, graph bağlantı maliyetleri ve kaynak düğüm,
 // numbers birkaç sayı kutusu. Sayı kutularının etiketleri dil dosyasındaki girdi.alanlar'dadır.
+// edits: sahnede tıklanan parçayla yapılabilecek değişiklikler, karar kaydı 002. Olmayan konularda sahne yalnızca gösterir.
 export interface NumberField {
   readonly key: string;
   readonly min: number;
@@ -58,7 +60,7 @@ export const generators = {
     inputMode: 'text',
     table: { title: 'ipv6Table', first: 'fieldColumn' },
   },
-  bitdolgu: { stepIds: STUFF_STEP_IDS as readonly string[], form: 'text', inputMode: 'numeric' },
+  bitdolgu: { stepIds: STUFF_STEP_IDS as readonly string[], form: 'text', inputMode: 'numeric', edits: stuffEdits },
   dv: {
     stepIds: DV_STEP_IDS as readonly string[],
     form: 'numbers',
@@ -75,18 +77,21 @@ export const generators = {
     form: 'text',
     inputMode: 'text',
     table: { title: 'checksumTable', first: 'wordColumn' },
+    edits: checksumEdits,
   },
   crc: {
     stepIds: CRC_STEP_IDS as readonly string[],
     form: 'text',
     inputMode: 'numeric',
     table: { title: 'crcTable', first: 'xorColumn' },
+    edits: crcEdits,
   },
   hamming: {
     stepIds: HAMMING_STEP_IDS as readonly string[],
     form: 'text',
     inputMode: 'numeric',
     table: { title: 'hammingTable', first: 'parityColumn' },
+    edits: hammingEdits,
   },
   ethernet: {
     stepIds: ETH_STEP_IDS as readonly string[],
@@ -216,12 +221,20 @@ export const generatorErrors: Readonly<Record<GeneratorId, readonly string[]>> =
   bitdolgu: ['format', 'uzunluk'],
   ipv6: ['format'],
   ipv6baslik: ['bos', 'uzun'],
-  crc: ['format', 'veri', 'uretec', 'bas'],
+  crc: ['format', 'veri', 'uretec', 'bas', 'konum'],
   hamming: ['format', 'uzunluk', 'konum'],
   yonlendirme: ['format', 'ip'],
   altaglar: ['format', 'ip', 'prefix', 'ag', 'sayi', 'kucuk'],
   tikaniklik: ['format', 'esik', 'tur', 'yakin'],
 };
+
+// Tıklanan parçayla yapılabilecek değişiklikler; konunun değiştirme fonksiyonu yoksa boş liste.
+export function editsFor(id: GeneratorId, input: string, part: string): InputEdit[] {
+  const config = generators[id];
+  return 'edits' in config ? config.edits(input, part) : [];
+}
+
+export const hasEdits = (id: GeneratorId): boolean => 'edits' in generators[id];
 
 // Aynı türden tekrar eden adımlar tek metni paylaşır: tur-3 adımı tur metnini kullanır.
 export const textKeyOf = (stepId: string): string => stepId.replace(/-\d+$/, '');
