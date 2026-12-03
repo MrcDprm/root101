@@ -155,12 +155,23 @@ test.describe('CIDR', () => {
   });
 
   test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
-    await page.goto('/cidr/');
-    await page.locator('.oynatici').scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+    await openTopic(page, 'cidr');
     await page.locator('.adim-cubugu button').nth(3).click();
-    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    // Bit hücreleri sahneden değiştirilebildiği için düğmedir; hedef boyu istisnası noViolations içinde açıklanır.
+    await noViolations(page);
+  });
+
+  // Karar kaydı 002: maskenin bir bitine tıklayınca önek o bite göre değişir, adımlar yeni önekle yeniden hesaplanır.
+  test('sahnede maskenin bitine tıklayınca önek değişir', async ({ page }) => {
+    await openTopic(page, 'cidr');
+    await page.locator('.adim-cubugu button').nth(2).click();
+    await page.getByRole('button', { name: 'Maske, 26. bit, değeri 1' }).click();
+    await expect(page.locator('.bilgi h3')).toHaveText('Maske, 26. bit');
+    await noViolations(page);
+    await page.getByRole('button', { name: 'Öneki /25 yap' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('192.168.10.77/25');
+    await page.locator('.adim-cubugu button').last().click();
+    await expect(page.locator('.aralik')).toContainText('126');
   });
 });
 

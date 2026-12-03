@@ -1,4 +1,5 @@
 import type { SceneState, Step, Timeline } from '@root101/cekirdek';
+import { parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // CIDR: adres ve önekten maske, ağ adresi, yayın adresi ve kullanılabilir aralık.
 // Adresler 32 bitlik işaretsiz tam sayı olarak tutulur; JavaScript'in bit işlemleri işaretli olduğu için >>> 0 ile düzeltilir.
@@ -129,4 +130,39 @@ export function cidrTimeline(input: CidrInput): Timeline {
     { id: 'ozet', patch: { terminal: terminal([...lines5, l.hostMin, l.hostMax, l.hosts], -1) } },
   ];
   return { initial: {} as SceneState, steps };
+}
+
+// --- Sahneden değiştirme, karar kaydı 002 ---
+
+// 32 bitlik adreste soldan i. biti çevirir; i 0'dan başlar.
+export const flipAddressBit = (n: number, i: number): number => (n ^ (2 ** (31 - i))) >>> 0;
+
+// 32 bitlik adreste soldan i. bitin değeri, 0 ya da 1. Düğme metni bitin yeni değerini buradan yazar.
+export const bitAt = (n: number, i: number): number => (n >>> (31 - i)) & 1;
+
+// Maskenin bir bitine tıklanınca yeni önek: 1 olan bite tıklanırsa maske o bitten önce biter, 0 olana tıklanırsa o bite kadar uzar.
+// Maske böylece hep baştan art arda 1'lerden oluşur.
+export const prefixFromMaskClick = (prefix: number, i: number): number => (i < prefix ? i : i + 1);
+
+export const formatCidr = (i: CidrInput): string => `${toDotted(i.ip)}/${i.prefix}`;
+
+// Adres satırının biti çevrilir. Maske satırında önek değişir. Ağ ve yayın satırlarında yalnızca ağ kısmının bitleri
+// değişir ve adresin aynı biti çevrilir; cihaz kısmı maskeden gelir, orada tıklanacak bir değer yoktur.
+export function cidrEdits(input: string, part: string): InputEdit[] {
+  const parsed = parseCidr(input);
+  const bit = parseBitPart(part);
+  if (!parsed.ok || !bit || bit.index > 31) return [];
+  const { ip, prefix } = parsed.value;
+  const i = bit.index;
+  const flip = (focus: string): InputEdit => {
+    const next = flipAddressBit(ip, i);
+    return { label: { key: 'cevir', vars: { yeni: bitAt(next, i) } }, input: formatCidr({ ip: next, prefix }), focus };
+  };
+  if (bit.row === 'ip') return [flip('adres')];
+  if (bit.row === 'maske') {
+    const next = prefixFromMaskClick(prefix, i);
+    return [{ label: { key: 'onek', vars: { yeni: next } }, input: formatCidr({ ip, prefix: next }), focus: 'onek' }];
+  }
+  if ((bit.row === 'ag' || bit.row === 'yayin') && i < prefix) return [flip(bit.row)];
+  return [];
 }

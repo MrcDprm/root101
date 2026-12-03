@@ -1,5 +1,6 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
-import { hostFormula, maskOf, toBits, toDotted } from './cidr.ts';
+import { bitAt, flipAddressBit, hostFormula, maskOf, prefixFromMaskClick, toBits, toDotted } from './cidr.ts';
+import { parseBitPart, type InputEdit } from './duzenleme.ts';
 
 // Alt ağlara bölme: ağın cihaz kısmından k bit ödünç alınır, 2^k eşit alt ağ oluşur.
 // İstenen alt ağ sayısı 2'nin kuvveti değilse fazladan alt ağlar boş kalır.
@@ -109,4 +110,31 @@ export function subnetTimeline(i: SubnetInput): Timeline {
   // Alt ağ sayısı 2'nin kuvvetiyse boş alt ağ kalmaz, metin de ona göre değişir.
   steps.push({ id: base.bos ? 'ozet' : 'ozet-tam', patch: { formul: { kind: 'formula', text: hostFormula(prefix, hosts) } } });
   return { initial: {}, steps };
+}
+
+// --- Sahneden değiştirme, karar kaydı 002 ---
+
+// Ağ satırında ağ kısmının bir biti çevrilir ya da önek o bite göre değişir. Alt ağ satırında ödünç alınan bitlere
+// tıklanınca alt ağ sayısı bir azalır ya da artar. Geçersiz girdi üretecek seçenek önerilmez.
+export function subnetEdits(input: string, part: string): InputEdit[] {
+  const parsed = parseSubnetInput(input);
+  const bit = parseBitPart(part);
+  if (!parsed.ok || !bit || bit.index > 31) return [];
+  const { net, prefix, count } = parsed.value;
+  const i = bit.index;
+  const k = borrowedBits(count);
+  const candidates: InputEdit[] = [];
+  if (bit.row === 'ag') {
+    if (i < prefix) {
+      const next = flipAddressBit(net, i);
+      candidates.push({ label: { key: 'cevir', vars: { yeni: bitAt(next, i) } }, input: formatSubnetInput({ net: next, prefix, count }), focus: 'ag' });
+    }
+    const p = prefixFromMaskClick(prefix, i);
+    candidates.push({ label: { key: 'onek', vars: { yeni: p } }, input: formatSubnetInput({ net, prefix: p, count }), focus: 'ag' });
+  } else if (bit.row === 'alt' && i >= prefix && i < prefix + k) {
+    for (const c of [count - 1, count + 1]) {
+      candidates.push({ label: { key: 'sayi', vars: { yeni: c } }, input: formatSubnetInput({ net, prefix, count: c }), focus: 'odunc' });
+    }
+  }
+  return candidates.filter((e) => parseSubnetInput(e.input).ok);
 }

@@ -1,16 +1,16 @@
 import type { Timeline } from '@root101/cekirdek';
 import type { SceneSpec } from '@root101/cizim';
-import { CIDR_STEP_IDS, cidrTimeline, parseCidr } from './cidr.ts';
+import { CIDR_STEP_IDS, cidrEdits, cidrTimeline, parseCidr } from './cidr.ts';
 import { DIJKSTRA_STEP_IDS, dijkstraEdits, dijkstraScene, dijkstraTimeline, parseGraph } from './dijkstra.ts';
 import { FRAG_STEP_IDS, fragTimeline, MIN_MTU, MIN_SIZE, parseFragInput } from './parcalama.ts';
 import { LINE_STEP_IDS, lineTimeline, parseBits } from './hatkodlama.ts';
 import { ETH_STEP_IDS, ethTimeline, parseEthInput } from './ethernet.ts';
-import { parseDestination, ROUTE_STEP_IDS, routeTimeline } from './yonlendirme.ts';
-import { parseSubnetInput, SUBNET_STEP_IDS, subnetTimeline } from './altaglar.ts';
+import { parseDestination, ROUTE_STEP_IDS, routeEdits, routeTimeline } from './yonlendirme.ts';
+import { parseSubnetInput, SUBNET_STEP_IDS, subnetEdits, subnetTimeline } from './altaglar.ts';
 import { CRC_STEP_IDS, crcEdits, crcTimeline, parseCrcInput } from './crc.ts';
 import { HAMMING_STEP_IDS, hammingEdits, hammingTimeline, parseHammingInput } from './hamming.ts';
 import { CHECKSUM_STEP_IDS, checksumEdits, checksumTimeline, parseChecksumInput } from './checksum.ts';
-import { IPV4_STEP_IDS, ipv4Timeline, parseIpv4Input } from './ipv4.ts';
+import { IPV4_STEP_IDS, ipv4Edits, ipv4Timeline, parseIpv4Input } from './ipv4.ts';
 import { DV_STEP_IDS, dvEdits, dvScene, dvTimeline, MAX_COST as DV_MAX, parseDvInput } from './dv.ts';
 import { IPV6_STEP_IDS, ipv6Timeline, parseIpv6Input } from './ipv6adres.ts';
 import { IPV6_HEADER_STEP_IDS, ipv6HeaderTimeline, parseIpv6HeaderInput } from './ipv6baslik.ts';
@@ -29,24 +29,27 @@ export interface NumberField {
 }
 
 export const generators = {
-  cidr: { stepIds: CIDR_STEP_IDS as readonly string[], form: 'text', inputMode: 'decimal' },
+  cidr: { stepIds: CIDR_STEP_IDS as readonly string[], form: 'text', inputMode: 'decimal', edits: cidrEdits },
   yonlendirme: {
     stepIds: ROUTE_STEP_IDS as readonly string[],
     form: 'text',
     inputMode: 'decimal',
     table: { title: 'routeTable', first: 'rowColumn' },
+    edits: routeEdits,
   },
   altaglar: {
     stepIds: SUBNET_STEP_IDS as readonly string[],
     form: 'text',
     inputMode: 'text',
     table: { title: 'subnetTable', first: 'subnetColumn' },
+    edits: subnetEdits,
   },
   ipv4: {
     stepIds: IPV4_STEP_IDS as readonly string[],
     form: 'text',
     inputMode: 'decimal',
     table: { title: 'octetTable', first: 'octetColumn' },
+    edits: ipv4Edits,
   },
   ipv6: {
     stepIds: IPV6_STEP_IDS as readonly string[],
