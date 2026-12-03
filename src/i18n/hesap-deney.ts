@@ -11,6 +11,7 @@ export const calcEditTexts = {
     kopar: 'Bağlantıyı kopar',
     tak: 'Bağlantıyı geri tak, maliyeti {yeni} olsun',
     kaynak: '{n} kaynak olsun',
+    onceki: 'Değişiklikten önceki maliyeti {yeni} yap',
     sonraki: 'Değişiklikten sonraki maliyeti {yeni} yap',
   },
   en: {
@@ -23,6 +24,7 @@ export const calcEditTexts = {
     kopar: 'Cut this link',
     tak: 'Plug the link back in with cost {yeni}',
     kaynak: 'Make {n} the source',
+    onceki: 'Make the cost before the change {yeni}',
     sonraki: 'Make the cost after the change {yeni}',
   },
 } as const;

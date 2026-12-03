@@ -219,7 +219,7 @@ export const generatorErrors: Readonly<Record<GeneratorId, readonly string[]>> =
   ethernet: ['bos', 'uzun'],
   checksum: ['bos', 'uzun'],
   ipv4: ['format', 'ip', 'maske'],
-  dv: ['format', 'maliyet'],
+  dv: ['format', 'maliyet', 'ayni'],
   bitdolgu: ['format', 'uzunluk'],
   ipv6: ['format'],
   ipv6baslik: ['bos', 'uzun'],

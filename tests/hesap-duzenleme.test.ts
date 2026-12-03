@@ -22,7 +22,7 @@ const cases: Readonly<Partial<Record<GeneratorId, readonly string[]>>> = {
   checksum: ['Root', 'kablo', 'A', 'ağ', 'Sel am'],
   bitdolgu: ['01111110', '0101', '111111111111111111111111', '11111011111'],
   dijkstra: [kurose, kurose.replace('kaynak=u', 'kaynak=z').replace('uv=2', 'uv=-'), kurose.replace('ux=1', 'ux=99').replace('wz=5', 'wz=1')],
-  dv: ['xy=4;yz=1;xz=50;yeni=60', 'xy=1;yz=1;xz=1;yeni=1', 'xy=99;yz=99;xz=99;yeni=99'],
+  dv: ['xy=4;yz=1;xz=50;yeni=60', 'xy=1;yz=1;xz=1;yeni=2', 'xy=99;yz=99;xz=99;yeni=98', 'xy=5;yz=1;xz=50;yeni=6'],
 };
 
 // Bir adımda tıklanabilecek parçalar: bit ızgarasında hücreler, router'lı sahnede router'lar ve kablolar.
@@ -197,18 +197,23 @@ describe('Dijkstra, sahneden değiştirme', () => {
 describe('distance vector, sahneden değiştirme', () => {
   const dv = 'xy=4;yz=1;xz=50;yeni=60';
 
-  it('x ile y arasındaki bağlantıda değişiklikten sonraki maliyet de değişir ve oynatıcı değişimden başlar', () => {
+  it('x ile y arasındaki bağlantıda önceki ve sonraki maliyet ayrı düğmelerdir, sonraki değişince oynatıcı değişimden başlar', () => {
     expect(dvEdits(dv, 'link-xy').map((e) => [e.label.key, e.input, e.focus])).toEqual([
-      ['maliyet', 'xy=3;yz=1;xz=50;yeni=60', 'baslangic'],
-      ['maliyet', 'xy=5;yz=1;xz=50;yeni=60', 'baslangic'],
+      ['onceki', 'xy=3;yz=1;xz=50;yeni=60', 'baslangic'],
+      ['onceki', 'xy=5;yz=1;xz=50;yeni=60', 'baslangic'],
       ['sonraki', 'xy=4;yz=1;xz=50;yeni=59', 'degisim'],
       ['sonraki', 'xy=4;yz=1;xz=50;yeni=61', 'degisim'],
     ]);
   });
 
   it('öbür bağlantılarda yalnızca maliyet değişir, sınırın dışına çıkılmaz', () => {
-    expect(dvEdits('xy=1;yz=1;xz=99;yeni=1', 'link-xz').map((e) => e.input)).toEqual(['xy=1;yz=1;xz=98;yeni=1']);
-    expect(dvEdits('xy=1;yz=1;xz=99;yeni=1', 'link-xy').map((e) => e.input)).toEqual(['xy=2;yz=1;xz=99;yeni=1', 'xy=1;yz=1;xz=99;yeni=2']);
+    expect(dvEdits('xy=1;yz=1;xz=99;yeni=3', 'link-xz').map((e) => [e.label.key, e.input])).toEqual([['maliyet', 'xy=1;yz=1;xz=98;yeni=3']]);
+    expect(dvEdits('xy=1;yz=1;xz=99;yeni=3', 'link-xy').map((e) => e.input)).toEqual(['xy=2;yz=1;xz=99;yeni=3', 'xy=1;yz=1;xz=99;yeni=2', 'xy=1;yz=1;xz=99;yeni=4']);
     expect(dvEdits(dv, 'x')).toEqual([]);
+  });
+
+  it('iki maliyeti eşitleyecek seçenek önerilmez', () => {
+    // Önceki 5, sonraki 6: önceki 6 olamaz, sonraki 5 olamaz.
+    expect(dvEdits('xy=5;yz=1;xz=50;yeni=6', 'link-xy').map((e) => e.input)).toEqual(['xy=4;yz=1;xz=50;yeni=6', 'xy=5;yz=1;xz=50;yeni=7']);
   });
 });
