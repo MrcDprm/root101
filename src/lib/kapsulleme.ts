@@ -66,7 +66,8 @@ export function encapFrame(p: EncapParams): FrameSpec {
 function terminals(p: EncapParams) {
   const a = ADDRESS[p.ip];
   if (p.app === 'dns') {
-    const cmd = `$ dig +qr +noedns @${a.server} ${DNS_NAME}`;
+    // dig sorguda AD bitini varsayılan olarak açar; +noadflag ile yalnızca RD kalır, çerçevedeki 0x0100 de budur.
+    const cmd = `$ dig +qr +noedns +noadflag @${a.server} ${DNS_NAME}`;
     const sent = [
       cmd,
       ';; Sending:',

@@ -10,7 +10,7 @@ const last = (p: EncapParams) => {
 };
 
 describe('kapsülleme deneyi', () => {
-  it('ders, eski elle yazılmış konuyla aynı çerçeveyi üretir: 133 bayt, Wireshark 129', () => {
+  it('ders protokollerinde boylar eski konudakiyle aynı: 133 bayt, Wireshark 129', () => {
     const { run } = last(ENCAP_LESSON);
     expect(run.stack.blocks.map((b) => [b.id, b.bytes])).toEqual([
       ['eth', 14],
@@ -65,7 +65,7 @@ describe('kapsülleme deneyi', () => {
   it('terminaller seçilen programları ve adresleri gösterir', () => {
     const { end } = last({ app: 'dns', ip: 6 });
     expect(end['terminal-istemci']?.title).toBe('dig');
-    expect(String(end['terminal-istemci']?.text)).toContain('$ dig +qr +noedns @2001:db8:1::50 example.com');
+    expect(String(end['terminal-istemci']?.text)).toContain('$ dig +qr +noedns +noadflag @2001:db8:1::50 example.com');
     expect(end['terminal-sunucu']?.title).toBe('dnsmasq');
     expect(String(end['terminal-sunucu']?.text)).toContain('query[A] example.com from 2001:db8:1::10');
     const http = last(ENCAP_LESSON).end;
