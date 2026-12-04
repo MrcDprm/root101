@@ -7,6 +7,7 @@ import type { GeneratorId } from './hesap/index.ts';
 import type { SequenceSpec } from './sira.ts';
 import type { StackSpec } from './yigin.ts';
 import type { StackLab } from './yigin-deney.ts';
+import type { Job, MappingSpec } from './esleme.ts';
 
 // Her konunun ortak kısmı. Metinler aynı klasördeki tr.mdx ve en.mdx'tedir.
 interface BaseTopic {
@@ -63,6 +64,15 @@ export interface StackTopic extends BaseTopic {
   readonly lab?: StackLab;
 }
 
-export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic;
+// İki modelin katmanlarını yan yana eşleyen konu, örneğin TCP/IP modeli; kişi bir iş seçer, adımlar ona göre üretilir.
+export interface MappingTopic extends BaseTopic {
+  readonly kind: 'esleme';
+  readonly mapping: MappingSpec;
+  readonly timeline: Timeline;
+  readonly frames: Readonly<Record<string, FrameSpec>>;
+  readonly lab: Job;
+}
+
+export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

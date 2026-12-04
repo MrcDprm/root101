@@ -4,6 +4,7 @@ import AdimOynatici from '@/components/oynatici/AdimOynatici.tsx';
 import HesapOynatici from '@/components/oynatici/HesapOynatici.tsx';
 import SiraOynatici from '@/components/oynatici/SiraOynatici.tsx';
 import YiginOynatici from '@/components/oynatici/YiginOynatici.tsx';
+import EslemeOynatici from '@/components/oynatici/EslemeOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -169,6 +170,20 @@ const extras = {
           lab={topic.lab}
           stepTexts={topic.lab ? text.adimlar : {}}
           extras={extras}
+        />
+      ) : topic.kind === 'esleme' ? (
+        <EslemeOynatici
+          client:load
+          spec={topic.mapping}
+          timeline={topic.timeline}
+          steps={steps}
+          ui={t}
+          sceneTitle={sceneTitle}
+          frames={frames}
+          parts={text.cihazlar}
+          extras={extras}
+          lab={topic.lab}
+          stepTexts={text.adimlar}
         />
       ) : topic.kind === 'sira' ? (
         <SiraOynatici
