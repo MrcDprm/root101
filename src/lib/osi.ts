@@ -53,7 +53,7 @@ export function osiFrame(p: OsiParams): FrameSpec {
 
 // İstemcide curl, sunucuda nginx'in erişim günlüğü. HTTPS'te curl --http1.1 ile çağrılır; yoksa sunucuyla HTTP/2'de
 // anlaşabilir ve istek metin olmaz. Sunucunun sertifikası yerel ağın kendi sertifika otoritesinden, ca.pem ile doğrulanır.
-function terminals(p: OsiParams) {
+export function osiTerminals(p: OsiParams) {
   const a = ADDRESS[p.ip];
   const host = hostOf(p.ip);
   const port = p.tls ? PORT.https : PORT.http;
@@ -105,7 +105,7 @@ export function osi(p: OsiParams): StackRun {
     bits: '00000000 00011011 00100001 …',
   };
   const a = ADDRESS[p.ip];
-  const t = terminals(p);
+  const t = osiTerminals(p);
   const wireshark = sizes.eth + sizes.ip + sizes.tcp + sizes.top;
   // Adım metinlerindeki değerler; hepsi dilden bağımsızdır.
   const vars = {

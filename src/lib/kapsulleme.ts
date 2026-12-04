@@ -57,7 +57,7 @@ export function encapFrame(p: EncapParams): FrameSpec {
 }
 
 // Terminaller: istemci tarafında isteği gönderen program, sunucu tarafında onu günlüğüne yazan program.
-function terminals(p: EncapParams) {
+export function encapTerminals(p: EncapParams) {
   const a = ADDRESS[p.ip];
   if (p.app === 'dns') {
     // dig sorguda AD bitini varsayılan olarak açar; +noadflag ile yalnızca RD kalır, çerçevedeki 0x0100 de budur.
@@ -113,7 +113,7 @@ export function encapsulation(p: EncapParams): EncapRun {
     bits: '00000000 00011011 00100001 …',
   };
   const a = ADDRESS[p.ip];
-  const t = terminals(p);
+  const t = encapTerminals(p);
   const wireshark = sizes.eth + sizes.ip + sizes.transport + sizes.data;
   // Adım metinlerindeki değerler. Hepsi dilden bağımsızdır: protokol ve program adları, alan adları, sayılar.
   const vars = {
