@@ -484,13 +484,19 @@ test.describe('Kapsülleme', () => {
     await bar.nth(7).click();
     await expect(page.locator('.aciklama p')).toContainText('Next Header alanı 17, yani UDP dediği için');
     await bar.nth(9).click();
-    await expect(page.locator('.terminal').first()).toContainText('$ dig +qr +noedns @2001:db8:1::50 example.com');
+    await expect(page.locator('.terminal').first()).toContainText('$ dig +qr +noedns +noadflag @2001:db8:1::50 example.com');
     await expect(page.locator('.terminal').nth(1)).toContainText('query[A] example.com from 2001:db8:1::10');
     await expect(page.locator('.aciklama p')).toContainText('dnsmasq yalnızca dig programının yazdığı 29 baytlık mesajı görür');
 
+    // Oynarken derse dönülse de kişi o adımda kalır, ders kendiliğinden ilerlemez.
+    await bar.nth(7).click();
+    await page.getByRole('button', { name: 'Oynat', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Durdur', exact: true })).toHaveCount(1);
     await page.getByRole('button', { name: 'Derse dön' }).click();
     await expect(page.locator('.deney-notu')).toHaveCount(0);
-    await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 10 / 10');
+    await expect(page.getByRole('button', { name: 'Durdur', exact: true })).toHaveCount(0);
+    await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 8 / 10');
+    await bar.nth(9).click();
     await expect(page.locator('.aciklama p')).toContainText('nginx yalnızca curl programının yazdığı 75 baytlık mesajı görür');
     await expect(page.locator('.terminal').nth(1)).toContainText('"GET / HTTP/1.1" 200');
   });

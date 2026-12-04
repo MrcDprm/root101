@@ -102,6 +102,9 @@ export default function YiginOynatici({
             frames: Object.fromEntries(Object.entries(run.frames).map(([ref, f]) => [ref, frameView(f, ui.lang === 'en' ? 'en' : 'tr')])),
           },
     );
+    // Yeni bir deneyde oynatıcı resume ile aynı adımda durur. Derse dönünce ise ilk zaman çizelgesi geri geldiği için
+    // oynatıcı sıfırlanmaz, adım zaten aynıdır; oynatmayı burada durdurmak iki yolu aynı yapar.
+    dispatch({ type: 'pause' });
     setResume({ step: player.step, play: false });
     // Seçili blok değişen protokolün bloğuysa kart yenisinde açık kalır, örneğin TCP seçiliyken UDP.
     if (active?.startsWith('blok-')) {
