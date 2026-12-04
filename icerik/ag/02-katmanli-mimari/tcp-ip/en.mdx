@@ -1,0 +1,126 @@
+---
+baslik: TCP/IP model
+terim: TCP/IP Reference Model
+karsilik: Internet protocol model
+tanim: The TCP/IP model is the four-layer model the internet really uses. Its layers are application, transport, internet and network access. The application layer merges the top three OSI layers into one, and the network access layer merges the bottom two.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: A computer pings 192.168.1.50 on the same network. Which TCP/IP layers does the ping packet pass through, and why is there no transport layer header?
+  adimlar:
+    - The ping program runs at the application layer but uses no application protocol. It builds the ICMP echo request itself.
+    - The ICMP message goes straight into the IPv4 header. The Protocol field becomes 1, which means ICMP is inside. This is the job of the internet layer.
+    - The network access layer puts the packet into an Ethernet frame and sends the bits onto the cable.
+    - The transport layer takes data to a program by its port number. The echo request goes to the operating system of the other computer, not to a program. So no port and no transport header are needed.
+  cevap: The ping packet passes through the application, internet and network access layers. There is no transport header, because ICMP has no ports and is carried directly inside IP. Wireshark shows only the Ethernet, IPv4 and ICMP headers and 56 bytes of data.
+sorular:
+  - soru: Which OSI layers does the TCP/IP application layer correspond to?
+    secenekler:
+      - Only the application layer
+      - The application, presentation and session layers
+      - The application and transport layers
+      - The presentation and session layers
+    dogru: 1
+    aciklama: TCP/IP has no separate presentation or session layer. The application itself or a library it uses does these jobs, so all three are merged into the TCP/IP application layer.
+  - soru: In the TCP/IP model, at which layer does TLS, which does the encryption in HTTPS, belong?
+    secenekler:
+      - Application
+      - Transport
+      - Internet
+      - Network access
+    dogru: 0
+    aciklama: TLS is a library used by the application and runs on top of TCP, so in TCP/IP it belongs to the application layer. In OSI, the job it does is the job of the presentation layer.
+  - soru: Which transport protocol does ping use?
+    secenekler:
+      - TCP
+      - UDP
+      - Neither
+      - Both
+    dogru: 2
+    aciklama: Ping uses ICMP. ICMP is carried directly inside IP, has no ports and skips the transport layer. So a ping has no TCP or UDP header.
+  - soru: At which TCP/IP layers do a switch and a router work?
+    secenekler:
+      - Both at the application layer
+      - The switch at network access, the router at the internet layer
+      - The switch at the internet layer, the router at transport
+      - Both at the transport layer
+    dogru: 1
+    aciklama: A switch looks at MAC addresses, which is the data link layer in OSI and network access in TCP/IP. A router looks at IP addresses, which is the network layer in OSI and the internet layer in TCP/IP.
+kaynaklar:
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '1.4.2'
+    baslik: The TCP/IP Reference Model
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '1.4.4'
+    baslik: A Comparison of the OSI and TCP/IP Reference Models
+  - eser: RFC 1122
+    baslik: Requirements for Internet Hosts, Communication Layers
+cihazlar:
+  osi-uygulama:
+    ad: Application
+    rol: The top layer of OSI. It gives network services to the user's programs, for example HTTP for the web and DNS for resolving names. In TCP/IP it is part of the application layer.
+  osi-sunum:
+    ad: Presentation
+    rol: The format of the data, character encoding, compression and encryption. TCP/IP has no separate layer for it; the application or a library such as TLS does these jobs, so it falls into the TCP/IP application layer.
+  osi-oturum:
+    ad: Session
+    rol: Sets up and keeps the conversation between two programs. TCP/IP has no separate layer for it; the TCP connection and the TLS session take over this job. It falls into the TCP/IP application layer.
+  osi-tasima:
+    ad: Transport
+    rol: Delivers the data to the right program by its port number. It is the same as the TCP/IP transport layer; TCP and UDP run here.
+  osi-ag:
+    ad: Network
+    rol: Delivers the packet from the source computer to the destination computer. In TCP/IP it is called the internet layer; IP and ICMP run here. Routers work at this layer.
+  osi-bag:
+    ad: Data link
+    rol: Delivers the frame to the next device on the same link; Ethernet runs here. Switches work at this layer. In TCP/IP it forms the network access layer together with the physical layer.
+  osi-fiziksel:
+    ad: Physical
+    rol: Turns bits into a signal on the cable. 1000BASE-T is the Ethernet standard that carries 1 gigabit per second over copper cable. In TCP/IP it falls into the network access layer together with the data link layer.
+  tcpip-uygulama:
+    ad: Application
+    rol: The programs' own protocols, for example HTTP, DNS and SMTP. It merges the OSI application, presentation and session layers into one; jobs such as encryption are here too, for example TLS.
+  tcpip-tasima:
+    ad: Transport
+    rol: Delivers the data to the right program by its port number. TCP sets up a reliable connection, UDP sets up none and is fast. It corresponds to the OSI transport layer.
+  tcpip-internet:
+    ad: Internet
+    rol: Carries the packet between networks by its IP address. IP carries the packets; ICMP is its helper with error and test messages. It corresponds to the OSI network layer.
+  tcpip-ag-erisimi:
+    ad: Network access
+    rol: Carries the packet over one link to the next device and turns bits into a signal. Ethernet and Wi-Fi are at this layer. It covers the OSI data link and physical layers together.
+adimlar:
+  iki-model:
+    baslik: Two models side by side
+    metin: On the left are the seven layers of OSI, on the right the four layers of the TCP/IP model the internet really uses. The colored bands show which layer corresponds to which. Each layer shows the protocol the {program} command uses for this task; a dashed layer is not used for this task.
+  uygulama:
+    baslik: The application layer merges three layers
+    metin: The TCP/IP application layer covers the OSI application, presentation and session layers. For this task {program} asks for the page with HTTP. TLS does the encryption, which is the job of the presentation layer in OSI, and TLS and TCP together keep the session. TCP/IP does not split these into separate layers; they are all the job of the application and the library it uses.
+  uygulama-dns:
+    baslik: The application layer merges three layers
+    metin: The TCP/IP application layer covers the OSI application, presentation and session layers. For this task {program} writes the DNS query itself. There is no encryption and no session; one question goes out and one answer comes back. So the OSI presentation and session layers stay empty for this task.
+  uygulama-ping:
+    baslik: Ping is a program without a protocol
+    metin: The TCP/IP application layer covers the top three OSI layers. {program} is a program but uses no application protocol. It builds the ICMP echo request itself and hands it straight to the internet layer, skipping the transport layer.
+  tasima:
+    baslik: The transport layer is the same in both models
+    metin: The transport layer sits in the same place in OSI and TCP/IP. The request goes over TCP to destination port {hedefPort}, the HTTPS service on the server. TCP sets up the connection, resends what is lost and keeps the order.
+  tasima-dns:
+    baslik: The transport layer is the same in both models
+    metin: The transport layer sits in the same place in OSI and TCP/IP. The query goes over UDP to destination port {hedefPort}, the DNS service on the server. UDP sets up no connection; if the query is lost, {program} waits a while and asks again. For a one-question task this is enough and fast.
+  tasima-ping:
+    baslik: Ping does not use the transport layer
+    metin: For this task the transport layer stays empty. ICMP has no ports, because the echo request goes to the operating system of the other computer, not to a program. In TCP/IP not every task has to use every layer.
+  internet:
+    baslik: The internet layer is the OSI network layer
+    metin: The TCP/IP internet layer corresponds to the OSI network layer. The {ip} header carries the source and destination addresses. The Protocol field is {protoNo}, which means {tasima} is inside. Routers work at this layer and forward the packet by its destination address.
+  internet-ping:
+    baslik: Ping does its work at the internet layer
+    metin: The real work of ping happens at this layer. ICMP is a helper protocol of IP and is carried directly inside the {ip} header; the Protocol field is {protoNo}. The operating system of the computer that gets the echo request sends the reply itself, and no program is involved.
+  ag-erisimi:
+    baslik: Network access merges two layers
+    metin: The TCP/IP network access layer covers the OSI data link and physical layers together. The Ethernet header carries the MAC address of the next device on the same network, and 1000BASE-T turns the bits into a signal on the copper cable. This layer is the same for all three tasks.
+  wireshark:
+    baslik: The headers in the packet are the layers
+    metin: Each line in the Wireshark panel is the header of one layer. At the top is the Ethernet header of the network access layer, then the {ip} header of the internet layer, and at the bottom is {son}. Wireshark shows a {wireshark}-byte frame for this task. The headers in the packet match the TCP/IP layers; the OSI presentation and session layers have no header of their own.
+---

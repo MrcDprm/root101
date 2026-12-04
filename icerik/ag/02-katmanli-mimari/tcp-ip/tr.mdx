@@ -1,0 +1,126 @@
+---
+baslik: TCP/IP modeli
+terim: TCP/IP Reference Model
+karsilik: İnternet protokol modeli
+tanim: TCP/IP modeli, internetin gerçekte kullandığı dört katmanlı modeldir. Katmanları uygulama, taşıma, internet ve ağ erişimidir. Uygulama katmanı OSI'nin üst üç katmanını, ağ erişimi katmanı da alttaki iki katmanı tek katmanda toplar.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Bir bilgisayar aynı ağdaki 192.168.1.50 adresine ping atıyor. Ping paketi TCP/IP'nin hangi katmanlarından geçer ve neden taşıma katmanında bir başlık yoktur?
+  adimlar:
+    - ping programı uygulama katmanında çalışır ama bir uygulama protokolü kullanmaz. ICMP yankı isteğini kendisi hazırlar.
+    - ICMP mesajı doğrudan IPv4 başlığının içine konur. Protocol alanı 1 olur, yani içeride ICMP vardır. Bu internet katmanının işidir.
+    - Ağ erişimi katmanı paketi bir Ethernet çerçevesine koyar ve bitleri kabloya gönderir.
+    - Taşıma katmanı veriyi port numarasıyla bir programa götürür. Yankı isteği bir programa değil, karşı bilgisayarın işletim sistemine gider. Bu yüzden port ve taşıma başlığı gerekmez.
+  cevap: Ping paketi uygulama, internet ve ağ erişimi katmanlarından geçer. Taşıma katmanında başlık yoktur, çünkü ICMP'nin portu yoktur ve doğrudan IP'nin içinde taşınır. Wireshark'ta yalnızca Ethernet, IPv4 ve ICMP başlıkları ile 56 baytlık veri görünür.
+sorular:
+  - soru: TCP/IP'nin uygulama katmanı OSI'nin hangi katmanlarına denk gelir?
+    secenekler:
+      - Yalnızca uygulama katmanına
+      - Uygulama, sunum ve oturum katmanlarına
+      - Uygulama ve taşıma katmanlarına
+      - Sunum ve oturum katmanlarına
+    dogru: 1
+    aciklama: TCP/IP'de ayrı sunum ve oturum katmanı yoktur. Bu işleri uygulamanın kendisi ya da kullandığı kütüphane yapar, bu yüzden üçü TCP/IP'nin uygulama katmanında toplanır.
+  - soru: HTTPS'te şifrelemeyi yapan TLS, TCP/IP modelinde hangi katmanda sayılır?
+    secenekler:
+      - Uygulama
+      - Taşıma
+      - İnternet
+      - Ağ erişimi
+    dogru: 0
+    aciklama: TLS uygulamanın kullandığı bir kütüphanedir ve TCP'nin üstünde çalışır, bu yüzden TCP/IP'de uygulama katmanında sayılır. OSI'de ise yaptığı iş sunum katmanının işidir.
+  - soru: Ping hangi taşıma protokolünü kullanır?
+    secenekler:
+      - TCP
+      - UDP
+      - Hiçbirini
+      - Her ikisini
+    dogru: 2
+    aciklama: Ping ICMP kullanır. ICMP doğrudan IP'nin içinde taşınır, portu yoktur ve taşıma katmanını atlar. Bu yüzden ping'in TCP ya da UDP başlığı yoktur.
+  - soru: Switch ve router TCP/IP modelinde hangi katmanlarda çalışır?
+    secenekler:
+      - İkisi de uygulama katmanında
+      - Switch ağ erişimi katmanında, router internet katmanında
+      - Switch internet katmanında, router taşıma katmanında
+      - İkisi de taşıma katmanında
+    dogru: 1
+    aciklama: Switch MAC adresine bakar, bu OSI'de veri bağı, TCP/IP'de ağ erişimi katmanıdır. Router IP adresine bakar, bu OSI'de ağ, TCP/IP'de internet katmanıdır.
+kaynaklar:
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '1.4.2'
+    baslik: The TCP/IP Reference Model
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '1.4.4'
+    baslik: A Comparison of the OSI and TCP/IP Reference Models
+  - eser: RFC 1122
+    baslik: Requirements for Internet Hosts, Communication Layers
+cihazlar:
+  osi-uygulama:
+    ad: Uygulama
+    rol: OSI'nin en üst katmanı. Kullanıcının programlarına ağ hizmeti verir, örneğin web için HTTP, ad çözmek için DNS. TCP/IP'de uygulama katmanının bir parçasıdır.
+  osi-sunum:
+    ad: Sunum
+    rol: Verinin biçimi, karakter kodlaması, sıkıştırma ve şifreleme. TCP/IP'de ayrı bir katmanı yoktur; bu işleri uygulama ya da TLS gibi bir kütüphane yapar, bu yüzden TCP/IP'nin uygulama katmanına girer.
+  osi-oturum:
+    ad: Oturum
+    rol: İki program arasındaki konuşmayı kurar ve sürdürür. TCP/IP'de ayrı bir katmanı yoktur; bu işi TCP bağlantısı ve TLS oturumu üstlenir. TCP/IP'nin uygulama katmanına girer.
+  osi-tasima:
+    ad: Taşıma
+    rol: Veriyi port numarasıyla doğru programa ulaştırır. TCP/IP'nin taşıma katmanıyla aynıdır, TCP ve UDP burada çalışır.
+  osi-ag:
+    ad: Ağ
+    rol: Paketi kaynak bilgisayardan hedef bilgisayara ulaştırır. TCP/IP'de adı internet katmanıdır, IP ve ICMP burada çalışır. Router bu katmandadır.
+  osi-bag:
+    ad: Veri bağı
+    rol: Çerçeveyi aynı hattaki bir sonraki cihaza ulaştırır, Ethernet burada çalışır. Switch bu katmandadır. TCP/IP'de fiziksel katmanla birlikte ağ erişimi katmanını oluşturur.
+  osi-fiziksel:
+    ad: Fiziksel
+    rol: Bitleri kablodaki sinyale çevirir. 1000BASE-T, bakır kablo üstünde saniyede 1 gigabit taşıyan Ethernet standardıdır. TCP/IP'de veri bağıyla birlikte ağ erişimi katmanına girer.
+  tcpip-uygulama:
+    ad: Uygulama
+    rol: Programların kendi protokolleri, örneğin HTTP, DNS ve SMTP. OSI'nin uygulama, sunum ve oturum katmanlarını tek katmanda toplar; şifreleme gibi işler de buradadır, örneğin TLS.
+  tcpip-tasima:
+    ad: Taşıma
+    rol: Veriyi port numarasıyla doğru programa ulaştırır. TCP güvenilir bir bağlantı kurar, UDP bağlantı kurmaz ve hızlıdır. OSI'nin taşıma katmanına denk gelir.
+  tcpip-internet:
+    ad: İnternet
+    rol: Paketi IP adresine göre ağlar arasında taşır. Paketleri IP taşır; ICMP hata ve sınama mesajlarıyla onun yardımcısıdır. OSI'nin ağ katmanına denk gelir.
+  tcpip-ag-erisimi:
+    ad: Ağ erişimi
+    rol: Paketi bir hattan bir sonraki cihaza taşır ve bitleri sinyale çevirir. Ethernet ve Wi-Fi bu katmandadır. OSI'nin veri bağı ve fiziksel katmanlarını birlikte kapsar.
+adimlar:
+  iki-model:
+    baslik: İki model yan yana
+    metin: Solda OSI'nin yedi katmanı, sağda internetin gerçekte kullandığı TCP/IP modelinin dört katmanı var. Renkli bantlar hangi katmanın hangisine denk geldiğini gösterir. Her katmanda {program} komutunun bu işte kullandığı protokol yazar; kesik çizgili katman bu işte kullanılmaz.
+  uygulama:
+    baslik: Uygulama katmanı üç katmanı toplar
+    metin: TCP/IP'nin uygulama katmanı OSI'nin uygulama, sunum ve oturum katmanlarını kapsar. Bu işte {program} sayfayı HTTP ile ister. OSI'de sunum katmanının işi olan şifrelemeyi TLS yapar, oturumu da TLS ile TCP birlikte tutar. TCP/IP bunları ayrı katmanlara bölmez, hepsi uygulamanın ve kullandığı kütüphanenin işidir.
+  uygulama-dns:
+    baslik: Uygulama katmanı üç katmanı toplar
+    metin: TCP/IP'nin uygulama katmanı OSI'nin uygulama, sunum ve oturum katmanlarını kapsar. Bu işte {program} DNS sorgusunu kendisi yazar. Şifreleme de oturum da yoktur, tek bir soru gider ve tek bir cevap gelir. Bu yüzden OSI'nin sunum ve oturum katmanları bu işte boş kalır.
+  uygulama-ping:
+    baslik: Ping bir program, protokolü yok
+    metin: TCP/IP'nin uygulama katmanı OSI'nin üst üç katmanını kapsar. {program} bir program ama bir uygulama protokolü kullanmaz. ICMP yankı isteğini kendisi hazırlar ve taşıma katmanını atlayarak doğrudan internet katmanına verir.
+  tasima:
+    baslik: Taşıma katmanı iki modelde aynı
+    metin: Taşıma katmanı OSI'de de TCP/IP'de de aynı yerdedir. İstek TCP ile gider, hedef port {hedefPort}, yani sunucudaki HTTPS hizmeti. TCP bağlantıyı kurar, kaybolanı yeniden gönderir ve sırayı korur.
+  tasima-dns:
+    baslik: Taşıma katmanı iki modelde aynı
+    metin: Taşıma katmanı OSI'de de TCP/IP'de de aynı yerdedir. Sorgu UDP ile gider, hedef port {hedefPort}, yani sunucudaki DNS hizmeti. UDP bağlantı kurmaz; sorgu kaybolursa {program} bir süre bekleyip yeniden sorar. Tek soruluk bir iş için bu yeterli ve hızlıdır.
+  tasima-ping:
+    baslik: Ping taşıma katmanını kullanmaz
+    metin: Bu işte taşıma katmanı boş kalır. ICMP'nin portu yoktur, çünkü yankı isteği bir programa değil, karşı bilgisayarın işletim sistemine gider. TCP/IP'de her iş bütün katmanları kullanmak zorunda değildir.
+  internet:
+    baslik: İnternet katmanı OSI'nin ağ katmanıdır
+    metin: TCP/IP'nin internet katmanı OSI'nin ağ katmanına denk gelir. {ip} başlığı kaynak ve hedef adresi taşır. Protocol alanı {protoNo}, yani içeride {tasima} var. Router'lar bu katmanda çalışır ve paketi hedef adrese göre yönlendirir.
+  internet-ping:
+    baslik: Ping'in işi internet katmanında
+    metin: Ping'in asıl işi bu katmanda olur. ICMP, IP'nin yardımcı protokolüdür ve doğrudan {ip} başlığının içinde taşınır; Protocol alanı {protoNo}. Yankı isteğini alan bilgisayarın işletim sistemi cevabı kendisi gönderir, hiçbir program devreye girmez.
+  ag-erisimi:
+    baslik: Ağ erişimi iki katmanı toplar
+    metin: TCP/IP'nin ağ erişimi katmanı OSI'nin veri bağı ve fiziksel katmanlarını birlikte kapsar. Ethernet başlığı aynı ağdaki bir sonraki cihazın MAC adresini taşır, 1000BASE-T de bitleri bakır kablodaki sinyale çevirir. Bu katman üç işte de aynıdır.
+  wireshark:
+    baslik: Paketteki başlıklar katmanlardır
+    metin: Wireshark panelindeki her satır bir katmanın başlığıdır. En üstte ağ erişimi katmanının Ethernet başlığı, sonra internet katmanının {ip} başlığı gelir, en altta {son} var. Wireshark bu iş için {wireshark} baytlık bir çerçeve gösterir. Paketteki başlıklar TCP/IP'nin katmanlarıyla örtüşür; OSI'nin sunum ve oturum katmanlarının kendi başlığı yoktur.
+---

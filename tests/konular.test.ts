@@ -22,6 +22,7 @@ import { LEGEND_IDS } from '../src/components/sahneler/GrafikSahnesi.tsx';
 import { bitWidth, labelPosition, labelWidth, rowRect, SIGNAL_NARROW, SIGNAL_ROWS, SIGNAL_WIDE } from '../src/lib/sinyal.ts';
 import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
 import { labName, labVariants, runStackLab } from '../src/lib/yigin-deney.ts';
+import { JOBS, mapping, mappingShapes, MAP, MAPPING_PARTS, nameWidth, protoWidth, tcpBox, tcpipPart, TCPIP_LAYERS } from '../src/lib/esleme.ts';
 import { fill } from '../src/i18n/ui.ts';
 
 const LANGS = ['tr', 'en'] as const;
@@ -43,7 +44,9 @@ const stepIdsOf = (topic: NetworkTopic): readonly string[] =>
     ? generators[topic.generator].stepIds
     : topic.kind === 'yigin' && topic.lab
       ? [...new Set(labVariants(topic.lab).flatMap((l) => runStackLab(l).timeline.steps.map((s) => s.id)))]
-      : topic.timeline.steps.map((s) => s.id);
+      : topic.kind === 'esleme'
+        ? [...new Set(JOBS.flatMap((j) => mapping(j).timeline.steps.map((s) => s.id)))]
+        : topic.timeline.steps.map((s) => s.id);
 
 describe.each(topics.map((t) => [t.slug, t] as const))('%s metinleri', (_slug, topic) => {
   const ids = stepIdsOf(topic);
@@ -426,6 +429,60 @@ describe.each(stackRuns)('%s yığını', (_name, topic, vars) => {
     });
     expect(problems).toEqual([]);
     expect(STACK.half * 2).toBe(STACK.width);
+  });
+});
+
+const mappingRuns = topics.flatMap((t) => (t.kind === 'esleme' ? JOBS.map((j) => [`${t.slug} ${j}`, t, j] as const) : []));
+
+describe.each(mappingRuns)('%s eşlemesi', (_name, topic, job) => {
+  const run = mapping(job);
+  const states = resolveStates(run.timeline);
+
+  it.each(LANGS)('%s metninde her adımın başlığı ve metni bu işle eksiksiz doluyor', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const left = run.timeline.steps.flatMap((st) => {
+      const t = text.adimlar[st.id];
+      return t ? [fill(t.baslik, run.vars), fill(t.metin, run.vars)].filter((x) => /[{}]/.test(x) || STYLE.test(x)) : [`${st.id}: metin yok`];
+    });
+    expect(left).toEqual([]);
+  });
+
+  it('her adımın verisi geçerli: odak bir TCP/IP katmanı ya da boş, çerçeve tanımlı', () => {
+    const problems = states.flatMap((s, i) =>
+      Object.entries(s).flatMap(([id, e]) => {
+        const where = `${run.timeline.steps[i]?.id}: ${id}`;
+        if (e.kind === 'focus') return ['', ...TCPIP_LAYERS].includes(String(e.layer)) ? [] : [`${where}: odak geçersiz`];
+        if (e.kind === 'frame') return run.frames[String(e.ref)] ? [] : [`${where}: çerçeve tanımı yok`];
+        if (e.kind === 'terminal') return typeof e.text === 'string' ? [] : [`${where}: metin gerekli`];
+        if (e.kind === 'vars') return [];
+        return [`${where}: bilinmeyen tür ${String(e.kind)}`];
+      }),
+    );
+    expect(problems).toEqual([]);
+    for (const f of Object.values(run.frames)) expect(() => encodeFrame(f)).not.toThrow();
+  });
+
+  it('her parçanın protokol listesi var, işte kullanılmayan katman boş liste', () => {
+    expect(Object.keys(run.spec.protocols).sort()).toEqual([...MAPPING_PARTS].sort());
+  });
+
+  it.each(LANGS)('%s metninde adlar ve protokoller kutulara sığıyor, hiçbir şey üst üste binmiyor', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const names = Object.fromEntries(MAPPING_PARTS.map((id) => [id, text.cihazlar[id]?.ad ?? '']));
+    expect(MAPPING_PARTS.filter((id) => !text.cihazlar[id])).toEqual([]);
+    const long = [
+      ...MAPPING_PARTS.filter((id) => id.startsWith('osi-')).flatMap((id) => [names[id] ?? '', (run.spec.protocols[id] ?? []).join(', ')]).filter((s) => Math.max(nameWidth(s), protoWidth(s)) > MAP.osiWidth - 12),
+      ...TCPIP_LAYERS.map(tcpipPart).filter((id) => nameWidth(names[id] ?? '') > MAP.tcpWidth - 2 * MAP.pad),
+    ];
+    expect(long).toEqual([]);
+    const { boxes, inner } = mappingShapes(run.spec, names);
+    const inside = (r: { x: number; y: number; width: number; height: number }, b: typeof r) => r.x >= b.x && r.y >= b.y && r.x + r.width <= b.x + b.width && r.y + r.height <= b.y + b.height;
+    const out = TCPIP_LAYERS.flatMap((l) =>
+      (inner[l] ?? []).filter((s) => !s.parts.every((p) => p.every(([x, y]) => inside({ x, y, width: 0, height: 0 }, { ...tcpBox(l), x: tcpBox(l).x + 1, width: tcpBox(l).width - 2 })))).map((s) => s.id),
+    );
+    expect(out).toEqual([]);
+    expect(findOverlaps(boxes)).toEqual([]);
+    expect(TCPIP_LAYERS.flatMap((l) => findOverlaps(inner[l] ?? []))).toEqual([]);
   });
 });
 
