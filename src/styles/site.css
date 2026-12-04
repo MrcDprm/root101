@@ -643,6 +643,11 @@ body {
   .oynatici button:not([aria-current='step']):where(:not(.bit)):hover {
     background: #e9edf1;
   }
+  /* Koyu düğmenin yazısı beyazdır; üstüne gelince zemin açılırsa yazı kaybolur, bu yüzden koyu kalır. */
+  .oynatici .deney-dugme.birincil:hover,
+  .oynatici .deney-dugme[aria-checked='true']:hover {
+    background: #3a4653;
+  }
   .cozumlu button:hover,
   .soru-kart button:hover {
     background: #e9edf1;
