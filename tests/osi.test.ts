@@ -1,6 +1,6 @@
 import { resolveStates } from '@root101/cekirdek';
 import { describe, expect, it } from 'vitest';
-import { encodeFrame, frameView } from '../src/lib/cerceve.ts';
+import { DATA, encodeFrame, frameView } from '../src/lib/cerceve.ts';
 import { encapsulation } from '../src/lib/kapsulleme.ts';
 import { osi, osiFrame, OSI_LESSON, type OsiParams } from '../src/lib/osi.ts';
 import { labVariants, sameLab, stackLever, type StackLab } from '../src/lib/yigin-deney.ts';
@@ -61,6 +61,14 @@ describe('OSI modeli', () => {
     expect(text).not.toContain('GET /');
     expect(text).not.toContain('Host:');
     expect(frameView(osiFrame({ tls: false, ip: 4 }), 'tr').layers[3]?.fields[0]?.line).toBe('GET / HTTP/1.1\\r\\n');
+  });
+
+  it('ham baytlı verinin satırı yalnızca veri 12 bayttan uzunsa üç noktayla biter', () => {
+    const line = (n: number) =>
+      frameView([{ layer: DATA, values: { bytes: Array.from({ length: n }, (_, i) => i + 1).join(','), field: 'Data' } }], 'tr').layers[0]?.fields[0]?.line;
+    expect(line(8)).toBe('Data: 0102030405060708');
+    expect(line(12)).toBe('Data: 0102030405060708090a0b0c');
+    expect(line(13)).toBe('Data: 0102030405060708090a0b0c…');
   });
 
   it('şifreli baytlar her derlemede aynı ve tek bir değerin tekrarı değil', () => {

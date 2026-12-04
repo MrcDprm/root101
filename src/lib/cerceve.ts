@@ -610,10 +610,12 @@ function dataView(spec: LayerSpec, span: FieldSpan, layer: number, lang: 'tr' | 
   const text = spec.values.text;
   const field = spec.values.field;
   if (typeof text !== 'string' && typeof field === 'string') {
-    const hex = bytes.slice(span.start, Math.min(span.end, span.start + 12)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    // İlk 12 bayt gösterilir; veri daha uzunsa satır üç noktayla biter.
+    const shown = bytes.slice(span.start, Math.min(span.end, span.start + 12)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    const hex = span.end - span.start > 12 ? `${shown}…` : shown;
     return {
       title: typeof spec.values.title === 'string' ? spec.values.title : `Data (${span.end - span.start} bytes)`,
-      fields: [{ id: `${layer}.bytes`, line: `${field}: ${hex}…`, note: RAW_NOTE[lang], start: span.start, end: span.end }],
+      fields: [{ id: `${layer}.bytes`, line: `${field}: ${hex}`, note: RAW_NOTE[lang], start: span.start, end: span.end }],
     };
   }
   if (typeof text !== 'string') return { title: `Data (${span.end - span.start} bytes)`, fields: [] };
