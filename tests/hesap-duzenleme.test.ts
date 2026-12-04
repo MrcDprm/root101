@@ -41,8 +41,8 @@ const cases: Readonly<Partial<Record<GeneratorId, readonly string[]>>> = {
   hatkodlama: ['11110000', '0000', '1010101010101010', '0110'],
   ipv6: ['fe80::1a2b:3cff:fe4d:5e6f', '::1', 'ff02::1', '2001:db8:0:1:1:1:1:1', '1:2:3:4:5:6:7:8'],
   tikaniklik: ['esik=8;ack=0;zaman=0', 'esik=16;ack=8;zaman=16', 'esik=2;ack=19;zaman=0', 'esik=32;ack=0;zaman=1', 'esik=8;ack=1;zaman=8'],
-  ethernet: ['Merhaba', 'A', 'ağ', 'x'.repeat(46), 'a'.repeat(200), 'ş'.repeat(100)],
-  ipv6baslik: ['Merhaba', 'A', 'a'.repeat(200), 'ş'.repeat(100)],
+  ethernet: ['Merhaba', 'Merhaba d', 'ok👍🏽', 'A', 'ağ', 'x'.repeat(46), 'a'.repeat(200), 'ş'.repeat(100)],
+  ipv6baslik: ['Merhaba', 'Merhaba d', 'A', 'a'.repeat(200), 'ş'.repeat(100)],
   parcalama: ['boy=4000;mtu=1500', 'boy=1000;mtu=1500', 'boy=2000;mtu=1500', 'boy=400;mtu=68', 'boy=65535;mtu=65535', 'boy=65535;mtu=9000'],
 };
 
@@ -348,6 +348,13 @@ describe('Ethernet, sahneden değiştirme', () => {
     expect(ethEdits('A', 'cubuk-veri').map((e) => e.input)).toEqual(['A.']);
     expect(ethEdits('a'.repeat(200), 'cubuk-veri').map((e) => e.input)).toEqual(['a'.repeat(199)]);
     expect(ethEdits('ağ', 'cubuk-veri')[1]?.input).toBe('a');
+  });
+
+  it('son karakter silinince sonda kalan boşluk da gider, emoji tek seferde silinir', () => {
+    // Girdi kutusu trim ederek kaydeder; önerilen girdi kutuya yazılanla aynı olmalı.
+    expect(ethEdits('Merhaba d', 'cubuk-veri')[1]?.input).toBe('Merhaba');
+    expect(ethEdits('ok👍🏽', 'cubuk-veri')[1]?.input).toBe('ok');
+    expect(ethEdits('ok🇹🇷', 'cubuk-veri')[1]?.input).toBe('ok');
   });
 
   it('dolguya tıklayınca veri noktayla 46 bayta tamamlanır ve dolgu kalmaz', () => {
