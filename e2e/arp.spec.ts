@@ -469,6 +469,71 @@ test.describe('OSI modeli', () => {
   });
 });
 
+test.describe('TCP/IP modeli', () => {
+  async function open(page: Page) {
+    await page.goto('/tcp-ip/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('iki model yan yana, adımlar katmanları sırayla gezer, kartta karşılık', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(150);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tcp-ip-${i + 1}.png` });
+    }
+    await expect(page.locator('.sahne [data-id^="osi-"]')).toHaveCount(7);
+    await expect(page.locator('.sahne [data-id^="tcpip-"]')).toHaveCount(4);
+    await expect(page.locator('.wireshark h3')).toContainText('151 bayt');
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama p')).toContainText('OSI\'de sunum katmanının işi olan şifrelemeyi TLS yapar');
+    await page.locator('.sahne [data-id="osi-sunum"]').click();
+    const card = page.locator('.panel.bilgi');
+    await expect(card.locator('h3')).toHaveText('Sunum');
+    await expect(card).toContainText('Bu işte: TLS');
+    await expect(card).toContainText('TCP/IP\'nin uygulama katmanına girer');
+  });
+
+  test('ping seçilince taşıma katmanı boş kalır, adımlar ve Wireshark değişir', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(2).click();
+    await page.locator('.sahne [data-id="tcpip-tasima"]').click();
+    await expect(card).toContainText('Bu işte: TCP');
+    await page.getByRole('radio', { name: 'Ping' }).click();
+    await expect(page.getByRole('radio', { name: 'Ping' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 3 / 6');
+    await expect(card).toContainText('Bu işte bu katmanda ayrı bir protokol çalışmaz.');
+    await expect(page.locator('.sahne [data-id="tcpip-tasima"] rect').first()).toHaveAttribute('stroke-dasharray', '5 4');
+    await noViolations(page);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tcp-ip-deney-kart.png` });
+    await card.locator('.kapat').click();
+    await expect(page.locator('.aciklama p')).toContainText('Bu işte taşıma katmanı boş kalır');
+    await expect(page.locator('.wireshark h3')).toContainText('98 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('Internet Control Message Protocol');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tcp-ip-deney.png` });
+    await bar.nth(3).click();
+    await expect(page.locator('.aciklama p')).toContainText('Protocol alanı 1');
+
+    await page.locator('.sahne [data-id="osi-ag"]').click();
+    await page.getByRole('radio', { name: 'DNS sorgusu' }).click();
+    await expect(card).toContainText('Bu işte: IPv4');
+    await card.locator('.kapat').click();
+    await expect(page.locator('.aciklama p')).toContainText('Protocol alanı 17, yani içeride UDP var');
+    await expect(page.locator('.wireshark h3')).toContainText('71 bayt');
+
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 4 / 6');
+    await expect(page.locator('.aciklama p')).toContainText('Protocol alanı 6, yani içeride TCP var');
+  });
+});
+
 test.describe('Kapsülleme', () => {
   async function open(page: Page) {
     await page.goto('/kapsulleme/');
