@@ -1,6 +1,7 @@
 import type { SceneState, StatePatch, Timeline } from '@root101/cekirdek';
 import { headerCells } from '../baslik.ts';
 import { DATA, type FrameSpec } from '../cerceve.ts';
+import type { InputEdit } from './duzenleme.ts';
 
 // IPv4 parçalama: datagram, çıkış hattının MTU'sundan büyükse veri 8 baytın katı olan parçalara bölünür.
 // Her parça kendi IP başlığını taşır; alıcı parçaları kimlik numarasıyla toplar, Fragment Offset ile sıraya koyar.
@@ -80,7 +81,8 @@ export interface BarView {
   readonly total: number;
   // Çubuğun açıklaması dil dosyasının satirlar bölümünden gelir; verilmezse taşınan veri yazılır.
   readonly caption?: string;
-  readonly parts: readonly { readonly from: number; readonly to: number; readonly state: BarState; readonly label: string }[];
+  // id, parçanın sahnede tıklanınca kullanılan kimliğidir: cubuk-veri, cubuk-parca-2 gibi yazılır.
+  readonly parts: readonly { readonly id?: string; readonly from: number; readonly to: number; readonly state: BarState; readonly label: string }[];
 }
 
 export function barOf(frame: SceneState): BarView | null {
@@ -129,7 +131,7 @@ export function fragTimeline(i: FragInput): Timeline {
   };
   const bar = (state: (p: Fragment) => BarState) => ({
     kind: 'bar',
-    json: JSON.stringify({ total: data, parts: parts.map((p) => ({ from: p.start, to: p.start + p.length, state: state(p), label: String(p.index) })) }),
+    json: JSON.stringify({ total: data, parts: parts.map((p) => ({ id: `parca-${p.index}`, from: p.start, to: p.start + p.length, state: state(p), label: String(p.index) })) }),
   });
   const rows: string[][] = [];
   const table = () => ({ kind: 'table', json: JSON.stringify({ header: ['#', 'Total Length', 'MF', 'Offset', 'Data'], rows }) });
@@ -142,7 +144,7 @@ export function fragTimeline(i: FragInput): Timeline {
     id: 'datagram',
     patch: {
       baslik: header(original),
-      veri: { kind: 'bar', json: JSON.stringify({ total: data, parts: [{ from: 0, to: data, state: 'whole', label: '' }] }) },
+      veri: { kind: 'bar', json: JSON.stringify({ total: data, parts: [{ id: 'butun', from: 0, to: data, state: 'whole', label: '' }] }) },
       degerler: { kind: 'vars', ...base },
       'terminal-dump': { kind: 'terminal', title: 'tcpdump', text: dump.join('\n'), highlight: -1 },
     },
@@ -179,4 +181,32 @@ export function fragTimeline(i: FragInput): Timeline {
     });
   }
   return { initial: {}, steps };
+}
+
+// --- Sahneden değiştirme, karar kaydı 002 ---
+
+// Çubukta verinin ya da bir parçanın üstüne tıklanınca MTU, parça sayısı bir azalacak ya da bir artacak şekilde değişir.
+// Her iki yönde de şu anki MTU'ya en yakın değer seçilir. Parça başına veri 8'in katı olduğu için:
+//   bir az: t = n - 1 parça için parça başına veri, veri / t'den büyük ya da ona eşit en küçük 8'in katıdır;
+//   bir fazla: t = n + 1 parça için veri / n'den küçük en büyük 8'in katıdır.
+// Sonuç yine de parça sayısıyla doğrulanır; tutmayan ya da sınırların dışına çıkan seçenek önerilmez.
+export function fragEdits(input: string, part: string): InputEdit[] {
+  const parsed = parseFragInput(input);
+  const m = /^cubuk-(?:butun|parca-(\d))$/.exec(part);
+  if (!parsed.ok || !m) return [];
+  const i = parsed.value;
+  const n = fragment(i).parts.length;
+  if (m[1] && Number(m[1]) > n) return [];
+  const data = i.size - HEADER;
+  const option = (mtu: number, t: number): InputEdit | null => {
+    const text = formatFragInput({ ...i, mtu });
+    const next = parseFragInput(text);
+    if (t < 1 || !next.ok || fragment(next.value).parts.length !== t) return null;
+    return t === 1
+      ? { label: { key: 'mtuTek', vars: { yeni: mtu } }, input: text, focus: 'sigar' }
+      : { label: { key: 'mtuParca', vars: { yeni: mtu, t } }, input: text, focus: 'mtu' };
+  };
+  const fewer = n - 1 === 1 ? i.size : Math.ceil(data / ((n - 1) * 8)) * 8 + HEADER;
+  const more = Math.floor((Math.ceil(data / n) - 1) / 8) * 8 + HEADER;
+  return [n > 1 ? option(fewer, n - 1) : null, option(more, n + 1)].filter((e): e is InputEdit => e !== null);
 }

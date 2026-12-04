@@ -1,5 +1,6 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
 import { DATA, encodeFrame, type FrameSpec } from '../cerceve.ts';
+import { lengthEdits, type InputEdit } from './duzenleme.ts';
 
 // Ethernet çerçevesi: kullanıcının yazdığı metin, ARP konusundaki A'dan B'ye giden bir çerçeveye konur.
 // Veri 46 bayttan kısaysa sıfırla doldurulur; sona bütün çerçeveden hesaplanan 4 baytlık FCS eklenir.
@@ -74,9 +75,9 @@ export function ethTimeline(payload: string): Timeline {
       total: r.data + r.padding + 4,
       caption: 'govde',
       parts: [
-        { from: 0, to: r.data, state: dataState, label: `${r.data} B` },
-        ...(r.padding > 0 ? [{ from: r.data, to: r.data + r.padding, state: 'planned', label: `${r.padding} B` }] : []),
-        { from: r.data + r.padding, to: r.data + r.padding + 4, state: fcsState, label: '4 B' },
+        { id: 'veri', from: 0, to: r.data, state: dataState, label: `${r.data} B` },
+        ...(r.padding > 0 ? [{ id: 'dolgu', from: r.data, to: r.data + r.padding, state: 'planned', label: `${r.padding} B` }] : []),
+        { id: 'fcs', from: r.data + r.padding, to: r.data + r.padding + 4, state: fcsState, label: '4 B' },
       ],
     }),
   });
@@ -127,3 +128,28 @@ export function ethTimeline(payload: string): Timeline {
   return { initial: {}, steps };
 }
 
+
+// --- Sahneden değiştirme, karar kaydı 002 ---
+
+// Başlıktaki adresler ve tür sabittir; değişen, alttaki çubuktur. Verinin parçasına tıklayınca veri bir karakter uzar
+// ya da kısalır, dolguya tıklayınca veri noktayla 46 bayta tamamlanır ve dolgu kalkar. FCS'ye tıklayınca verinin bir
+// karakterinin bir biti çevrilir; FCS'nin tamamen değiştiği görülür. Parça cubuk-veri, cubuk-dolgu ya da cubuk-fcs'dir.
+export function ethEdits(input: string, part: string): InputEdit[] {
+  const parsed = parseEthInput(input);
+  if (!parsed.ok) return [];
+  const text = parsed.value;
+  const valid = (next: string) => parseEthInput(next).ok;
+  if (part === 'cubuk-veri') return lengthEdits(text, valid, 'veri');
+  if (part === 'cubuk-dolgu') {
+    const { padding } = ethernet(text);
+    return padding > 0 ? [{ label: { key: 'doldur', vars: { n: MIN_DATA } }, input: text + '.'.repeat(padding), focus: 'veri' }] : [];
+  }
+  if (part !== 'cubuk-fcs') return [];
+  // Son biti çevrilince yine yazdırılabilir kalan ilk ASCII karakter, örneğin M yerine L.
+  const chars = [...text];
+  const printable = (c: number) => c >= 0x21 && c <= 0x7e;
+  const k = chars.findIndex((ch) => ch.length === 1 && printable(ch.charCodeAt(0)) && printable(ch.charCodeAt(0) ^ 1));
+  if (k < 0) return [];
+  const next = String.fromCharCode((chars[k] ?? '').charCodeAt(0) ^ 1);
+  return [{ label: { key: 'karakter', vars: { n: k + 1, yeni: next } }, input: chars.map((c, j) => (j === k ? next : c)).join(''), focus: 'fcs' }];
+}

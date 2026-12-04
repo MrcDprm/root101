@@ -33,3 +33,14 @@ export function focusStep(stepIds: readonly string[], focus: string | undefined)
   const at = stepIds.findIndex((id) => id === focus || id.startsWith(`${focus}-`));
   return at < 0 ? 0 : at;
 }
+
+// Metin girdili başlık konularında verinin boyunu değiştiren iki seçenek: sona bir nokta eklemek ve son karakteri
+// silmek. Türkçe harf UTF-8'de 2 bayt tuttuğu için düğme bayt değil karakter der. Geçersiz girdi veren seçenek önerilmez.
+export function lengthEdits(text: string, valid: (next: string) => boolean, focus: string): InputEdit[] {
+  const chars = [...text];
+  const options: InputEdit[] = [
+    { label: { key: 'noktaEkle', vars: {} }, input: `${text}.`, focus },
+    { label: { key: 'sonSil', vars: {} }, input: chars.slice(0, -1).join(''), focus },
+  ];
+  return options.filter((e) => valid(e.input));
+}

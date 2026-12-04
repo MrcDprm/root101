@@ -14,6 +14,10 @@ import { lineEdits, signalOf } from '../src/lib/hesap/hatkodlama.ts';
 import { ipv6Edits } from '../src/lib/hesap/ipv6adres.ts';
 import { chartOf, congestionEdits, congestionTimeline, parseCongestionInput, segments, trace } from '../src/lib/hesap/tikaniklik.ts';
 import { checksumEdits } from '../src/lib/hesap/checksum.ts';
+import { ethEdits, ethernet, MIN_DATA } from '../src/lib/hesap/ethernet.ts';
+import { ipv6HeaderEdits } from '../src/lib/hesap/ipv6baslik.ts';
+import { barOf, fragEdits, fragment, headerOf, parseFragInput } from '../src/lib/hesap/parcalama.ts';
+import { headerCells } from '../src/lib/baslik.ts';
 import { crcEdits, crcTimeline, parseCrcInput } from '../src/lib/hesap/crc.ts';
 import { focusStep, parseBitPart } from '../src/lib/hesap/duzenleme.ts';
 import { encode, hammingEdits, parseHammingInput } from '../src/lib/hesap/hamming.ts';
@@ -37,10 +41,13 @@ const cases: Readonly<Partial<Record<GeneratorId, readonly string[]>>> = {
   hatkodlama: ['11110000', '0000', '1010101010101010', '0110'],
   ipv6: ['fe80::1a2b:3cff:fe4d:5e6f', '::1', 'ff02::1', '2001:db8:0:1:1:1:1:1', '1:2:3:4:5:6:7:8'],
   tikaniklik: ['esik=8;ack=0;zaman=0', 'esik=16;ack=8;zaman=16', 'esik=2;ack=19;zaman=0', 'esik=32;ack=0;zaman=1', 'esik=8;ack=1;zaman=8'],
+  ethernet: ['Merhaba', 'A', 'ağ', 'x'.repeat(46), 'a'.repeat(200), 'ş'.repeat(100)],
+  ipv6baslik: ['Merhaba', 'A', 'a'.repeat(200), 'ş'.repeat(100)],
+  parcalama: ['boy=4000;mtu=1500', 'boy=1000;mtu=1500', 'boy=2000;mtu=1500', 'boy=400;mtu=68', 'boy=65535;mtu=65535', 'boy=65535;mtu=9000'],
 };
 
 // Bir adımda tıklanabilecek parçalar: bit ızgarasında hücreler, router'lı sahnede router'lar ve kablolar,
-// sinyal sahnesinde bitler, grafikte tur noktaları.
+// sinyal sahnesinde bitler, grafikte tur noktaları, başlık yapısında alanlar ve çubuğun parçaları.
 function partsOf(id: GeneratorId, input: string, state: Parameters<typeof bitRows>[0]): string[] {
   const built = buildTimeline(id, input);
   if (built.ok && built.scene) return [...built.scene.devices.map((d) => d.id), ...built.scene.cables.map((c) => c.id)];
@@ -48,26 +55,17 @@ function partsOf(id: GeneratorId, input: string, state: Parameters<typeof bitRow
   if (signal) return Array.from(signal.bits, (_, i) => `bit-${i}`);
   const chart = chartOf(state);
   if (chart) return chart.rounds.map((r) => `nokta-${r.round}`);
+  const header = headerOf(state);
+  if (header) return [...headerCells(header.frame, 0).map((c) => c.id), ...(barOf(state)?.parts.map((p) => `cubuk-${p.id}`) ?? [])];
   return bitRows(state).flatMap((row) => Array.from(row.bits, (_, i) => `${row.key}:${i}`));
 }
 
 describe('sahneden değiştirme tablosu', () => {
-  it('değiştirme fonksiyonu olan konular bugüne kadar yapılan on üç konudur', () => {
-    expect((Object.keys(generators) as GeneratorId[]).filter(hasEdits).sort()).toEqual([
-      'altaglar',
-      'bitdolgu',
-      'checksum',
-      'cidr',
-      'crc',
-      'dijkstra',
-      'dv',
-      'hamming',
-      'hatkodlama',
-      'ipv4',
-      'ipv6',
-      'tikaniklik',
-      'yonlendirme',
-    ]);
+  it('hesaplanan on altı konunun hepsinde değiştirme fonksiyonu ve tablo testi vardır', () => {
+    const ids = Object.keys(generators) as GeneratorId[];
+    expect(ids).toHaveLength(16);
+    expect(ids.filter((id) => !hasEdits(id))).toEqual([]);
+    expect(ids.filter((id) => !cases[id])).toEqual([]);
   });
 
   for (const [id, inputs] of Object.entries(cases) as [GeneratorId, readonly string[]][]) {
@@ -341,5 +339,83 @@ describe('tıkanıklık kontrolü, sahneden değiştirme', () => {
     expect(congestionEdits(input, 'nokta-20')).toEqual([]);
     expect(congestionEdits(input, 'nokta-0')).toEqual([]);
     expect(congestionEdits(input, 'olay-8')).toEqual([]);
+  });
+});
+
+describe('Ethernet, sahneden değiştirme', () => {
+  it('veriye tıklayınca bir nokta eklenir ya da son karakter silinir; boş kalacak veri önerilmez', () => {
+    expect(ethEdits('Merhaba', 'cubuk-veri').map((e) => e.input)).toEqual(['Merhaba.', 'Merhab']);
+    expect(ethEdits('A', 'cubuk-veri').map((e) => e.input)).toEqual(['A.']);
+    expect(ethEdits('a'.repeat(200), 'cubuk-veri').map((e) => e.input)).toEqual(['a'.repeat(199)]);
+    expect(ethEdits('ağ', 'cubuk-veri')[1]?.input).toBe('a');
+  });
+
+  it('dolguya tıklayınca veri noktayla 46 bayta tamamlanır ve dolgu kalmaz', () => {
+    const [e] = ethEdits('Merhaba', 'cubuk-dolgu');
+    expect(e?.label).toEqual({ key: 'doldur', vars: { n: MIN_DATA } });
+    expect(ethernet(e?.input ?? '')).toMatchObject({ data: 46, padding: 0 });
+    expect(ethEdits('x'.repeat(46), 'cubuk-dolgu')).toEqual([]);
+  });
+
+  it("FCS'ye tıklayınca bir karakterin bir biti çevrilir ve FCS tamamen değişir", () => {
+    const [e] = ethEdits('Merhaba', 'cubuk-fcs');
+    expect(e).toEqual({ label: { key: 'karakter', vars: { n: 1, yeni: 'L' } }, input: 'Lerhaba', focus: 'fcs' });
+    expect(ethernet('Lerhaba').fcs).not.toBe(ethernet('Merhaba').fcs);
+    // Türkçe harf ve boşluk atlanır; çevrilecek ASCII karakter yoksa seçenek yoktur.
+    expect(ethEdits('Şeker', 'cubuk-fcs')[0]?.input).toBe('Şdker');
+    expect(ethEdits(' x', 'cubuk-fcs')[0]?.label.vars).toEqual({ n: 2, yeni: 'y' });
+    expect(ethEdits('şğ', 'cubuk-fcs')).toEqual([]);
+  });
+
+  it('başlıktaki sabit alanlar ve tanınmayan parçalar değişiklik vermez', () => {
+    for (const part of ['dst', 'src', 'type', 'cubuk-yok', 'veri:0']) expect(ethEdits('Merhaba', part)).toEqual([]);
+    expect(ethEdits('', 'cubuk-veri')).toEqual([]);
+  });
+});
+
+describe('IPv6 başlığı, sahneden değiştirme', () => {
+  it("Payload Length'e ya da yüke tıklayınca veri bir karakter uzar ya da kısalır, oynatıcı uzunluk adımından başlar", () => {
+    for (const part of ['plen', 'cubuk-yuk']) {
+      expect(ipv6HeaderEdits('Merhaba', part)).toEqual([
+        { label: { key: 'noktaEkle', vars: {} }, input: 'Merhaba.', focus: 'uzunluk' },
+        { label: { key: 'sonSil', vars: {} }, input: 'Merhab', focus: 'uzunluk' },
+      ]);
+    }
+  });
+
+  it('başlığın diğer alanları ve başlık parçası değişiklik vermez', () => {
+    for (const part of ['version', 'hlim', 'src', 'dst', 'cubuk-baslik']) expect(ipv6HeaderEdits('Merhaba', part)).toEqual([]);
+  });
+});
+
+describe('parçalama, sahneden değiştirme', () => {
+  const parts = (input: string) => {
+    const p = parseFragInput(input);
+    return p.ok ? fragment(p.value).parts.length : 0;
+  };
+
+  it('çubuğa tıklayınca MTU, parça sayısı bir azalacak ya da artacak en yakın değere gelir', () => {
+    const edits = fragEdits('boy=4000;mtu=1500', 'cubuk-parca-2');
+    expect(edits.map((e) => e.input)).toEqual(['boy=4000;mtu=2012', 'boy=4000;mtu=1340']);
+    expect(edits.map((e) => parts(e.input))).toEqual([2, 4]);
+    expect(edits[0]?.label).toEqual({ key: 'mtuParca', vars: { yeni: 2012, t: 2 } });
+    // Bir az parça için MTU'nun 8 eksiği bir parça daha verir; seçilen değer sınırdadır.
+    expect(parts('boy=4000;mtu=2004')).toBe(3);
+    expect(parts('boy=4000;mtu=1348')).toBe(3);
+  });
+
+  it('iki parçadan bire inince MTU datagram boyuna eşitlenir ve oynatıcı sığma adımından başlar', () => {
+    expect(fragEdits('boy=2000;mtu=1500', 'cubuk-butun')[0]).toEqual({ label: { key: 'mtuTek', vars: { yeni: 2000 } }, input: 'boy=2000;mtu=2000', focus: 'sigar' });
+  });
+
+  it('sığan datagramda yalnızca bir fazla parça önerilir; sekiz parçada fazlası önerilmez', () => {
+    expect(fragEdits('boy=1000;mtu=1500', 'cubuk-butun').map((e) => parts(e.input))).toEqual([2]);
+    expect(fragEdits('boy=400;mtu=68', 'cubuk-parca-8').map((e) => parts(e.input))).toEqual([7]);
+  });
+
+  it('olmayan parça ve başlık alanları değişiklik vermez', () => {
+    expect(fragEdits('boy=4000;mtu=1500', 'cubuk-parca-4')).toEqual([]);
+    expect(fragEdits('boy=4000;mtu=1500', 'tl')).toEqual([]);
+    expect(fragEdits('boy=4000;mtu=1500', 'parca-1')).toEqual([]);
   });
 });

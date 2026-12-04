@@ -1,5 +1,6 @@
 import type { StatePatch, Timeline } from '@root101/cekirdek';
 import { DATA, encodeFrame, type FrameSpec } from '../cerceve.ts';
+import { lengthEdits, type InputEdit } from './duzenleme.ts';
 
 // IPv6 başlığı: kullanıcının yazdığı metin bir UDP datagramına, o da IPv6 paketine konur.
 // Adımlar başlığın sekiz alanını sırayla gezer; son adım IPv4 başlığından çıkarılan alanları sayar.
@@ -48,8 +49,8 @@ export function ipv6HeaderTimeline(payload: string): Timeline {
       total: bytes.length,
       caption: 'paket',
       parts: [
-        { from: 0, to: 40, state: headerState, label: '40 B' },
-        { from: 40, to: bytes.length, state: payloadState, label: `${plen} B` },
+        { id: 'baslik', from: 0, to: 40, state: headerState, label: '40 B' },
+        { id: 'yuk', from: 40, to: bytes.length, state: payloadState, label: `${plen} B` },
       ],
     }),
   });
@@ -88,4 +89,14 @@ export function ipv6HeaderTimeline(payload: string): Timeline {
     },
   ];
   return { initial: {}, steps };
+}
+
+// --- Sahneden değiştirme, karar kaydı 002 ---
+
+// Başlıkta girdiye bağlı tek alan Payload Length'tir. Ona ya da çubuktaki yüke tıklayınca veri bir karakter uzar ya da
+// kısalır ve oynatıcı Payload Length adımından başlar. Diğer alanlar bu örnekte sabittir.
+export function ipv6HeaderEdits(input: string, part: string): InputEdit[] {
+  const parsed = parseIpv6HeaderInput(input);
+  if (!parsed.ok || (part !== 'plen' && part !== 'cubuk-yuk')) return [];
+  return lengthEdits(parsed.value, (next) => parseIpv6HeaderInput(next).ok, 'uzunluk');
 }
