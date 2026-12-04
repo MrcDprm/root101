@@ -1,4 +1,5 @@
-import { rectPolygon, type Rect, type SceneState, type Shape } from '@root101/cekirdek';
+import { rectPolygon, type Rect, type SceneState, type Shape, type Timeline } from '@root101/cekirdek';
+import type { FrameSpec } from './cerceve.ts';
 
 // Katman yığını: gönderen ve alıcının katmanları, aralarında aşağı inip yukarı çıkan veri birimi.
 // Veri birimi başlık bloklarından oluşur; gönderende her katman bir blok ekler, alıcıda aynı blok soyulur.
@@ -27,6 +28,16 @@ export interface StackSpec {
   readonly dataBlock: string;
   // Fiziksel katmanda kabloya çıkan ilk bitler.
   readonly bits: string;
+}
+
+// Bir yığın konusunun seçilen protokollerden üretilen hali: kapsülleme ve OSI deneyleri bunu döndürür.
+export interface StackRun {
+  readonly stack: StackSpec;
+  readonly timeline: Timeline;
+  readonly frames: Readonly<Record<string, FrameSpec>>;
+  readonly details: Readonly<Record<string, { readonly ip: string; readonly mac: string }>>;
+  // Adım metinlerindeki {değişken} yerlerine yazılan değerler.
+  readonly vars: Readonly<Record<string, string>>;
 }
 
 // Adımların değiştirdiği varlıklar:

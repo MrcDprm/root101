@@ -1,0 +1,161 @@
+---
+baslik: OSI model
+terim: OSI Reference Model
+karsilik: seven-layer reference model
+tanim: The OSI model is a reference model that splits communication between two computers into seven layers. Each layer does one job, serves the layer above it and talks to the same layer on the other side. That is why changing one layer does not change the others.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: In an office the computers are connected to a switch, and the switch to a router. The router connects to the internet. Computer A sends an HTTPS request to a server on the internet. Up to which OSI layer do the switch and the router go while forwarding the frame, and can they see inside the request?
+  adimlar:
+    - The switch looks at the destination MAC address of the frame and sends it out of the port towards the router. The physical and data link layers are enough for this. A switch is a layer 2 device.
+    - The router removes the Ethernet header, looks at the destination address in the IP header to choose the path and builds a new frame for the next link. It goes up to the network layer. A router is a layer 3 device.
+    - The TCP header, the TLS record and the HTTP request inside it are above the layers these two devices reach. Since the request is encrypted with TLS, they could not read it even if they looked.
+  cevap: The switch goes up to the data link layer and the router up to the network layer. Neither sees inside the request, because they do not look at the upper layers and the request is encrypted. If the request had gone as plain HTTP, someone on the path could read it.
+sorular:
+  - soru: At which OSI layer does a hub work?
+    secenekler:
+      - Physical
+      - Data link
+      - Network
+      - Transport
+    dogru: 0
+    aciklama: A hub does not look at addresses. It regenerates the signal that comes in on one port on all its ports. That is a job about bits only, so it is the physical layer. A switch looks at MAC addresses, so it is at the data link layer.
+  - soru: If TLS is turned off for the request in this lesson, what changes?
+    secenekler:
+      - The Ethernet header and the FCS go away
+      - The TLS record goes away, the TCP header keeps its structure and the destination port becomes 80
+      - The addresses in the IP header change
+      - All headers are redesigned
+    dogru: 1
+    aciklama: The presentation layer no longer encrypts, the TLS record goes away and the HTTP request goes down as it is. At the transport layer the destination port goes from 443 back to 80. Computed fields such as lengths and checksums get new values, but the structure of the IP and Ethernet headers stays the same. Changing one layer does not affect the others.
+  - soru: What does a router look at to choose the path of a packet?
+    secenekler:
+      - The destination MAC address
+      - The destination IP address
+      - The destination port
+      - The Host line in the HTTP request
+    dogru: 1
+    aciklama: A router is a network layer device. It removes the Ethernet header and picks the next network by the destination address in the IP header. The port is at the transport layer and the Host line at the application layer; the router does not look at them.
+  - soru: Why do the session and presentation layers add no header of their own on the internet?
+    secenekler:
+      - These jobs are not needed, so they are never done
+      - In the TCP/IP model of the internet, the application, TCP and TLS take over these jobs
+      - These layers only run on routers
+      - Their headers are inside the Ethernet header
+    dogru: 1
+    aciklama: The TCP/IP model has no separate session or presentation layer. Encryption is done in TLS, setting up the session in TCP and the TLS handshake, and the format of the data in the application's own protocol. The jobs are done, just not with a separate header.
+kaynaklar:
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '1.4.1'
+    baslik: The OSI Reference Model
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '1.5.1'
+    baslik: Layered Architecture
+  - eser: RFC 8446
+    baslik: The Transport Layer Security Protocol Version 1.3
+cihazlar:
+  uygulama:
+    ad: Application
+    rol: The layer that gives network services to the user's programs, for example HTTP for the web and SMTP for email. In this lesson curl runs on the client and nginx on the server. This layer runs on the end computers; proxy servers also go up to this layer to look at requests.
+  sunum:
+    ad: Presentation
+    rol: Puts the data into a form both sides understand. Character encoding, compression and encryption are the jobs of this layer. In this lesson TLS encrypts the request. Network devices do not go up to this layer; the work is done on the end computers.
+  oturum:
+    ad: Session
+    rol: Sets up, keeps and ends the conversation between two programs. On the internet it has no header of its own; the TCP connection and the TLS session take over this job. This layer also runs only on the end computers.
+  tasima:
+    ad: Transport
+    rol: Delivers the data to the right program on the other computer. The TCP header carries the source and destination ports and the sequence and acknowledgment numbers. On the end computers the operating system does this; firewalls go up to this layer to look at ports. The data unit of this layer is called a segment.
+  ag:
+    ad: Network
+    rol: Delivers the packet from the source computer to the destination computer, through other networks if needed. The IP header carries the source and destination IP addresses. A router works at this layer and sends the packet on to the next network by its IP address. The data unit of this layer is called a packet.
+  bag:
+    ad: Data link
+    rol: Delivers the packet to the next device on the same link. The Ethernet header carries the MAC addresses, and an FCS is added at the end for error checking. A switch works at this layer and sends the frame out of the right port by its destination MAC address. The network card is also at this layer. The data unit of this layer is called a frame.
+  fiziksel:
+    ad: Physical
+    rol: Turns bits into an electrical signal on a cable, light in a fiber or a radio wave, and back into bits on the other side. Hubs and repeaters work at this layer; they do not look at addresses and only regenerate the signal. Cables and connectors are at this layer too. It adds no header.
+  eth:
+    ad: Ethernet header
+    rol: The destination MAC, the source MAC and the type of the protocol inside. The type is 0x0800 for IPv4 and 0x86dd for IPv6. The destination MAC is the address of the server on the same network, 00:1b:21:6e:4f:90.
+  ip:
+    ad: IPv4 header
+    rol: The source and destination IP addresses, the TTL, the number of the protocol inside and the header checksum. The Protocol field is 6, which means TCP. The structure of this header is the same whether TLS is on or off.
+  ip6:
+    ad: IPv6 header
+    rol: Always 40 bytes. The source and destination IPv6 addresses, the Hop Limit and the Next Header field that says what is inside. Next Header is 6, which means TCP. There is no checksum.
+  tcp:
+    ad: TCP header
+    rol: Source port 51522. The destination port is 443 for HTTPS and 80 for plain HTTP. The sequence and acknowledgment numbers and the PSH and ACK flags are here as well.
+  tls:
+    ad: TLS record
+    rol: The encrypted HTTP request. It is made of a 5-byte record header and the encrypted data. The encrypted data is 17 bytes longer than the request, because one byte for the real type and a 16-byte authentication tag are added at the end. The lower layers and the devices on the path see only this record and cannot read the request inside.
+  http:
+    ad: HTTP request
+    rol: The request curl wrote. The GET line, the Host, User-Agent and Accept lines and the empty line that ends the request. This is the actual data being carried. Without TLS anyone on the path can read it as plain text.
+  fcs:
+    ad: FCS
+    rol: A 4-byte CRC value computed over all bytes of the frame. The network card adds and checks it, so Wireshark usually cannot see it.
+cerceveler:
+  veri: Data
+  segment: Segment
+  paket: Packet
+  cerceve: Frame
+  bitler: Bits
+adimlar:
+  uygulama:
+    baslik: The application writes a request
+    metin: On computer A, {istemci} asks the server on the same network for the page {url} and writes a {veri}-byte HTTP request. The application layer only knows what to ask for; the layers below take care of how the request is carried. In the top three layers the data unit is called data.
+  sunum:
+    baslik: The presentation layer encrypts the request
+    metin: The address starts with https, so the request is encrypted with TLS. The {veri}-byte request becomes {sifreli} bytes of encrypted data, and a {tlsBaslik}-byte TLS record header is added in front. The record is {kayit} bytes. From now on no lower layer and no device on the path can see inside the request.
+  sunum-duz:
+    baslik: The presentation layer adds nothing
+    metin: The address starts with http, so the request is not encrypted. The HTTP request is plain text written in ASCII, which both sides already agree on, so the presentation layer has nothing to change. The request goes down as it is, and anyone on the path can read it.
+  oturum:
+    baslik: The session is already set up
+    metin: The session layer sets up and keeps the conversation between two programs. Before this request a TCP connection was opened and the keys were agreed in the TLS handshake; the request travels inside this session. On the internet there is no separate header for the session, so nothing is added to the unit.
+  oturum-duz:
+    baslik: The session is already set up
+    metin: The session layer sets up and keeps the conversation between two programs. Before this request a TCP connection was opened between {istemci} and {sunucu}; the request travels inside this connection. On the internet there is no separate header for the session, so nothing is added to the unit.
+  tasima:
+    baslik: The TCP header is added
+    metin: The transport layer adds the 20-byte TCP header in front. Source port {kaynakPort}, destination port {hedefPort}, the {protokol} service on the server. This is now a segment. Whatever the presentation layer did, the structure of this header is the same.
+  ag:
+    baslik: The {ipAd} header is added
+    metin: The network layer adds the {ipBayt}-byte {ipAd} header in front of the segment. The header holds the source address {kaynak} and the destination address {hedef}. The segment is now a packet. A router works at this layer; a router on the path would look only up to this header.
+  bag:
+    baslik: The Ethernet header and the FCS are added
+    metin: The data link layer adds the 14-byte Ethernet header in front and the 4-byte FCS at the end. The packet is now a {cerceve}-byte frame. A switch works at this layer and looks only at the destination MAC address. Wireshark does not see the FCS, so the panel shows {wireshark} bytes.
+  fiziksel:
+    baslik: The bits go onto the cable
+    metin: The physical layer turns the frame bit by bit into a signal on the cable. A hub works at this layer; it does not care what the bits mean and regenerates the signal on all its ports. This layer adds no header.
+  kablo:
+    baslik: Across the cable
+    metin: The bits reach the server over the cable. The server's physical layer turns the signal back into bits and passes them to the data link layer as a frame.
+  alici-bag:
+    baslik: The data link layer accepts the frame
+    metin: The server's network card computes the FCS again; if it matches, the frame was not damaged on the way. The destination MAC is its own address, so it takes the frame. The type in the Ethernet header says {ipAd}, so it passes the inside to the network layer.
+  alici-ag:
+    baslik: The network layer reads the {ipAd} header
+    metin: The Ethernet header and the FCS are gone, a packet is left. The destination IP is {hedef}, the server itself. The header says TCP is inside, so it passes the inside to the transport layer.
+  alici-tasima:
+    baslik: The transport layer looks at the destination port
+    metin: The IP header is gone as well. TCP looks at destination port {hedefPort} and hands the data to the program listening on that port, {sunucu}.
+  alici-oturum:
+    baslik: The data belongs to a session
+    metin: The TCP header is gone as well. The data belongs to the TLS session set up with {istemci}; the server knows this session's key from the handshake. The session layer finds no header to read and passes the data to the presentation layer.
+  alici-oturum-duz:
+    baslik: The data belongs to a connection
+    metin: The TCP header is gone as well. The data belongs to the TCP connection opened with {istemci}. The session layer finds no header to read and passes the data to the presentation layer.
+  alici-sunum:
+    baslik: The presentation layer decrypts
+    metin: TLS reads the record header and decrypts the data with the session key. First it checks the 16-byte authentication tag; if even one byte changed on the way, decryption fails and the record is dropped. What is left is the {veri}-byte HTTP request.
+  alici-sunum-duz:
+    baslik: Nothing to decrypt
+    metin: The request arrived unencrypted. The HTTP text is ASCII, so {sunucu} can read it as it is and the presentation layer does nothing. Anyone listening on the path would have read the same text.
+  alici-uygulama:
+    baslik: The request reaches {sunucu}
+    metin: All headers are gone, and {sunucu} sees only the {veri}-byte request the {istemci} program wrote. The application never saw the journey below; each layer only talked to its peer on the other side. {sunucu} writes the request to its log and prepares its reply.
+---

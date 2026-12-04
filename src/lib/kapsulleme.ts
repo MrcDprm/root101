@@ -1,6 +1,6 @@
 import type { Timeline } from '@root101/cekirdek';
 import { DATA, encodeFrame, type FrameSpec } from './cerceve.ts';
-import { FIVE_LAYERS, type StackSpec } from './yigin.ts';
+import { FIVE_LAYERS, type StackRun, type StackSpec } from './yigin.ts';
 
 // Kapsülleme konusunun adımları, kullanıcının seçtiği protokollerden üretilir. Ders, ARP konusundaki aynı yerel
 // ağda A bilgisayarının web sunucusuna gönderdiği HTTP isteğidir. Kişi uygulama ya da taşıma bloğuna tıklayıp DNS
@@ -13,19 +13,13 @@ export interface EncapParams {
 
 export const ENCAP_LESSON: EncapParams = { app: 'http', ip: 4 };
 
-export interface EncapRun {
-  readonly stack: StackSpec;
-  readonly timeline: Timeline;
-  readonly frames: Readonly<Record<string, FrameSpec>>;
-  readonly details: Readonly<Record<string, { readonly ip: string; readonly mac: string }>>;
-  // Adım metinlerindeki {değişken} yerlerine yazılan değerler.
-  readonly vars: Readonly<Record<string, string>>;
-}
+export type EncapRun = StackRun;
 
-const MAC_CLIENT = 'a4:83:e7:2c:10:5b';
-const MAC_SERVER = '00:1b:21:6e:4f:90';
+// Yerel ağ: OSI konusu da aynı istemciyi ve sunucuyu kullanır.
+export const MAC_CLIENT = 'a4:83:e7:2c:10:5b';
+export const MAC_SERVER = '00:1b:21:6e:4f:90';
 // IPv6 adresleri belgeleme bloğundandır, RFC 3849.
-const ADDRESS = {
+export const ADDRESS = {
   4: { client: '192.168.1.10', server: '192.168.1.50' },
   6: { client: '2001:db8:1::10', server: '2001:db8:1::50' },
 } as const;
@@ -33,13 +27,13 @@ const HTTP_PORT = { client: 51514, server: 80 };
 const DNS_PORT = { client: 53211, server: 53 };
 const DNS_NAME = 'example.com';
 const DNS_ID = 36666;
-const LOG_TIME = { nginx: '[29/Nov/2026:18:04:11 +0300]', dnsmasq: 'Nov 29 18:04:11' };
+export const LOG_TIME = { nginx: '[29/Nov/2026:18:04:11 +0300]', dnsmasq: 'Nov 29 18:04:11' };
 
 // URL'de ve Host satırında IPv6 adresi köşeli parantez içinde yazılır.
-const hostOf = (p: EncapParams) => (p.ip === 6 ? `[${ADDRESS[6].server}]` : ADDRESS[4].server);
+export const hostOf = (ip: 4 | 6) => (ip === 6 ? `[${ADDRESS[6].server}]` : ADDRESS[4].server);
 
 // curl'ün gönderdiği istek; her satır \r\n ile biter, boş satır isteği bitirir.
-const httpRequest = (p: EncapParams) => `GET / HTTP/1.1\r\nHost: ${hostOf(p)}\r\nUser-Agent: curl/8.5.0\r\nAccept: */*\r\n\r\n`;
+export const httpRequest = (ip: 4 | 6) => `GET / HTTP/1.1\r\nHost: ${hostOf(ip)}\r\nUser-Agent: curl/8.5.0\r\nAccept: */*\r\n\r\n`;
 
 export function encapFrame(p: EncapParams): FrameSpec {
   const a = ADDRESS[p.ip];
@@ -58,7 +52,7 @@ export function encapFrame(p: EncapParams): FrameSpec {
           { layer: 'dns', values: { msg: 'query', id: DNS_ID, flags: 0x0100, qd: 1, an: 0, ns: 0, ar: 0 } },
           { layer: 'dns-rr', values: { list: `q:${DNS_NAME}:A` } },
         ]
-      : [{ layer: DATA, values: { text: httpRequest(p), title: 'Hypertext Transfer Protocol' } }]),
+      : [{ layer: DATA, values: { text: httpRequest(p.ip), title: 'Hypertext Transfer Protocol' } }]),
   ];
 }
 
@@ -83,7 +77,7 @@ function terminals(p: EncapParams) {
       server: { title: 'dnsmasq', start: log, received: `${log}\n${LOG_TIME.dnsmasq} dnsmasq[812]: query[A] ${DNS_NAME} from ${a.client}` },
     };
   }
-  const host = hostOf(p);
+  const host = hostOf(p.ip);
   const cmd = `$ curl -v http://${host}/`;
   const sent = [cmd, `*   Trying ${host}:80...`, `* Connected to ${a.server} (${a.server}) port 80`, '> GET / HTTP/1.1', `> Host: ${host}`, '> User-Agent: curl/8.5.0', '> Accept: */*', '>'];
   const log = '$ sudo tail -f /var/log/nginx/access.log';

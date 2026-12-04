@@ -24,7 +24,7 @@ test('ana sayfa: öğrenme yolu, her ünite seçilince konuları açılır, haz�
   expect(statuses.filter(([, status]) => status !== 200)).toEqual([]);
   await page.locator('.basla').click();
   await expect(page.locator('.oynatici')).toBeVisible();
-  await expect(page).toHaveURL(/\/kapsulleme\/$/);
+  await expect(page).toHaveURL(/\/osi\/$/);
 });
 
 test('ünite kutuları klavyeyle de seçilir', async ({ page }) => {

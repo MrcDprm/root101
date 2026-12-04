@@ -16,7 +16,16 @@ export interface FieldDef {
   // Bilinen değerlerin adları, örneğin Opcode 1 = request.
   readonly names?: Readonly<Record<number, string>>;
   // Değeri elle yazılmaz, çerçevenin baytlarından hesaplanır: uzunluk, sağlama toplamı gibi.
-  readonly compute?: 'ipv4-length' | 'ipv6-length' | 'ipv4-checksum' | 'icmp-checksum' | 'tcp-offset-flags' | 'tcp-checksum' | 'udp-length' | 'udp-checksum';
+  readonly compute?:
+    | 'ipv4-length'
+    | 'ipv6-length'
+    | 'ipv4-checksum'
+    | 'icmp-checksum'
+    | 'tcp-offset-flags'
+    | 'tcp-checksum'
+    | 'udp-length'
+    | 'udp-checksum'
+    | 'tls-length';
   // Wireshark'taki satırın iki noktadan sonraki kısmı; verilmezse değer ve adı yazılır.
   readonly show?: (value: number) => string;
   // Başlık yapısı çiziminde kutudaki kısa ad; verilmezse name kullanılır.
@@ -570,8 +579,9 @@ function dhcpOptions(list: FieldValue | undefined): EncodedOption[] {
   });
 }
 
-// Başlıkların taşıdığı veri: values.length bayt sıfır ya da values.text metninin baytları.
-// Metinli verinin başlığı values.title'dır, örneğin Hypertext Transfer Protocol.
+// Başlıkların taşıdığı veri: values.length bayt sıfır, values.text metninin baytları ya da values.bytes ham baytları.
+// Metinli verinin başlığı values.title'dır, örneğin Hypertext Transfer Protocol. Ham baytlarda values.field verilirse
+// panelde o adla tek bir satır olur, örneğin şifreli verinin Encrypted Application Data satırı.
 export const DATA = 'data';
 
 // Protokol metinleri ASCII'dir; başka harf bir yazım hatasıdır.
@@ -585,14 +595,29 @@ export function textBytes(text: string): number[] {
   return out;
 }
 
+const RAW_NOTE = {
+  tr: 'Taşınan veri. Wireshark içini çözemediği baytları ham olarak gösterir; şifreli veri de böyle görünür, anahtarı bilmeyen biri bu baytlardan mesajı çıkaramaz.',
+  en: 'The carried data. Wireshark shows bytes it cannot decode as raw bytes. Encrypted data looks like this, and without the key nobody can recover the message from these bytes.',
+};
+
 const LINE_NOTE = {
   tr: 'Metnin bir satırı. Her harf bir bayttır, satır \\r\\n ile, yani 0d 0a baytlarıyla biter.',
   en: 'One line of the text. Every character is one byte, and the line ends with \\r\\n, the bytes 0d 0a.',
 };
 
 // Metinli veride her satır ayrı bir alan olur; Wireshark da HTTP isteğini satır satır gösterir.
-function dataView(spec: LayerSpec, span: FieldSpan, layer: number, lang: 'tr' | 'en') {
+function dataView(spec: LayerSpec, span: FieldSpan, layer: number, lang: 'tr' | 'en', bytes: readonly number[]) {
   const text = spec.values.text;
+  const field = spec.values.field;
+  if (typeof text !== 'string' && typeof field === 'string') {
+    // İlk 12 bayt gösterilir; veri daha uzunsa satır üç noktayla biter.
+    const shown = bytes.slice(span.start, Math.min(span.end, span.start + 12)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    const hex = span.end - span.start > 12 ? `${shown}…` : shown;
+    return {
+      title: typeof spec.values.title === 'string' ? spec.values.title : `Data (${span.end - span.start} bytes)`,
+      fields: [{ id: `${layer}.bytes`, line: `${field}: ${hex}`, note: RAW_NOTE[lang], start: span.start, end: span.end }],
+    };
+  }
   if (typeof text !== 'string') return { title: `Data (${span.end - span.start} bytes)`, fields: [] };
   const fields: { id: string; line: string; note: string; start: number; end: number }[] = [];
   let at = span.start;
@@ -709,7 +734,56 @@ const ICMP: LayerDef = {
   ],
 };
 
-export const LAYERS: Readonly<Record<string, LayerDef>> = { eth: ETHERNET, arp: ARP, ipv4: IPV4, ipv6: IPV6, icmp: ICMP, tcp: TCP, 'tcp-mss': TCP_MSS, udp: UDP, dhcp: DHCP, dns: DNS };
+// TLS kayıt başlığı, RFC 8446 bölüm 5.1. TLS 1.3'te el sıkışmadan sonraki bütün kayıtlar dışarıdan Application Data
+// görünür; kaydın gerçek türü şifreli verinin içindedir. Ardından şifreli veri gelir, ham baytlı bir veri katmanı olarak.
+const TLS: LayerDef = {
+  key: 'tls',
+  title: (v) => `Transport Layer Security, TLSv1.3 Record Layer: Application Data Protocol: ${typeof v.app === 'string' ? v.app : 'Application Data'}`,
+  fields: [
+    {
+      key: 'type',
+      name: 'Opaque Type',
+      short: 'Type',
+      bytes: 1,
+      format: 'uint',
+      names: { 20: 'Change Cipher Spec', 21: 'Alert', 22: 'Handshake', 23: 'Application Data' },
+      tr: "Kaydın dışarıdan görünen türü. TLS 1.3'te şifreli bütün kayıtlarda 23, yani Application Data yazar. Kaydın gerçek türü şifreli verinin içinde saklıdır, yoldaki biri onu da göremez.",
+      en: 'The type of the record as seen from outside. In TLS 1.3 every encrypted record says 23, Application Data. The real type is hidden inside the encrypted data, so an observer cannot see it either.',
+    },
+    {
+      key: 'version',
+      name: 'Version',
+      bytes: 2,
+      format: 'hex',
+      names: { 0x0301: 'TLS 1.0', 0x0302: 'TLS 1.1', 0x0303: 'TLS 1.2' },
+      tr: "Eski ağ cihazları takılmasın diye TLS 1.3 de burada TLS 1.2'nin numarasını, 0x0303 yazar. Kullanılan gerçek sürüm el sıkışmada anlaşılır.",
+      en: 'So that old network devices do not choke on it, TLS 1.3 also writes the number of TLS 1.2 here, 0x0303. The real version is agreed in the handshake.',
+    },
+    {
+      key: 'length',
+      name: 'Length',
+      bytes: 2,
+      format: 'uint',
+      compute: 'tls-length',
+      tr: 'Başlıktan sonra gelen şifreli verinin bayt sayısı. Şifreli veri mesajdan 17 bayt uzundur: sonuna 1 baytlık gerçek tür ve verinin yolda değişmediğini kanıtlayan 16 baytlık doğrulama etiketi eklenir.',
+      en: 'The number of encrypted bytes after the header. The encrypted data is 17 bytes longer than the message: one byte for the real type and a 16-byte authentication tag that proves the data was not changed on the way.',
+    },
+  ],
+};
+
+export const LAYERS: Readonly<Record<string, LayerDef>> = {
+  eth: ETHERNET,
+  arp: ARP,
+  ipv4: IPV4,
+  ipv6: IPV6,
+  icmp: ICMP,
+  tcp: TCP,
+  'tcp-mss': TCP_MSS,
+  udp: UDP,
+  dhcp: DHCP,
+  dns: DNS,
+  tls: TLS,
+};
 
 // Birler tümleyeni toplamı: 16 bitlik sözcükler toplanır, taşan bitler başa eklenir, sonuç ters çevrilir.
 export function onesComplementSum(bytes: readonly number[]): number {
@@ -840,7 +914,7 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
   };
   const layerBytes = (layer: number) => bytes.slice(layerStart[layer], layerStart[layer + 1]);
   // Sıra önemli: uzunluk ve bayraklar önce, sağlama toplamları en son yazılır.
-  const order = ['ipv4-length', 'ipv6-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'ipv4-checksum', 'icmp-checksum'] as const;
+  const order = ['tls-length', 'ipv4-length', 'ipv6-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'ipv4-checksum', 'icmp-checksum'] as const;
   for (const kind of order) {
     frame.forEach((spec, layer) => {
       const def = LAYERS[spec.layer];
@@ -849,6 +923,7 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
         const start = layerStart[layer] as number;
         if (kind === 'ipv4-length') write(layer, f.key, bytes.length - start);
         if (kind === 'ipv6-length') write(layer, f.key, bytes.length - (layerStart[layer + 1] as number));
+        if (kind === 'tls-length') write(layer, f.key, bytes.length - (layerStart[layer + 1] as number));
         if (kind === 'ipv4-checksum') write(layer, f.key, checksumOf(layerBytes(layer)));
         // ICMP toplamı mesajın sonuna kadar gider; içindeki eski paketin baytları önce yerine yazılmış olmalı.
         if (kind === 'icmp-checksum') write(layer, f.key, checksumOf(bytes.slice(start)));
@@ -916,7 +991,7 @@ export interface FrameView {
 export function frameView(frame: FrameSpec, lang: 'tr' | 'en'): FrameView {
   const { bytes, spans, computed } = encodeFrame(frame);
   const layers = frame.map((spec, layer) => {
-    if (spec.layer === DATA) return dataView(spec, spans.find((s) => s.layer === layer) as FieldSpan, layer, lang);
+    if (spec.layer === DATA) return dataView(spec, spans.find((s) => s.layer === layer) as FieldSpan, layer, lang, bytes);
     if (spec.layer === DNS_RECORDS) {
       const records = dnsRecords(spec.values.list);
       return {
