@@ -1,6 +1,6 @@
 import type { Timeline } from '@root101/cekirdek';
 import { DATA, encodeFrame, type FrameSpec } from './cerceve.ts';
-import type { StackSpec } from './yigin.ts';
+import { FIVE_LAYERS, type StackSpec } from './yigin.ts';
 
 // Kapsülleme konusunun adımları, kullanıcının seçtiği protokollerden üretilir. Ders, ARP konusundaki aynı yerel
 // ağda A bilgisayarının web sunucusuna gönderdiği HTTP isteğidir. Kişi uygulama ya da taşıma bloğuna tıklayıp DNS
@@ -106,6 +106,7 @@ export function encapsulation(p: EncapParams): EncapRun {
   // Blok kimlikleri protokole göre değişir; kartlar ve ekran okuyucu adları dil dosyasının cihazlar bölümünden gelir.
   const id = { app: dns ? 'dns' : 'http', transport: dns ? 'udp' : 'tcp', ip: p.ip === 6 ? 'ip6' : 'ip' };
   const stack: StackSpec = {
+    layers: FIVE_LAYERS,
     blocks: [
       { id: 'eth', name: 'Eth', bytes: sizes.eth, layer: 'bag' },
       { id: id.ip, name: p.ip === 6 ? 'IPv6' : 'IPv4', bytes: sizes.ip, layer: 'ag' },

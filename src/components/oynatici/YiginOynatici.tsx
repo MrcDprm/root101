@@ -4,7 +4,7 @@ import { currentFrameRef, terminals } from '@/lib/ag.ts';
 import { frameView, type FrameView } from '@/lib/cerceve.ts';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 import { encapsulation, type EncapParams, type EncapRun } from '@/lib/kapsulleme.ts';
-import { LAYER_IDS, SIDES, stackView, stackViewBox, type StackSpec } from '@/lib/yigin.ts';
+import { SIDES, stackView, stackViewBox, type StackSpec } from '@/lib/yigin.ts';
 import YiginSahnesi from '../sahneler/YiginSahnesi.tsx';
 import BilgiKarti, { type CardContent } from './BilgiKarti.tsx';
 import Duzen, { extraTabs, type Tab, type TopicExtras } from './Duzen.tsx';
@@ -75,7 +75,7 @@ export default function YiginOynatici({
   // Seçilebilen parçalar: iki taraftaki katman kutuları ve görünen başlık blokları.
   // Ekran okuyucunun okuduğu ad, kutuda görünen yazıyı da içerir.
   const names: Record<string, string> = {};
-  for (const side of SIDES) for (const l of LAYER_IDS) names[`${side}-${l}`] = `${parts[l]?.ad ?? l}, ${sideName[side]}`;
+  for (const side of SIDES) for (const l of stack.layers) names[`${side}-${l}`] = `${parts[l]?.ad ?? l}, ${sideName[side]}`;
   const shownBlocks = view.pdu && !view.pdu.bits ? view.blocks.filter((b) => b.opacity >= 0.5) : [];
   for (const b of shownBlocks) {
     const spec = stack.blocks.find((x) => x.id === b.id);
@@ -177,8 +177,8 @@ export default function YiginOynatici({
           <YiginSahnesi
             spec={stack}
             view={view}
-            viewBox={narrow ? stackViewBox(view) : undefined}
-            layerNames={Object.fromEntries(LAYER_IDS.map((l) => [l, parts[l]?.ad ?? l]))}
+            viewBox={narrow ? stackViewBox(stack, view) : undefined}
+            layerNames={Object.fromEntries(stack.layers.map((l) => [l, parts[l]?.ad ?? l]))}
             sideLabels={sideLabels}
             pduName={view.pdu ? (unitNames[view.pdu.name] ?? view.pdu.name) : ''}
             selection={selection}

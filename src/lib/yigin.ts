@@ -2,9 +2,10 @@ import { rectPolygon, type Rect, type SceneState, type Shape } from '@root101/ce
 
 // Katman yığını: gönderen ve alıcının katmanları, aralarında aşağı inip yukarı çıkan veri birimi.
 // Veri birimi başlık bloklarından oluşur; gönderende her katman bir blok ekler, alıcıda aynı blok soyulur.
+// Katmanların listesi konudan gelir: kapsüllemede beş katman, OSI'de yedi, TCP/IP'de dört.
 
-export const LAYER_IDS = ['uygulama', 'tasima', 'ag', 'bag', 'fiziksel'] as const;
-export type LayerId = (typeof LAYER_IDS)[number];
+// Kurose ve Ross'un beş katmanlı modeli; kapsülleme bunu kullanır.
+export const FIVE_LAYERS = ['uygulama', 'tasima', 'ag', 'bag', 'fiziksel'] as const;
 export const SIDES = ['gonderen', 'alici'] as const;
 export type Side = (typeof SIDES)[number];
 
@@ -14,10 +15,12 @@ export interface BlockSpec {
   readonly name: string;
   readonly bytes: number;
   // Bloğu ekleyen katman.
-  readonly layer: LayerId;
+  readonly layer: string;
 }
 
 export interface StackSpec {
+  // Katmanların kimlikleri, yukarıdan aşağı; adları ve görevleri dil dosyasının cihazlar bölümündedir.
+  readonly layers: readonly string[];
   // Veri biriminin blokları, kabloda göründükleri sırayla: Ethernet başlığı en önde, FCS en sonda.
   readonly blocks: readonly BlockSpec[];
   // Taşınan verinin bloğu, örneğin HTTP isteği; başlık değil, en geniş çizilir.
@@ -27,7 +30,7 @@ export interface StackSpec {
 }
 
 // Adımların değiştirdiği varlıklar:
-// pdu:    veri birimi; side 0 gönderen, 1 alıcı; layer 0 uygulama, 4 fiziksel; ikisi de geçişte kayar.
+// pdu:    veri birimi; side 0 gönderen, 1 alıcı; layer katmanın sırası, 0 en üstteki; ikisi de geçişte kayar.
 //         name, birimin dil dosyasındaki adı, örneğin segment; bits 1 ise birim bit dizisi olarak çizilir.
 // block:  birimin bir bloğu; state new eklenen, read alıcının okuduğu, normal diğerleri.
 // active: o adımda çalışan katman.
@@ -35,7 +38,7 @@ export interface StackSpec {
 export interface StackView {
   readonly pdu: { readonly side: number; readonly layer: number; readonly name: string; readonly bits: boolean } | null;
   readonly blocks: readonly { readonly id: string; readonly state: string; readonly opacity: number }[];
-  readonly active: { readonly side: Side; readonly layer: LayerId } | null;
+  readonly active: { readonly side: Side; readonly layer: string } | null;
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
@@ -54,7 +57,7 @@ export function stackView(spec: StackSpec, frame: SceneState): StackView {
   return {
     pdu: p ? { side: num(p.side) ?? 0, layer: num(p.layer) ?? 0, name: str(p.name) ?? '', bits: (num(p.bits) ?? 0) >= 0.5 } : null,
     blocks,
-    active: a && SIDES.includes(a.side as Side) && LAYER_IDS.includes(a.layer as LayerId) ? { side: a.side as Side, layer: a.layer as LayerId } : null,
+    active: a && SIDES.includes(a.side as Side) && spec.layers.includes(String(a.layer)) ? { side: a.side as Side, layer: String(a.layer) } : null,
   };
 }
 
@@ -63,7 +66,9 @@ export const STACK = {
   width: 760,
   half: 380,
   top: 52,
+  // Beş katmana kadar satır yüksekliği; daha çok katmanda satırlar sahne telefona sığsın diye kısalır.
   rowHeight: 76,
+  rowHeightMin: 60,
   boxX: 14,
   boxWidth: 110,
   // Veri biriminin gönderen kutularına uzaklığı; alıcıda aynası. Birimin telefonda görünen yarıya sığdığını testler denetler.
@@ -73,13 +78,17 @@ export const STACK = {
   bytesFont: 11.5,
   labelFont: 11.5,
 } as const;
-export const STACK_HEIGHT = STACK.top + LAYER_IDS.length * STACK.rowHeight + 14;
+// Beş katmanın toplam yüksekliği; yedi katman, 60 piksellik satırlarla bunu biraz aşar.
+const FIVE_ROWS = 5 * STACK.rowHeight;
+export const rowHeight = (spec: StackSpec): number =>
+  spec.layers.length <= 5 ? STACK.rowHeight : Math.max(STACK.rowHeightMin, Math.floor(FIVE_ROWS / spec.layers.length));
+export const stackHeight = (spec: StackSpec): number => STACK.top + spec.layers.length * rowHeight(spec) + 14;
 
-export const rowY = (layer: number): number => STACK.top + layer * STACK.rowHeight;
+export const rowY = (spec: StackSpec, layer: number): number => STACK.top + layer * rowHeight(spec);
 
-export function layerBox(side: Side, layer: number): Rect {
+export function layerBox(spec: StackSpec, side: Side, layer: number): Rect {
   const x = side === 'gonderen' ? STACK.boxX : STACK.width - STACK.boxX - STACK.boxWidth;
-  return { x, y: rowY(layer) + 6, width: STACK.boxWidth, height: STACK.rowHeight - 12 };
+  return { x, y: rowY(spec, layer) + 6, width: STACK.boxWidth, height: rowHeight(spec) - 12 };
 }
 
 // Blok genişliği: adı ve bayt sayısı sığacak kadar. Veri bloğu en az 70 piksel, taşınan şey o.
@@ -108,7 +117,7 @@ export function placeBlocks(spec: StackSpec, view: StackView): PlacedBlock[] {
   const widths = shown.map((b) => blockWidth(b, b.id === spec.dataBlock));
   const total = widths.reduce((s, w) => s + w, 0);
   let x = unitX(view.pdu.side, total);
-  const y = rowY(view.pdu.layer) + STACK.rowHeight / 2 - STACK.blockHeight / 2 + 6;
+  const y = rowY(spec, view.pdu.layer) + rowHeight(spec) / 2 - STACK.blockHeight / 2 + 6;
   return shown.map((b, i) => {
     const rect = { x, y, width: widths[i] as number, height: STACK.blockHeight };
     x += widths[i] as number;
@@ -120,7 +129,7 @@ export function placeBlocks(spec: StackSpec, view: StackView): PlacedBlock[] {
 export function bitsRect(spec: StackSpec, view: StackView): Rect | null {
   if (!view.pdu) return null;
   const w = spec.bits.length * 12 * 0.6 + 16;
-  return { x: unitX(view.pdu.side, w), y: rowY(view.pdu.layer) + STACK.rowHeight / 2 - 11 + 6, width: w, height: 22 };
+  return { x: unitX(view.pdu.side, w), y: rowY(spec, view.pdu.layer) + rowHeight(spec) / 2 - 11 + 6, width: w, height: 22 };
 }
 
 // Birimin adı, blokların hemen üstünde.
@@ -131,12 +140,12 @@ export function pduNameRect(blocks: readonly PlacedBlock[], bits: Rect | null, t
 }
 
 // Telefonda görünen yarı: veri biriminin bulunduğu taraf; kablodayken kamera onunla birlikte kayar.
-export const stackViewBox = (view: StackView): Rect => ({ x: (view.pdu?.side ?? 0) * STACK.half, y: 0, width: STACK.half, height: STACK_HEIGHT });
+export const stackViewBox = (spec: StackSpec, view: StackView): Rect => ({ x: (view.pdu?.side ?? 0) * STACK.half, y: 0, width: STACK.half, height: stackHeight(spec) });
 
 // Çakışma testi için şekiller: katman kutuları, bloklar ya da bitler, birimin adı.
 export function stackShapes(spec: StackSpec, view: StackView, pduName: string): Shape[] {
   const shapes: Shape[] = [];
-  for (const side of SIDES) LAYER_IDS.forEach((l, i) => shapes.push({ id: `${side}-${l}`, parts: [rectPolygon(layerBox(side, i))] }));
+  for (const side of SIDES) spec.layers.forEach((l, i) => shapes.push({ id: `${side}-${l}`, parts: [rectPolygon(layerBox(spec, side, i))] }));
   const blocks = view.pdu?.bits ? [] : placeBlocks(spec, view);
   // Bloklar yan yana durur; kenarları birbirine değer, bu doğaldır.
   for (const b of blocks) shapes.push({ id: `blok-${b.id}`, parts: [rectPolygon(b.rect, -0.5)] });

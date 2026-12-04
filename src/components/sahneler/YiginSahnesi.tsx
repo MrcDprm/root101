@@ -2,14 +2,14 @@ import { CABLE, INK, Pick, SIGNAL, type Rect, type Selection } from '@root101/ci
 import {
   bitsRect,
   blockLabel,
-  LAYER_IDS,
   layerBox,
   placeBlocks,
   pduNameRect,
+  rowHeight,
   rowY,
   SIDES,
   STACK,
-  STACK_HEIGHT,
+  stackHeight,
   type Side,
   type StackSpec,
   type StackView,
@@ -48,19 +48,19 @@ export default function YiginSahnesi({
   selection: Selection;
   title: string;
 }) {
-  const box = viewBox ?? { x: 0, y: 0, width: STACK.width, height: STACK_HEIGHT };
+  const box = viewBox ?? { x: 0, y: 0, width: STACK.width, height: stackHeight(spec) };
   const blocks = view.pdu && !view.pdu.bits ? placeBlocks(spec, view) : [];
   const bits = view.pdu?.bits ? bitsRect(spec, view) : null;
   const nameRect = pduNameRect(blocks, bits, pduName);
-  const wireY = rowY(LAYER_IDS.length - 1) + STACK.rowHeight / 2;
+  const wireY = rowY(spec, spec.layers.length - 1) + rowHeight(spec) / 2;
   const selectedRect = ((): Rect | null => {
     const id = selection.selected;
     if (!id) return null;
     const block = blocks.find((b) => `blok-${b.id}` === id);
     if (block) return block.rect;
     for (const side of SIDES) {
-      const i = LAYER_IDS.findIndex((l) => `${side}-${l}` === id);
-      if (i >= 0) return layerBox(side, i);
+      const i = spec.layers.findIndex((l) => `${side}-${l}` === id);
+      if (i >= 0) return layerBox(spec, side, i);
     }
     return null;
   })();
@@ -94,8 +94,8 @@ export default function YiginSahnesi({
       />
 
       {SIDES.map((side) =>
-        LAYER_IDS.map((layer, i) => {
-          const r = layerBox(side, i);
+        spec.layers.map((layer, i) => {
+          const r = layerBox(spec, side, i);
           const on = view.active?.side === side && view.active.layer === layer;
           return (
             <Pick key={`${side}-${layer}`} id={`${side}-${layer}`} selection={selection}>
