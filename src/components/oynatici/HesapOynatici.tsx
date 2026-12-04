@@ -82,6 +82,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   // Başlık yapısı olan konularda bir alana tıklayınca ne işe yaradığı açılır.
   const header = headerOf(frame);
   const cells = header ? headerCells(header.frame, 0) : [];
+  const bar = barOf(frame);
   const [picked, setPicked] = useState<string | null>(null);
   // Seçimin yapıldığı adım; telefonda aynı parça başka bir adımda yeniden seçilince kart yeniden açılır.
   const [pickedStep, setPickedStep] = useState(-1);
@@ -137,7 +138,8 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
     : undefined;
 
   // Sahnenin değiştirilebilen parçaları: router'lı sahnede router'lar ve bağlantılar, sinyal sahnesinde bitler,
-  // grafikte tur noktaları. Seçim parca:link-uv, parca:bit-3 ya da parca:nokta-5 gibi yazılır.
+  // grafikte tur noktaları, başlık yapısında alanlar ve alttaki çubuğun parçaları. Seçim parca:link-uv, parca:bit-3,
+  // parca:nokta-5 ya da parca:cubuk-veri gibi yazılır; başlık alanı, anlamını da gösteren kartıyla kendi adıyla seçilir.
   // Değişiklikler girdi başına bir kez hesaplanır; Dijkstra'da her seçenek yeni adımları kurar, her karede kurmak pahalı olurdu.
   const sceneEdits = useMemo(() => {
     if (!editable) return {};
@@ -151,11 +153,24 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
         ? [...sig.bits].map((_, i) => `bit-${i}`)
         : ch
           ? ch.rounds.map((r) => `nokta-${r.round}`)
-          : [];
+          : [
+              ...new Set(
+                states.flatMap((s) => {
+                  const h = headerOf(s);
+                  const b = barOf(s);
+                  return [...(h ? headerCells(h.frame, 0).map((c) => c.id) : []), ...(b ? b.parts.flatMap((p) => (p.id ? [`cubuk-${p.id}`] : [])) : [])];
+                }),
+              ),
+            ];
     return Object.fromEntries(ids.map((id) => [id, editsFor(generator, box.committed, id)]).filter(([, e]) => e.length > 0)) as Record<string, InputEdit[]>;
   }, [editable, built.scene, states, generator, box.committed]);
-  // Grafikte henüz çizilmemiş turun kartı açık kalmaz.
-  const shownPart = (id: string) => !id.startsWith('nokta-') || (!!chart && Number(id.slice(6)) <= chart.shown + 0.001);
+  // Grafikte henüz çizilmemiş turun, çubukta o adımda olmayan parçanın kartı açık kalmaz.
+  const shownPart = (id: string) =>
+    id.startsWith('nokta-')
+      ? !!chart && Number(id.slice(6)) <= chart.shown + 0.001
+      : id.startsWith('cubuk-')
+        ? !!bar && bar.parts.some((p) => `cubuk-${p.id}` === id)
+        : true;
   const pickedScenePart = picked?.startsWith('parca:') && sceneEdits[picked.slice(6)] && shownPart(picked.slice(6)) ? picked.slice(6) : null;
   const shownScene = built.scene ? frameToScene(built.scene, frame) : null;
   const sceneName = (id: string): string => {
@@ -166,6 +181,13 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
     if (id.startsWith('nokta-')) {
       const n = Number(id.slice(6));
       return fill(ui.roundName, { n, cwnd: chart?.rounds[n - 1]?.cwnd ?? '' });
+    }
+    if (id.startsWith('cubuk-')) {
+      const key = id.slice(6);
+      const part = bar?.parts.find((p) => p.id === key);
+      const names: Record<string, string> = { veri: ui.barData, dolgu: ui.barPadding, fcs: ui.barFcs, yuk: ui.barPayload, butun: ui.barWhole };
+      const ad = key.startsWith('parca-') ? fill(ui.barFragment, { k: key.slice(6) }) : (names[key] ?? key);
+      return fill(ui.barPart, { ad, n: part ? part.to - part.from : '' });
     }
     const cable = shownScene?.cables.find((c) => c.id === id);
     if (!cable) return fill(ui.routerName, { n: id });
@@ -275,15 +297,19 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
       <BaslikYapisi
         cells={cells}
         changed={header.changed}
-        bar={barOf(frame)}
+        bar={bar}
         layout={narrow ? HEADER_NARROW : HEADER_WIDE}
         title={title}
-        dataLabel={fill((barOf(frame)?.caption && rowLabels[barOf(frame)?.caption ?? '']) || ui.dataBytes, { n: barOf(frame)?.total ?? 0 })}
+        dataLabel={fill((bar?.caption && rowLabels[bar.caption]) || ui.dataBytes, { n: bar?.total ?? 0 })}
         changedLabel={ui.changedField}
         selection={{
-          selected: pickedCell ? pickedCell.id : null,
-          names: Object.fromEntries(cells.map((c) => [c.id, `${c.name} ${c.value}`])),
-          onSelect: (id: string) => setPicked((s) => (s === id ? null : id)),
+          selected: pickedCell ? pickedCell.id : pickedScenePart,
+          names: {
+            ...Object.fromEntries(cells.map((c) => [c.id, `${c.name} ${c.value}`])),
+            ...Object.fromEntries(Object.keys(sceneEdits).filter((id) => id.startsWith('cubuk-') && shownPart(id)).map((id) => [id, sceneName(id)])),
+          },
+          onSelect: (id: string) =>
+            id.startsWith('cubuk-') ? chooseEditable(`parca:${id}`) : sceneEdits[id] ? chooseEditable(id) : setPicked((s) => (s === id ? null : id)),
         }}
       />
     </div>
@@ -368,7 +394,12 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
       controls={editButtons(sceneEdits[pickedScenePart] ?? [])}
     />
   ) : pickedCell ? (
-    <BilgiKarti content={{ kind: 'device', title: pickedCell.name, text: ui.lang === 'en' ? pickedCell.en : pickedCell.tr }} ui={ui} onClose={close} />
+    <BilgiKarti
+      content={{ kind: 'device', title: pickedCell.name, text: ui.lang === 'en' ? pickedCell.en : pickedCell.tr }}
+      ui={ui}
+      onClose={close}
+      controls={sceneEdits[pickedCell.id] ? editButtons(sceneEdits[pickedCell.id] ?? []) : undefined}
+    />
   ) : pickedPart ? (
     <BilgiKarti content={{ kind: 'device', title: pickedPart.ad, text: pickedPart.rol }} ui={ui} onClose={close} />
   ) : pickedRow && parts[pickedRow] ? (

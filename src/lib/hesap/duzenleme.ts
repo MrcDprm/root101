@@ -33,3 +33,17 @@ export function focusStep(stepIds: readonly string[], focus: string | undefined)
   const at = stepIds.findIndex((id) => id === focus || id.startsWith(`${focus}-`));
   return at < 0 ? 0 : at;
 }
+
+// Metin girdili başlık konularında verinin boyunu değiştiren iki seçenek: sona bir nokta eklemek ve son karakteri
+// silmek. Türkçe harf UTF-8'de 2 bayt tuttuğu için düğme bayt değil karakter der. Geçersiz girdi veren seçenek önerilmez.
+// Son karakter ekranda görünen karakterdir: ten rengi ya da bayrak gibi birkaç kod noktasından oluşan emoji tek seferde
+// silinir. Girdi kutusu girdiyi trim ederek kaydettiği için sonda kalan boşluk da burada atılır; önerilen girdi kutuya
+// yazılanla aynı olur.
+export function lengthEdits(text: string, valid: (next: string) => boolean, focus: string): InputEdit[] {
+  const graphemes = Array.from(new Intl.Segmenter().segment(text), (s) => s.segment);
+  const options: InputEdit[] = [
+    { label: { key: 'noktaEkle', vars: {} }, input: `${text}.`, focus },
+    { label: { key: 'sonSil', vars: {} }, input: graphemes.slice(0, -1).join('').trimEnd(), focus },
+  ];
+  return options.filter((e) => valid(e.input));
+}

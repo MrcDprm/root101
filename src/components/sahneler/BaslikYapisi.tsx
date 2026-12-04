@@ -178,24 +178,30 @@ export default function BaslikYapisi({
           <text x={l.left} y={barY - 8} fontFamily={UI} fontSize={11.5} fill={MUTED}>
             {dataLabel}
           </text>
+          {/* Çubuğun parçaları: değiştirilebilen konularda parçaya tıklanır, seçilen parçanın çevresi çizilir. */}
           {barSegments(bar, l.left, right - l.left).map((s) => (
-            <g key={s.label || 'butun'}>
-              <rect
-                x={s.x}
-                y={barY}
-                width={s.width}
-                height={BAR_HEIGHT}
-                fill={BAR_FILL[s.state]}
-                stroke={INK}
-                strokeWidth={1.2}
-                strokeDasharray={s.state === 'planned' ? '4 3' : undefined}
-              />
-              {s.label && (
-                <text x={s.x + s.width / 2} y={barY + BAR_HEIGHT / 2 + 4.5} textAnchor="middle" fontFamily={MONO} fontSize={12} fill={INK}>
-                  {s.label}
-                </text>
-              )}
-            </g>
+            <Pick key={s.id ?? (s.label || 'butun')} id={`cubuk-${s.id ?? ''}`} selection={selection}>
+              <g>
+                <rect
+                  x={s.x}
+                  y={barY}
+                  width={s.width}
+                  height={BAR_HEIGHT}
+                  fill={BAR_FILL[s.state]}
+                  stroke={INK}
+                  strokeWidth={1.2}
+                  strokeDasharray={s.state === 'planned' ? '4 3' : undefined}
+                />
+                {s.label && (
+                  <text x={s.x + s.width / 2} y={barY + BAR_HEIGHT / 2 + 4.5} textAnchor="middle" fontFamily={MONO} fontSize={12} fill={INK}>
+                    {s.label}
+                  </text>
+                )}
+                {selection.selected === `cubuk-${s.id}` && (
+                  <rect x={s.x + 2} y={barY + 2} width={s.width - 4} height={BAR_HEIGHT - 4} fill="none" stroke={HIGHLIGHT} strokeWidth={2.5} pointerEvents="none" />
+                )}
+              </g>
+            </Pick>
           ))}
           <text x={l.left} y={barY + BAR_HEIGHT + 15} fontFamily={MONO} fontSize={10.5} fill={MUTED} aria-hidden="true">
             0

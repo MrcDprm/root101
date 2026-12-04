@@ -2,9 +2,9 @@ import type { Timeline } from '@root101/cekirdek';
 import type { SceneSpec } from '@root101/cizim';
 import { CIDR_STEP_IDS, cidrEdits, cidrTimeline, parseCidr } from './cidr.ts';
 import { DIJKSTRA_STEP_IDS, dijkstraEdits, dijkstraScene, dijkstraTimeline, parseGraph } from './dijkstra.ts';
-import { FRAG_STEP_IDS, fragTimeline, MIN_MTU, MIN_SIZE, parseFragInput } from './parcalama.ts';
+import { FRAG_STEP_IDS, fragEdits, fragTimeline, MIN_MTU, MIN_SIZE, parseFragInput } from './parcalama.ts';
 import { LINE_STEP_IDS, lineEdits, lineTimeline, parseBits } from './hatkodlama.ts';
-import { ETH_STEP_IDS, ethTimeline, parseEthInput } from './ethernet.ts';
+import { ETH_STEP_IDS, ethEdits, ethTimeline, parseEthInput } from './ethernet.ts';
 import { parseDestination, ROUTE_STEP_IDS, routeEdits, routeTimeline } from './yonlendirme.ts';
 import { parseSubnetInput, SUBNET_STEP_IDS, subnetEdits, subnetTimeline } from './altaglar.ts';
 import { CRC_STEP_IDS, crcEdits, crcTimeline, parseCrcInput } from './crc.ts';
@@ -13,7 +13,7 @@ import { CHECKSUM_STEP_IDS, checksumEdits, checksumTimeline, parseChecksumInput 
 import { IPV4_STEP_IDS, ipv4Edits, ipv4Timeline, parseIpv4Input } from './ipv4.ts';
 import { DV_STEP_IDS, dvEdits, dvScene, dvTimeline, MAX_COST as DV_MAX, parseDvInput } from './dv.ts';
 import { IPV6_STEP_IDS, ipv6Edits, ipv6Timeline, parseIpv6Input } from './ipv6adres.ts';
-import { IPV6_HEADER_STEP_IDS, ipv6HeaderTimeline, parseIpv6HeaderInput } from './ipv6baslik.ts';
+import { IPV6_HEADER_STEP_IDS, ipv6HeaderEdits, ipv6HeaderTimeline, parseIpv6HeaderInput } from './ipv6baslik.ts';
 import { parseStuffInput, STUFF_STEP_IDS, stuffEdits, stuffTimeline } from './bitdolgu.ts';
 import type { InputEdit } from './duzenleme.ts';
 import { CONGESTION_STEP_IDS, congestionEdits, congestionTimeline, MAX_THRESHOLD, MIN_THRESHOLD, parseCongestionInput, ROUNDS } from './tikaniklik.ts';
@@ -65,6 +65,7 @@ export const generators = {
     form: 'text',
     inputMode: 'text',
     table: { title: 'ipv6Table', first: 'fieldColumn' },
+    edits: ipv6HeaderEdits,
   },
   bitdolgu: { stepIds: STUFF_STEP_IDS as readonly string[], form: 'text', inputMode: 'numeric', edits: stuffEdits },
   dv: {
@@ -105,6 +106,7 @@ export const generators = {
     form: 'text',
     inputMode: 'text',
     table: { title: 'frameTable', first: 'fieldColumn' },
+    edits: ethEdits,
   },
   dijkstra: {
     stepIds: DIJKSTRA_STEP_IDS as readonly string[],
@@ -138,6 +140,7 @@ export const generators = {
       { key: 'mtu', min: MIN_MTU, max: 65535 },
     ] as readonly NumberField[],
     table: { title: 'fragmentTable', first: 'fragmentColumn' },
+    edits: fragEdits,
   },
 } as const;
 
