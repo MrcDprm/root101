@@ -1,15 +1,16 @@
 import { CABLE, INK, Pick, SIGNAL, type Rect, type Selection } from '@root101/cizim';
 import {
   bitsRect,
+  blockFill,
   blockLabel,
-  LAYER_IDS,
   layerBox,
   placeBlocks,
   pduNameRect,
+  rowHeight,
   rowY,
   SIDES,
   STACK,
-  STACK_HEIGHT,
+  stackHeight,
   type Side,
   type StackSpec,
   type StackView,
@@ -19,14 +20,6 @@ const MUTED = '#55616d';
 const HIGHLIGHT = '#2f6fd0';
 const MONO = 'var(--font-mono)';
 const UI = 'var(--font-ui)';
-
-// Başlık bloklarının renkleri: her katmanın başlığı kendi renginde, taşınan veri beyaz.
-const BLOCK_FILL: Readonly<Record<string, string>> = {
-  uygulama: '#ffffff',
-  tasima: '#d6e6f8',
-  ag: '#d7f0de',
-  bag: '#ece2f6',
-};
 
 // Gönderen ve alıcının katmanları, aralarındaki kablo ve katmanlar arasında gezen veri birimi.
 export default function YiginSahnesi({
@@ -48,19 +41,19 @@ export default function YiginSahnesi({
   selection: Selection;
   title: string;
 }) {
-  const box = viewBox ?? { x: 0, y: 0, width: STACK.width, height: STACK_HEIGHT };
+  const box = viewBox ?? { x: 0, y: 0, width: STACK.width, height: stackHeight(spec) };
   const blocks = view.pdu && !view.pdu.bits ? placeBlocks(spec, view) : [];
   const bits = view.pdu?.bits ? bitsRect(spec, view) : null;
   const nameRect = pduNameRect(blocks, bits, pduName);
-  const wireY = rowY(LAYER_IDS.length - 1) + STACK.rowHeight / 2;
+  const wireY = rowY(spec, spec.layers.length - 1) + rowHeight(spec) / 2;
   const selectedRect = ((): Rect | null => {
     const id = selection.selected;
     if (!id) return null;
     const block = blocks.find((b) => `blok-${b.id}` === id);
     if (block) return block.rect;
     for (const side of SIDES) {
-      const i = LAYER_IDS.findIndex((l) => `${side}-${l}` === id);
-      if (i >= 0) return layerBox(side, i);
+      const i = spec.layers.findIndex((l) => `${side}-${l}` === id);
+      if (i >= 0) return layerBox(spec, side, i);
     }
     return null;
   })();
@@ -94,14 +87,14 @@ export default function YiginSahnesi({
       />
 
       {SIDES.map((side) =>
-        LAYER_IDS.map((layer, i) => {
-          const r = layerBox(side, i);
+        spec.layers.map((layer, i) => {
+          const r = layerBox(spec, side, i);
           const on = view.active?.side === side && view.active.layer === layer;
           return (
             <Pick key={`${side}-${layer}`} id={`${side}-${layer}`} selection={selection}>
               <g>
                 <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={6} fill={on ? INK : '#fff'} stroke={INK} strokeWidth={1.5} />
-                <text x={r.x + r.width / 2} y={r.y + r.height / 2 + 5} textAnchor="middle" fontFamily={UI} fontWeight={600} fontSize={13.5} fill={on ? '#fff' : INK}>
+                <text x={r.x + r.width / 2} y={r.y + r.height / 2 + 5} textAnchor="middle" fontFamily={UI} fontWeight={600} fontSize={STACK.layerFont} fill={on ? '#fff' : INK}>
                   {layerNames[layer] ?? layer}
                 </text>
               </g>
@@ -131,7 +124,7 @@ export default function YiginSahnesi({
                 y={r.y}
                 width={r.width}
                 height={r.height}
-                fill={BLOCK_FILL[block.layer] ?? '#fff'}
+                fill={blockFill(spec, block)}
                 stroke={marked ? SIGNAL.request : INK}
                 strokeWidth={marked ? 3 : 1.4}
               />
