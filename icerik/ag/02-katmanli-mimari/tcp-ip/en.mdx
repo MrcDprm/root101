@@ -92,7 +92,7 @@ cihazlar:
 adimlar:
   iki-model:
     baslik: Two models side by side
-    metin: On the left are the seven layers of OSI, on the right the four layers of the TCP/IP model the internet really uses. The colored bands show which layer corresponds to which. Each layer shows the protocol the {program} command uses for this task; a dashed layer is not used for this task.
+    metin: On the left are the seven layers of OSI, on the right the four layers of the TCP/IP model the internet really uses. The colored bands show which layer corresponds to which. Each layer shows the protocol the {program} command uses for this task; no separate protocol of this task runs at a dashed layer.
   uygulama:
     baslik: The application layer merges three layers
     metin: The TCP/IP application layer covers the OSI application, presentation and session layers. For this task {program} asks for the page with HTTP. TLS does the encryption, which is the job of the presentation layer in OSI, and TLS and TCP together keep the session. TCP/IP does not split these into separate layers; they are all the job of the application and the library it uses.
@@ -122,5 +122,5 @@ adimlar:
     metin: The TCP/IP network access layer covers the OSI data link and physical layers together. The Ethernet header carries the MAC address of the next device on the same network, and 1000BASE-T turns the bits into a signal on the copper cable. This layer is the same for all three tasks.
   wireshark:
     baslik: The headers in the packet are the layers
-    metin: Each line in the Wireshark panel is the header of one layer. At the top is the Ethernet header of the network access layer, then the {ip} header of the internet layer, and at the bottom is {son}. Wireshark shows a {wireshark}-byte frame for this task. The headers in the packet match the TCP/IP layers; the OSI presentation and session layers have no header of their own.
+    metin: The Wireshark panel lists the headers of the layers from top to bottom. At the top is the Ethernet header of the network access layer, then the {ip} header of the internet layer, and the last header is {son}. The line below it is not a header but the data the {son} header carries. Wireshark shows a {wireshark}-byte frame for this task. The headers in the packet match the TCP/IP layers; the OSI presentation and session layers have no header of their own.
 ---

@@ -92,7 +92,7 @@ cihazlar:
 adimlar:
   iki-model:
     baslik: İki model yan yana
-    metin: Solda OSI'nin yedi katmanı, sağda internetin gerçekte kullandığı TCP/IP modelinin dört katmanı var. Renkli bantlar hangi katmanın hangisine denk geldiğini gösterir. Her katmanda {program} komutunun bu işte kullandığı protokol yazar; kesik çizgili katman bu işte kullanılmaz.
+    metin: Solda OSI'nin yedi katmanı, sağda internetin gerçekte kullandığı TCP/IP modelinin dört katmanı var. Renkli bantlar hangi katmanın hangisine denk geldiğini gösterir. Her katmanda {program} komutunun bu işte kullandığı protokol yazar; kesik çizgili katmanda bu işe ait ayrı bir protokol çalışmaz.
   uygulama:
     baslik: Uygulama katmanı üç katmanı toplar
     metin: TCP/IP'nin uygulama katmanı OSI'nin uygulama, sunum ve oturum katmanlarını kapsar. Bu işte {program} sayfayı HTTP ile ister. OSI'de sunum katmanının işi olan şifrelemeyi TLS yapar, oturumu da TLS ile TCP birlikte tutar. TCP/IP bunları ayrı katmanlara bölmez, hepsi uygulamanın ve kullandığı kütüphanenin işidir.
@@ -122,5 +122,5 @@ adimlar:
     metin: TCP/IP'nin ağ erişimi katmanı OSI'nin veri bağı ve fiziksel katmanlarını birlikte kapsar. Ethernet başlığı aynı ağdaki bir sonraki cihazın MAC adresini taşır, 1000BASE-T de bitleri bakır kablodaki sinyale çevirir. Bu katman üç işte de aynıdır.
   wireshark:
     baslik: Paketteki başlıklar katmanlardır
-    metin: Wireshark panelindeki her satır bir katmanın başlığıdır. En üstte ağ erişimi katmanının Ethernet başlığı, sonra internet katmanının {ip} başlığı gelir, en altta {son} var. Wireshark bu iş için {wireshark} baytlık bir çerçeve gösterir. Paketteki başlıklar TCP/IP'nin katmanlarıyla örtüşür; OSI'nin sunum ve oturum katmanlarının kendi başlığı yoktur.
+    metin: Wireshark panelinde katmanların başlıkları üstten alta sıralanır. En üstte ağ erişimi katmanının Ethernet başlığı, sonra internet katmanının {ip} başlığı gelir, en son {son} başlığı durur. Onun altındaki satır başlık değil, {son} başlığının taşıdığı veridir. Wireshark bu iş için {wireshark} baytlık bir çerçeve gösterir. Paketteki başlıklar TCP/IP'nin katmanlarıyla örtüşür; OSI'nin sunum ve oturum katmanlarının kendi başlığı yoktur.
 ---

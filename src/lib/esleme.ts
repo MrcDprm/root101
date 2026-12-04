@@ -122,12 +122,11 @@ export function mapping(job: Job): MappingRun {
   const t = terminal(job);
   const vars = {
     program: t.title,
-    hedef: ADDRESS[4].server,
     ip: 'IPv4',
     tasima: job === 'web' ? 'TCP' : job === 'dns' ? 'UDP' : 'ICMP',
     protoNo: job === 'web' ? 6 : job === 'dns' ? 17 : 1,
     hedefPort: job === 'web' ? 443 : job === 'dns' ? 53 : '',
-    // Wireshark panelinin en altındaki protokol.
+    // Wireshark panelindeki son başlık; altındaki satır başlık değil, bu başlığın taşıdığı veridir.
     son: job === 'web' ? 'TLS' : job === 'dns' ? 'DNS' : 'ICMP',
     wireshark,
   };
