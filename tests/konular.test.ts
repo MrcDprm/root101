@@ -10,7 +10,7 @@ import { frameToScene, translateLabels, validateFrame } from '../src/lib/ag.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
 import { buildTimeline, generatorErrors, generators, textKeyOf } from '../src/lib/hesap/index.ts';
 import type { ComputedTopic, NetworkTopic, SceneTopic, SequenceTopic, StackTopic } from '../src/lib/konu.ts';
-import { stackHeight, stackShapes, stackView, stackViewBox, STACK } from '../src/lib/yigin.ts';
+import { layerNameWidth, stackHeight, stackShapes, stackView, stackViewBox, STACK } from '../src/lib/yigin.ts';
 import { NARROW, sequenceLayout, sequenceOutOfBounds, sequenceShapes, sequenceView, stateNames, validateSequence } from '../src/lib/sira.ts';
 import { topicTextSchema } from '../src/lib/metin-semasi.ts';
 import { HEADER_NARROW, HEADER_WIDE, headerCells, overflowingCells } from '../src/lib/baslik.ts';
@@ -392,6 +392,12 @@ describe.each(stackRuns)('%s yığını', (_name, topic, vars) => {
 
   it('her bloğu ekleyen katman konunun katmanlarından biri', () => {
     expect(topic.stack.blocks.filter((b) => !topic.stack.layers.includes(b.layer)).map((b) => b.id)).toEqual([]);
+  });
+
+  it.each(LANGS)('%s metninde katman adları kutularına sığıyor', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const long = topic.stack.layers.map((l) => text.cihazlar[l]?.ad ?? l).filter((ad) => layerNameWidth(ad) > STACK.boxWidth - 12);
+    expect(long).toEqual([]);
   });
 
   it.each(LANGS)('%s metninde her katmanın, bloğun ve birimin adı var', (lang) => {

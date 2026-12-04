@@ -1,6 +1,6 @@
 import { findOverlaps } from '@root101/cizim';
 import { describe, expect, it } from 'vitest';
-import { FIVE_LAYERS, layerBox, rowHeight, SIDES, stackHeight, stackShapes, stackView, stackViewBox, type StackSpec } from '../src/lib/yigin.ts';
+import { blockFill, FIVE_LAYERS, layerBox, rowHeight, SIDES, stackHeight, stackShapes, stackView, stackViewBox, type StackSpec } from '../src/lib/yigin.ts';
 
 // Konudan bağımsız bir yığın. Gerçek yığınlardaki gibi en alttaki katman başlık eklemez, başlıkları fizikselin üstündeki
 // en çok üç katman ekler; OSI'de oturum ve sunum ayrı başlık eklemez. Birim telefonda yarım sahneye ancak bu kadar sığar.
@@ -68,6 +68,21 @@ describe('katman yığını', () => {
       return [...findOverlaps(shapes).map((o) => `${i}: ${o.join(' ile ')}`), ...outside.map((x) => `${i}: ${x.id} dışarıda`)];
     });
     expect(problems).toEqual([]);
+  });
+
+  it('başlık renkleri katmanların aşağıdan sırasına göre, kapsüllemedekiyle aynı; veri beyaz', () => {
+    const five = specOf(FIVE_LAYERS);
+    const fill = (spec: StackSpec, layer: string) => blockFill(spec, spec.blocks.find((b) => b.layer === layer && b.id !== 'veri') ?? spec.blocks[0]!);
+    expect(['bag', 'ag', 'tasima'].map((l) => fill(five, l))).toEqual(['#ece2f6', '#d7f0de', '#d6e6f8']);
+    expect(blockFill(five, five.blocks.find((b) => b.id === 'veri')!)).toBe('#ffffff');
+    const tcpip = specOf(['uygulama', 'tasima', 'internet', 'ag-erisimi', 'kablo']);
+    expect(fill(tcpip, 'ag-erisimi')).toBe('#ece2f6');
+    // Dört başlık ekleyen katmanın hepsi farklı renkte ve hiçbiri veri gibi beyaz değil.
+    const osi = { ...specOf(['uygulama', 'sunum', 'oturum', 'tasima', 'ag', 'bag', 'fiziksel']) };
+    const withTls = { ...osi, blocks: [...osi.blocks, { id: 'tls', name: 'TLS', bytes: 5, layer: 'sunum' }] };
+    const fills = ['bag', 'ag', 'tasima', 'sunum'].map((l) => fill(withTls, l));
+    expect(new Set(fills).size).toBe(4);
+    expect(fills).not.toContain('#ffffff');
   });
 
   it('konunun listesinde olmayan katman etkin sayılmaz', () => {

@@ -1,6 +1,7 @@
 import { CABLE, INK, Pick, SIGNAL, type Rect, type Selection } from '@root101/cizim';
 import {
   bitsRect,
+  blockFill,
   blockLabel,
   layerBox,
   placeBlocks,
@@ -19,14 +20,6 @@ const MUTED = '#55616d';
 const HIGHLIGHT = '#2f6fd0';
 const MONO = 'var(--font-mono)';
 const UI = 'var(--font-ui)';
-
-// Başlık bloklarının renkleri: her katmanın başlığı kendi renginde, taşınan veri beyaz.
-const BLOCK_FILL: Readonly<Record<string, string>> = {
-  uygulama: '#ffffff',
-  tasima: '#d6e6f8',
-  ag: '#d7f0de',
-  bag: '#ece2f6',
-};
 
 // Gönderen ve alıcının katmanları, aralarındaki kablo ve katmanlar arasında gezen veri birimi.
 export default function YiginSahnesi({
@@ -101,7 +94,7 @@ export default function YiginSahnesi({
             <Pick key={`${side}-${layer}`} id={`${side}-${layer}`} selection={selection}>
               <g>
                 <rect x={r.x} y={r.y} width={r.width} height={r.height} rx={6} fill={on ? INK : '#fff'} stroke={INK} strokeWidth={1.5} />
-                <text x={r.x + r.width / 2} y={r.y + r.height / 2 + 5} textAnchor="middle" fontFamily={UI} fontWeight={600} fontSize={13.5} fill={on ? '#fff' : INK}>
+                <text x={r.x + r.width / 2} y={r.y + r.height / 2 + 5} textAnchor="middle" fontFamily={UI} fontWeight={600} fontSize={STACK.layerFont} fill={on ? '#fff' : INK}>
                   {layerNames[layer] ?? layer}
                 </text>
               </g>
@@ -131,7 +124,7 @@ export default function YiginSahnesi({
                 y={r.y}
                 width={r.width}
                 height={r.height}
-                fill={BLOCK_FILL[block.layer] ?? '#fff'}
+                fill={blockFill(spec, block)}
                 stroke={marked ? SIGNAL.request : INK}
                 strokeWidth={marked ? 3 : 1.4}
               />

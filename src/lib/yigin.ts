@@ -77,6 +77,7 @@ export const STACK = {
   nameFont: 13,
   bytesFont: 11.5,
   labelFont: 11.5,
+  layerFont: 13.5,
 } as const;
 // Beş katmanın toplam yüksekliği; yedi katman, 60 piksellik satırlarla bunu biraz aşar.
 const FIVE_ROWS = 5 * STACK.rowHeight;
@@ -89,6 +90,21 @@ export const rowY = (spec: StackSpec, layer: number): number => STACK.top + laye
 export function layerBox(spec: StackSpec, side: Side, layer: number): Rect {
   const x = side === 'gonderen' ? STACK.boxX : STACK.width - STACK.boxX - STACK.boxWidth;
   return { x, y: rowY(spec, layer) + 6, width: STACK.boxWidth, height: rowHeight(spec) - 12 };
+}
+
+// Katman kutusundaki adın yaklaşık genişliği; yazı kalın olduğu için harf başına biraz daha geniş sayılır.
+export const layerNameWidth = (text: string): number => text.length * STACK.layerFont * 0.6;
+
+// Başlık bloklarının renkleri, aşağıdan yukarı başlık ekleyen katmanların sırasıyla: önce bağ, sonra ağ, sonra taşıma.
+// Renk katmanın adına değil sırasına bağlıdır; TCP/IP'nin ağ erişimi katmanı da OSI'nin veri bağı da mor olur.
+// Taşınan veri her zaman beyazdır.
+const HEADER_FILLS = ['#ece2f6', '#d7f0de', '#d6e6f8', '#fbe5cc', '#f7dbe4'] as const;
+export function blockFill(spec: StackSpec, block: BlockSpec): string {
+  if (block.id === spec.dataBlock) return '#ffffff';
+  const headerLayers = [...new Set(spec.blocks.filter((b) => b.id !== spec.dataBlock).map((b) => b.layer))].sort(
+    (a, b) => spec.layers.indexOf(b) - spec.layers.indexOf(a),
+  );
+  return HEADER_FILLS[headerLayers.indexOf(block.layer)] ?? '#ffffff';
 }
 
 // Blok genişliği: adı ve bayt sayısı sığacak kadar. Veri bloğu en az 70 piksel, taşınan şey o.
