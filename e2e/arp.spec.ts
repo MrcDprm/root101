@@ -375,6 +375,19 @@ test.describe('IP başlığı ve parçalama', () => {
     expect(width).toBe(info.project.name === 'telefon' ? 350 : 680);
   });
 
+  // Karar kaydı 002: çubukta bir parçaya tıklayınca MTU, parça sayısı bir artacak ya da azalacak şekilde değişir.
+  test('çubuktan MTU değişir, parça sayısı artar', async ({ page }) => {
+    await open(page);
+    await page.locator('.adim-cubugu button').nth(1).click();
+    await page.getByRole('button', { name: '2. parça, 1480 B' }).click();
+    await expect(page.locator('.bilgi h3')).toHaveText('2. parça, 1480 B');
+    await noViolations(page);
+    await expect(page.getByRole('button', { name: "MTU'yu 2012 yap, 2 parça olsun" })).toBeVisible();
+    await page.getByRole('button', { name: "MTU'yu 1340 yap, 4 parça olsun" }).click();
+    await expect(page.locator('.deney-notu')).toContainText('boy=4000;mtu=1340');
+    await expect(page.locator('.adim-cubugu button')).toHaveCount(7);
+  });
+
   test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
     await open(page);
     await page.locator('.adim-cubugu button').nth(2).click();
@@ -818,6 +831,22 @@ test.describe('MAC adresi ve Ethernet çerçevesi', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  // Karar kaydı 002: çubukta dolguya tıklayınca veri 46 bayta tamamlanır, FCS'ye tıklayınca verinin bir karakteri değişir.
+  test('çubuktan dolgu kaldırılır, FCS için karakter değişir', async ({ page }) => {
+    await openTopic(page, 'mac-ethernet');
+    await page.getByRole('button', { name: 'Dolgu, 39 B' }).click();
+    await expect(page.locator('.bilgi h3')).toHaveText('Dolgu, 39 B');
+    await noViolations(page);
+    await page.getByRole('button', { name: 'Veriyi noktayla 46 bayta tamamla' }).click();
+    await expect(page.locator('.deney-notu')).toContainText(`Merhaba${'.'.repeat(39)}`);
+    await expect(page.locator('.sahne [data-id="cubuk-dolgu"]')).toHaveCount(0);
+    await page.locator('.adim-cubugu button').nth(4).click();
+    await expect(page.locator('.aciklama')).toContainText('Veri 46 bayt');
+    await page.getByRole('button', { name: 'FCS, 4 B' }).click();
+    await page.getByRole('button', { name: '1. karakteri L yap' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Lerhaba');
+  });
+
   test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
     await openTopic(page, 'mac-ethernet');
     await page.locator('.adim-cubugu button').nth(1).click();
@@ -1234,6 +1263,18 @@ test.describe('IPv6 başlığı', () => {
     await expect(page.locator('.baslik-sahne')).toContainText('2001:db8:aaaa:1::10');
     await page.locator('.sahne [data-id="hlim"]').click();
     await expect(page.locator('.panel.bilgi h3')).toHaveText('Hop Limit');
+  });
+
+  // Karar kaydı 002: Payload Length alanının kartında anlamın altında veriyi uzatan ve kısaltan düğmeler vardır.
+  test('Payload Length alanından veri uzatılır', async ({ page }) => {
+    await openTopic(page, 'ipv6-baslik');
+    await page.locator('.sahne [data-id="plen"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Payload Length');
+    await expect(page.locator('.panel.bilgi')).toContainText('40 baytlık başlığı saymaz');
+    await page.getByRole('button', { name: 'Sona bir nokta ekle' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Merhaba.');
+    await page.locator('.adim-cubugu button').nth(4).click();
+    await expect(page.locator('.aciklama h2')).toHaveText('Payload Length, 16');
   });
 
   test('erişilebilirlik taramasında ihlal yok', async ({ page }) => {
