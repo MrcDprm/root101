@@ -16,5 +16,5 @@ export default defineTopic({
   stack,
   frames,
   timeline,
-  lab: ENCAP_LESSON,
+  lab: { model: 'kapsulleme', params: ENCAP_LESSON },
 });

@@ -397,6 +397,78 @@ test.describe('IP başlığı ve parçalama', () => {
   });
 });
 
+test.describe('OSI modeli', () => {
+  async function open(page: Page) {
+    await page.goto('/osi/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('yedi katman, TLS kaydı, katman kartında cihaz', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(14);
+    for (let i = 0; i < 14; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(150);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/osi-${i + 1}.png` });
+    }
+    const blocks = page.locator('.sahne [data-id^="blok-"]');
+    await bar.nth(1).click();
+    await expect(page.locator('.sahne [data-id="blok-tls"]')).toBeVisible();
+    await expect(page.locator('.sahne [data-id="blok-http"]')).toHaveCount(0);
+    await bar.nth(5).click();
+    await expect(blocks).toHaveCount(5);
+    await expect(page.locator('.wireshark h3')).toContainText('151 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('Transport Layer Security, TLSv1.3 Record Layer');
+    await expect(page.locator('.ws-agac')).not.toContainText('GET / HTTP/1.1');
+    await page.locator('.sahne [data-id="gonderen-bag"]').click();
+    await expect(page.locator('.panel.bilgi')).toContainText('Switch bu katmanda çalışır');
+    await page.locator('.sahne [data-id="gonderen-fiziksel"]').click();
+    await expect(page.locator('.panel.bilgi')).toContainText('Hub ve tekrarlayıcı bu katmanda çalışır');
+    await bar.nth(13).click();
+    await expect(page.locator('.sahne [data-id="blok-http"]')).toBeVisible();
+    await expect(page.locator('.terminal').first()).toContainText('$ curl -v --http1.1 --cacert ca.pem https://192.168.1.50/');
+  });
+
+  test('sunum katmanında TLS kapanınca yalnızca o katman değişir, IPv6 da seçilebilir', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(5).click();
+    await page.locator('.sahne [data-id="blok-tls"]').click();
+    await expect(card.locator('h3')).toHaveText('TLS kaydı');
+    await page.getByRole('button', { name: 'TLS olmadan gönder, düz HTTP' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 6 / 14');
+    // TLS bloğu kalktığı için kart sunum katmanına geçer; düğme geri açmayı önerir.
+    await expect(card.locator('h3')).toHaveText('Sunum, Gönderen');
+    await expect(page.getByRole('button', { name: 'TLS ile şifrele, HTTPS' })).toBeVisible();
+    await expect(page.locator('.sahne [data-id="blok-tls"]')).toHaveCount(0);
+    await expect(page.locator('.wireshark h3')).toContainText('129 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('GET / HTTP/1.1');
+
+    await page.locator('.sahne [data-id="blok-ip"]').click();
+    await page.getByRole('button', { name: 'IPv6 kullan' }).click();
+    await expect(card.locator('h3')).toHaveText('IPv6 başlığı');
+    await noViolations(page);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/osi-deney-kart.png` });
+    await card.locator('.kapat').click();
+    await expect(page.locator('.wireshark h3')).toContainText('153 bayt');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/osi-deney.png` });
+
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama p')).toContainText('Adres http ile başladığı için istek şifrelenmez');
+    await bar.nth(12).click();
+    await expect(page.locator('.aciklama p')).toContainText('İstek şifrelenmeden geldi');
+
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 13 / 14');
+    await expect(page.locator('.aciklama p')).toContainText('şifreli veriyi oturumun anahtarıyla çözer');
+  });
+});
+
 test.describe('Kapsülleme', () => {
   async function open(page: Page) {
     await page.goto('/kapsulleme/');

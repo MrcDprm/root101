@@ -3,8 +3,8 @@ import { useRef, useState } from 'react';
 import { currentFrameRef, terminals } from '@/lib/ag.ts';
 import { frameView, type FrameView } from '@/lib/cerceve.ts';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
-import { encapsulation, type EncapParams, type EncapRun } from '@/lib/kapsulleme.ts';
-import { SIDES, stackView, stackViewBox, type StackSpec } from '@/lib/yigin.ts';
+import { SIDES, stackView, stackViewBox, type StackRun, type StackSpec } from '@/lib/yigin.ts';
+import { labHint, runStackLab, sameLab, stackLever, type StackLab } from '@/lib/yigin-deney.ts';
 import YiginSahnesi from '../sahneler/YiginSahnesi.tsx';
 import BilgiKarti, { type CardContent } from './BilgiKarti.tsx';
 import Duzen, { extraTabs, type Tab, type TopicExtras } from './Duzen.tsx';
@@ -27,19 +27,20 @@ interface Props {
   readonly unitNames: Readonly<Record<string, string>>;
   // Çözümlü soru, sorular ve konu hakkında; sekme olarak görünür.
   readonly extras: TopicExtras;
-  // Varsa kişi protokolleri değiştirir. Adım metinleri {değişken} yerleri doldurulmamış şablonlardır.
-  readonly lab?: EncapParams;
+  // Varsa kişi protokolleri değiştirir. Adım metinleri {değişken} yerleri doldurulmamış şablonlardır ve hepsi gelir:
+  // deneyin adımları dersinkinden farklı olabilir, örneğin OSI'de TLS kapalıyken sunum adımı sunum-duz metnini kullanır.
+  readonly lab?: StackLab;
   readonly stepTexts?: Readonly<Record<string, { readonly baslik: string; readonly metin: string }>>;
 }
 
 interface Experiment {
-  readonly params: EncapParams;
-  readonly run: EncapRun;
+  readonly params: StackLab;
+  readonly run: StackRun;
   readonly steps: readonly StepText[];
   readonly frames: Readonly<Record<string, FrameView>>;
 }
 
-// Kapsülleme gibi katmanlar arasında gezen veriyle anlatılan konuların oynatıcısı.
+// Kapsülleme ve OSI gibi katmanlar arasında gezen veriyle anlatılan konuların oynatıcısı.
 export default function YiginOynatici({
   stack: lessonStack,
   timeline: lesson,
@@ -85,10 +86,10 @@ export default function YiginOynatici({
 
   // Protokol değişince adımlar yeniden üretilir ve kişi bulunduğu adımda kalır. Ders protokollerine dönülürse ders gösterilir.
   const params = experiment?.params ?? lab;
-  const change = (next: EncapParams) => {
+  const change = (next: StackLab) => {
     if (!lab) return;
-    const run = encapsulation(next);
-    const lessonAgain = next.app === lab.app && next.ip === lab.ip;
+    const run = runStackLab(next);
+    const lessonAgain = sameLab(next, lab);
     setExperiment(
       lessonAgain
         ? null
@@ -106,33 +107,28 @@ export default function YiginOynatici({
     // oynatıcı sıfırlanmaz, adım zaten aynıdır; oynatmayı burada durdurmak iki yolu aynı yapar.
     dispatch({ type: 'pause' });
     setResume({ step: player.step, play: false });
-    // Seçili blok değişen protokolün bloğuysa kart yenisinde açık kalır, örneğin TCP seçiliyken UDP.
+    // Seçili blok değişen protokolün bloğuysa kart yenisinde açık kalır, örneğin TCP seçiliyken UDP. Yeni protokolde
+    // o katmanın bloğu yoksa, örneğin TLS kapanınca, kart birimin bulunduğu taraftaki katman kutusuna geçer.
     if (active?.startsWith('blok-')) {
       const layer = stack.blocks.find((b) => `blok-${b.id}` === active)?.layer;
       const same = layer && layer !== 'bag' ? run.stack.blocks.find((b) => b.layer === layer) : undefined;
       if (same) setSelected(`blok-${same.id}`);
+      else if (layer) setSelected(`${SIDES[Math.round(view.pdu?.side ?? 0)] ?? 'gonderen'}-${layer}`);
     }
   };
   const backToLesson = () => lab && change(lab);
-  // Seçilen parçanın değiştirdiği protokol: uygulama ve taşıma birlikte, ağ katmanında IP sürümü.
+  // Seçilen parçanın katmanı ve o katmanda değiştirilebilen protokol.
   const layerOf = (id: string) => (id.startsWith('blok-') ? stack.blocks.find((b) => `blok-${b.id}` === id)?.layer : id.split('-')[1]);
-  const lever = active ? layerOf(active) : undefined;
-  const controls =
-    params && (lever === 'uygulama' || lever === 'tasima' || lever === 'ag') ? (
-      <div className="deney" role="group" aria-label={ui.labTry}>
-        <div className="deney-secenekler">
-          <button
-            type="button"
-            className="deney-dugme birincil"
-            onClick={() =>
-              change(lever === 'ag' ? { ...params, ip: params.ip === 4 ? 6 : 4 } : { ...params, app: params.app === 'http' ? 'dns' : 'http' })
-            }
-          >
-            {lever === 'ag' ? (params.ip === 4 ? ui.encapToIpv6 : ui.encapToIpv4) : params.app === 'http' ? ui.encapToDns : ui.encapToHttp}
-          </button>
-        </div>
+  const lever = params && active ? stackLever(params, layerOf(active)) : null;
+  const controls = lever ? (
+    <div className="deney" role="group" aria-label={ui.labTry}>
+      <div className="deney-secenekler">
+        <button type="button" className="deney-dugme birincil" onClick={() => change(lever.next)}>
+          {ui[lever.label]}
+        </button>
       </div>
-    ) : undefined;
+    </div>
+  ) : undefined;
   const notice = experiment ? (
     <p className="deney-notu">
       <span>{ui.labRunning}</span>
@@ -190,7 +186,7 @@ export default function YiginOynatici({
         card ? (
           <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} controls={controls} />
         ) : (
-          <p className="ipucu secim-ipucu">{lab ? ui.stackLabHint : ui.stackHint}</p>
+          <p className="ipucu secim-ipucu">{lab ? ui[labHint(lab)] : ui.stackHint}</p>
         )
       }
       notice={notice}

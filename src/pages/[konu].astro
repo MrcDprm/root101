@@ -167,7 +167,7 @@ const extras = {
           details={topic.details ?? {}}
           unitNames={text.cerceveler}
           lab={topic.lab}
-          stepTexts={topic.lab ? Object.fromEntries(topic.timeline.steps.map((s) => [s.id, stepText(s.id)])) : {}}
+          stepTexts={topic.lab ? text.adimlar : {}}
           extras={extras}
         />
       ) : topic.kind === 'sira' ? (

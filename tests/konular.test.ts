@@ -21,7 +21,7 @@ import { CHART_NARROW, CHART_WIDE, chartHeight, chartTextShapes, legendLayout } 
 import { LEGEND_IDS } from '../src/components/sahneler/GrafikSahnesi.tsx';
 import { bitWidth, labelPosition, labelWidth, rowRect, SIGNAL_NARROW, SIGNAL_ROWS, SIGNAL_WIDE } from '../src/lib/sinyal.ts';
 import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
-import { encapsulation, type EncapParams } from '../src/lib/kapsulleme.ts';
+import { labName, labVariants, runStackLab } from '../src/lib/yigin-deney.ts';
 import { fill } from '../src/i18n/ui.ts';
 
 const LANGS = ['tr', 'en'] as const;
@@ -36,9 +36,14 @@ function readText(textPath: string, lang: string) {
 // Yazım kuralları: tırnak, parantez ve şapkalı harf kullanılmaz.
 const STYLE = /[()"“”«»âÂ]/;
 
-// Konunun verebileceği bütün adım kimlikleri: elle yazılan konularda zaman çizelgesindekiler, hesaplananlarda üreticinin listesi.
+// Konunun verebileceği bütün adım kimlikleri: elle yazılan konularda zaman çizelgesindekiler, hesaplananlarda üreticinin
+// listesi. Deneyi olan yığın konularında bütün birleşimlerinkiler; OSI'de TLS'siz adımların kimliği farklıdır.
 const stepIdsOf = (topic: NetworkTopic): readonly string[] =>
-  topic.kind === 'hesap' ? generators[topic.generator].stepIds : topic.timeline.steps.map((s) => s.id);
+  topic.kind === 'hesap'
+    ? generators[topic.generator].stepIds
+    : topic.kind === 'yigin' && topic.lab
+      ? [...new Set(labVariants(topic.lab).flatMap((l) => runStackLab(l).timeline.steps.map((s) => s.id)))]
+      : topic.timeline.steps.map((s) => s.id);
 
 describe.each(topics.map((t) => [t.slug, t] as const))('%s metinleri', (_slug, topic) => {
   const ids = stepIdsOf(topic);
@@ -330,16 +335,13 @@ describe.each(sequenceTopics.map((t) => [t.slug, t] as const))('%s şeması', (_
 });
 
 const stackTopics = topics.filter((t): t is StackTopic => t.kind === 'yigin');
-// Deneyi olan yığın konusunda dört protokol birleşiminin hepsi denetlenir; ders bunlardan biridir.
-const ENCAP_ALL: readonly EncapParams[] = [
-  { app: 'http', ip: 4 },
-  { app: 'dns', ip: 4 },
-  { app: 'http', ip: 6 },
-  { app: 'dns', ip: 6 },
-];
+// Deneyi olan yığın konusunda bütün protokol birleşimleri denetlenir; ders bunlardan biridir.
 const stackRuns = stackTopics.flatMap((t) =>
   t.lab
-    ? ENCAP_ALL.map((p) => [`${t.slug} ${p.app} IPv${p.ip}`, { ...t, ...encapsulation(p) }, encapsulation(p).vars] as const)
+    ? labVariants(t.lab).map((l) => {
+        const run = runStackLab(l);
+        return [`${t.slug} ${labName(l)}`, { ...t, ...run }, run.vars] as const;
+      })
     : [[t.slug, t, {}] as const],
 );
 
@@ -348,16 +350,18 @@ describe.each(stackRuns)('%s yığını', (_name, topic, vars) => {
   const ids = topic.timeline.steps.map((s) => s.id);
   const refs = Object.keys(topic.frames ?? {});
 
-  it('blokların bayt sayıları çerçevenin katmanlarıyla aynı', () => {
+  it('çerçevenin göründüğü adımdaki bloklar çerçevenin katmanlarıyla aynı boyda', () => {
     const frame = topic.frames?.cerceve;
     if (!frame) throw new Error('çerçeve yok');
     const { spans } = encodeFrame(frame);
     const layerBytes = (i: number) => spans.filter((s) => s.layer === i).reduce((n, s) => n + s.end - s.start, 0);
-    // Bloklar çerçevedeki sırayla: Ethernet, IP, taşıma, veri ve sondaki FCS. Veri birden çok katmandan oluşabilir, DNS gibi.
-    const blocks = topic.stack.blocks.filter((b) => b.id !== 'fcs').map((b) => b.bytes);
-    const data = frame.slice(3).reduce((n, _l, i) => n + layerBytes(i + 3), 0);
-    expect(blocks).toEqual([layerBytes(0), layerBytes(1), layerBytes(2), data]);
-    expect(topic.stack.blocks.find((b) => b.id === topic.stack.dataBlock)?.bytes).toBe(data);
+    // Bloklar çerçevedeki sırayla: Ethernet, IP, taşıma, en üstteki birim ve sondaki FCS. En üstteki birim birden çok
+    // katmandan oluşabilir: DNS başlığı ve soruları ya da TLS kayıt başlığı ve şifreli veri.
+    const at = states.findIndex((s) => Object.values(s).some((e) => e.kind === 'frame'));
+    const shown = stackView(topic.stack, states[at] ?? {}).blocks.map((b) => topic.stack.blocks.find((x) => x.id === b.id)!);
+    const top = frame.slice(3).reduce((n, _l, i) => n + layerBytes(i + 3), 0);
+    expect(shown.filter((b) => b.id !== 'fcs').map((b) => b.bytes)).toEqual([layerBytes(0), layerBytes(1), layerBytes(2), top]);
+    expect(shown.at(-1)?.id).toBe('fcs');
   });
 
   it.each(LANGS)('%s metninde her adımın başlığı ve metni bu protokollerle eksiksiz doluyor', (lang) => {

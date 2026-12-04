@@ -2,11 +2,11 @@ import type { Timeline } from '@root101/cekirdek';
 import type { SceneSpec } from '@root101/cizim';
 import type { FrameSpec } from './cerceve.ts';
 import type { LabConfig } from './deney.ts';
-import type { EncapParams } from './kapsulleme.ts';
 import type { SeqLab } from './sira-senaryo.ts';
 import type { GeneratorId } from './hesap/index.ts';
 import type { SequenceSpec } from './sira.ts';
 import type { StackSpec } from './yigin.ts';
+import type { StackLab } from './yigin-deney.ts';
 
 // Her konunun ortak kısmı. Metinler aynı klasördeki tr.mdx ve en.mdx'tedir.
 interface BaseTopic {
@@ -60,7 +60,7 @@ export interface StackTopic extends BaseTopic {
   readonly frames?: Readonly<Record<string, FrameSpec>>;
   readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
   // Varsa kişi blokları seçip protokolleri değiştirir; adımlar seçilen protokollerle yeniden üretilir.
-  readonly lab?: EncapParams;
+  readonly lab?: StackLab;
 }
 
 export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic;
