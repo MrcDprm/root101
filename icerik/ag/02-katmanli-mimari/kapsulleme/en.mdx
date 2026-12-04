@@ -53,10 +53,10 @@ kaynaklar:
 cihazlar:
   uygulama:
     ad: Application
-    rol: The layer of programs that serve the user. Here curl writes an HTTP request and nginx reads it on the server. The data unit of this layer is called a message.
+    rol: The layer of programs that serve the user. The program on the client writes a message and the program on the server reads it. The data unit of this layer is called a message.
   tasima:
     ad: Transport
-    rol: Delivers the message to the right application. The TCP header carries the port numbers and the sequence and acknowledgment numbers. The data unit of this layer is called a segment.
+    rol: Delivers the message to the right application. The header carries the source and destination port numbers. TCP sets up a reliable connection, UDP sends the message without one. The data unit of this layer is called a segment.
   ag:
     ad: Network
     rol: Delivers the segment from the source host to the destination host. The IP header carries the source and destination IP addresses. The data unit of this layer is called a datagram.
@@ -68,16 +68,25 @@ cihazlar:
     rol: Turns the frame's bits into an electrical signal on the cable and back into bits on the other side. This layer adds no header.
   eth:
     ad: Ethernet header
-    rol: The destination MAC, the source MAC and the type of the protocol inside. The destination MAC is the address of the server on the same network, 00:1b:21:6e:4f:90.
+    rol: The destination MAC, the source MAC and the type of the protocol inside. The type is 0x0800 for IPv4 and 0x86dd for IPv6. The destination MAC is the address of the server on the same network, 00:1b:21:6e:4f:90.
   ip:
-    ad: IP header
-    rol: The source and destination IP addresses, the TTL, the number of the protocol inside and the header checksum. Protocol 6 means there is TCP inside.
+    ad: IPv4 header
+    rol: The source and destination IP addresses, the TTL, the number of the protocol inside and the header checksum. The Protocol field is 6 for TCP and 17 for UDP.
+  ip6:
+    ad: IPv6 header
+    rol: Always 40 bytes. The source and destination IPv6 addresses, the Hop Limit and the Next Header field that says what is inside. Next Header is 6 for TCP and 17 for UDP. There is no checksum.
   tcp:
     ad: TCP header
     rol: Source port 51514, destination port 80. The sequence and acknowledgment numbers and the PSH and ACK flags are here as well.
+  udp:
+    ad: UDP header
+    rol: Only 8 bytes. Source port 53211, destination port 53, the length and the checksum. There are no sequence numbers and no connection.
   http:
     ad: HTTP request
     rol: The request curl wrote. The GET line, the Host, User-Agent and Accept lines and the empty line that ends the request. This is the actual data being carried.
+  dns:
+    ad: DNS query
+    rol: The question dig sends, the A record of example.com, that is its IPv4 address. It is made of the 12-byte DNS header and the question section. This is the actual data being carried.
   fcs:
     ad: FCS
     rol: A 4-byte CRC value computed over all bytes of the frame. The network card adds and checks it, so Wireshark usually cannot see it.
@@ -90,16 +99,16 @@ cerceveler:
 adimlar:
   uygulama:
     baslik: The application writes a message
-    metin: On computer A, curl prepares an HTTP request to the server 192.168.1.50 on the same network. The request is 75 bytes of plain text. The data unit of the application layer is called a message. The message is passed down to the transport layer.
+    metin: On computer A, the {istemci} program prepares a {uygulama} message to the server at {hedef} on the same network. The message is {veri} bytes. The data unit of the application layer is called a message. The message is passed down to the transport layer.
   tasima:
-    baslik: The TCP header is added
-    metin: The transport layer adds the 20-byte TCP header in front of the message. The header holds source port 51514 and destination port 80. On the other side, this port says which application gets the message. This is now a segment.
+    baslik: The {tasima} header is added
+    metin: The transport layer adds the {tasimaBayt}-byte {tasima} header in front of the message. The header holds source port {kaynakPort} and destination port {hedefPort}. On the other side, the destination port says which application gets the message. This is now a segment.
   ag:
-    baslik: The IP header is added
-    metin: The network layer adds the 20-byte IP header in front of the segment. The header holds the source address 192.168.1.10 and the destination address 192.168.1.50. The segment is now a datagram.
+    baslik: The {ipAd} header is added
+    metin: The network layer adds the {ipBayt}-byte {ipAd} header in front of the segment. The header holds the source address {kaynak} and the destination address {hedef}. The segment is now a datagram.
   bag:
     baslik: The Ethernet header and the FCS are added
-    metin: The link layer adds the 14-byte Ethernet header in front and the 4-byte FCS at the end. The Ethernet header carries the destination's MAC address. The frame is 133 bytes, and 75 of them are data. Wireshark does not see the FCS, so the panel shows 129 bytes.
+    metin: The link layer adds the 14-byte Ethernet header in front and the 4-byte FCS at the end. The Ethernet header carries the destination's MAC address. The frame is {cerceve} bytes, and {veri} of them are data. Wireshark does not see the FCS, so the panel shows {wireshark} bytes.
   fiziksel:
     baslik: The bits go onto the cable
     metin: The physical layer sends the frame onto the cable as a stream of bits. The first bits are the first bytes of the destination MAC address. This layer adds no header, it only turns bits into a signal.
@@ -108,14 +117,14 @@ adimlar:
     metin: The bits reach the server over the cable. The server's physical layer turns the signal back into bits and passes them to the link layer as a frame.
   alici-bag:
     baslik: The link layer reads the Ethernet header
-    metin: The server's link layer computes the FCS again and compares it with the one that arrived. If they match, the frame was not damaged on the way. The destination MAC is its own address, so it accepts the frame, and since the header's type says IPv4, it passes the inside to the network layer.
+    metin: The server's link layer computes the FCS again and compares it with the one that arrived. If they match, the frame was not damaged on the way. The destination MAC is its own address, so it accepts the frame, and since the header's type says {ipAd}, it passes the inside to the network layer.
   alici-ag:
-    baslik: The network layer reads the IP header
-    metin: The Ethernet header and the FCS are gone, a datagram is left. The network layer sees that the destination IP is its own. The protocol field is 6, which means TCP, so it passes the inside to the transport layer.
+    baslik: The network layer reads the {ipAd} header
+    metin: The Ethernet header and the FCS are gone, a datagram is left. The network layer sees that the destination IP is its own. The {alan} field is {protoNo}, which means {tasima}, so it passes the inside to the transport layer.
   alici-tasima:
-    baslik: The transport layer reads the TCP header
-    metin: The IP header is gone as well. TCP looks at destination port 80 and passes the segment to the web server listening on that port, nginx.
+    baslik: The transport layer reads the {tasima} header
+    metin: The IP header is gone as well. {tasima} looks at destination port {hedefPort} and passes the segment to the server program listening on that port, {sunucu}.
   alici-uygulama:
     baslik: The message reaches the application
-    metin: All headers are gone, and nginx sees only the 75-byte request curl wrote. The headers were only for the journey. nginx writes the request to its log and prepares its reply. The reply will take the same path in reverse.
+    metin: All headers are gone, and {sunucu} sees only the {veri}-byte message the {istemci} program wrote. The headers were only for the journey. The server program writes the message to its log and prepares its reply. The reply will take the same path in reverse.
 ---

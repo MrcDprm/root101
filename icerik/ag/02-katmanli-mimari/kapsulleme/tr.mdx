@@ -53,10 +53,10 @@ kaynaklar:
 cihazlar:
   uygulama:
     ad: Uygulama
-    rol: Kullanıcıya hizmet veren programların katmanı. Burada curl bir HTTP isteği yazıyor, sunucuda nginx onu okuyor. Bu katmanın veri birimine mesaj denir.
+    rol: Kullanıcıya hizmet veren programların katmanı. İstemcideki program bir mesaj yazar, sunucudaki program onu okur. Bu katmanın veri birimine mesaj denir.
   tasima:
     ad: Taşıma
-    rol: Mesajı doğru uygulamaya ulaştırır. TCP başlığı port numaralarını, sıra ve onay numaralarını taşır. Bu katmanın veri birimine segment denir.
+    rol: Mesajı doğru uygulamaya ulaştırır. Başlık kaynak ve hedef port numaralarını taşır. TCP güvenilir bir bağlantı kurar, UDP mesajı bağlantı kurmadan gönderir. Bu katmanın veri birimine segment denir.
   ag:
     ad: Ağ
     rol: Segmenti kaynaktan hedef cihaza ulaştırır. IP başlığı kaynak ve hedef IP adreslerini taşır. Bu katmanın veri birimine datagram denir.
@@ -68,16 +68,25 @@ cihazlar:
     rol: Çerçevenin bitlerini kablodaki elektrik sinyaline çevirir ve karşıda geri bitlere dönüştürür. Bu katman başlık eklemez.
   eth:
     ad: Ethernet başlığı
-    rol: Hedef MAC, kaynak MAC ve içerideki protokolün türü. Hedef MAC aynı ağdaki sunucunun adresi, 00:1b:21:6e:4f:90.
+    rol: Hedef MAC, kaynak MAC ve içerideki protokolün türü. Tür IPv4 için 0x0800, IPv6 için 0x86dd. Hedef MAC aynı ağdaki sunucunun adresi, 00:1b:21:6e:4f:90.
   ip:
-    ad: IP başlığı
-    rol: Kaynak ve hedef IP adresi, TTL, içerideki protokolün numarası ve başlığın sağlama toplamı. Protokol 6, yani içeride TCP var.
+    ad: IPv4 başlığı
+    rol: Kaynak ve hedef IP adresi, TTL, içerideki protokolün numarası ve başlığın sağlama toplamı. Protocol alanı TCP için 6, UDP için 17.
+  ip6:
+    ad: IPv6 başlığı
+    rol: Sabit 40 bayttır. Kaynak ve hedef IPv6 adresi, Hop Limit ve içeride ne olduğunu söyleyen Next Header alanı. Next Header TCP için 6, UDP için 17. Sağlama toplamı yoktur.
   tcp:
     ad: TCP başlığı
     rol: Kaynak port 51514, hedef port 80. Sıra ve onay numarası ile PSH ve ACK bayrakları da burada.
+  udp:
+    ad: UDP başlığı
+    rol: Yalnızca 8 bayttır. Kaynak port 53211, hedef port 53, uzunluk ve sağlama toplamı. Sıra numarası ve bağlantı yoktur.
   http:
     ad: HTTP isteği
     rol: curl'ün yazdığı istek. GET satırı, Host, User-Agent ve Accept satırları ve isteği bitiren boş satır. Bu, taşınan asıl veridir.
+  dns:
+    ad: DNS sorgusu
+    rol: dig'in gönderdiği soru, example.com adının A kaydı, yani IPv4 adresi. 12 baytlık DNS başlığı ve soru bölümünden oluşur. Bu, taşınan asıl veridir.
   fcs:
     ad: FCS
     rol: Çerçevenin bütün baytlarından hesaplanan 4 baytlık CRC değeri. Ağ kartı ekler ve kontrol eder, bu yüzden Wireshark onu çoğu zaman göremez.
@@ -90,16 +99,16 @@ cerceveler:
 adimlar:
   uygulama:
     baslik: Uygulama bir mesaj yazar
-    metin: A bilgisayarında curl, aynı ağdaki 192.168.1.50 sunucusuna bir HTTP isteği hazırlar. İstek 75 baytlık düz metindir. Uygulama katmanının veri birimine mesaj denir. Mesaj bir alt katmana, taşıma katmanına verilir.
+    metin: A bilgisayarında {istemci} programı, aynı ağdaki {hedef} adresli sunucuya bir {uygulama} mesajı hazırlar. Mesaj {veri} bayttır. Uygulama katmanının veri birimine mesaj denir. Mesaj bir alt katmana, taşıma katmanına verilir.
   tasima:
-    baslik: TCP başlığı eklenir
-    metin: Taşıma katmanı mesajın önüne 20 baytlık TCP başlığını ekler. Başlıkta kaynak port 51514 ve hedef port 80 var. Karşı tarafta mesajı hangi uygulamanın alacağını bu port söyler. Artık bu bir segment.
+    baslik: '{tasima} başlığı eklenir'
+    metin: Taşıma katmanı mesajın önüne {tasimaBayt} baytlık {tasima} başlığını ekler. Başlıkta kaynak port {kaynakPort} ve hedef port {hedefPort} var. Karşı tarafta mesajı hangi uygulamanın alacağını hedef port söyler. Artık bu bir segment.
   ag:
-    baslik: IP başlığı eklenir
-    metin: Ağ katmanı segmentin önüne 20 baytlık IP başlığını ekler. Başlıkta kaynak 192.168.1.10 ve hedef 192.168.1.50 adresleri var. Segment artık bir datagram.
+    baslik: '{ipAd} başlığı eklenir'
+    metin: Ağ katmanı segmentin önüne {ipBayt} baytlık {ipAd} başlığını ekler. Başlıkta kaynak {kaynak} ve hedef {hedef} adresleri var. Segment artık bir datagram.
   bag:
     baslik: Ethernet başlığı ve FCS eklenir
-    metin: Bağ katmanı önüne 14 baytlık Ethernet başlığını, arkasına 4 baytlık FCS'yi ekler. Ethernet başlığı hedefin MAC adresini taşır. Çerçeve 133 bayt oldu, bunun 75 baytı veri. Wireshark FCS'yi görmez, bu yüzden panelde 129 bayt görünür.
+    metin: Bağ katmanı önüne 14 baytlık Ethernet başlığını, arkasına 4 baytlık FCS'yi ekler. Ethernet başlığı hedefin MAC adresini taşır. Çerçeve {cerceve} bayt oldu, bunun {veri} baytı veri. Wireshark FCS'yi görmez, bu yüzden panelde {wireshark} bayt görünür.
   fiziksel:
     baslik: Bitler kabloya çıkar
     metin: Fiziksel katman çerçeveyi bir bit dizisi olarak kabloya gönderir. İlk bitler hedef MAC adresinin ilk baytlarıdır. Bu katman başlık eklemez, yalnızca bitleri sinyale çevirir.
@@ -108,14 +117,14 @@ adimlar:
     metin: Bitler kablodan sunucuya ulaşır. Sunucunun fiziksel katmanı sinyali yeniden bitlere çevirir ve bitleri çerçeve olarak bağ katmanına verir.
   alici-bag:
     baslik: Bağ katmanı Ethernet başlığını okur
-    metin: Sunucunun bağ katmanı FCS'yi yeniden hesaplar ve gelen değerle karşılaştırır. Tutuyorsa çerçeve yolda bozulmamıştır. Hedef MAC kendi adresi olduğu için çerçeveyi kabul eder, başlığın türü IPv4 dediği için içini ağ katmanına verir.
+    metin: Sunucunun bağ katmanı FCS'yi yeniden hesaplar ve gelen değerle karşılaştırır. Tutuyorsa çerçeve yolda bozulmamıştır. Hedef MAC kendi adresi olduğu için çerçeveyi kabul eder, başlığın türü {ipAd} dediği için içini ağ katmanına verir.
   alici-ag:
-    baslik: Ağ katmanı IP başlığını okur
-    metin: Ethernet başlığı ve FCS çıkarıldı, geriye datagram kaldı. Ağ katmanı hedef IP'nin kendisi olduğunu görür. Protokol alanı 6, yani TCP dediği için içini taşıma katmanına verir.
+    baslik: Ağ katmanı {ipAd} başlığını okur
+    metin: Ethernet başlığı ve FCS çıkarıldı, geriye datagram kaldı. Ağ katmanı hedef IP'nin kendisi olduğunu görür. {alan} alanı {protoNo}, yani {tasima} dediği için içini taşıma katmanına verir.
   alici-tasima:
-    baslik: Taşıma katmanı TCP başlığını okur
-    metin: IP başlığı da çıkarıldı. TCP hedef port 80'e bakar ve segmenti o portu dinleyen web sunucusuna, nginx'e verir.
+    baslik: Taşıma katmanı {tasima} başlığını okur
+    metin: IP başlığı da çıkarıldı. {tasima} hedef port {hedefPort} numarasına bakar ve segmenti o portu dinleyen sunucu programına, {sunucu} programına verir.
   alici-uygulama:
     baslik: Mesaj uygulamaya ulaşır
-    metin: Bütün başlıklar çıkarıldı, nginx yalnızca curl'ün yazdığı 75 baytlık isteği görür. Başlıklar yalnızca yolculuk içindi. nginx isteği günlüğüne yazar ve cevabını hazırlar. Cevap da aynı yolu tersinden geçecek.
+    metin: Bütün başlıklar çıkarıldı, {sunucu} yalnızca {istemci} programının yazdığı {veri} baytlık mesajı görür. Başlıklar yalnızca yolculuk içindi. Sunucu programı mesajı günlüğüne yazar ve cevabını hazırlar. Cevap da aynı yolu tersinden geçecek.
 ---

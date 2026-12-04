@@ -2,6 +2,7 @@ import type { Timeline } from '@root101/cekirdek';
 import type { SceneSpec } from '@root101/cizim';
 import type { FrameSpec } from './cerceve.ts';
 import type { LabConfig } from './deney.ts';
+import type { EncapParams } from './kapsulleme.ts';
 import type { SeqLab } from './sira-senaryo.ts';
 import type { GeneratorId } from './hesap/index.ts';
 import type { SequenceSpec } from './sira.ts';
@@ -58,6 +59,8 @@ export interface StackTopic extends BaseTopic {
   readonly timeline: Timeline;
   readonly frames?: Readonly<Record<string, FrameSpec>>;
   readonly details?: Readonly<Record<string, { readonly ip?: string; readonly mac?: string }>>;
+  // Varsa kişi blokları seçip protokolleri değiştirir; adımlar seçilen protokollerle yeniden üretilir.
+  readonly lab?: EncapParams;
 }
 
 export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic;
