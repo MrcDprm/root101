@@ -257,8 +257,8 @@ const IPV4: LayerDef = {
       bytes: 1,
       format: 'uint',
       names: { 1: 'ICMP', 6: 'TCP', 17: 'UDP' },
-      tr: 'İçerideki protokol. 6, TCP demektir.',
-      en: 'The protocol inside. 6 means TCP.',
+      tr: 'İçerideki protokol. 1 ICMP, 6 TCP, 17 UDP demektir.',
+      en: 'The protocol inside. 1 means ICMP, 6 TCP and 17 UDP.',
     },
     {
       key: 'csum',
@@ -364,8 +364,8 @@ const UDP: LayerDef = {
       name: 'Destination Port',
       bytes: 2,
       format: 'uint',
-      tr: 'Alıcı uygulamanın portu. DHCP sunucusu 67, istemcisi 68 numaralı portu kullanır.',
-      en: 'Port of the receiving application. A DHCP server uses port 67 and a client port 68.',
+      tr: 'Alıcı uygulamanın portu. DNS sunucusu 53, DHCP sunucusu 67, DHCP istemcisi 68 numaralı portu kullanır.',
+      en: 'Port of the receiving application. A DNS server uses port 53, a DHCP server port 67 and a DHCP client port 68.',
     },
     {
       key: 'length',
@@ -650,8 +650,8 @@ const IPV6: LayerDef = {
       bytes: 1,
       format: 'uint',
       names: { 6: 'TCP', 17: 'UDP', 58: 'ICMPv6' },
-      tr: "Başlıktan sonra ne geldiğini söyler, IPv4'teki Protocol alanının karşılığı. 17, UDP demektir.",
-      en: "Says what comes after the header, the counterpart of the Protocol field in IPv4. 17 means UDP.",
+      tr: "Başlıktan sonra ne geldiğini söyler, IPv4'teki Protocol alanının karşılığı. 6 TCP, 17 UDP, 58 ICMPv6 demektir.",
+      en: "Says what comes after the header, the counterpart of the Protocol field in IPv4. 6 means TCP, 17 UDP and 58 ICMPv6.",
     },
     {
       key: 'hlim',

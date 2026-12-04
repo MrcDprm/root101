@@ -1,8 +1,9 @@
 import type { Timeline } from '@root101/cekirdek';
 import { useRef, useState } from 'react';
 import { currentFrameRef, terminals } from '@/lib/ag.ts';
-import type { FrameView } from '@/lib/cerceve.ts';
+import { frameView, type FrameView } from '@/lib/cerceve.ts';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
+import { encapsulation, type EncapParams, type EncapRun } from '@/lib/kapsulleme.ts';
 import { LAYER_IDS, SIDES, stackView, stackViewBox, type StackSpec } from '@/lib/yigin.ts';
 import YiginSahnesi from '../sahneler/YiginSahnesi.tsx';
 import BilgiKarti, { type CardContent } from './BilgiKarti.tsx';
@@ -26,11 +27,41 @@ interface Props {
   readonly unitNames: Readonly<Record<string, string>>;
   // Çözümlü soru, sorular ve konu hakkında; sekme olarak görünür.
   readonly extras: TopicExtras;
+  // Varsa kişi protokolleri değiştirir. Adım metinleri {değişken} yerleri doldurulmamış şablonlardır.
+  readonly lab?: EncapParams;
+  readonly stepTexts?: Readonly<Record<string, { readonly baslik: string; readonly metin: string }>>;
+}
+
+interface Experiment {
+  readonly params: EncapParams;
+  readonly run: EncapRun;
+  readonly steps: readonly StepText[];
+  readonly frames: Readonly<Record<string, FrameView>>;
 }
 
 // Kapsülleme gibi katmanlar arasında gezen veriyle anlatılan konuların oynatıcısı.
-export default function YiginOynatici({ stack, timeline, steps, ui, sceneTitle, frames = {}, parts, details = {}, unitNames, extras }: Props) {
-  const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(timeline);
+export default function YiginOynatici({
+  stack: lessonStack,
+  timeline: lesson,
+  steps: lessonSteps,
+  ui,
+  sceneTitle,
+  frames: lessonFrames = {},
+  parts,
+  details: lessonDetails = {},
+  unitNames,
+  extras,
+  lab,
+  stepTexts = {},
+}: Props) {
+  const [experiment, setExperiment] = useState<Experiment | null>(null);
+  const [resume, setResume] = useState<{ step: number; play: boolean } | null>(null);
+  const stack = experiment?.run.stack ?? lessonStack;
+  const timeline = experiment?.run.timeline ?? lesson;
+  const steps = experiment?.steps ?? lessonSteps;
+  const frames = experiment?.frames ?? lessonFrames;
+  const details = experiment?.run.details ?? lessonDetails;
+  const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(timeline, { resume });
   const rootRef = useRef<HTMLElement | null>(null);
   const narrow = useNarrow(rootRef);
   const [selected, setSelected] = useState<string | null>(null);
@@ -51,6 +82,65 @@ export default function YiginOynatici({ stack, timeline, steps, ui, sceneTitle, 
     if (spec) names[`blok-${b.id}`] = `${spec.name} ${spec.bytes} B, ${parts[b.id]?.ad ?? b.id}`;
   }
   const active = selected && names[selected] ? selected : null;
+
+  // Protokol değişince adımlar yeniden üretilir ve kişi bulunduğu adımda kalır. Ders protokollerine dönülürse ders gösterilir.
+  const params = experiment?.params ?? lab;
+  const change = (next: EncapParams) => {
+    if (!lab) return;
+    const run = encapsulation(next);
+    const lessonAgain = next.app === lab.app && next.ip === lab.ip;
+    setExperiment(
+      lessonAgain
+        ? null
+        : {
+            params: next,
+            run,
+            steps: run.timeline.steps.map((st) => {
+              const t = stepTexts[st.id];
+              return { id: st.id, baslik: fill(t?.baslik ?? '', run.vars), metin: fill(t?.metin ?? '', run.vars) };
+            }),
+            frames: Object.fromEntries(Object.entries(run.frames).map(([ref, f]) => [ref, frameView(f, ui.lang === 'en' ? 'en' : 'tr')])),
+          },
+    );
+    // Yeni bir deneyde oynatıcı resume ile aynı adımda durur. Derse dönünce ise ilk zaman çizelgesi geri geldiği için
+    // oynatıcı sıfırlanmaz, adım zaten aynıdır; oynatmayı burada durdurmak iki yolu aynı yapar.
+    dispatch({ type: 'pause' });
+    setResume({ step: player.step, play: false });
+    // Seçili blok değişen protokolün bloğuysa kart yenisinde açık kalır, örneğin TCP seçiliyken UDP.
+    if (active?.startsWith('blok-')) {
+      const layer = stack.blocks.find((b) => `blok-${b.id}` === active)?.layer;
+      const same = layer && layer !== 'bag' ? run.stack.blocks.find((b) => b.layer === layer) : undefined;
+      if (same) setSelected(`blok-${same.id}`);
+    }
+  };
+  const backToLesson = () => lab && change(lab);
+  // Seçilen parçanın değiştirdiği protokol: uygulama ve taşıma birlikte, ağ katmanında IP sürümü.
+  const layerOf = (id: string) => (id.startsWith('blok-') ? stack.blocks.find((b) => `blok-${b.id}` === id)?.layer : id.split('-')[1]);
+  const lever = active ? layerOf(active) : undefined;
+  const controls =
+    params && (lever === 'uygulama' || lever === 'tasima' || lever === 'ag') ? (
+      <div className="deney" role="group" aria-label={ui.labTry}>
+        <div className="deney-secenekler">
+          <button
+            type="button"
+            className="deney-dugme birincil"
+            onClick={() =>
+              change(lever === 'ag' ? { ...params, ip: params.ip === 4 ? 6 : 4 } : { ...params, app: params.app === 'http' ? 'dns' : 'http' })
+            }
+          >
+            {lever === 'ag' ? (params.ip === 4 ? ui.encapToIpv6 : ui.encapToIpv4) : params.app === 'http' ? ui.encapToDns : ui.encapToHttp}
+          </button>
+        </div>
+      </div>
+    ) : undefined;
+  const notice = experiment ? (
+    <p className="deney-notu">
+      <span>{ui.labRunning}</span>
+      <button type="button" className="deney-dugme" onClick={backToLesson}>
+        {ui.labBack}
+      </button>
+    </p>
+  ) : undefined;
   const card = ((): CardContent | null => {
     if (!active) return null;
     if (active.startsWith('blok-')) {
@@ -96,7 +186,14 @@ export default function YiginOynatici({ stack, timeline, steps, ui, sceneTitle, 
           />
         </div>
       }
-      card={card ? <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} /> : <p className="ipucu secim-ipucu">{ui.stackHint}</p>}
+      card={
+        card ? (
+          <BilgiKarti content={card} ui={ui} onClose={() => setSelected(null)} controls={controls} />
+        ) : (
+          <p className="ipucu secim-ipucu">{lab ? ui.stackLabHint : ui.stackHint}</p>
+        )
+      }
+      notice={notice}
       step={current}
       player={player}
       dispatch={dispatch}

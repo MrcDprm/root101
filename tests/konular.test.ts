@@ -21,6 +21,8 @@ import { CHART_NARROW, CHART_WIDE, chartHeight, chartTextShapes, legendLayout } 
 import { LEGEND_IDS } from '../src/components/sahneler/GrafikSahnesi.tsx';
 import { bitWidth, labelPosition, labelWidth, rowRect, SIGNAL_NARROW, SIGNAL_ROWS, SIGNAL_WIDE } from '../src/lib/sinyal.ts';
 import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
+import { encapsulation, type EncapParams } from '../src/lib/kapsulleme.ts';
+import { fill } from '../src/i18n/ui.ts';
 
 const LANGS = ['tr', 'en'] as const;
 
@@ -328,8 +330,20 @@ describe.each(sequenceTopics.map((t) => [t.slug, t] as const))('%s şeması', (_
 });
 
 const stackTopics = topics.filter((t): t is StackTopic => t.kind === 'yigin');
+// Deneyi olan yığın konusunda dört protokol birleşiminin hepsi denetlenir; ders bunlardan biridir.
+const ENCAP_ALL: readonly EncapParams[] = [
+  { app: 'http', ip: 4 },
+  { app: 'dns', ip: 4 },
+  { app: 'http', ip: 6 },
+  { app: 'dns', ip: 6 },
+];
+const stackRuns = stackTopics.flatMap((t) =>
+  t.lab
+    ? ENCAP_ALL.map((p) => [`${t.slug} ${p.app} IPv${p.ip}`, { ...t, ...encapsulation(p) }, encapsulation(p).vars] as const)
+    : [[t.slug, t, {}] as const],
+);
 
-describe.each(stackTopics.map((t) => [t.slug, t] as const))('%s yığını', (_slug, topic) => {
+describe.each(stackRuns)('%s yığını', (_name, topic, vars) => {
   const states = resolveStates(topic.timeline);
   const ids = topic.timeline.steps.map((s) => s.id);
   const refs = Object.keys(topic.frames ?? {});
@@ -339,9 +353,20 @@ describe.each(stackTopics.map((t) => [t.slug, t] as const))('%s yığını', (_s
     if (!frame) throw new Error('çerçeve yok');
     const { spans } = encodeFrame(frame);
     const layerBytes = (i: number) => spans.filter((s) => s.layer === i).reduce((n, s) => n + s.end - s.start, 0);
-    const sizes = Object.fromEntries(frame.map((l, i) => [l.layer, layerBytes(i)]));
-    const byId = Object.fromEntries(topic.stack.blocks.map((b) => [b.id, b.bytes]));
-    expect([byId.eth, byId.ip, byId.tcp, byId[topic.stack.dataBlock]]).toEqual([sizes.eth, sizes.ipv4, sizes.tcp, sizes.data]);
+    // Bloklar çerçevedeki sırayla: Ethernet, IP, taşıma, veri ve sondaki FCS. Veri birden çok katmandan oluşabilir, DNS gibi.
+    const blocks = topic.stack.blocks.filter((b) => b.id !== 'fcs').map((b) => b.bytes);
+    const data = frame.slice(3).reduce((n, _l, i) => n + layerBytes(i + 3), 0);
+    expect(blocks).toEqual([layerBytes(0), layerBytes(1), layerBytes(2), data]);
+    expect(topic.stack.blocks.find((b) => b.id === topic.stack.dataBlock)?.bytes).toBe(data);
+  });
+
+  it.each(LANGS)('%s metninde her adımın başlığı ve metni bu protokollerle eksiksiz doluyor', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const left = topic.timeline.steps.flatMap((st) => {
+      const t = text.adimlar[st.id];
+      return t ? [fill(t.baslik, vars), fill(t.metin, vars)].filter((x) => /[{}]/.test(x) || STYLE.test(x)) : [`${st.id}: metin yok`];
+    });
+    expect(left).toEqual([]);
   });
 
   it('her adımın verisi geçerli: birim adı, katman ve bloklar tanımlı', () => {
@@ -357,6 +382,7 @@ describe.each(stackTopics.map((t) => [t.slug, t] as const))('%s yığını', (_s
         if (e.kind === 'active') return LAYER_IDS.includes(e.layer as never) ? [] : [`${where}: katman geçersiz`];
         if (e.kind === 'frame') return refs.includes(String(e.ref)) ? [] : [`${where}: çerçeve tanımı yok`];
         if (e.kind === 'terminal') return typeof e.text === 'string' ? [] : [`${where}: metin gerekli`];
+        if (e.kind === 'vars') return [];
         return [`${where}: bilinmeyen tür ${String(e.kind)}`];
       }),
     );

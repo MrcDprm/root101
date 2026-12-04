@@ -452,6 +452,54 @@ test.describe('Kapsülleme', () => {
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
+
+  // Kişi bloklardan protokolü değiştirir; adımlar bulunduğu adımdan yeni protokollerle devam eder.
+  test('DNS, UDP ve IPv6 seçilince başlıklar, Wireshark, terminaller ve metin değişir', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(3).click();
+    await page.locator('.sahne [data-id="blok-tcp"]').click();
+    await page.getByRole('button', { name: 'DNS sorgusu gönder, UDP ile' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 4 / 10');
+    await expect(card.locator('h3')).toHaveText('UDP başlığı');
+    await expect(card).toContainText('8 bayt');
+    await expect(page.locator('.wireshark h3')).toContainText('71 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('Domain Name System (query)');
+
+    await page.locator('.sahne [data-id="blok-ip"]').click();
+    await page.getByRole('button', { name: 'IPv6 kullan' }).click();
+    await expect(card.locator('h3')).toHaveText('IPv6 başlığı');
+    await expect(card).toContainText('40 bayt');
+    await expect(page.locator('.sahne [data-id="blok-ip6"]')).toBeVisible();
+    await noViolations(page);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kapsulleme-deney-kart.png` });
+    await expect(page.locator('.wireshark h3')).toContainText('91 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('Internet Protocol Version 6, Src: 2001:db8:1::10, Dst: 2001:db8:1::50');
+    await card.locator('.kapat').click();
+    await expect(page.locator('.aciklama p')).toContainText('Çerçeve 95 bayt oldu, bunun 29 baytı veri. Wireshark FCS');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kapsulleme-deney.png` });
+
+    await bar.nth(7).click();
+    await expect(page.locator('.aciklama p')).toContainText('Next Header alanı 17, yani UDP dediği için');
+    await bar.nth(9).click();
+    await expect(page.locator('.terminal').first()).toContainText('$ dig +qr +noedns +noadflag @2001:db8:1::50 example.com');
+    await expect(page.locator('.terminal').nth(1)).toContainText('query[A] example.com from 2001:db8:1::10');
+    await expect(page.locator('.aciklama p')).toContainText('dnsmasq yalnızca dig programının yazdığı 29 baytlık mesajı görür');
+
+    // Oynarken derse dönülse de kişi o adımda kalır, ders kendiliğinden ilerlemez.
+    await bar.nth(7).click();
+    await page.getByRole('button', { name: 'Oynat', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Durdur', exact: true })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Durdur', exact: true })).toHaveCount(0);
+    await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 8 / 10');
+    await bar.nth(9).click();
+    await expect(page.locator('.aciklama p')).toContainText('nginx yalnızca curl programının yazdığı 75 baytlık mesajı görür');
+    await expect(page.locator('.terminal').nth(1)).toContainText('"GET / HTTP/1.1" 200');
+  });
 });
 
 test.describe('Hat kodlama', () => {
