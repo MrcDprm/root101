@@ -414,7 +414,8 @@ export function lesson() {
 const dev = (id: NodeId) => `@${id}`;
 const list = (ids: readonly string[]) => ids.join('|');
 const part = (key: string, vars?: Record<string, string | number>): TextPart => (vars ? { key, vars } : { key });
-const speedName = (s: Speed) => (s >= 1000 ? `${s / 1000} Gb/s` : `${s} Mb/s`);
+// Kablonun hızı sahnede, kartta ve adım metninde aynı biçimde yazılır: 100 Mb/s, 1 Gb/s gibi.
+export const speedName = (s: Speed) => (s >= 1000 ? `${s / 1000} Gb/s` : `${s} Mb/s`);
 
 function startText(run: StpRun): LabText {
   const p = run.params;

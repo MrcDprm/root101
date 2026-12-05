@@ -641,7 +641,7 @@ test.describe('Spanning Tree', () => {
     await noViolations(page);
   });
 
-  test('kablo kopunca ağaç yeniden kurulur, öncelik root u değiştirir, STP kapalıyken yayın fırtınası', async ({ page }, info) => {
+  test('kablo kopunca ağaç yeniden kurulur, öncelik değişince root değişir, STP kapalıyken yayın fırtınası', async ({ page }, info) => {
     await open(page);
     const bar = page.locator('.adim-cubugu button');
     const card = page.locator('.panel.bilgi');

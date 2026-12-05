@@ -10,6 +10,7 @@ import {
   LINKS,
   PORTS,
   rolesVisible,
+  speedName,
   SWITCHES,
   waveAt,
   type CableId,
@@ -49,7 +50,6 @@ export interface StpSceneLabels {
 // Paketin üstündeki yazı; ekran okuyucu adı da bununla başlar.
 export const packetLabel = (hop: PlacedHop) => (hop.kind === 'bpdu' ? 'BPDU' : hop.copies > 1 ? `ARP ×${hop.copies}` : 'ARP');
 const packetWidth = (hop: PlacedHop) => (hop.kind === 'bpdu' ? 46 : hop.copies > 1 ? 62 : 40);
-const speedName = (s: number) => (s >= 1000 ? `${s / 1000} Gb/s` : `${s} Mb/s`);
 
 const mid = (p: Point, q: Point): Point => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
 // Çizginin iki yanına r kadar açılan dörtgen; ince çizgi tek başına tıklanacak kadar büyük değildir.
@@ -86,8 +86,9 @@ export default function StpSahnesi({ plan, now, selection, title, layout: v, lab
   const beliefs = beliefsAt(plan, now);
   const showRoles = rolesVisible(plan, now);
   const roleOf = (s: SwitchId, link: CableId): Role => plan.tree.roles[s][PORTS[s].find((x) => x.link === link)?.n ?? 0] ?? 'disabled';
-  // Yayını alan bilgisayarlar; dalga bitince işaretlenir.
-  const got = new Set(plan.hops.filter((h) => h.kind === 'arp' && h.outcome === 'accept' && (h.at < wave || (h.at === wave && progress >= 1))).map((h) => h.to));
+  // Yayını alan bilgisayarlar; dalga bitince işaretlenir. Fırtınada A kendi yayınının kopyalarını da alır, ama onay
+  // işareti yalnızca yayının gittiği bilgisayarlar içindir.
+  const got = new Set(plan.hops.filter((h) => h.kind === 'arp' && h.outcome === 'accept' && h.to !== 'a' && (h.at < wave || (h.at === wave && progress >= 1))).map((h) => h.to));
   const selected = selection.selected;
   const [sw, sh] = v.swSize;
   const [hw, hh] = v.hostSize;

@@ -16,6 +16,7 @@ import {
   PRIORITIES,
   showSpanningTree,
   SPEEDS,
+  speedName,
   STP_LESSON,
   STP_NARROW,
   STP_WIDE,
@@ -58,7 +59,6 @@ interface Experiment {
 
 // Adım metinlerinde cihazların adı; dilden bağımsızdır.
 const NAMES: Readonly<Record<string, string>> = { a: 'A', b: 'B', s1: 'S1', s2: 'S2', s3: 'S3', s4: 'S4' };
-const speedName = (s: number) => (s >= 1000 ? `${s / 1000} Gb/s` : `${s} Mb/s`);
 
 // Spanning Tree konusunun oynatıcısı. Kişi switch önceliklerini, kablo hızlarını değiştirir, bir kabloyu koparır ya da
 // STP'yi kapatır; benzetim BPDU turlarını, port rollerini ve A'nın yayınını yeniden üretir.
