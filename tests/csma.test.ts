@@ -49,7 +49,7 @@ describe('CSMA/CD benzetimi, ders', () => {
       { id: 'b-algilar', now: 157 },
       { id: 'a-algilar', now: 272 },
       { id: 'geri-cekilme', now: 282 },
-      { id: 'ilk-basari', now: 794 },
+      { id: 'ilk-basari', now: 856.5 },
       { id: 'erteler', now: 919 },
       { id: 'son-gonderim', now: run.end },
     ]);
@@ -105,6 +105,14 @@ describe.each(runs)('CSMA/CD benzetimi, %s', (_name, run) => {
     expect(finals[0]?.corrupted).toBe(aLost);
     expect(finals[1]?.corrupted).toBe(false);
     expect(finals.every((t) => t?.detect === null)).toBe(true);
+  });
+
+  it("önce gönderen adımında C ilk başarılı çerçeveyi eksiksiz almıştır", () => {
+    const step = story(run).steps.find((s) => s.id === 'ilk-basari');
+    if (!step) return;
+    const first = run.transmissions.filter((t) => !t.corrupted && t.detect === null).sort((p, q) => p.start - q.start)[0];
+    const received = events(run).filter((e) => e.kind === 'received' && e.t <= step.now);
+    expect(received.map((e) => e.t)).toEqual([(first?.end ?? 0) + run.tau / 2]);
   });
 
   it('adımların saati artar ve son adım şemanın sonundadır', () => {

@@ -15,7 +15,24 @@ const STATION_BOX = { width: 30, height: 24 };
 export const CSMA_PARTS = ['istasyon-a', 'istasyon-c', 'istasyon-b', 'kablo'] as const;
 
 // Ortak kablo ve altında uzay-zaman şeması. Saat now anına kadar olan sinyaller çizilir.
-export default function CarpismaSahnesi({ run, now, selection, title, unit, layout: v }: { run: CsmaRun; now: number; selection: Selection; title: string; unit: string; layout: CsmaView }) {
+export default function CarpismaSahnesi({
+  run,
+  now,
+  selection,
+  title,
+  unit,
+  layout: v,
+  format,
+}: {
+  run: CsmaRun;
+  now: number;
+  selection: Selection;
+  title: string;
+  unit: string;
+  layout: CsmaView;
+  // Şimdiki anın yazısı tablodakiyle aynı biçimde yazılır.
+  format: (n: number) => string;
+}) {
   const { length } = run.params;
   const view = (p: Point) => toView(p, length, run.end, v);
   const path = (poly: readonly Point[]) => poly.map((p) => view(p).join(',')).join(' ');
@@ -90,7 +107,7 @@ export default function CarpismaSahnesi({ run, now, selection, title, unit, layo
       <g data-odak="">
         <line x1={v.left - 4} x2={v.right} y1={y(shown)} y2={y(shown)} stroke={INK} strokeWidth={1.5} />
         <text x={x('c') + 6} y={y(shown) - 5} fontFamily={MONO} fontSize={v.tickFont} fill={INK} stroke="#fff" strokeWidth={3} paintOrder="stroke">
-          {`t = ${Math.round(shown)}`}
+          {`t = ${format(Math.round(shown * 10) / 10)}`}
         </text>
       </g>
 

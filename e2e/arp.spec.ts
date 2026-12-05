@@ -488,7 +488,10 @@ test.describe('CSMA/CD', () => {
       await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csma-cd-${i + 1}.png` });
     }
     await expect(page.locator('.sahne [data-odak] text')).toHaveText('t = 1076');
-    await expect(rows.last()).toContainText('Kabloyu boş bulur, göndermeye başlar');
+    // Şema 1076'da kesilir ama son adım bitince B'nin bitişi ve C'nin alışı da tabloya girer.
+    await expect(rows.last()).toContainText('Çerçeveyi eksiksiz alır');
+    await expect(rows.last().locator('td').first()).toHaveText('1493,5');
+    await expect(page.locator('.tablo-paneli tbody')).toContainText('1431');
     await bar.nth(2).click();
     await expect(page.locator('.aciklama p')).toContainText('İki sinyal kablonun 2400. metresinde karşılaşır');
     await expect(page.locator('.sahne polygon.carpisma')).toHaveCount(1);

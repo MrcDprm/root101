@@ -222,7 +222,8 @@ export function story(run: CsmaRun): CsmaStory {
   if (s1 && s2) {
     vars.ilk = letter(s1.station);
     vars.ikinci = letter(s2.station);
-    steps.push({ id: 'ilk-basari', now: s1.end });
+    // Saat, ilk çerçevenin sonu ortadaki C'ye varınca durur; ertelenen gönderim ancak tau sonra başlar.
+    steps.push({ id: 'ilk-basari', now: s1.end + tau / 2 });
     const waited = run.defers.find((d) => d.station === s2.station && d.start === s2.start);
     if (waited) {
       vars.hazir = waited.ready;

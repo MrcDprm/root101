@@ -55,7 +55,8 @@ export default function CarpismaOynatici({ timeline: lesson, steps: lessonSteps,
   const [selected, setSelected] = useState<string | null>(null);
   const now = clockOf(frame);
   const lang = ui.lang === 'en' ? 'en' : 'tr';
-  const num = (n: number) => n.toLocaleString(lang);
+  // Şemadaki, adım metnindeki ve tablodaki zaman aynı yazılır: binlik ayırıcı yok, ondalık dilin işaretiyle.
+  const num = (n: number) => n.toLocaleString(lang, { useGrouping: false, maximumFractionDigits: 1 });
 
   const current = steps[player.step];
   const names = Object.fromEntries(CSMA_PARTS.map((id) => [id, parts[id]?.ad ?? id]));
@@ -125,7 +126,9 @@ export default function CarpismaOynatici({ timeline: lesson, steps: lessonSteps,
   const labels = Object.fromEntries(CSMA_PARTS.map((id) => [id, id === 'kablo' ? (names[id] ?? id) : `${id.slice(-1).toUpperCase()}, ${names[id] ?? id}`]));
   const selection = { selected: active, names: labels, onSelect: (id: string) => setSelected((s) => (s === id ? null : id)) };
 
-  const rows = events(run).filter((e) => e.t <= now);
+  // Şema son gönderimin başında kesilir; son adım bitince son çerçevenin bitişi ve C'nin alışı da tabloya girer.
+  const finished = player.step === steps.length - 1 && player.progress >= 1;
+  const rows = events(run).filter((e) => finished || e.t <= now);
   const eventsTab: Tab = {
     id: 'olaylar',
     label: ui.csmaEvents,
@@ -165,7 +168,7 @@ export default function CarpismaOynatici({ timeline: lesson, steps: lessonSteps,
       onKeyDown={onKeyDown}
       scene={
         <div className="sahne">
-          <CarpismaSahnesi run={run} now={now} selection={selection} title={sceneTitle} unit={ui.csmaUnit} layout={narrow ? CSMA_NARROW : CSMA_WIDE} />
+          <CarpismaSahnesi run={run} now={now} selection={selection} title={sceneTitle} unit={ui.csmaUnit} layout={narrow ? CSMA_NARROW : CSMA_WIDE} format={num} />
         </div>
       }
       card={
