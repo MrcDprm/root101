@@ -519,11 +519,13 @@ function groupText(run: CaRun, m: Moment, last: boolean): LabText {
     // Duymadan cümlesi istasyonun gönderdiğini zaten söyledi.
     else if (!said) body.push(part('veri', { sta: dev(s), us: TIME.data }));
     if (pt.kind === 'data' && pt.attempt > 1) body.push(part('veri-tekrar'));
-    // Göndereni duymayan ve hala bekleyen istasyonlar saymayı sürdürür.
-    // Grubun içinde kendisi de gönderen istasyon için bunu duymadan cümlesi söyler.
-    const deaf = STATIONS.filter(
-      (x) => x !== s && !hears(p, x, s) && active(run, x, tx.start) && !run.txs.some((y) => y.from === x && y.start <= tx.start && tx.start < y.end) && !m.parts.some((y) => y.station === x),
-    );
+    // Göndereni duymayan ve o an DIFS bekleyen ya da sayan istasyonlar saymayı sürdürür. NAV'da, donmuş ya da kendi
+    // yanıtını bekleyen istasyon zaten saymıyordur. Grubun içinde kendisi de gönderen istasyon için bunu duymadan cümlesi söyler.
+    const deaf = STATIONS.filter((x) => {
+      if (x === s || hears(p, x, s) || m.parts.some((y) => y.station === x)) return false;
+      const state = stateAt(run, x, tx.start).state;
+      return state === 'difs' || state === 'backoff';
+    });
     if (deaf.length > 0 && pt.fresh) body.push(part('duymaz', { stas: list(deaf.map(dev)), sta: dev(s), frame: FRAME_NAME[tx.kind] }));
     const navBy = (i: number) => run.navs.filter((n) => n.by === i).map((n) => n.station);
     const heard = navBy(tx.index);

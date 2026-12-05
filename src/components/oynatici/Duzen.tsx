@@ -268,8 +268,8 @@ export default function Duzen({ rootRef, className, label, onKeyDown, scene, car
           {compact && selected ? (
             <div className="kart-yeri">{card}</div>
           ) : (
-            // Telefonda uzun adım metni kendi kutusunda kayar; klavyeyle de kaydırılabilsin diye kutu odaklanabilir.
-            <div className="aciklama" aria-live="polite" tabIndex={0}>
+            // Telefonda uzun adım metni kendi kutusunda kayar; klavyeyle de kaydırılabilsin diye kutu yalnızca orada odaklanabilir.
+            <div className="aciklama" aria-live="polite" tabIndex={compact ? 0 : undefined}>
               <h2>{step?.baslik}</h2>
               <p>{step?.metin}</p>
             </div>

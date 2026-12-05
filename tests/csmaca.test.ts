@@ -283,6 +283,28 @@ describe('CSMA/CA deneyinin metinleri', () => {
     expect(problems.slice(0, 5)).toEqual([]);
   });
 
+  it('saymayı sürdürür denen istasyon o an gerçekten DIFS bekler ya da sayar; NAV, donma ve yanıt beklemede söylenmez', () => {
+    const problems: string[] = [];
+    ALL.forEach((p, i) => {
+      const e = experiment(p);
+      e.texts.forEach((t, j) => {
+        const m = e.moments[j];
+        if (!m || m.kind !== 'group') return;
+        for (const b of t.body) {
+          if (b.key !== 'duymaz') continue;
+          // Cümle, adını taşıdığı göndericinin çerçevesi başladığı ana aittir.
+          const sender = String(b.vars?.sta).slice(1);
+          const start = m.parts.find((x) => x.station === sender && x.fresh)?.start ?? -1;
+          for (const x of String(b.vars?.stas).split('|').map((y) => y.slice(1) as Station)) {
+            const state = stateAt(e.run, x, start).state;
+            if (state !== 'difs' && state !== 'backoff') problems.push(`${i} adım ${j} ${x} ${state}`);
+          }
+        }
+      });
+    });
+    expect(problems.slice(0, 5)).toEqual([]);
+  });
+
   it('ilk adım ayarları söyler; çarpışma adımı gizli istasyonu, son adım toplam süreyi söyler', () => {
     const e = experiment({ ...CA_LESSON, rts: false });
     const keys = e.texts.map((t) => [t.title.key, ...t.body.map((b) => b.key)]);

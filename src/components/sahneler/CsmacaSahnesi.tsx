@@ -2,7 +2,6 @@ import type { ReactElement } from 'react';
 import { INK, Pick, SIGNAL, type Selection } from '@root101/cizim';
 import {
   counterAt,
-  hears,
   onAirAt,
   placeOf,
   ROWS,
@@ -269,7 +268,8 @@ export default function CsmacaSahnesi({ run, now, selection, title, layout: v, l
     const out: ReactElement[] = [];
     mine.forEach((a, i) =>
       mine.slice(i + 1).forEach((b) => {
-        if (!hears(p, 'ap', a.from) || !(a.start < b.end && b.start < a.end)) return;
+        // AP herkesi duyduğu için havada üst üste binen iki çerçeve AP'de çakışır.
+        if (!(a.start < b.end && b.start < a.end)) return;
         const sp = span(Math.max(a.start, b.start), Math.min(a.end, b.end));
         if (!sp) return;
         const [x0, w] = sp as [number, number];
