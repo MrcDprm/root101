@@ -469,6 +469,75 @@ test.describe('OSI modeli', () => {
   });
 });
 
+test.describe('CSMA/CD', () => {
+  async function open(page: Page) {
+    await page.goto('/csma-cd/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('sekiz adım: iki gönderim çakışır, ikisi de duyar, geri çekilip sırayla gönderir', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(8);
+    const rows = page.locator('.tablo-paneli tbody tr');
+    await expect(rows).toHaveCount(1);
+    for (let i = 0; i < 8; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(150);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csma-cd-${i + 1}.png` });
+    }
+    await expect(page.locator('.sahne [data-odak] text')).toHaveText('t = 1076');
+    await expect(rows.last()).toContainText('Kabloyu boş bulur, göndermeye başlar');
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama p')).toContainText('İki sinyal kablonun 2400. metresinde karşılaşır');
+    await expect(page.locator('.sahne polygon.carpisma')).toHaveCount(1);
+    await expect(rows.last()).toContainText('k = 1, 512 bit süresi bekler');
+    // Kablonun ortasında C'nin bağlantı çizgisi var; kabloya sol ucuna yakın bir yerden tıklanır.
+    await page.locator('.sahne [data-id="kablo"]').click({ position: { x: 30, y: 6 } });
+    const card = page.locator('.panel.bilgi');
+    await expect(card.locator('h3')).toHaveText('Ortak kablo');
+    await expect(card).toContainText('Sinyal 2500 metreyi 125 bit süresinde geçer.');
+    await noViolations(page);
+  });
+
+  test('16 baytlık çerçevede A çakışmayı duymaz; 500 metrede duyar; aynı k yine çakıştırır', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(3).click();
+    await page.locator('.sahne [data-id="istasyon-a"]').click();
+    await expect(card.locator('h3')).toHaveText('A istasyonu');
+    await page.getByRole('radio', { name: '16 bayt' }).click();
+    await expect(page.getByRole('radio', { name: '16 bayt' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(6);
+    await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 4 / 6');
+    await expect(card).toContainText('Çerçeve 16 bayt, göndermesi 128 bit süresi sürer.');
+    await noViolations(page);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csma-cd-deney-kart.png` });
+    await card.locator('.kapat').click();
+    await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('A çakışmayı hiç duymaz');
+    await expect(page.locator('.aciklama p')).toContainText('en az 2 tau, bu kabloda 250 bit süresi, yani 32 bayt');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csma-cd-deney.png` });
+
+    await page.locator('.sahne [data-id="istasyon-b"]').click();
+    await page.getByRole('radio', { name: '500 m', exact: true }).click();
+    await page.getByRole('radio', { name: 'A 0, B 0' }).click();
+    await expect(bar).toHaveCount(9);
+    await card.locator('.kapat').click();
+    await bar.nth(5).click();
+    await expect(page.locator('.aciklama p')).toContainText('A ile B aynı k\'yi seçtiği için');
+    await expect(page.locator('.sahne polygon.carpisma')).toHaveCount(2);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csma-cd-yine.png` });
+
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(bar).toHaveCount(8);
+    await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 6 / 8');
+  });
+});
+
 test.describe('TCP/IP modeli', () => {
   async function open(page: Page) {
     await page.goto('/tcp-ip/');
