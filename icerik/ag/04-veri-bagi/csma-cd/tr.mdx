@@ -1,0 +1,107 @@
+---
+baslik: CSMA/CD
+terim: Carrier Sense Multiple Access with Collision Detection
+karsilik: Taşıyıcı dinlemeli çoklu erişim ve çakışma algılama
+tanim: CSMA/CD, ortak bir kabloyu paylaşan istasyonların klasik Ethernet'te kullandığı erişim yöntemidir. Gönderen önce kabloyu dinler ve boşsa gönderir. Gönderirken başka bir sinyal duyarsa durur, jam sinyali gönderir, rastgele bir süre bekler ve yeniden dener.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: 10 Mbit/s hızında bir Ethernet kablosu 1000 metre uzunluğunda ve sinyal kabloda saniyede 200 000 km gidiyor. Gönderenin her çakışmayı kesin duyabilmesi için çerçeve en az kaç bit olmalıdır?
+  adimlar:
+    - Sinyalin kablonun bir ucundan öbürüne varma süresi tau, 1000 metre bölü saniyede 200 000 km, yani 5 µs.
+    - En kötü durumda öbür uçtaki istasyon, ilk sinyal ona varmadan hemen önce gönderir. Onun sinyali ilk gönderene neredeyse 2 tau sonra, 10 µs'de döner.
+    - Gönderen o ana kadar göndermeyi sürdürmelidir, yoksa çakışmayı duymaz. 10 µs'de 10 Mbit/s hızla 100 bit gider.
+  cevap: Çerçeve en az 100 bit, yani 13 bayt olmalıdır. Ethernet tekrarlayıcıların gecikmesini de hesaba katarak bu sınırı 512 bit, yani 64 bayt koyar.
+sorular:
+  - soru: Bir istasyon gönderirken çakışmayı nasıl anlar?
+    secenekler:
+      - Alıcıdan hata mesajı gelir
+      - Gönderirken kablodaki sinyali dinler ve başka bir sinyal duyar
+      - Çerçevenin FCS alanı tutmaz
+      - Switch ona bir uyarı çerçevesi gönderir
+    dogru: 1
+    aciklama: CSMA/CD'de gönderen, gönderirken de kabloyu dinlemeyi sürdürür. Kablodaki sinyal kendi gönderdiğinden farklıysa başka biri de gönderiyordur, bu çakışmadır.
+  - soru: Bir çerçeve art arda üçüncü kez çakıştı. Gönderen k'yi hangi aralıktan seçer?
+    secenekler:
+      - 0 ile 3
+      - 0 ile 7
+      - 0 ile 15
+      - 1 ile 8
+    dogru: 1
+    aciklama: n. çakışmadan sonra k, 0 ile 2 üzeri n eksi 1 arasından seçilir. Üçüncü çakışmada 2 üzeri 3 eksi 1, yani 7'dir; gönderen k kere 512 bit süresi bekler.
+  - soru: Ethernet'te en kısa çerçevenin 64 bayt olmasının nedeni nedir?
+    secenekler:
+      - Başlık alanlarının toplamı 64 bayttır
+      - Gönderen, çerçeveyi bitirmeden çakışmanın sinyali ona dönebilsin diye
+      - Switch'lerin tablosu 64 baytlık kayıt tutar
+      - Kısa çerçeveler FCS ile denetlenemez
+    dogru: 1
+    aciklama: Gönderen yalnızca gönderirken çakışmayı duyabilir. Sinyalin kablonun öbür ucuna gidip dönmesi en fazla 512 bit süresi sürecek biçimde ağın boyu sınırlanır ve çerçeve en az bu kadar sürer.
+  - soru: Switch'e full duplex bağlı bir bilgisayar CSMA/CD kullanır mı?
+    secenekler:
+      - Evet, her çerçeveden önce kabloyu dinler
+      - Hayır, her yön ayrı bir hat olduğu için çakışma olmaz
+      - Yalnızca yayın çerçevelerinde kullanır
+      - Yalnızca switch'in tablosu doluyken kullanır
+    dogru: 1
+    aciklama: Full duplex bağlantıda gönderme ve alma ayrı tellerdedir ve hatta yalnızca iki cihaz vardır. Çakışma olamayacağı için CSMA/CD kapalıdır.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '6.3.2'
+    baslik: Random Access Protocols
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '4.3.2'
+    baslik: Classic Ethernet MAC Sublayer Protocol
+  - eser: IEEE 802.3
+    baslik: Ethernet
+cihazlar:
+  istasyon-a:
+    ad: A istasyonu
+    rol: Kablonun sol ucunda, C'ye bir çerçeve gönderiyor. Göndermeden önce kabloyu dinler, gönderirken de dinlemeyi sürdürür.
+  istasyon-b:
+    ad: B istasyonu
+    rol: Kablonun sağ ucunda, o da C'ye bir çerçeve gönderiyor. A'ya uzak olduğu için A'nın sinyali ona geç varır.
+  istasyon-c:
+    ad: C istasyonu
+    rol: Kablonun ortasında, iki çerçevenin de alıcısı. İki sinyal ona aynı anda gelirse üst üste biner ve C ikisini de bozuk alır.
+  kablo:
+    ad: Ortak kablo
+    rol: Klasik Ethernet'teki gibi bütün istasyonların paylaştığı tek hat. Aynı anda yalnızca bir istasyon başarıyla gönderebilir. Bir hub'a bağlı cihazlar da böyle tek bir çakışma alanındadır.
+adimlar:
+  dinle:
+    baslik: Önce kabloyu dinle
+    metin: A, B ve C aynı {uzunluk} metrelik kabloya bağlı. A ile B'nin C'ye gönderecek {bayt} baytlık birer çerçevesi var. 10 Mbit/s'te bir bit süresi 0,1 µs'dir ve çerçeveyi göndermek {cerceve} bit süresi sürer. CSMA/CD'de gönderen önce kabloyu dinler; A kabloyu boş bulur ve göndermeye başlar. Şemada yatay eksen kablodur, zaman aşağı akar.
+  b-dinler:
+    baslik: B kabloyu boş sanar
+    metin: Sinyal kabloda bir bit süresinde 20 metre gider, A'nın sinyalinin B'ye varması {tau} bit süresi sürer. B {bBasla}. bit süresinde kabloyu dinler. A'nın sinyali henüz ona varmamıştır, kablo boş görünür ve B de göndermeye başlar. Dinlemek çakışmayı azaltır ama yayılma gecikmesi yüzünden tamamen önleyemez.
+  b-algilar:
+    baslik: B çakışmayı ilk duyan olur
+    metin: İki sinyal kablonun {carpismaYeri}. metresinde karşılaşır ve üst üste biner; kırmızı bölge çakışmadır. A'nın sinyali {tau}. bit süresinde B'ye varır. B gönderirken kabloda başka bir sinyal duyar, bu çakışmanın işaretidir. B göndermeyi keser, herkes fark etsin diye 32 bitlik jam sinyali gönderir ve {bJam}. bit süresinde susar.
+  a-algilar:
+    baslik: A da çakışmayı duyar
+    metin: B'nin sinyali {aAlgilar}. bit süresinde A'ya varır. A o sırada hala göndermektedir; {cerceve} bit süresi sürecek çerçevesinin {aAlgilar} bit süresini göndermiştir. Çakışmayı duyar, göndermeyi keser, jam gönderir ve {aJam}. bit süresinde susar. C iki sinyali üst üste, bozuk aldı; iki çerçeve de yeniden gönderilecek.
+  a-fark-etmez:
+    baslik: A çakışmayı hiç duymaz
+    metin: A'nın çerçevesi yalnızca {cerceve} bit süresi sürdü. B'nin sinyali A'ya {aAlgilar}. bit süresinde vardığında A çoktan susmuştu ve gönderimin başarılı olduğunu sanır. Oysa C iki sinyali üst üste aldı ve çerçeve kayboldu; bunu ancak TCP gibi bir üst katman fark eder. Gönderen en az 2 tau, bu kabloda {enAz} bit süresi, yani {enAzBayt} bayt göndermeyi sürdürmelidir; Ethernet en kısa çerçeveyi bu yüzden 64 bayt yapar.
+  geri-cekilme:
+    baslik: Rastgele bir süre beklemek
+    metin: İkisi de hemen yeniden gönderse yine çakışırlardı. Bu yüzden ikili üstel geri çekilme kullanılır. n. çakışmadan sonra her gönderen 0 ile 2 üzeri n eksi 1 arasında rastgele bir k seçer ve k kere 512 bit süresi bekler; ilk çakışmada k 0 ya da 1'dir. A {k1a} seçti ve {bekle1a} bit süresi bekler, B {k1b} seçti ve {bekle1b} bit süresi bekler. Bekleme bitince kabloyu yeniden dinlerler, kablo doluysa boşalmasını beklerler.
+  geri-cekilme-tek:
+    baslik: Yalnızca B yeniden dener
+    metin: Çakışmayı yalnızca B duydu, bu yüzden yalnızca B geri çekilir. İlk çakışmadan sonra k 0 ya da 1'dir; B {k1b} seçti ve {bekle1b} bit süresi bekler. Bekleme bitince kabloyu dinler, kablo doluysa boşalmasını bekler ve sonra gönderir. A'nın çerçevesi ise kayıp kalır.
+  yine-carpisir:
+    baslik: Aynı k, yine çakışma
+    metin: A ile B aynı k'yi seçtiği için bekledikten sonra yine birbirinin sinyalini görmeden gönderdiler ve yeniden çakıştılar. İkisi de çakışmayı duyar, jam gönderir ve susar. Bu, ikinci çakışmadır.
+  ikinci-geri-cekilme:
+    baslik: Aralık iki katına çıkar
+    metin: İkinci çakışmadan sonra k 0 ile 3 arasından seçilir. Her yeni çakışmada aralık iki katına çıkar ve iki gönderenin aynı k'yi seçme olasılığı azalır. A {k2a} seçti ve {bekle2a} bit süresi bekler, B {k2b} seçti ve {bekle2b} bit süresi bekler. On çakışmadan sonra aralık büyümez, on altı denemeden sonra gönderen vazgeçer.
+  ilk-basari:
+    baslik: Önce {ilk} gönderir
+    metin: Kabloyu ilk boş bulan {ilk} istasyonu çerçevesini baştan sona gönderir. Bu sefer kabloda başka sinyal yoktur, çakışma olmaz ve C çerçeveyi eksiksiz alır.
+  erteler:
+    baslik: Kablo dolu, {ikinci} bekler
+    metin: '{ikinci} istasyonunun beklemesi {hazir}. bit süresinde doldu. Kabloyu dinledi ama {ilk} istasyonunun sinyali hala kablodaydı. Gönderen kablo boşalana kadar dinlemeyi sürdürür ve {basla}. bit süresinde kablo boşalınca hemen gönderir.'
+  son-gonderim:
+    baslik: Son gönderim
+    metin: Son olarak {son} istasyonu çerçevesini gönderir. Kablo boş olduğu için çakışma olmaz ve C çerçeveyi eksiksiz alır. Bugün switch'e full duplex bağlı cihazlarda her yön ayrı bir hat olduğu için çakışma olmaz ve CSMA/CD kullanılmaz.
+---

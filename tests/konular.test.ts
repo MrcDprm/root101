@@ -23,6 +23,8 @@ import { bitWidth, labelPosition, labelWidth, rowRect, SIGNAL_NARROW, SIGNAL_ROW
 import { focusIds, stepFocusRects, tagScaleFor } from '../src/lib/odak.ts';
 import { labName, labVariants, runStackLab } from '../src/lib/yigin-deney.ts';
 import { JOBS, mapping, mappingShapes, MAP, MAPPING_PARTS, nameWidth, protoWidth, tcpBox, tcpipPart, TCPIP_LAYERS } from '../src/lib/esleme.ts';
+import { csma, CSMA_NARROW, CSMA_VARIANTS, CSMA_WIDE, ticks, viewHeightOf } from '../src/lib/csma.ts';
+import { CSMA_PARTS } from '../src/components/sahneler/CarpismaSahnesi.tsx';
 import { fill } from '../src/i18n/ui.ts';
 
 const LANGS = ['tr', 'en'] as const;
@@ -46,7 +48,9 @@ const stepIdsOf = (topic: NetworkTopic): readonly string[] =>
       ? [...new Set(labVariants(topic.lab).flatMap((l) => runStackLab(l).timeline.steps.map((s) => s.id)))]
       : topic.kind === 'esleme'
         ? [...new Set(JOBS.flatMap((j) => mapping(j).timeline.steps.map((s) => s.id)))]
-        : topic.timeline.steps.map((s) => s.id);
+        : topic.kind === 'carpisma'
+          ? [...new Set(CSMA_VARIANTS.flatMap((p) => csma(p).timeline.steps.map((s) => s.id)))]
+          : topic.timeline.steps.map((s) => s.id);
 
 describe.each(topics.map((t) => [t.slug, t] as const))('%s metinleri', (_slug, topic) => {
   const ids = stepIdsOf(topic);
@@ -483,6 +487,50 @@ describe.each(mappingRuns)('%s eşlemesi', (_name, topic, job) => {
     expect(out).toEqual([]);
     expect(findOverlaps(boxes)).toEqual([]);
     expect(TCPIP_LAYERS.flatMap((l) => findOverlaps(inner[l] ?? []))).toEqual([]);
+  });
+});
+
+const collisionRuns = topics.flatMap((t) => (t.kind === 'carpisma' ? CSMA_VARIANTS.map((p) => [`${t.slug} ${p.length} m ${p.frame} B k ${p.pick.join('-')}`, t, p] as const) : []));
+
+describe.each(collisionRuns)('%s', (_name, topic, params) => {
+  const lab = csma(params);
+  const states = resolveStates(lab.timeline);
+
+  it.each(LANGS)('%s metninde her adımın başlığı ve metni bu ayarla eksiksiz doluyor', (lang) => {
+    const text = readText(topic.textPath, lang);
+    const left = lab.timeline.steps.flatMap((st) => {
+      const t = text.adimlar[st.id];
+      return t ? [fill(t.baslik, lab.vars), fill(t.metin, lab.vars)].filter((x) => /[{}]/.test(x) || STYLE.test(x)) : [`${st.id}: metin yok`];
+    });
+    expect(left).toEqual([]);
+  });
+
+  it('her adımın verisi geçerli: saat ileri gider ve şemanın içinde kalır', () => {
+    const clocks = states.map((s) => Number(s.saat?.now));
+    expect(clocks.every((c, i) => Number.isFinite(c) && c >= 0 && c <= lab.run.end && (i === 0 || c > (clocks[i - 1] ?? 0)))).toBe(true);
+    const kinds = states.flatMap((s) => Object.values(s).map((e) => String(e.kind)));
+    expect(kinds.filter((k) => k !== 'vars' && k !== 'clock')).toEqual([]);
+  });
+
+  it.each([
+    ['geniş', CSMA_WIDE],
+    ['dar', CSMA_NARROW],
+  ] as const)('%s düzende zaman çentiklerinin yazıları üst üste binmiyor ve sol kenara sığıyor', (_n, v) => {
+    const marks = ticks(lab.run.end, v);
+    const rects = marks.map((t) => {
+      const width = String(t).length * v.tickFont * 0.6;
+      const y = v.top + (t / lab.run.end) * v.height;
+      return { x: v.left - 8 - width, y: y - v.tickFont + 4, width, height: v.tickFont };
+    });
+    expect(marks.length).toBeGreaterThan(2);
+    expect(marks.length).toBeLessThanOrEqual(v.maxTicks + 1);
+    expect(rects.every((r) => r.x >= 2 && r.y + r.height <= viewHeightOf(v))).toBe(true);
+    expect(rects.every((r, i) => i === 0 || r.y >= (rects[i - 1]?.y ?? 0) + (rects[i - 1]?.height ?? 0))).toBe(true);
+  });
+
+  it.each(LANGS)('%s metninde istasyonların ve kablonun kartı var', (lang) => {
+    const text = readText(topic.textPath, lang);
+    expect(CSMA_PARTS.filter((id) => !text.cihazlar[id])).toEqual([]);
   });
 });
 
