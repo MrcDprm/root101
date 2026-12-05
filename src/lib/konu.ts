@@ -8,6 +8,7 @@ import type { SequenceSpec } from './sira.ts';
 import type { StackSpec } from './yigin.ts';
 import type { StackLab } from './yigin-deney.ts';
 import type { Job, MappingSpec } from './esleme.ts';
+import type { CsmaParams } from './csma.ts';
 
 // Her konunun ortak kısmı. Metinler aynı klasördeki tr.mdx ve en.mdx'tedir.
 interface BaseTopic {
@@ -73,6 +74,14 @@ export interface MappingTopic extends BaseTopic {
   readonly lab: Job;
 }
 
-export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic;
+// Ortak kabloda çakışmayı uzay-zaman şemasıyla anlatan konu, CSMA/CD; adımlar benzetimden üretilir.
+export interface CollisionTopic extends BaseTopic {
+  readonly kind: 'carpisma';
+  readonly timeline: Timeline;
+  readonly lab: CsmaParams;
+  readonly frames?: undefined;
+}
+
+export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -5,6 +5,7 @@ import HesapOynatici from '@/components/oynatici/HesapOynatici.tsx';
 import SiraOynatici from '@/components/oynatici/SiraOynatici.tsx';
 import YiginOynatici from '@/components/oynatici/YiginOynatici.tsx';
 import EslemeOynatici from '@/components/oynatici/EslemeOynatici.tsx';
+import CarpismaOynatici from '@/components/oynatici/CarpismaOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -170,6 +171,18 @@ const extras = {
           lab={topic.lab}
           stepTexts={topic.lab ? text.adimlar : {}}
           extras={extras}
+        />
+      ) : topic.kind === 'carpisma' ? (
+        <CarpismaOynatici
+          client:load
+          timeline={topic.timeline}
+          steps={steps}
+          ui={t}
+          sceneTitle={sceneTitle}
+          parts={text.cihazlar}
+          extras={extras}
+          lab={topic.lab}
+          stepTexts={text.adimlar}
         />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
