@@ -180,6 +180,23 @@ describe('VLAN deneyinin metinleri', () => {
     expect(lab.texts.map((t) => render(t.title))).toContain("Çerçeve başka VLAN'a sızar");
     expect(lab.texts.at(-1)?.body.map(render).join(' ')).toContain('Yayını alanlar: Router ve D.');
   });
+
+  it('router başlığı hiçbir birleşimde aynı VLAN arasında yönlendirir demez; sızıntıyla gelen paket geri gönderilir', () => {
+    const same: string[] = [];
+    for (const v of variants) {
+      for (const t of experiment(v.params, v.action).texts)
+        if (t.title.key === 'b-yonlendir' && t.title.vars?.a === t.title.vars?.b) same.push(JSON.stringify(v));
+    }
+    expect(same.slice(0, 3)).toEqual([]);
+    // D'nin çerçevesi SW2'den etiketsiz çıkar, SW1'de VLAN 10'a düşer; router onu A'nın VLAN'ına geri gönderir.
+    const lab = experiment({ access: { a: 10, b: 10, c: 10, d: 20 }, allowed: '10,20', native: { sw1: 10, sw2: 20 } }, { kind: 'ping', from: 'd', to: 'a' });
+    const render = (p: { key: string; vars?: Record<string, string | number> }) => renderPart(p, vlanLabTexts.tr.steps, NAMES, vlanLabTexts.tr.and);
+    expect(lab.texts.map((t) => render(t.title))).toContain('Router paketi aynı VLAN 10 içine geri gönderir');
+    const body = lab.texts.map((t) => t.body.map(render).join(' ')).join(' ');
+    expect(body).toContain("çerçeve bu VLAN'a sızıntıyla düştüğü için");
+    expect(body).not.toContain('hedef IP başka ağda');
+    expect(lab.timeline.steps.map((s) => s.id).every((id) => /^deney-(basla|dalga-\d+)$/.test(id))).toBe(true);
+  }, 120_000);
 });
 
 describe('VLAN şemasının yerleşimi', () => {

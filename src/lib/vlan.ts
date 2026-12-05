@@ -361,7 +361,7 @@ function waveText(run: VlanRun, wave: number): LabText {
       body.push(part(h.tag === null ? 'sw-trunk-native' : 'sw-trunk-etiket', { sw: dev(s), port, vlan }));
       if (h.to === 'router') {
         if (h.outcome === 'drop') body.push(part('router-native'));
-        else if (h.outcome === 'accept') body.push(part(run.action.kind === 'broadcast' ? 'router-yayin' : 'router-alir', { vlan }));
+        else if (h.outcome === 'accept') body.push(part(run.action.kind === 'broadcast' ? 'router-yayin' : sameNetwork(run, vlan) ? 'router-alir-ayni' : 'router-alir', { vlan }));
         else body.push(part('router-atar', { vlan }));
         continue;
       }
@@ -380,13 +380,19 @@ function waveText(run: VlanRun, wave: number): LabText {
   return { title: waveTitle(run, hops), body };
 }
 
+// Ping'in hedefi, router'ın çerçeveyi aldığı VLAN'ın ağında mı? Ancak native VLAN sızıntısıyla olur.
+const sameNetwork = (run: VlanRun, vlan: number) => run.action.kind === 'ping' && run.params.access[run.action.to] === vlan;
+
 function waveTitle(run: VlanRun, hops: readonly Hop[]): TextPart {
   const sender = hops[0]?.from;
   if (sender && isHost(sender)) return part('b-gonder', { from: dev(sender) });
   if (sender === 'router') {
     // Router paketi geldiği alt arayüzün VLAN'ından hedefin VLAN'ına geçirir.
-    const inbound = run.hops.find((h) => h.to === 'router' && h.outcome === 'accept');
-    return part('b-yonlendir', { a: inbound?.tag ?? '', b: hops[0]?.vlan ?? '' });
+    const inbound = run.hops.find((h) => h.to === 'router' && h.outcome === 'accept')?.tag;
+    const out = hops[0]?.vlan;
+    // Sızıntıyla hedefin kendi VLAN'ından gelen paket aynı alt arayüzden geri çıkar; iki VLAN arasında yönlendirme yoktur.
+    if (inbound === out) return part('b-yonlendir-ayni', { vlan: out ?? '' });
+    return part('b-yonlendir', { a: inbound ?? '', b: out ?? '' });
   }
   if (hops.some((h) => h.arrived !== null && h.arrived !== h.vlan)) return part('b-sizinti');
   if (hops.some((h) => h.outcome === 'blocked' || h.outcome === 'drop')) return part('b-durur');
@@ -413,7 +419,7 @@ export interface VlanLab {
 // Deney: ayarlar ve bir işlem; ilk adım ayarları anlatır, sonra her dalga bir adım.
 export function experiment(p: VlanParams, action: VlanAction, prefix = 'deney-'): VlanLab {
   const run = simulate(p, action, prefix);
-  const ids = ['deney-basla', ...Array.from({ length: run.waves }, (_, i) => `deney-dalga-${'abcdefghijkl'[i]}`)];
+  const ids = ['deney-basla', ...Array.from({ length: run.waves }, (_, i) => `deney-dalga-${i + 1}`)];
   return { run, plan: plan([run]), timeline: clockTimeline(ids), texts: [startText(run), ...Array.from({ length: run.waves }, (_, i) => waveText(run, i))] };
 }
 
