@@ -682,6 +682,89 @@ test.describe('Spanning Tree', () => {
   });
 });
 
+test.describe('Kablosuz LAN ve CSMA/CA', () => {
+  async function open(page: Page) {
+    await page.goto('/csma-ca/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('on adım: DIFS ve backoff, RTS ile NAV, gizli C CTS ile susar, üç çerçeve de ulaşır', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(10);
+    for (let i = 0; i < 10; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(1700);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csmaca-${i + 1}.png` });
+    }
+    // A'nın el sıkışması: RTS ve CTS çizelgede, Wireshark'ta CTS'in Duration alanı.
+    await bar.nth(2).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.sahne [data-id^="cerceve-"]')).toHaveCount(2);
+    await openTab(page, 'Wireshark');
+    await expect(page.locator('.wireshark h3')).toContainText('10 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('Duration: 324 microseconds');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="c"]').click();
+    const card = page.locator('.panel.bilgi');
+    await expect(card.locator('h3')).toHaveText('C istasyonu');
+    await expect(card).toContainText('Şu an: NAV');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    // RTS çerçevesine tıklanınca kartta 802.11 katmanı görünür.
+    await page.locator('.sahne [data-id="cerceve-0"]').click();
+    await expect(card).toContainText('IEEE 802.11 Request-to-send');
+    await card.locator('.kapat').click();
+    await bar.last().click();
+    await expect(page.locator('.aciklama p')).toContainText('1464 µs');
+  });
+
+  test('RTS/CTS kapalıyken gizli istasyonlar çarpışır, C yakındayken çarpışma olmaz, kayıp ACK yeniden denenir', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="ap"]').click();
+    await expect(card.locator('h3')).toHaveText('Erişim noktası');
+    await page.getByRole('radio', { name: 'Kapalı' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(13);
+    await bar.nth(2).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('A ve C');
+    await expect(page.locator('.aciklama p')).toContainText('Gizli istasyon sorunu budur.');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csmaca-carpisma.png` });
+    await noViolations(page);
+    await bar.last().click();
+    await expect(page.locator('.aciklama p')).toContainText('toplam süre 3000 µs');
+
+    // C, A'nın menziline taşınınca hiç çarpışma olmaz.
+    await page.locator('.sahne [data-id="c"]').click();
+    await page.getByRole('radio', { name: "A'nın menzili içinde" }).click();
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(7);
+    await bar.nth(2).click();
+    await page.waitForTimeout(1700);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csmaca-yakin.png` });
+
+    // A'nın ilk ACK'i bozulur: A yeniden dener, AP kopyayı tanır.
+    await page.locator('.sahne [data-id="a"]').click();
+    await page.getByRole('radio', { name: 'Kaybolur' }).click();
+    await card.locator('.kapat').click();
+    await bar.nth(2).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama p')).toContainText('ACK A istasyonuna bozuk ulaştı');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csmaca-ack.png` });
+    await bar.nth(4).click();
+    await expect(page.locator('.aciklama p')).toContainText('kopyayı atar');
+
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(bar).toHaveCount(10);
+  });
+});
+
 test.describe('TCP/IP modeli', () => {
   async function open(page: Page) {
     await page.goto('/tcp-ip/');
