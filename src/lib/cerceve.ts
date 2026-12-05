@@ -25,7 +25,8 @@ export interface FieldDef {
     | 'tcp-checksum'
     | 'udp-length'
     | 'udp-checksum'
-    | 'tls-length';
+    | 'tls-length'
+    | 'eth-length';
   // Wireshark'taki satırın iki noktadan sonraki kısmı; verilmezse değer ve adı yazılır.
   readonly show?: (value: number) => string;
   // Başlık yapısı çiziminde kutudaki kısa ad; verilmezse name kullanılır.
@@ -138,6 +139,138 @@ const DOT1Q: LayerDef = {
       tr: 'Etiketten sonra çerçevenin asıl Type alanı, içinde hangi protokolün taşındığı.',
       en: 'The original Type field of the frame after the tag, which protocol it carries.',
     },
+  ],
+};
+
+// IEEE 802.3 çerçevesi: Type yerine uzunluk taşır. Spanning Tree BPDU'ları bu biçimde ve LLC başlığıyla gider.
+const ETHERNET_8023: LayerDef = {
+  key: 'eth8023',
+  title: (v) => `IEEE 802.3 Ethernet, Src: ${v.src}, Dst: ${v.dst}`,
+  fields: [
+    {
+      key: 'dst',
+      name: 'Destination',
+      bytes: 6,
+      format: 'mac',
+      tr: "Spanning Tree'nin çoklu yayın adresi 01:80:c2:00:00:00. Bu adrese gelen çerçeveyi switch iletmez, kendisi işler.",
+      en: 'The Spanning Tree multicast address 01:80:c2:00:00:00. A switch does not forward a frame sent to this address, it processes it itself.',
+    },
+    {
+      key: 'src',
+      name: 'Source',
+      bytes: 6,
+      format: 'mac',
+      tr: "BPDU'yu gönderen portun MAC adresi.",
+      en: 'MAC address of the port that sent the BPDU.',
+    },
+    {
+      key: 'length',
+      name: 'Length',
+      bytes: 2,
+      format: 'uint',
+      compute: 'eth-length',
+      tr: "Bu alan 1500'den küçükse Type değil, ardından gelen verinin bayt sayısıdır; çerçeve IEEE 802.3 biçimindedir.",
+      en: 'When this field is below 1500 it is not a Type but the number of bytes that follow; the frame is in IEEE 802.3 format.',
+    },
+  ],
+};
+
+const LLC: LayerDef = {
+  key: 'llc',
+  title: (v) => `Logical-Link Control, DSAP: ${v.dsap === 0x42 ? 'Spanning Tree BPDU' : v.dsap}, SSAP: ${v.ssap === 0x42 ? 'Spanning Tree BPDU' : v.ssap}`,
+  fields: [
+    {
+      key: 'dsap',
+      name: 'DSAP',
+      bytes: 1,
+      format: 'hex',
+      names: { 0x42: 'Spanning Tree BPDU' },
+      tr: 'Verinin hangi protokole gittiği. 0x42 Spanning Tree demektir.',
+      en: 'Which protocol the data goes to. 0x42 means Spanning Tree.',
+    },
+    {
+      key: 'ssap',
+      name: 'SSAP',
+      bytes: 1,
+      format: 'hex',
+      names: { 0x42: 'Spanning Tree BPDU' },
+      tr: 'Verinin hangi protokolden geldiği; burada da Spanning Tree.',
+      en: 'Which protocol the data comes from; here also Spanning Tree.',
+    },
+    {
+      key: 'control',
+      name: 'Control field',
+      bytes: 1,
+      format: 'hex',
+      names: { 0x03: 'U, func=UI' },
+      tr: 'Bağlantısız, numarasız bilgi çerçevesi. Alındı onayı yoktur.',
+      en: 'A connectionless, unnumbered information frame. There is no acknowledgement.',
+    },
+  ],
+};
+
+const STP_TIME = (n: number) => `${n / 256}`;
+const bridgeParts = (who: 'Root' | 'Bridge') =>
+  [
+    {
+      key: 'prio',
+      short: 'Priority',
+      bits: 4,
+      tr: `${who === 'Root' ? 'Root' : 'Gönderen'} switch'in önceliği, 4096'nın katı. Küçük olan kazanır.`,
+      en: `Priority of the ${who === 'Root' ? 'root' : 'sending'} switch, a multiple of 4096. The lower one wins.`,
+    },
+    {
+      key: 'ext',
+      short: 'Sys ID Ext',
+      bits: 12,
+      tr: "Sistem kimliği uzantısı: Cisco buraya VLAN numarasını yazar, VLAN 1'de 1.",
+      en: 'System ID extension: Cisco writes the VLAN number here, 1 for VLAN 1.',
+    },
+  ] as const;
+
+const STP_BPDU: LayerDef = {
+  key: 'stp',
+  title: () => 'Spanning Tree Protocol',
+  fields: [
+    { key: 'proto', name: 'Protocol Identifier', bytes: 2, format: 'hex', names: { 0: 'Spanning Tree Protocol' }, tr: 'Her zaman 0.', en: 'Always 0.' },
+    { key: 'version', name: 'Protocol Version Identifier', bytes: 1, format: 'uint', names: { 0: 'Spanning Tree' }, tr: "0 klasik STP'dir, 802.1D.", en: '0 is classic STP, 802.1D.' },
+    { key: 'type', name: 'BPDU Type', bytes: 1, format: 'hex', names: { 0: 'Configuration' }, tr: 'Configuration BPDU: root seçimi ve yol maliyeti bilgisini taşır.', en: 'Configuration BPDU: carries the root election and path cost information.' },
+    { key: 'flags', name: 'BPDU flags', bytes: 1, format: 'hex', tr: 'Topoloji değişikliği bayrakları; burada değişiklik yok.', en: 'Topology change flags; no change here.' },
+    {
+      key: 'rootPrio',
+      name: 'Root Bridge Priority',
+      bytes: 2,
+      format: 'uint',
+      show: (n) => `${n & 0xf000}, System ID Extension: ${n & 0xfff}`,
+      parts: bridgeParts('Root'),
+      tr: "Gönderenin root sandığı switch'in önceliği.",
+      en: 'Priority of the switch the sender believes is the root.',
+    },
+    { key: 'rootMac', name: 'Root Bridge System ID', bytes: 6, format: 'mac', tr: "Root sanılan switch'in MAC adresi. Öncelikler eşitse küçük MAC adresi kazanır.", en: 'MAC address of the believed root. When priorities are equal, the lower MAC address wins.' },
+    { key: 'cost', name: 'Root Path Cost', bytes: 4, format: 'uint', tr: "Gönderenin root'a toplam yol maliyeti. Root kendisi 0 yazar.", en: 'Total path cost from the sender to the root. The root itself writes 0.' },
+    {
+      key: 'bridgePrio',
+      name: 'Bridge Priority',
+      bytes: 2,
+      format: 'uint',
+      show: (n) => `${n & 0xf000}, System ID Extension: ${n & 0xfff}`,
+      parts: bridgeParts('Bridge'),
+      tr: "BPDU'yu gönderen switch'in önceliği.",
+      en: 'Priority of the switch that sent the BPDU.',
+    },
+    { key: 'bridgeMac', name: 'Bridge System ID', bytes: 6, format: 'mac', tr: "BPDU'yu gönderen switch'in MAC adresi.", en: 'MAC address of the switch that sent the BPDU.' },
+    {
+      key: 'port',
+      name: 'Port identifier',
+      bytes: 2,
+      format: 'hex',
+      tr: 'Gönderen portun kimliği: önce port önceliği 128, sonra port numarası. Maliyet ve Bridge ID eşitse küçük olan kazanır.',
+      en: 'ID of the sending port: first the port priority 128, then the port number. When cost and Bridge ID are equal, the lower one wins.',
+    },
+    { key: 'age', name: 'Message Age', bytes: 2, format: 'uint', show: STP_TIME, tr: "BPDU root'tan çıkalı kaç switch geçti; her switch 1 ekler.", en: 'How many switches the BPDU has passed since it left the root; each switch adds 1.' },
+    { key: 'maxAge', name: 'Max Age', bytes: 2, format: 'uint', show: STP_TIME, tr: 'BPDU bu kadar saniye gelmezse bilgi eskir ve port yeniden hesaplanır.', en: 'If no BPDU arrives for this many seconds, the information expires and the port is recalculated.' },
+    { key: 'hello', name: 'Hello Time', bytes: 2, format: 'uint', show: STP_TIME, tr: "Root'un BPDU gönderme aralığı, saniye.", en: 'How often the root sends a BPDU, in seconds.' },
+    { key: 'delay', name: 'Forward Delay', bytes: 2, format: 'uint', show: STP_TIME, tr: 'Port iletmeye başlamadan önce listening ve learning durumlarında bu kadar saniye bekler.', en: 'A port waits this many seconds in each of the listening and learning states before it forwards.' },
   ],
 };
 
@@ -824,6 +957,9 @@ const TLS: LayerDef = {
 export const LAYERS: Readonly<Record<string, LayerDef>> = {
   eth: ETHERNET,
   dot1q: DOT1Q,
+  eth8023: ETHERNET_8023,
+  llc: LLC,
+  stp: STP_BPDU,
   arp: ARP,
   ipv4: IPV4,
   ipv6: IPV6,
@@ -965,7 +1101,7 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
   };
   const layerBytes = (layer: number) => bytes.slice(layerStart[layer], layerStart[layer + 1]);
   // Sıra önemli: uzunluk ve bayraklar önce, sağlama toplamları en son yazılır.
-  const order = ['tls-length', 'ipv4-length', 'ipv6-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'ipv4-checksum', 'icmp-checksum'] as const;
+  const order = ['eth-length', 'tls-length', 'ipv4-length', 'ipv6-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'ipv4-checksum', 'icmp-checksum'] as const;
   for (const kind of order) {
     frame.forEach((spec, layer) => {
       const def = LAYERS[spec.layer];
@@ -975,6 +1111,7 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
         if (kind === 'ipv4-length') write(layer, f.key, bytes.length - start);
         if (kind === 'ipv6-length') write(layer, f.key, bytes.length - (layerStart[layer + 1] as number));
         if (kind === 'tls-length') write(layer, f.key, bytes.length - (layerStart[layer + 1] as number));
+        if (kind === 'eth-length') write(layer, f.key, bytes.length - (layerStart[layer + 1] as number));
         if (kind === 'ipv4-checksum') write(layer, f.key, checksumOf(layerBytes(layer)));
         // ICMP toplamı mesajın sonuna kadar gider; içindeki eski paketin baytları önce yerine yazılmış olmalı.
         if (kind === 'icmp-checksum') write(layer, f.key, checksumOf(bytes.slice(start)));

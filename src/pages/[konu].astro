@@ -7,6 +7,7 @@ import YiginOynatici from '@/components/oynatici/YiginOynatici.tsx';
 import EslemeOynatici from '@/components/oynatici/EslemeOynatici.tsx';
 import CarpismaOynatici from '@/components/oynatici/CarpismaOynatici.tsx';
 import VlanOynatici from '@/components/oynatici/VlanOynatici.tsx';
+import StpOynatici from '@/components/oynatici/StpOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -187,6 +188,8 @@ const extras = {
         />
       ) : topic.kind === 'vlan' ? (
         <VlanOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'stp' ? (
+        <StpOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

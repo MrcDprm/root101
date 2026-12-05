@@ -89,6 +89,13 @@ export interface VlanTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
-export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic | VlanTopic;
+// Dört switch ile Spanning Tree'yi anlatan konu; adımlar ve deney src/lib/stp.ts benzetiminden gelir.
+export interface StpTopic extends BaseTopic {
+  readonly kind: 'stp';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic | VlanTopic | StpTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
