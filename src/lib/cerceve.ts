@@ -869,6 +869,129 @@ function dhcpOptions(list: FieldValue | undefined): EncodedOption[] {
   });
 }
 
+// BGP UPDATE mesajı, RFC 4271 ve 4 baytlık AS numaraları için RFC 6793. Uzunluğu içeriğine göre değiştiği için
+// alanları elle sıralanır. values: withdrawn geri çekilen önek, path AS_PATH, nexthop NEXT_HOP, nlri duyurulan önek;
+// örneğin { withdrawn: '', path: '64501 64500', nexthop: '10.0.1.1', nlri: '203.0.113.0/24' }. Boş değer o kısmın
+// mesajda olmadığını söyler: yalnızca geri çekme taşıyan mesajda yol özellikleri ve NLRI yoktur.
+export const BGP_UPDATE = 'bgp-update';
+
+interface EncodedPart {
+  readonly key: string;
+  readonly bytes: number[];
+  readonly line: string;
+  readonly tr: string;
+  readonly en: string;
+}
+
+// Önek, uzunluk baytı ve ağ adresinin yalnızca gereken baytlarıyla yazılır: /24 için 3 bayt, /25 için 4 bayt.
+function prefixBytes(prefix: string, where: string): number[] {
+  const [addr = '', lenText = ''] = prefix.split('/');
+  const len = Number(lenText);
+  if (!Number.isInteger(len) || len < 0 || len > 32) throw new FrameError(`${where}: geçersiz önek ${prefix}`);
+  return [len, ...ipv4Bytes(addr, where).slice(0, Math.ceil(len / 8))];
+}
+
+function bgpUpdate(values: Readonly<Record<string, FieldValue>>): EncodedPart[] {
+  const text = (key: string) => {
+    const v = values[key];
+    if (typeof v !== 'string') throw new FrameError(`${BGP_UPDATE}.${key}: değer eksik`);
+    return v;
+  };
+  const withdrawn = text('withdrawn');
+  const path = text('path');
+  const nexthop = text('nexthop');
+  const nlri = text('nlri');
+  if ((nlri === '') !== (path === '' && nexthop === '')) throw new FrameError(`${BGP_UPDATE}: NLRI yol özellikleriyle birlikte verilir`);
+  if (withdrawn === '' && nlri === '') throw new FrameError(`${BGP_UPDATE}: mesaj boş`);
+  const wd = withdrawn === '' ? [] : prefixBytes(withdrawn, `${BGP_UPDATE}.withdrawn`);
+  const asns = path === '' ? [] : path.split(' ').map(Number);
+  const attrs: EncodedPart[] = [];
+  if (nlri !== '') {
+    if (asns.length === 0 || asns.length > 255) throw new FrameError(`${BGP_UPDATE}.path: geçersiz yol ${path}`);
+    attrs.push(
+      {
+        key: 'origin',
+        // Bayrak 0x40: herkesin tanıdığı, aktarılan özellik. Tür 1, uzunluk 1, değer 0 yani IGP.
+        bytes: [0x40, 1, 1, 0],
+        line: 'Path Attribute - ORIGIN: IGP',
+        tr: 'Önekin nereden geldiği: IGP, yani önek sahibi AS onu kendi ağından duyurdu.',
+        en: 'Where the prefix came from: IGP, the owner AS announced it from its own network.',
+      },
+      {
+        key: 'aspath',
+        bytes: [0x40, 2, 2 + 4 * asns.length, 2, asns.length, ...asns.flatMap((n) => uintBytes(n, 4, `${BGP_UPDATE}.path`))],
+        line: `Path Attribute - AS_PATH: ${path}`,
+        tr: "Duyurunun geçtiği AS'ler, en yakından önek sahibine. Her AS duyuruyu iletirken kendi numarasını başa ekler; numarasını yolda gören AS duyuruyu döngü olarak atar.",
+        en: 'The ASes the announcement passed through, from the nearest to the owner of the prefix. Each AS adds its own number at the front; an AS that sees its own number in the path drops the announcement as a loop.',
+      },
+      {
+        key: 'nexthop',
+        bytes: [0x40, 3, 4, ...ipv4Bytes(nexthop, `${BGP_UPDATE}.nexthop`)],
+        line: `Path Attribute - NEXT_HOP: ${nexthop}`,
+        tr: 'Bu önekin paketlerinin gönderileceği adres: duyuruyu gönderen komşu router.',
+        en: 'The address packets for this prefix are sent to: the neighbor router that sent the announcement.',
+      },
+    );
+  }
+  const attrLen = attrs.reduce((n, a) => n + a.bytes.length, 0);
+  const nl = nlri === '' ? [] : prefixBytes(nlri, `${BGP_UPDATE}.nlri`);
+  const length = 19 + 2 + wd.length + 2 + attrLen + nl.length;
+  return [
+    {
+      key: 'marker',
+      bytes: Array.from({ length: 16 }, () => 0xff),
+      line: `Marker: ${'ff'.repeat(16)}`,
+      tr: "Bütün bitleri 1 olan 16 bayt. Her BGP mesajı bununla başlar; TCP akışında mesajın başını bulmayı kolaylaştırır.",
+      en: 'Sixteen bytes of ones. Every BGP message starts with it, which makes the start of a message easy to find in the TCP stream.',
+    },
+    { key: 'length', bytes: uintBytes(length, 2, `${BGP_UPDATE}.length`), line: `Length: ${length}`, tr: 'Başlık dahil mesajın bayt sayısı.', en: 'The number of bytes in the message, header included.' },
+    {
+      key: 'type',
+      bytes: [2],
+      line: 'Type: UPDATE Message (2)',
+      tr: 'Mesaj türü. 1 OPEN oturumu açar, 2 UPDATE yol duyurur ya da geri çeker, 4 KEEPALIVE oturumun canlı olduğunu söyler.',
+      en: 'The message type. 1 OPEN starts the session, 2 UPDATE announces or withdraws routes, 4 KEEPALIVE says the session is alive.',
+    },
+    {
+      key: 'wlen',
+      bytes: uintBytes(wd.length, 2, `${BGP_UPDATE}.wlen`),
+      line: `Withdrawn Routes Length: ${wd.length}`,
+      tr: 'Geri çekilen öneklerin bayt sayısı; 0 ise mesaj hiçbir öneki geri çekmez.',
+      en: 'The number of bytes of withdrawn prefixes; 0 means the message withdraws nothing.',
+    },
+    ...(withdrawn === ''
+      ? []
+      : [
+          {
+            key: 'withdrawn',
+            bytes: wd,
+            line: `Withdrawn Routes: ${withdrawn}`,
+            tr: 'Artık ulaşılamayan önek. Komşu bu önek için bu AS üzerinden giden yolu tablosundan siler.',
+            en: 'A prefix that can no longer be reached. The neighbor deletes the route through this AS from its table.',
+          },
+        ]),
+    {
+      key: 'alen',
+      bytes: uintBytes(attrLen, 2, `${BGP_UPDATE}.alen`),
+      line: `Total Path Attribute Length: ${attrLen}`,
+      tr: 'Yol özelliklerinin bayt sayısı. Yalnızca geri çekme taşıyan mesajda 0 olur.',
+      en: 'The number of bytes of path attributes. It is 0 in a message that only withdraws.',
+    },
+    ...attrs,
+    ...(nlri === ''
+      ? []
+      : [
+          {
+            key: 'nlri',
+            bytes: nl,
+            line: `Network Layer Reachability Information (NLRI): ${nlri}`,
+            tr: 'Duyurulan önek: bu AS üzerinden ulaşılabilen adresler.',
+            en: 'The announced prefix: the addresses that can be reached through this AS.',
+          },
+        ]),
+  ];
+}
+
 // Başlıkların taşıdığı veri: values.length bayt sıfır, values.text metninin baytları ya da values.bytes ham baytları.
 // Metinli verinin başlığı values.title'dır, örneğin Hypertext Transfer Protocol. Ham baytlarda values.field verilirse
 // panelde o adla tek bir satır olur, örneğin şifreli verinin Encrypted Application Data satırı.
@@ -1181,6 +1304,13 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
       });
       return;
     }
+    if (spec.layer === BGP_UPDATE) {
+      for (const part of bgpUpdate(spec.values)) {
+        spans.push({ layer, field: part.key, start: bytes.length, end: bytes.length + part.bytes.length });
+        bytes.push(...part.bytes);
+      }
+      return;
+    }
     const def = LAYERS[spec.layer];
     if (!def) throw new FrameError(`Bilinmeyen katman: ${spec.layer}`);
     for (const f of def.fields) {
@@ -1309,6 +1439,15 @@ export function frameView(frame: FrameSpec, lang: 'tr' | 'en'): FrameView {
         fields: dhcpOptions(spec.values.list).map((o, i) => {
           const span = spans.find((s) => s.layer === layer && s.field === `opt${i}`) as FieldSpan;
           return { id: `${layer}.opt${i}`, line: o.line, note: (OPTION_DEFS[o.code] as { tr: string; en: string })[lang], start: span.start, end: span.end };
+        }),
+      };
+    }
+    if (spec.layer === BGP_UPDATE) {
+      return {
+        title: 'Border Gateway Protocol - UPDATE Message',
+        fields: bgpUpdate(spec.values).map((part) => {
+          const span = spans.find((s) => s.layer === layer && s.field === part.key) as FieldSpan;
+          return { id: `${layer}.${part.key}`, line: part.line, note: part[lang], start: span.start, end: span.end };
         }),
       };
     }
