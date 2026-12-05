@@ -84,9 +84,59 @@ const ETHERNET: LayerDef = {
       name: 'Type',
       bytes: 2,
       format: 'hex',
-      names: { 0x0806: 'ARP', 0x0800: 'IPv4', 0x86dd: 'IPv6' },
+      names: { 0x0806: 'ARP', 0x0800: 'IPv4', 0x86dd: 'IPv6', 0x8100: '802.1Q Virtual LAN' },
       tr: 'Çerçevenin içinde hangi protokolün taşındığı. 0x0806 ARP demektir.',
       en: 'Which protocol the frame carries. 0x0806 means ARP.',
+    },
+  ],
+};
+
+// 802.1Q etiketi: trunk'ta Ethernet başlığındaki Type alanının yerine girer. Önce 0x8100 gelir, sonra iki baytlık
+// TCI ve asıl Type. Çerçeve 4 bayt büyür.
+const DOT1Q: LayerDef = {
+  key: 'dot1q',
+  title: (v) => `802.1Q Virtual LAN, PRI: ${Number(v.tci) >> 13}, DEI: ${(Number(v.tci) >> 12) & 1}, ID: ${Number(v.tci) & 0xfff}`,
+  fields: [
+    {
+      key: 'tci',
+      name: 'TCI',
+      bytes: 2,
+      format: 'hex',
+      show: (n) => `Priority: ${n >> 13}, DEI: ${(n >> 12) & 1}, ID: ${n & 0xfff}`,
+      parts: [
+        {
+          key: 'pri',
+          short: 'PRI',
+          bits: 3,
+          tr: 'Öncelik, 0 ile 7 arası. Ses gibi acele trafik yüksek öncelik alır; burada 0.',
+          en: 'Priority, from 0 to 7. Urgent traffic such as voice gets a high priority; here it is 0.',
+        },
+        {
+          key: 'dei',
+          short: 'DEI',
+          bits: 1,
+          tr: 'Yoğunlukta önce atılabilecek çerçeveyi işaretler; burada 0.',
+          en: 'Marks a frame that may be dropped first under congestion; here it is 0.',
+        },
+        {
+          key: 'vid',
+          short: 'VLAN ID',
+          bits: 12,
+          tr: 'Çerçevenin ait olduğu VLAN. 12 bit olduğu için 1 ile 4094 arası VLAN kullanılabilir.',
+          en: 'The VLAN the frame belongs to. It is 12 bits, so VLANs from 1 to 4094 can be used.',
+        },
+      ],
+      tr: 'Etiketin bilgisi: öncelik, DEI biti ve VLAN numarası. Karşı switch çerçeveyi bu numaranın VLAN\'ına koyar.',
+      en: 'The tag information: priority, the DEI bit and the VLAN number. The switch at the other end puts the frame into this VLAN.',
+    },
+    {
+      key: 'type',
+      name: 'Type',
+      bytes: 2,
+      format: 'hex',
+      names: { 0x0806: 'ARP', 0x0800: 'IPv4', 0x86dd: 'IPv6' },
+      tr: 'Etiketten sonra çerçevenin asıl Type alanı, içinde hangi protokolün taşındığı.',
+      en: 'The original Type field of the frame after the tag, which protocol it carries.',
     },
   ],
 };
@@ -773,6 +823,7 @@ const TLS: LayerDef = {
 
 export const LAYERS: Readonly<Record<string, LayerDef>> = {
   eth: ETHERNET,
+  dot1q: DOT1Q,
   arp: ARP,
   ipv4: IPV4,
   ipv6: IPV6,
