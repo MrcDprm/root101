@@ -1,0 +1,119 @@
+---
+baslik: Spanning Tree
+terim: Spanning Tree Protocol, STP
+karsilik: Kapsayan ağaç protokolü
+tanim: Yedekli kablolarla bağlanan switch'ler arasında döngü oluşur ve bir yayın bu döngüde hiç bitmeden döner. Spanning Tree, switch'lerin BPDU adlı mesajlarla bir root seçip her switch'ten root'a tek bir yol bırakmasıdır; döngüyü kapatan portlar bloklanır. Bir kablo koparsa bloklu port açılır ve ağ yeniden ağaç kurar.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: X, Y ve Z switch'leri üçgen biçiminde bağlı. Üçünün de önceliği 32768, MAC adresleri X'te en küçük, Z'de en büyük. X ile Y arasındaki kablo 1 Gb/s, Y ile Z arası 1 Gb/s, X ile Z arası 100 Mb/s. Root hangisi olur, hangi port bloklanır?
+  adimlar:
+    - Öncelikler eşit olduğu için MAC adresi en küçük olan X root olur. Root'un bütün portları designated'dır.
+    - Klasik 802.1D'de 1 Gb/s kablonun maliyeti 4, 100 Mb/s kablonunki 19'dur. Y'nin root'a doğrudan yolu 4, root portu X'e bakar.
+    - Z'nin X'e doğrudan yolu 19, Y üzerinden yolu 4 artı 4, yani 8. Z'nin root portu Y'ye bakar.
+    - X ile Z arasındaki kabloda X'in maliyeti 0, Z'ninki 8; designated uç X'tir. Z'nin bu porttaki rolü root port da değil, bu yüzden bloklanır.
+  cevap: Root X'tir. Z'nin X'e bakan portu bloklanır; root'a doğrudan bağlı olsa da yavaş kablo Y üzerinden giden yoldan daha pahalıdır.
+sorular:
+  - soru: Switch'ler root'u neye bakarak seçer?
+    secenekler:
+      - En yüksek MAC adresine
+      - En küçük Bridge ID'ye, yani önce önceliğe, eşitse MAC adresine
+      - En hızlı portu olan switch'e
+      - İlk açılan switch'e
+    dogru: 1
+    aciklama: Bridge ID öncelik ile MAC adresinden oluşur. Önce öncelik karşılaştırılır, eşitse MAC adresi küçük olan kazanır. Bu yüzden root'u seçmek için yöneticiler önceliği elle düşürür.
+  - soru: Klasik 802.1D'de 1 Gb/s bir portun yol maliyeti kaçtır?
+    secenekler:
+      - '100'
+      - '19'
+      - '4'
+      - '2'
+    dogru: 2
+    aciklama: 10 Mb/s için 100, 100 Mb/s için 19, 1 Gb/s için 4, 10 Gb/s için 2. Hız arttıkça maliyet düşer ve switch root'a en ucuz yolu seçer.
+  - soru: Bloklu bir port ne yapar?
+    secenekler:
+      - Tamamen kapanır, hiçbir şey almaz
+      - Çerçeve iletmez ama BPDU dinlemeye devam eder
+      - Yalnızca yayınları iletir
+      - Çerçeveleri iletir ama MAC adresi öğrenmez
+    dogru: 1
+    aciklama: Bloklu port BPDU'ları dinlemeyi sürdürür. Bir kablo kopup BPDU'lar değişince port yeniden hesaplanır ve gerekirse iletmeye geçer.
+  - soru: STP kapalıyken döngülü bir ağda yayına ne olur?
+    secenekler:
+      - Switch'ler yayını bir kez gönderip unutur
+      - Yayın yalnızca root'a gider
+      - Çerçevenin TTL'i bitince yayın durur
+      - Kopyalar döngüde hiç bitmeden döner ve ağı doldurur
+    dogru: 3
+    aciklama: Ethernet çerçevesinde TTL yoktur. Her switch yayını geldiği port dışındaki bütün portlarına gönderdiği için kopyalar döngüde döner; birden çok döngü varsa sayıları da artar. Buna yayın fırtınası denir.
+kaynaklar:
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '4.8.3'
+    baslik: Spanning Tree Bridges
+  - eser: IEEE 802.1D
+    baslik: Media Access Control Bridges
+  - eser: Radia Perlman, ACM SIGCOMM 1985
+    baslik: An Algorithm for Distributed Computation of a Spanning Tree in an Extended LAN
+cihazlar:
+  s1:
+    ad: S1 switch'i
+    rol: Sol üstteki switch. Gi0/1 S2'ye, Gi0/2 S3'e bağlı. Kutunun sağ üstünde önceliği, altında root sandığı switch ve ona maliyeti yazar.
+  s2:
+    ad: S2 switch'i
+    rol: Sağ üstteki switch. Gi0/1 S1'e, Gi0/2 S4'e, Gi0/3 çapraz kabloyla S3'e bağlı.
+  s3:
+    ad: S3 switch'i
+    rol: Sol alttaki switch. Gi0/1 S1'e, Gi0/2 S4'e, Gi0/3 çapraz kabloyla S2'ye, Gi0/4 A bilgisayarına bağlı.
+  s4:
+    ad: S4 switch'i
+    rol: Sağ alttaki switch. Gi0/1 S2'ye, Gi0/2 S3'e, Gi0/3 B bilgisayarına bağlı.
+  a:
+    ad: A bilgisayarı
+    rol: S3'e bağlı. Ağaç kurulunca B'nin MAC adresini sormak için bir ARP yayını gönderir.
+  b:
+    ad: B bilgisayarı
+    rol: S4'e bağlı. A'nın yayınını STP açıkken bir kez, kapalıyken defalarca alır.
+  s1-s2:
+    ad: S1 ile S2 arasındaki kablo
+    rol: İki switch'i bağlayan kablo. Hızı yol maliyetini belirler; yavaş kablo daha pahalıdır.
+  s1-s3:
+    ad: S1 ile S3 arasındaki kablo
+    rol: İki switch'i bağlayan kablo. Hızı yol maliyetini belirler; yavaş kablo daha pahalıdır.
+  s2-s4:
+    ad: S2 ile S4 arasındaki kablo
+    rol: İki switch'i bağlayan kablo. Hızı yol maliyetini belirler; yavaş kablo daha pahalıdır.
+  s3-s4:
+    ad: S3 ile S4 arasındaki kablo
+    rol: İki switch'i bağlayan kablo. Hızı yol maliyetini belirler; yavaş kablo daha pahalıdır.
+  s2-s3:
+    ad: S2 ile S3 arasındaki çapraz kablo
+    rol: Kareyi ikiye bölen yedek kablo. Onunla birlikte ağda iki döngü olur.
+adimlar:
+  kurulum:
+    baslik: Yedekli kablolar, döngülü ağ
+    metin: Dört switch beş kabloyla bağlı. Bir kablo koparsa ağ bölünmesin diye yedek yollar var, ama bu yollar döngü de oluşturur. Ethernet çerçevesinde TTL olmadığı için döngüye giren bir yayın hiç bitmeden döner. Switch'ler açılınca Spanning Tree ile döngüyü kıracak bir ağaç kurar. Her switch'in önceliği 32768, bütün kablolar 1 Gb/s ve maliyetleri 4.
+  bpdu-ilk:
+    baslik: Herkes kendini root sanır
+    metin: Açılışta her switch kendini root sanır ve bütün portlarından BPDU gönderir; BPDU'da Root ID ve Bridge ID kendi kimliği, maliyet 0'dır. Öncelikler eşit olduğu için Bridge ID'yi MAC adresi belirler, en küçüğü S1'inki. S2 ve S3, S1'den gelen BPDU'yu görüp root olarak S1'i kabul eder, maliyetleri 4. S4 ise S1'e bağlı olmadığı için şimdilik S2'yi root sanır.
+  bpdu-kok:
+    baslik: S4 de S1'i öğrenir
+    metin: Artık her switch yalnızca kendi BPDU'su kablonun öbür ucundan gelenden daha iyi olan portlardan gönderir. S2 ve S3, S1'in bilgisini maliyet 4 ile iletir. S4 iki taraftan da S1'i görür ve maliyeti 8 olur. Bu turdan sonra kimsenin bilgisi değişmez; ağaç kurulmuştur.
+  roller:
+    baslik: Portların rolleri belli olur
+    metin: Root S1'in bütün portları designated olur. S2 ile S3'ün root portu S1'e bakar. S4 için S2 ve S3 üzerinden giden yolların maliyeti eşit; Bridge ID'si küçük olan S2 seçilir. Her kablonun root'a daha yakın ucu designated olur, kalan portlar bloklanır. Çapraz kabloda S2 ile S3'ün maliyeti eşit, S3'ün ucu bloklanır. S3 ile S4 arasında S4'ün ucu bloklanır. Root ve designated portlar listening ve learning durumlarında 15'er saniye bekledikten sonra iletmeye başlar.
+  yayin-a:
+    baslik: A yayın gönderir
+    metin: A, B'nin MAC adresini sormak için bir ARP yayını gönderir. S3 onu Gi0/4 portundan alır. Switch yayını geldiği port dışındaki portlarına gönderir, ama yalnızca iletim durumundaki portlarına.
+  yayin-s3:
+    baslik: Bloklu port çerçeveyi atar
+    metin: S3 yayını root portu Gi0/1'den S1'e ve designated portu Gi0/2'den S4'e gönderir. Bloklu Gi0/3'ten göndermez. S4 çerçeveyi bloklu Gi0/2 portundan aldığı için atar. Bloklu port BPDU dinler ama çerçeve iletmez.
+  yayin-s1:
+    baslik: Yayın root'tan geçer
+    metin: S1 yayını Gi0/1'den S2'ye gönderir. Yayın ağacın dalları boyunca ilerler; her switch'e yalnızca bir yoldan varır.
+  yayin-s2:
+    baslik: Çapraz kablo da kapalı
+    metin: S2 yayını Gi0/2'den S4'e ve çapraz kablodaki Gi0/3'ten S3'e gönderir. S3 bu çerçeveyi bloklu Gi0/3 portundan aldığı için atar; yayın S3'e geri dönmez.
+  yayin-b:
+    baslik: B yayını bir kez alır
+    metin: S4 yayını B'ye verir. Ağda iki döngü olsa da yayın her switch'e bir kez vardı ve B onu tek kopya olarak aldı. Deneyde bir switch'e tıklayıp önceliğini değiştirebilir ya da STP'yi kapatıp yayın fırtınasını görebilirsin. Bir kabloya tıklayıp hızını değiştirebilir ya da kabloyu koparabilirsin.
+---

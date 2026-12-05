@@ -1,0 +1,119 @@
+---
+baslik: Spanning Tree
+terim: Spanning Tree Protocol, STP
+karsilik: A protocol that builds a tree over the switches
+tanim: Switches connected with redundant cables form a loop, and a broadcast goes around that loop forever. With Spanning Tree the switches elect a root by exchanging messages called BPDUs and keep a single path from every switch to the root; the ports that close a loop are blocked. If a cable breaks, a blocked port opens and the network builds a new tree.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Switches X, Y and Z are connected in a triangle. All three have priority 32768; X has the lowest MAC address and Z the highest. The cable between X and Y is 1 Gb/s, between Y and Z 1 Gb/s, and between X and Z 100 Mb/s. Which switch becomes the root, and which port is blocked?
+  adimlar:
+    - The priorities are equal, so X, which has the lowest MAC address, becomes the root. All ports of the root are designated.
+    - In classic 802.1D a 1 Gb/s cable costs 4 and a 100 Mb/s cable costs 19. The direct path from Y to the root costs 4, so the root port of Y faces X.
+    - The direct path from Z to X costs 19, the path through Y costs 4 plus 4, that is 8. The root port of Z faces Y.
+    - On the cable between X and Z, X has a cost of 0 and Z a cost of 8; X is the designated end. The port of Z on this cable is not its root port either, so it is blocked.
+  cevap: X is the root. The port of Z that faces X is blocked; even though it is connected directly to the root, the slow cable is more expensive than the path through Y.
+sorular:
+  - soru: What do switches look at to elect the root?
+    secenekler:
+      - The highest MAC address
+      - The lowest Bridge ID, that is first the priority, then the MAC address in a tie
+      - The switch with the fastest ports
+      - The switch that started first
+    dogru: 1
+    aciklama: The Bridge ID is made of the priority and the MAC address. The priority is compared first; in a tie the lower MAC address wins. That is why administrators lower the priority by hand to choose the root.
+  - soru: What is the path cost of a 1 Gb/s port in classic 802.1D?
+    secenekler:
+      - '100'
+      - '19'
+      - '4'
+      - '2'
+    dogru: 2
+    aciklama: 100 for 10 Mb/s, 19 for 100 Mb/s, 4 for 1 Gb/s and 2 for 10 Gb/s. The faster the link, the lower the cost, and a switch picks the cheapest path to the root.
+  - soru: What does a blocked port do?
+    secenekler:
+      - It shuts down completely and receives nothing
+      - It does not forward frames but keeps listening to BPDUs
+      - It forwards only broadcasts
+      - It forwards frames but does not learn MAC addresses
+    dogru: 1
+    aciklama: A blocked port keeps listening to BPDUs. When a cable breaks and the BPDUs change, the port is recalculated and starts forwarding if needed.
+  - soru: What happens to a broadcast in a network with a loop when STP is off?
+    secenekler:
+      - The switches send the broadcast once and forget it
+      - The broadcast goes only to the root
+      - The broadcast stops when the TTL of the frame runs out
+      - The copies go around the loop forever and fill the network
+    dogru: 3
+    aciklama: An Ethernet frame has no TTL. Every switch sends the broadcast out of all its ports except the one it came in on, so the copies go around the loop; with more than one loop their number also grows. This is called a broadcast storm.
+kaynaklar:
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '4.8.3'
+    baslik: Spanning Tree Bridges
+  - eser: IEEE 802.1D
+    baslik: Media Access Control Bridges
+  - eser: Radia Perlman, ACM SIGCOMM 1985
+    baslik: An Algorithm for Distributed Computation of a Spanning Tree in an Extended LAN
+cihazlar:
+  s1:
+    ad: Switch S1
+    rol: The switch at the top left. Gi0/1 is connected to S2, Gi0/2 to S3. The top right of the box shows its priority, the bottom shows the switch it believes is the root and its cost to it.
+  s2:
+    ad: Switch S2
+    rol: The switch at the top right. Gi0/1 is connected to S1, Gi0/2 to S4, Gi0/3 to S3 over the diagonal cable.
+  s3:
+    ad: Switch S3
+    rol: The switch at the bottom left. Gi0/1 is connected to S1, Gi0/2 to S4, Gi0/3 to S2 over the diagonal cable, Gi0/4 to computer A.
+  s4:
+    ad: Switch S4
+    rol: The switch at the bottom right. Gi0/1 is connected to S2, Gi0/2 to S3, Gi0/3 to computer B.
+  a:
+    ad: Computer A
+    rol: Connected to S3. Once the tree is built, it sends an ARP broadcast to ask for the MAC address of B.
+  b:
+    ad: Computer B
+    rol: Connected to S4. It receives the broadcast of A once when STP is on, and many times when STP is off.
+  s1-s2:
+    ad: Cable between S1 and S2
+    rol: A cable that connects two switches. Its speed sets the path cost; a slower cable costs more.
+  s1-s3:
+    ad: Cable between S1 and S3
+    rol: A cable that connects two switches. Its speed sets the path cost; a slower cable costs more.
+  s2-s4:
+    ad: Cable between S2 and S4
+    rol: A cable that connects two switches. Its speed sets the path cost; a slower cable costs more.
+  s3-s4:
+    ad: Cable between S3 and S4
+    rol: A cable that connects two switches. Its speed sets the path cost; a slower cable costs more.
+  s2-s3:
+    ad: Diagonal cable between S2 and S3
+    rol: A redundant cable that splits the square in two. With it the network has two loops.
+adimlar:
+  kurulum:
+    baslik: Redundant cables, a network with loops
+    metin: Four switches are connected by five cables. There are backup paths so that the network does not split when a cable breaks, but these paths also form loops. An Ethernet frame has no TTL, so a broadcast that enters a loop goes around it forever. When the switches start, they build a tree with Spanning Tree that breaks the loops. Every switch has priority 32768, and all cables are 1 Gb/s with a cost of 4.
+  bpdu-ilk:
+    baslik: Everyone thinks it is the root
+    metin: At startup every switch thinks it is the root and sends a BPDU out of all its ports; in the BPDU the Root ID and the Bridge ID are its own ID and the cost is 0. The priorities are equal, so the MAC address decides the Bridge ID, and the lowest one belongs to S1. S2 and S3 see the BPDU from S1 and accept S1 as the root, with a cost of 4. S4 is not connected to S1, so for now it thinks S2 is the root.
+  bpdu-kok:
+    baslik: S4 learns about S1 too
+    metin: Now each switch sends BPDUs only out of the ports where its own BPDU is better than the one coming from the other end of the cable. S2 and S3 pass on the information of S1 with a cost of 4. S4 sees S1 from both sides and its cost becomes 8. After this round nobody's information changes; the tree is built.
+  roller:
+    baslik: The port roles are set
+    metin: All ports of the root S1 become designated. The root ports of S2 and S3 face S1. For S4 the paths through S2 and S3 cost the same; S2, which has the lower Bridge ID, is chosen. The end of each cable closer to the root becomes designated and the remaining ports are blocked. On the diagonal cable S2 and S3 have the same cost, so the end at S3 is blocked. Between S3 and S4 the end at S4 is blocked. Root and designated ports wait 15 seconds each in the listening and learning states before they start forwarding.
+  yayin-a:
+    baslik: A sends a broadcast
+    metin: A sends an ARP broadcast to ask for the MAC address of B. S3 receives it on port Gi0/4. A switch sends a broadcast out of all ports except the one it came in on, but only out of the forwarding ones.
+  yayin-s3:
+    baslik: A blocked port drops the frame
+    metin: S3 sends the broadcast out of its root port Gi0/1 to S1 and out of its designated port Gi0/2 to S4. It does not send it out of the blocked Gi0/3. S4 drops the frame because it arrived on its blocked port Gi0/2. A blocked port listens to BPDUs but does not forward frames.
+  yayin-s1:
+    baslik: The broadcast passes the root
+    metin: S1 sends the broadcast out of Gi0/1 to S2. The broadcast moves along the branches of the tree; it reaches every switch over a single path.
+  yayin-s2:
+    baslik: The diagonal cable is closed too
+    metin: S2 sends the broadcast out of Gi0/2 to S4 and out of Gi0/3 on the diagonal cable to S3. S3 drops this frame because it arrived on its blocked port Gi0/3; the broadcast does not come back to S3.
+  yayin-b:
+    baslik: B receives the broadcast once
+    metin: S4 delivers the broadcast to B. The network has two loops, but the broadcast reached every switch once and B received it as a single copy. In the lab you can click a switch to change its priority, or turn STP off to see a broadcast storm. You can click a cable to change its speed or to break it.
+---

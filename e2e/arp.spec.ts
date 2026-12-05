@@ -610,6 +610,78 @@ test.describe('VLAN ve trunk', () => {
   });
 });
 
+test.describe('Spanning Tree', () => {
+  async function open(page: Page) {
+    await page.goto('/spanning-tree/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('dokuz adım: BPDU turları, port rolleri, yayın ağaçtan gider ve bloklu port atar', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(9);
+    for (let i = 0; i < 9; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(1600);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/stp-${i + 1}.png` });
+    }
+    // İlk turda her switch bütün switch portlarından BPDU gönderir: beş kablo, iki yön.
+    await bar.nth(1).click();
+    await expect(page.locator('.sahne [data-id^="paket-"]')).toHaveCount(10);
+    await expect(page.locator('.wireshark h3')).toContainText('52 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('Spanning Tree Protocol');
+    await bar.nth(5).click();
+    await expect(page.locator('.sahne [data-id^="paket-"]')).toHaveCount(2);
+    await expect(page.locator('.terminal').first()).toContainText('Gi0/2               Altn BLK 4         128.2    P2p');
+    await page.locator('.sahne [data-id="s2-s3"]').click();
+    const card = page.locator('.panel.bilgi');
+    await expect(card.locator('h3')).toHaveText('S2 ile S3 arasındaki çapraz kablo');
+    await expect(card).toContainText('S2 ucu designated, S3 ucu bloklu.');
+    await noViolations(page);
+  });
+
+  test('kablo kopunca ağaç yeniden kurulur, öncelik root u değiştirir, STP kapalıyken yayın fırtınası', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="s1-s3"]').click();
+    await page.getByRole('radio', { name: 'Kopuk' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(card).toContainText('Kablo kopuk.');
+    await noViolations(page);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/stp-deney-kart.png` });
+    await card.locator('.kapat').click();
+    await bar.last().click();
+    await expect(page.locator('.aciklama p')).toContainText('B onu tek kopya olarak aldı');
+    await page.waitForTimeout(1600);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/stp-kopuk.png` });
+
+    // S4'ün önceliği 4096 olunca root S4 olur.
+    await page.locator('.sahne [data-id="s4"]').click();
+    await expect(card.locator('h3')).toHaveText("S4 switch'i");
+    await page.getByRole('radio', { name: '4096' }).click();
+    await expect(card).toContainText('Bu switch root');
+    await card.locator('.kapat').click();
+
+    // STP kapalı: kurulum ve altı fırtına dalgası.
+    await page.locator('.sahne [data-id="s1"]').click();
+    await page.getByRole('radio', { name: 'Kapalı' }).click();
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(7);
+    await bar.nth(4).click();
+    await page.waitForTimeout(1600);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/stp-firtina.png` });
+    await bar.last().click();
+    await expect(page.locator('.aciklama p')).toContainText('yayın fırtınası');
+    await expect(page.locator('.terminal').first()).toContainText('No spanning tree instance exists.');
+
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(bar).toHaveCount(9);
+  });
+});
+
 test.describe('TCP/IP modeli', () => {
   async function open(page: Page) {
     await page.goto('/tcp-ip/');
