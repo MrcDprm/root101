@@ -541,6 +541,75 @@ test.describe('CSMA/CD', () => {
   });
 });
 
+test.describe('VLAN ve trunk', () => {
+  async function open(page: Page) {
+    await page.goto('/vlan/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('dokuz adım: yayın yalnızca VLAN 10 içinde kalır, ping router üzerinden VLAN 20ye geçer', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(9);
+    for (let i = 0; i < 9; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(1600);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/vlan-${i + 1}.png` });
+    }
+    // Trunk'taki yayın: 802.1Q etiketiyle 46 bayt, etiketsiz hali 42 bayt.
+    await bar.nth(2).click();
+    await expect(page.locator('.sahne [data-id^="paket-"]')).toHaveCount(2);
+    await expect(page.locator('.wireshark h3')).toContainText('46 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('802.1Q Virtual LAN, PRI: 0, DEI: 0, ID: 10');
+    await expect(page.locator('.terminal').first()).toContainText('10   VLAN0010         active    Fa0/1');
+    await bar.nth(3).click();
+    await expect(page.locator('.wireshark h3')).toContainText('42 bayt');
+    await page.locator('.sahne [data-id="trunk"]').click({ position: { x: 20, y: 8 } });
+    const card = page.locator('.panel.bilgi');
+    await expect(card.locator('h3')).toHaveText('SW1 ile SW2 arasındaki trunk');
+    await expect(card).toContainText("İzinli VLAN'lar 10, 20. Native VLAN SW1 ucunda 1, SW2 ucunda 1.");
+    await noViolations(page);
+  });
+
+  test('native VLAN uyuşmazlığında yayın D ye sızar; izinsiz VLAN trunkı geçemez', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="trunk"]').click({ position: { x: 20, y: 8 } });
+    await page.getByRole('radiogroup', { name: 'SW1 ucunda native VLAN' }).getByRole('radio', { name: 'VLAN 10' }).click();
+    await page.getByRole('radiogroup', { name: 'SW2 ucunda native VLAN' }).getByRole('radio', { name: 'VLAN 20' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(4);
+    await noViolations(page);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/vlan-deney-kart.png` });
+    await card.locator('.kapat').click();
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText("Çerçeve başka VLAN'a sızar");
+    await bar.nth(3).click();
+    await expect(page.locator('.aciklama p')).toContainText('Yayını alanlar: Router ve D.');
+    await page.waitForTimeout(1600);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/vlan-sizinti.png` });
+
+    // Trunk yalnızca VLAN 10 taşıyınca B'den D'ye ping SW1'de durur.
+    await page.locator('.sahne [data-id="trunk"]').click({ position: { x: 20, y: 8 } });
+    await page.getByRole('radio', { name: 'Yalnızca 10' }).click();
+    await page.getByRole('radiogroup', { name: 'SW1 ucunda native VLAN' }).getByRole('radio', { name: 'VLAN 1' , exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'SW2 ucunda native VLAN' }).getByRole('radio', { name: 'VLAN 1', exact: true }).click();
+    await page.locator('.sahne [data-id="b"]').click();
+    await expect(card.locator('h3')).toHaveText('B bilgisayarı');
+    await page.getByRole('radio', { name: 'Ping D' }).click();
+    await card.locator('.kapat').click();
+    await bar.last().click();
+    await expect(page.locator('.aciklama p')).toContainText('Ping isteği D bilgisayarına ulaşamadı.');
+    await expect(page.locator('.aciklama p')).toContainText("VLAN 20 trunk'ta izinli değil");
+
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(bar).toHaveCount(9);
+  });
+});
+
 test.describe('TCP/IP modeli', () => {
   async function open(page: Page) {
     await page.goto('/tcp-ip/');
