@@ -1,0 +1,107 @@
+---
+baslik: CSMA/CD
+terim: Carrier Sense Multiple Access with Collision Detection
+karsilik: Carrier sense multiple access with collision detection
+tanim: CSMA/CD is the access method stations sharing one cable use in classic Ethernet. A sender first listens to the cable and sends if it is idle. If it hears another signal while sending, it stops, sends a jam signal, waits a random time and tries again.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A 10 Mbit/s Ethernet cable is 1000 metres long and the signal travels 200 000 km per second in the cable. How many bits long must a frame be at least so that the sender surely hears every collision?
+  adimlar:
+    - The time for the signal to go from one end of the cable to the other, tau, is 1000 metres divided by 200 000 km per second, that is 5 µs.
+    - In the worst case the station at the other end sends just before the first signal reaches it. Its signal returns to the first sender almost 2 tau later, at 10 µs.
+    - The sender must keep sending until then, otherwise it does not hear the collision. In 10 µs, 100 bits go out at 10 Mbit/s.
+  cevap: The frame must be at least 100 bits, that is 13 bytes. Ethernet also counts the delay of repeaters and sets this limit to 512 bits, that is 64 bytes.
+sorular:
+  - soru: How does a station notice a collision while sending?
+    secenekler:
+      - The receiver sends an error message
+      - It listens to the cable while sending and hears another signal
+      - The FCS field of the frame does not match
+      - The switch sends it a warning frame
+    dogru: 1
+    aciklama: In CSMA/CD the sender keeps listening to the cable while it sends. If the signal on the cable differs from what it sends, someone else is sending too, and that is a collision.
+  - soru: A frame collided for the third time in a row. From which range does the sender pick k?
+    secenekler:
+      - 0 to 3
+      - 0 to 7
+      - 0 to 15
+      - 1 to 8
+    dogru: 1
+    aciklama: After the nth collision, k is picked between 0 and 2 to the power n minus 1. After the third collision that is 2 to the power 3 minus 1, which is 7; the sender waits k times 512 bit times.
+  - soru: Why is the shortest Ethernet frame 64 bytes?
+    secenekler:
+      - The header fields add up to 64 bytes
+      - So that the signal of a collision can return to the sender before it finishes the frame
+      - Switch tables keep 64-byte entries
+      - Short frames cannot be checked with the FCS
+    dogru: 1
+    aciklama: A sender can hear a collision only while it is sending. The size of the network is limited so that the signal goes to the far end and back in at most 512 bit times, and a frame lasts at least that long.
+  - soru: Does a computer connected to a switch in full duplex use CSMA/CD?
+    secenekler:
+      - Yes, it listens to the cable before every frame
+      - No, each direction is a separate line, so there are no collisions
+      - Only for broadcast frames
+      - Only while the switch table is full
+    dogru: 1
+    aciklama: On a full duplex link sending and receiving use separate wires and there are only two devices on the line. Collisions cannot happen, so CSMA/CD is turned off.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '6.3.2'
+    baslik: Random Access Protocols
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '4.3.2'
+    baslik: Classic Ethernet MAC Sublayer Protocol
+  - eser: IEEE 802.3
+    baslik: Ethernet
+cihazlar:
+  istasyon-a:
+    ad: Station A
+    rol: At the left end of the cable, sending a frame to C. It listens to the cable before sending and keeps listening while it sends.
+  istasyon-b:
+    ad: Station B
+    rol: At the right end of the cable, also sending a frame to C. It is far from A, so the signal of A reaches it late.
+  istasyon-c:
+    ad: Station C
+    rol: In the middle of the cable, the receiver of both frames. If two signals reach it at the same time they overlap and C receives both garbled.
+  kablo:
+    ad: Shared cable
+    rol: One line shared by all stations, as in classic Ethernet. Only one station can send successfully at a time. Devices connected to a hub are in one collision domain like this too.
+adimlar:
+  dinle:
+    baslik: Listen to the cable first
+    metin: A, B and C are connected to the same {uzunluk}-metre cable. A and B each have a {bayt}-byte frame to send to C. At 10 Mbit/s one bit time is 0.1 µs and sending the frame takes {cerceve} bit times. In CSMA/CD the sender first listens to the cable; A finds it idle and starts sending. In the diagram the horizontal axis is the cable and time flows downwards.
+  b-dinler:
+    baslik: B thinks the cable is idle
+    metin: The signal travels 20 metres in one bit time, so it takes {tau} bit times for the signal of A to reach B. B listens to the cable at bit time {bBasla}. The signal of A has not reached it yet, the cable looks idle and B starts sending too. Listening reduces collisions but cannot prevent them completely because of the propagation delay.
+  b-algilar:
+    baslik: B is the first to hear the collision
+    metin: The two signals meet at metre {carpismaYeri} of the cable and overlap; the red area is the collision. The signal of A reaches B at bit time {tau}. While sending, B hears another signal on the cable, which means a collision. B stops sending, sends a 32-bit jam signal so that everyone notices, and goes quiet at bit time {bJam}.
+  a-algilar:
+    baslik: A hears the collision too
+    metin: The signal of B reaches A at bit time {aAlgilar}. A is still sending; it has sent {aAlgilar} of the {cerceve} bit times of its frame. It hears the collision, stops sending, sends a jam signal and goes quiet at bit time {aJam}. C received the two signals on top of each other, garbled; both frames will be sent again.
+  a-fark-etmez:
+    baslik: A never hears the collision
+    metin: The frame of A lasted only {cerceve} bit times. When the signal of B reaches A at bit time {aAlgilar}, A has already gone quiet and thinks the frame went through. But C received the two signals on top of each other and the frame is lost; only an upper layer such as TCP notices this. A sender must keep sending for at least 2 tau, which is {enAz} bit times or {enAzBayt} bytes on this cable; this is why Ethernet makes the shortest frame 64 bytes.
+  geri-cekilme:
+    baslik: Waiting a random time
+    metin: If both sent again at once they would collide again. So binary exponential backoff is used. After the nth collision each sender picks a random k between 0 and 2 to the power n minus 1 and waits k times 512 bit times; after the first collision k is 0 or 1. A picked {k1a} and waits {bekle1a} bit times, B picked {k1b} and waits {bekle1b} bit times. When the wait is over they listen to the cable again, and if it is busy they wait until it is idle.
+  geri-cekilme-tek:
+    baslik: Only B tries again
+    metin: Only B heard the collision, so only B backs off. After the first collision k is 0 or 1; B picked {k1b} and waits {bekle1b} bit times. When the wait is over it listens to the cable, waits until it is idle if it is busy, and then sends. The frame of A stays lost.
+  yine-carpisir:
+    baslik: Same k, another collision
+    metin: Because A and B picked the same k, after waiting they again sent without seeing each other's signal and collided again. Both hear the collision, send a jam signal and go quiet. This is the second collision.
+  ikinci-geri-cekilme:
+    baslik: The range doubles
+    metin: After the second collision k is picked between 0 and 3. With every new collision the range doubles and the chance that both senders pick the same k gets smaller. A picked {k2a} and waits {bekle2a} bit times, B picked {k2b} and waits {bekle2b} bit times. After ten collisions the range stops growing, and after sixteen attempts the sender gives up.
+  ilk-basari:
+    baslik: First {ilk} sends
+    metin: Station {ilk}, the first to find the cable idle, sends its whole frame. This time there is no other signal on the cable, there is no collision and C receives the whole frame.
+  erteler:
+    baslik: The cable is busy, {ikinci} waits
+    metin: The wait of station {ikinci} ended at bit time {hazir}. It listened to the cable, but the signal of station {ilk} was still on it. The sender keeps listening until the cable is idle, and at bit time {basla} the cable is idle and it sends at once.
+  son-gonderim:
+    baslik: The last frame
+    metin: Finally station {son} sends its frame. The cable is idle, so there is no collision and C receives the whole frame. Today devices connected to a switch in full duplex have a separate line for each direction, so there are no collisions and CSMA/CD is not used.
+---
