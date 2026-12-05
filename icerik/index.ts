@@ -8,6 +8,7 @@ import csmaCd from './ag/04-veri-bagi/csma-cd/konu.ts';
 import hubSwitch from './ag/04-veri-bagi/hub-switch/konu.ts';
 import macTable from './ag/04-veri-bagi/mac-tablosu/konu.ts';
 import arp from './ag/04-veri-bagi/arp/konu.ts';
+import vlan from './ag/04-veri-bagi/vlan/konu.ts';
 import framing from './ag/04-veri-bagi/cerceveleme/konu.ts';
 import parityChecksum from './ag/04-veri-bagi/eslik-checksum/konu.ts';
 import crc from './ag/04-veri-bagi/crc/konu.ts';
@@ -35,4 +36,4 @@ import congestionControl from './ag/06-tasima/tikaniklik-kontrolu/konu.ts';
 import type { NetworkTopic } from '@/lib/konu.ts';
 
 // Sitedeki bütün konular. Yeni konu buraya eklenir.
-export const topics: readonly NetworkTopic[] = [osi, tcpIp, encapsulation, lineCoding, framing, parityChecksum, crc, hamming, flowErrorControl, macEthernet, csmaCd, hubSwitch, macTable, arp, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, icmpTraceroute, ipv6Address, ipv6Header, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];
+export const topics: readonly NetworkTopic[] = [osi, tcpIp, encapsulation, lineCoding, framing, parityChecksum, crc, hamming, flowErrorControl, macEthernet, csmaCd, hubSwitch, macTable, arp, vlan, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, icmpTraceroute, ipv6Address, ipv6Header, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];

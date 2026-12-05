@@ -82,6 +82,13 @@ export interface CollisionTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
-export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic;
+// İki switch, trunk ve router ile VLAN'ları anlatan konu; adımlar ve deney src/lib/vlan.ts benzetiminden gelir.
+export interface VlanTopic extends BaseTopic {
+  readonly kind: 'vlan';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic | VlanTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

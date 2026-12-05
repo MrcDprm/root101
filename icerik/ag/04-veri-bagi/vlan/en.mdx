@@ -1,0 +1,113 @@
+---
+baslik: VLAN and trunk
+terim: Virtual LAN and 802.1Q trunk
+karsilik: Virtual local area network and tagged link
+tanim: A VLAN splits the ports of a switch into separate virtual networks. Each VLAN is its own broadcast domain; a broadcast in one VLAN does not cross into another. A trunk is a link between two switches that carries several VLANs over one cable and adds an 802.1Q tag to each frame saying which VLAN it belongs to.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: On a 24-port switch, ports 1 to 8 are in VLAN 10, ports 9 to 16 in VLAN 20 and ports 17 to 23 in VLAN 30. Port 24 is a trunk that carries all three VLANs. If the computer on port 3 sends a broadcast, out of which ports does the frame leave?
+  adimlar:
+    - The broadcast comes in on port 3, which is in VLAN 10. The switch puts the frame into VLAN 10.
+    - The switch sends the broadcast only to ports of the same VLAN. The other access ports of VLAN 10 are 1, 2 and 4 to 8, that is 7 ports. The frame leaves them untagged.
+    - The trunk carries VLAN 10, so the frame also leaves port 24, this time with an 802.1Q tag that says VLAN 10.
+  cevap: The frame leaves 8 ports; 7 access ports untagged and the trunk port with a VLAN 10 tag. The computers on the VLAN 20 and VLAN 30 ports do not see the broadcast.
+sorular:
+  - soru: What do VLANs separate in a network?
+    secenekler:
+      - Collision domains
+      - Broadcast domains
+      - The speed of the cables
+      - The manufacturer of MAC addresses
+    dogru: 1
+    aciklama: Every switch port is already a separate collision domain. A VLAN splits broadcast domains; a broadcast in one VLAN goes only to the ports of that VLAN.
+  - soru: How many bits hold the VLAN number in an 802.1Q tag?
+    secenekler:
+      - 8 bits
+      - 12 bits
+      - 16 bits
+      - 32 bits
+    dogru: 1
+    aciklama: The VLAN ID field is 12 bits, so it can take 4096 values. 0 and 4095 are reserved, the usable VLANs are 1 to 4094.
+  - soru: How do two computers in different VLANs talk to each other?
+    secenekler:
+      - A router or a layer 3 switch routes the packet between the VLANs
+      - The switch passes the frame straight into the other VLAN
+      - The native VLAN of the trunk is set to one of the two VLANs
+      - The computers tag the frame and send it to the other VLAN
+    dogru: 0
+    aciklama: Each VLAN is a separate IP network. A computer sends a packet for a target on another network to its gateway; the router sends the packet out of the interface of the other VLAN.
+  - soru: What happens if the native VLAN is set differently at the two ends of a trunk?
+    secenekler:
+      - The trunk shuts down completely
+      - Every frame is tagged twice
+      - A frame that leaves one end untagged lands in another VLAN at the other end
+      - Only broadcasts are blocked
+    dogru: 2
+    aciklama: Frames of the native VLAN cross the trunk untagged. The switch at the other end puts an untagged frame into its own native VLAN, so the frame leaks into another VLAN.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '6.4.4'
+    baslik: Virtual Local Area Networks
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '4.8.5'
+    baslik: Virtual LANs
+  - eser: IEEE 802.1Q
+    baslik: Bridges and Bridged Networks
+cihazlar:
+  a:
+    ad: Computer A
+    rol: Connected to port Fa0/1 of SW1. It knows nothing about tags and sends and receives frames untagged; the port it is connected to decides which VLAN it is in.
+  b:
+    ad: Computer B
+    rol: Connected to port Fa0/2 of SW1. Even on the same switch as A, it does not see the broadcasts of A when it is in another VLAN.
+  c:
+    ad: Computer C
+    rol: Connected to port Fa0/1 of SW2. On another switch than A, but in the same VLAN it is on the same network and receives its broadcasts.
+  d:
+    ad: Computer D
+    rol: Connected to port Fa0/2 of SW2. It can talk to a computer in another VLAN only through the router.
+  sw1:
+    ad: Switch SW1
+    rol: Fa0/1 and Fa0/2 are access ports, each in a single VLAN. Gi0/1 is the trunk port to SW2 and Gi0/2 the trunk port to the router. The switch keeps a separate MAC table for each VLAN.
+  sw2:
+    ad: Switch SW2
+    rol: The second switch. Fa0/1 and Fa0/2 are access ports, Gi0/1 is the trunk port to SW1.
+  router:
+    ad: Router
+    rol: Its single G0/0 interface is connected to a trunk. Subinterface G0/0.10 is the gateway of VLAN 10 and G0/0.20 the gateway of VLAN 20, with the addresses 192.168.10.1 and 192.168.20.1. It routes the traffic between the VLANs.
+  trunk:
+    ad: Trunk between SW1 and SW2
+    rol: Carries several VLANs over one cable. Each frame gets an 802.1Q tag with its VLAN number; frames of the native VLAN go untagged.
+  trunk-router:
+    ad: Router trunk
+    rol: The trunk between SW1 and the router. The router takes each frame into its own subinterface according to the VLAN in the tag.
+adimlar:
+  kurulum:
+    baslik: Two switches, two VLANs
+    metin: An office has two switches and the computers are split into two VLANs; A and C are in VLAN 10, B and D in VLAN 20. Each VLAN is a separate broadcast domain and a separate IP network, VLAN 10 is 192.168.10.0/24 and VLAN 20 is 192.168.20.0/24. The cable between the switches is a trunk and carries both VLANs. The router is connected to SW1 with a trunk and has one subinterface for each VLAN.
+  yayin:
+    baslik: A sends a broadcast
+    metin: A sends an ARP request to learn the MAC address of C. The destination MAC is ff:ff:ff:ff:ff:ff, a broadcast. Computers know nothing about tags, so the frame is untagged. SW1 receives it on access port Fa0/1, and since this port is in VLAN 10 it puts the frame into VLAN 10.
+  etiket:
+    baslik: The broadcast goes only to VLAN 10
+    metin: The switch sends the broadcast not to all of its ports but only to the ports of VLAN 10. B is on the same switch but in VLAN 20, so it does not receive the broadcast. The frame that leaves on the trunk gets an 802.1Q tag; 0x8100 is written into the Type field, then comes the tag with the number of VLAN 10, and the frame grows by 4 bytes. The router also receives the broadcast on its VLAN 10 subinterface, but the question is not about its address. You can see the tag in the Wireshark tab.
+  etiket-cikar:
+    baslik: SW2 reads and removes the tag
+    metin: SW2 reads the tag, puts the frame into VLAN 10 and sends it only out of the VLAN 10 access port to C. The tag is removed, computers never see it. D does not receive the broadcast. Even though the VLAN spans two switches, the broadcast stays in its VLAN. C will send the ARP reply to A.
+  gecit:
+    baslik: A ping to another VLAN
+    metin: Now A sends a ping to D in VLAN 20, at 192.168.20.14. D is on another network, so A sends the frame to its gateway, the router at 192.168.10.1; the destination MAC is the MAC address of the router. A switch alone never passes frames between two VLANs.
+  router-alir:
+    baslik: The frame goes to the router
+    metin: SW1 finds the MAC address of the router in its VLAN 10 table on port Gi0/2 and sends the frame out of this trunk with a VLAN 10 tag. The router receives the frame on subinterface G0/0.10. This setup, where one physical link serves two VLANs, is called router on a stick.
+  yonlendirir:
+    baslik: The router routes into VLAN 20
+    metin: The router sees that the destination IP is in network 192.168.20.0/24 and sends the packet out of subinterface G0/0.20. The source MAC of the new frame is the router, the destination MAC is D, and the TTL goes from 64 to 63. The frame goes back to SW1 over the same cable, this time with a VLAN 20 tag.
+  trunk-yirmi:
+    baslik: VLAN 20 on the trunk
+    metin: SW1 puts the frame into VLAN 20. The MAC address of D is on the trunk port in the VLAN 20 table, so the frame goes out of Gi0/1 to SW2 with a VLAN 20 tag. The same trunk carried the VLAN 10 broadcast a moment ago.
+  teslim:
+    baslik: D receives the ping
+    metin: SW2 reads and removes the tag and delivers the frame to D on the VLAN 20 access port. The only VLAN that is not tagged on a trunk is the native VLAN, here VLAN 1. If the native VLAN is set differently at the two ends, an untagged frame lands in another VLAN on the other side. In the lab you can click the trunk to change this and the allowed VLANs, or click a computer to change the VLAN of its port.
+---

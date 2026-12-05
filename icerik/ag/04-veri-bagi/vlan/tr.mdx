@@ -1,0 +1,113 @@
+---
+baslik: VLAN ve trunk
+terim: Virtual LAN ve 802.1Q trunk
+karsilik: Sanal yerel ağ ve etiketli bağlantı
+tanim: VLAN, bir switch'in portlarını birbirinden ayrı sanal ağlara bölmektir. Her VLAN kendi yayın alanıdır; bir VLAN'daki yayın başka VLAN'a geçmez. Trunk, iki switch arasında birden çok VLAN'ı tek kablodan taşıyan bağlantıdır ve her çerçeveye hangi VLAN'dan geldiğini söyleyen 802.1Q etiketini ekler.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: 24 portlu bir switch'te 1 ile 8 arası portlar VLAN 10'da, 9 ile 16 arası VLAN 20'de, 17 ile 23 arası VLAN 30'da. Port 24 trunk ve üç VLAN'ı da taşıyor. Port 3'teki bilgisayar bir yayın gönderirse çerçeve hangi portlardan çıkar?
+  adimlar:
+    - Yayının geldiği port 3, VLAN 10'dadır. Switch çerçeveyi VLAN 10'a koyar.
+    - Switch yayını yalnızca aynı VLAN'ın portlarına gönderir. VLAN 10'un diğer access portları 1, 2 ve 4 ile 8 arası, yani 7 port. Çerçeve bunlardan etiketsiz çıkar.
+    - Trunk VLAN 10'u taşıdığı için çerçeve port 24'ten de çıkar, bu kez VLAN 10 yazan 802.1Q etiketiyle.
+  cevap: Çerçeve 8 porttan çıkar; 7 access portundan etiketsiz, trunk portundan VLAN 10 etiketiyle. VLAN 20 ve VLAN 30 portlarındaki bilgisayarlar yayını görmez.
+sorular:
+  - soru: VLAN'lar bir ağda neyi birbirinden ayırır?
+    secenekler:
+      - Çakışma alanlarını
+      - Yayın alanlarını
+      - Kabloların hızını
+      - MAC adreslerinin üreticisini
+    dogru: 1
+    aciklama: Switch'in her portu zaten ayrı bir çakışma alanıdır. VLAN ise yayın alanlarını böler; bir VLAN'daki yayın yalnızca o VLAN'ın portlarına gider.
+  - soru: 802.1Q etiketinde VLAN numarası kaç bitle yazılır?
+    secenekler:
+      - 8 bit
+      - 12 bit
+      - 16 bit
+      - 32 bit
+    dogru: 1
+    aciklama: VLAN ID alanı 12 bittir, yani 4096 değer alabilir. 0 ve 4095 ayrılmıştır, kullanılabilen VLAN'lar 1 ile 4094 arasıdır.
+  - soru: Farklı VLAN'lardaki iki bilgisayar nasıl haberleşir?
+    secenekler:
+      - Bir router ya da katman 3 switch paketi VLAN'lar arasında yönlendirir
+      - Switch çerçeveyi doğrudan öbür VLAN'a geçirir
+      - Trunk'ın native VLAN'ı iki VLAN'dan biri yapılır
+      - Bilgisayarlar çerçeveyi etiketleyip öbür VLAN'a gönderir
+    dogru: 0
+    aciklama: Her VLAN ayrı bir IP ağıdır. Bilgisayar başka ağdaki hedefe giden paketi ağ geçidine gönderir; router paketi öbür VLAN'ın arayüzünden çıkarır.
+  - soru: Trunk'ın iki ucunda native VLAN farklı ayarlanırsa ne olur?
+    secenekler:
+      - Trunk tamamen kapanır
+      - Bütün çerçeveler iki kez etiketlenir
+      - Bir uçtan etiketsiz çıkan çerçeve öbür uçta başka bir VLAN'a düşer
+      - Yalnızca yayınlar engellenir
+    dogru: 2
+    aciklama: Native VLAN'ın çerçeveleri trunk'ta etiketsiz gider. Karşı switch etiketsiz çerçeveyi kendi native VLAN'ına koyduğu için çerçeve başka VLAN'a sızar.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '6.4.4'
+    baslik: Virtual Local Area Networks
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '4.8.5'
+    baslik: Virtual LANs
+  - eser: IEEE 802.1Q
+    baslik: Bridges and Bridged Networks
+cihazlar:
+  a:
+    ad: A bilgisayarı
+    rol: SW1'in Fa0/1 portuna bağlı. Etiket bilmez, çerçeveleri etiketsiz gönderir ve alır; hangi VLAN'da olduğunu bağlı olduğu port belirler.
+  b:
+    ad: B bilgisayarı
+    rol: SW1'in Fa0/2 portuna bağlı. A ile aynı switch'te olsa da başka VLAN'daysa A'nın yayınlarını görmez.
+  c:
+    ad: C bilgisayarı
+    rol: SW2'nin Fa0/1 portuna bağlı. A ile başka switch'te ama aynı VLAN'daysa aynı ağdadır ve yayınlarını alır.
+  d:
+    ad: D bilgisayarı
+    rol: SW2'nin Fa0/2 portuna bağlı. Başka VLAN'daki bir bilgisayarla ancak router üzerinden konuşabilir.
+  sw1:
+    ad: SW1 switch'i
+    rol: Fa0/1 ve Fa0/2 access portlarıdır, her biri tek bir VLAN'dadır. Gi0/1 SW2'ye, Gi0/2 router'a giden trunk portudur. Switch her VLAN için ayrı bir MAC tablosu tutar.
+  sw2:
+    ad: SW2 switch'i
+    rol: İkinci switch. Fa0/1 ve Fa0/2 access portları, Gi0/1 SW1'e giden trunk portudur.
+  router:
+    ad: Router
+    rol: Tek G0/0 arayüzü trunk'a bağlıdır. G0/0.10 alt arayüzü VLAN 10'un, G0/0.20 alt arayüzü VLAN 20'nin ağ geçididir; adresleri 192.168.10.1 ve 192.168.20.1. VLAN'lar arasındaki trafiği yönlendirir.
+  trunk:
+    ad: SW1 ile SW2 arasındaki trunk
+    rol: Birden çok VLAN'ı tek kablodan taşır. Her çerçeveye VLAN numarasını yazan 802.1Q etiketi eklenir; native VLAN'ın çerçeveleri etiketsiz gider.
+  trunk-router:
+    ad: Router trunk'ı
+    rol: SW1 ile router arasındaki trunk. Router her çerçeveyi etiketindeki VLAN'a göre kendi alt arayüzüne alır.
+adimlar:
+  kurulum:
+    baslik: İki switch, iki VLAN
+    metin: Bir ofiste iki switch var ve bilgisayarlar iki VLAN'a ayrılmış; A ile C VLAN 10'da, B ile D VLAN 20'de. Her VLAN ayrı bir yayın alanı ve ayrı bir IP ağıdır, VLAN 10 192.168.10.0/24, VLAN 20 192.168.20.0/24. Switch'ler arasındaki kablo bir trunk, iki VLAN'ı da aynı kablodan taşır. Router SW1'e bir trunk ile bağlı ve her VLAN için bir alt arayüzü var.
+  yayin:
+    baslik: A yayın gönderir
+    metin: A, C'nin MAC adresini öğrenmek için bir ARP isteği gönderir. Hedef MAC ff:ff:ff:ff:ff:ff, yani yayın. Bilgisayarlar etiket bilmez, çerçeve etiketsizdir. SW1 onu Fa0/1 access portundan alır ve bu port VLAN 10'da olduğu için çerçeveyi VLAN 10'a koyar.
+  etiket:
+    baslik: Yayın yalnızca VLAN 10'a gider
+    metin: Switch yayını bütün portlarına değil, yalnızca VLAN 10 portlarına gönderir. B aynı switch'te ama VLAN 20'de olduğu için yayını almaz. Trunk'tan çıkan çerçeveye 802.1Q etiketi eklenir; Type alanına 0x8100 yazılır, ardından VLAN 10 numarasını taşıyan etiket gelir ve çerçeve 4 bayt büyür. Router da yayını VLAN 10 alt arayüzünde alır ama soru onun adresi için değildir. Etiketi Wireshark sekmesinde görebilirsin.
+  etiket-cikar:
+    baslik: SW2 etiketi okur ve çıkarır
+    metin: SW2 etikete bakar, çerçeveyi VLAN 10'a koyar ve yalnızca VLAN 10 access portundan C'ye gönderir. Etiket çıkarılır, bilgisayarlar etiket görmez. D yayını almaz. VLAN iki switch'e yayılmış olsa da yayın kendi VLAN'ında kalır. C, A'ya ARP cevabını gönderecek.
+  gecit:
+    baslik: Başka VLAN'a ping
+    metin: Şimdi A, VLAN 20'deki D'ye, 192.168.20.14 adresine ping gönderir. D başka bir ağda olduğu için A çerçeveyi ağ geçidine, 192.168.10.1 adresli router'a gönderir; hedef MAC router'ın MAC adresidir. Switch tek başına iki VLAN arasında çerçeve geçirmez.
+  router-alir:
+    baslik: Çerçeve router'a gider
+    metin: SW1, router'ın MAC adresini VLAN 10 tablosunda Gi0/2 portunda bulur ve çerçeveyi bu trunk'tan VLAN 10 etiketiyle gönderir. Router çerçeveyi G0/0.10 alt arayüzünde alır. Tek bir fiziksel bağlantı üstünden iki VLAN'a hizmet eden bu düzene router on a stick denir.
+  yonlendirir:
+    baslik: Router VLAN 20'ye yönlendirir
+    metin: Router hedef IP'nin 192.168.20.0/24 ağında olduğunu görür ve paketi G0/0.20 alt arayüzünden çıkarır. Yeni çerçevenin kaynak MAC'i router'ın, hedef MAC'i D'nin adresidir ve TTL 64'ten 63'e iner. Çerçeve aynı kablodan bu kez VLAN 20 etiketiyle SW1'e döner.
+  trunk-yirmi:
+    baslik: Trunk'ta VLAN 20
+    metin: SW1 çerçeveyi VLAN 20'ye koyar. D'nin MAC adresi VLAN 20 tablosunda trunk portundadır; çerçeve Gi0/1'den VLAN 20 etiketiyle SW2'ye gider. Aynı trunk az önce VLAN 10'un yayınını taşımıştı.
+  teslim:
+    baslik: D ping'i alır
+    metin: SW2 etiketi okur, çıkarır ve çerçeveyi VLAN 20 access portundan D'ye verir. Trunk'ta etiketlenmeyen tek VLAN native VLAN'dır, burada VLAN 1. İki uçta native VLAN farklı ayarlanırsa etiketsiz çerçeve karşıda başka VLAN'a düşer. Deneyde trunk'a tıklayıp bunu ve izinli VLAN'ları, bir bilgisayara tıklayıp portunun VLAN'ını değiştirebilirsin.
+---
