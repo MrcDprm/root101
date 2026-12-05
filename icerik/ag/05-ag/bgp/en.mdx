@@ -1,0 +1,122 @@
+---
+baslik: BGP and routing between ASes
+terim: Border Gateway Protocol
+karsilik: The routing protocol between autonomous systems
+tanim: The Internet is made of tens of thousands of autonomous systems, ASes, each with its own routing policy. BGP is the protocol ASes use to announce which prefixes they can reach and through which path. Every announcement carries the list of ASes it passed through, the AS_PATH. A router does not pick the shortest path but the one that best fits its policy; LOCAL_PREF is compared first, then the AS_PATH length.
+zorluk: zor
+sure: 15
+cozumluSoru:
+  soru: In the network on this page, if AS64500 adds its own number two more times to the announcement it sends to AS64501, which routes do AS64503 and AS64505 pick?
+  adimlar:
+    - AS64501 receives the path 64500 64500 64500, adds its own number and announces 64501 64500 64500 64500 to AS64503.
+    - AS64503 also learns 64504 64502 64500 for the same prefix from its peer AS64504. The route from the customer has LOCAL_PREF 200, the one from the peer 100. LOCAL_PREF is compared first, so AS64503 keeps the customer route that is four ASes long.
+    - AS64505 gets one route from each provider, both with LOCAL_PREF 50. The route through AS64503 is 5 ASes long, the one through AS64504 is 3.
+  cevap: AS64503 keeps the long route through its own customer, while AS64505 picks the shorter route through AS64504. AS_PATH prepending only changes the choice of ASes whose LOCAL_PREF values are equal. Click the owner of the prefix and prepend 2 times to see the same result in the scene.
+sorular:
+  - soru: What does an AS do when it sees its own number in the AS_PATH of an incoming announcement?
+    secenekler:
+      - It picks the route as the best one
+      - It drops the announcement as a loop
+      - It removes its number from the list and passes the announcement on
+      - It closes the session with the neighbor that sent it
+    dogru: 1
+    aciklama: Its own number in the path shows that the announcement has already passed through this AS. Accepting it would send packets around a loop. BGP drops such an announcement, which is why it does not suffer from the count to infinity problem of distance vector.
+  - soru: A router knows two routes to the same prefix. One has LOCAL_PREF 200 and an AS_PATH of 4 ASes, the other LOCAL_PREF 100 and 2 ASes. Which one does it pick?
+    secenekler:
+      - The one with the shorter AS_PATH
+      - The one with LOCAL_PREF 200
+      - It splits the traffic equally between them
+      - The one from the neighbor with the lower router ID
+    dogru: 1
+    aciklama: In the BGP decision process LOCAL_PREF comes before the AS_PATH length. LOCAL_PREF is only valid inside the AS and expresses its business preference; the length is compared only when LOCAL_PREF is equal.
+  - soru: Why does an AS not announce a route learned from one provider to its other provider?
+    secenekler:
+      - BGP does not allow the same route to be sent twice
+      - It would carry the traffic between the two providers at its own cost
+      - Providers do not accept announcements from customers
+      - The AS_PATH would get too long
+    dogru: 1
+    aciklama: A customer pays its provider for transit. If it announced a route from one provider to the other, the traffic between the two providers would flow through its network and it would pay both sides. So routes learned from a peer or a provider are announced only to customers.
+  - soru: An AS announces 203.0.113.0/25, half of someone else's 203.0.113.0/24. What happens to traffic for 203.0.113.10?
+    secenekler:
+      - It goes to the owner, because the /24 announcement is older
+      - It goes to the announcing network, because the narrower prefix wins the longest prefix match
+      - Routers reject both conflicting announcements
+      - The traffic is split half and half between the two networks
+    dogru: 1
+    aciklama: When forwarding a packet, a router looks at the longest prefix match first. The /25 prefix covers the destination, so every router uses that route and the traffic goes to the hijacking AS. Providers can reject such announcements by checking RPKI records that say which AS owns a prefix.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '5.4'
+    baslik: 'Routing Among the ISPs: BGP'
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '5.6.7'
+    baslik: BGP, The Exterior Gateway Routing Protocol
+  - eser: RFC 4271
+    baslik: A Border Gateway Protocol 4
+cihazlar:
+  as1:
+    ad: Prefix owner AS64500
+    rol: Owns 203.0.113.0/24; the server is at 203.0.113.10. It is a customer of the providers AS64501 and AS64502. In the lab you can lengthen the announcement it sends to each provider with its own number.
+  as2:
+    ad: Regional provider AS64501
+    rol: Provider of AS64500 and customer of AS64503. It announces routes from its customer to everyone and routes from its provider only to its customer.
+  as3:
+    ad: Regional provider AS64502
+    rol: Provider of AS64500 and customer of AS64504. In the lab it can hijack the owner's prefix.
+  as4:
+    ad: Large provider AS64503
+    rol: Provider of AS64501 and AS64505, peer of AS64504. It gives LOCAL_PREF 200 to routes from customers, 100 to routes from peers and 50 to routes from providers.
+  as5:
+    ad: Large provider AS64504
+    rol: Provider of AS64502 and AS64505, peer of AS64503. Peers carry traffic to each other's customers for free but do not give each other transit.
+  as6:
+    ad: User network AS64505
+    rol: Customer of both large providers; the ping is sent from here. The routes from its two providers have equal LOCAL_PREF. In the lab you can prefer one of them.
+  as1-as2:
+    ad: Link between AS64500 and AS64501
+    rol: Transit link; AS64501 is the provider, AS64500 the customer.
+  as1-as3:
+    ad: Link between AS64500 and AS64502
+    rol: Transit link; AS64502 is the provider, AS64500 the customer.
+  as2-as4:
+    ad: Link between AS64501 and AS64503
+    rol: Transit link; AS64503 is the provider, AS64501 the customer.
+  as3-as5:
+    ad: Link between AS64502 and AS64504
+    rol: Transit link; AS64504 is the provider, AS64502 the customer.
+  as4-as5:
+    ad: Peering link between AS64503 and AS64504
+    rol: A peering link between the two large providers with no money changing hands; drawn with a dashed line in the scene.
+  as4-as6:
+    ad: Link between AS64503 and AS64505
+    rol: Transit link; AS64503 is the provider, AS64505 the customer.
+  as5-as6:
+    ad: Link between AS64504 and AS64505
+    rol: Transit link; AS64504 is the provider, AS64505 the customer.
+adimlar:
+  kurulum:
+    baslik: Six ASes and one prefix
+    metin: AS64500 owns the prefix 203.0.113.0/24 and is a customer of two regional providers, AS64501 and AS64502. The regional providers are customers of two large providers that peer with each other. The user's network AS64505 is connected to both large providers. BGP sessions over TCP 179 are up between neighboring routers, but nobody has announced a route yet. Every AS acts on its business relationships; a customer pays its provider for transit, peers do not pay each other.
+  sahip-duyurur:
+    baslik: The owner announces
+    metin: AS64500 announces the prefix to its two providers in an UPDATE message. The prefix is in the NLRI field; the AS_PATH is just 64500; the NEXT_HOP is the address of the AS64500 router on the link. AS64501 and AS64502 learned the route from a customer and give it LOCAL_PREF 200. A route from a customer earns money, so it gets the highest value.
+  bolge-duyurur:
+    baslik: The regional providers announce
+    metin: AS64501 and AS64502 put their own numbers at the front of the AS_PATH and announce the route to their providers; the paths become 64501 64500 and 64502 64500. They do not send the route back to AS64500, where it came from. A route learned from a customer may be announced to everyone. AS64503 and AS64504 learned it from a customer and give it LOCAL_PREF 200.
+  yakinsama:
+    baslik: The large providers announce and the network converges
+    metin: AS64503 announces the route to its peer AS64504 and to its customer AS64505; AS64504 does the same. Each large provider gives the route from its peer LOCAL_PREF 100 and keeps its customer route with 200. A route learned from a peer goes only to customers, so no new announcement follows. AS64505 gets one route from each provider; a route from a provider has LOCAL_PREF 50 and AS64505 announces it to nobody. No UPDATE is left to send and the network has converged.
+  secim:
+    baslik: AS64505 picks its route
+    metin: The AS64505 table has two routes, 64503 64501 64500 through AS64503 and 64504 64502 64500 through AS64504. Both have LOCAL_PREF 50 and both AS_PATHs are 3 long. The last tie breaker is the router ID; AS64503 has 10.255.0.4 and AS64504 has 10.255.0.5. The lower one, AS64503, wins. Real routers check a few more criteria such as MED and the age of the route before the router ID; this scene does not use them.
+  ping-cikar:
+    baslik: The ping leaves through AS64503
+    metin: A user in AS64505 pings 203.0.113.10. The router finds 203.0.113.0/24, which covers this address, in its table and forwards the packet to AS64503, the neighbor on the best route. BGP only picks the route; IP forwards the packet.
+  ping-iletir:
+    baslik: AS64503 forwards to its customer
+    metin: The best route of AS64503 goes through its customer AS64501, and the packet crosses that link. The route through its peer AS64504 stays in the table as a backup.
+  ping-varir:
+    baslik: The ping reaches the owner
+    metin: AS64501 forwards the packet to its customer AS64500 and the server at 203.0.113.10 answers. In the lab you can click an AS to prefer one of its neighbors with LOCAL_PREF, lengthen the owner's announcement or make another AS hijack the prefix. You can also click a link to make it fail after the network converges.
+---

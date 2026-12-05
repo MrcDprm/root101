@@ -1,0 +1,122 @@
+---
+baslik: BGP ve AS'ler arası yönlendirme
+terim: Border Gateway Protocol
+karsilik: Sınır geçidi protokolü
+tanim: İnternet, her biri kendi yönlendirme politikasını uygulayan on binlerce otonom sistemden, yani AS'ten oluşur. BGP bu AS'lerin birbirine hangi önekleri hangi yoldan ulaştırabildiğini duyurduğu protokoldür. Her duyuru geçtiği AS'lerin listesini, AS_PATH'i taşır. Router en kısa yolu değil, politikasına en uygun yolu seçer; önce LOCAL_PREF, sonra AS_PATH uzunluğu karşılaştırılır.
+zorluk: zor
+sure: 15
+cozumluSoru:
+  soru: Bu sayfadaki ağda AS64500, AS64501 komşusuna gönderdiği duyuruda kendi numarasını iki kez daha eklerse AS64503 ve AS64505 hangi yolu seçer?
+  adimlar:
+    - AS64501, AS64500 64500 64500 yolunu alır ve kendi numarasını ekleyip AS64503 komşusuna 64501 64500 64500 64500 yolunu duyurur.
+    - AS64503 aynı önek için eşi AS64504 üzerinden 64504 64502 64500 yolunu da öğrenir. Müşteriden gelen yolun LOCAL_PREF değeri 200, eşten gelenin 100. LOCAL_PREF önce karşılaştırıldığı için AS64503 dört AS uzunluğundaki müşteri yolunu korur.
+    - AS64505 iki sağlayıcısından birer yol alır; ikisinin de LOCAL_PREF değeri 50. AS64503 üzerinden gelen yol 5 AS, AS64504 üzerinden gelen 3 AS uzunluğunda.
+  cevap: AS64503 kendi müşterisi üzerinden giden uzun yolu korur, AS64505 ise kısa olan AS64504 yolunu seçer. AS_PATH uzatma yalnızca LOCAL_PREF değeri eşit olan AS'lerin seçimini değiştirir. Önek sahibine tıklayıp uzatmayı 2 kez yaparak aynı sonucu sahnede görebilirsin.
+sorular:
+  - soru: Bir AS, gelen duyurunun AS_PATH listesinde kendi numarasını görürse ne yapar?
+    secenekler:
+      - Yolu en iyi yol olarak seçer
+      - Duyuruyu döngü sayıp atar
+      - Numarasını listeden silip duyuruyu iletir
+      - Duyuruyu gönderen komşuyla oturumu kapatır
+    dogru: 1
+    aciklama: Kendi numarasının yolda olması, duyurunun bir kez bu AS'ten geçtiğini gösterir. Yol kabul edilirse paketler döngüye girer. BGP döngüyü önlemek için böyle bir duyuruyu atar; distance vector'deki sonsuza sayma sorunu bu sayede yaşanmaz.
+  - soru: Bir router aynı önek için iki yol biliyor. Birinin LOCAL_PREF değeri 200 ve AS_PATH'i 4 AS, öbürünün 100 ve 2 AS. Hangisini seçer?
+    secenekler:
+      - AS_PATH'i kısa olan yolu
+      - LOCAL_PREF değeri 200 olan yolu
+      - İkisi arasında trafiği eşit böler
+      - Router kimliği küçük olan komşunun yolunu
+    dogru: 1
+    aciklama: BGP'nin seçim sırasında LOCAL_PREF, AS_PATH uzunluğundan önce gelir. LOCAL_PREF yalnızca AS'in kendi içinde geçerlidir ve ticari tercihi yazar; uzunluk ancak LOCAL_PREF eşitse karşılaştırılır.
+  - soru: Bir AS, sağlayıcısından öğrendiği yolu neden öbür sağlayıcısına duyurmaz?
+    secenekler:
+      - BGP aynı yolu iki kez göndermeye izin vermez
+      - Duyurursa iki sağlayıcı arasındaki trafiği kendi parasıyla taşımış olur
+      - Sağlayıcılar müşterilerinden duyuru kabul etmez
+      - Yolun AS_PATH'i çok uzar
+    dogru: 1
+    aciklama: Müşteri, sağlayıcısına transit için para öder. Bir sağlayıcıdan gelen yolu öbürüne duyursa iki sağlayıcı arasındaki trafik kendi ağından geçer ve her iki tarafa da para öder. Bu yüzden eşten ya da sağlayıcıdan öğrenilen yollar yalnızca müşterilere duyurulur.
+  - soru: Bir AS, başkasına ait 203.0.113.0/24 önekinin yarısını, 203.0.113.0/25 önekini duyuruyor. 203.0.113.10 adresine giden trafik ne olur?
+    secenekler:
+      - Önekin sahibine gider, çünkü /24 duyurusu daha eskidir
+      - Daha dar önek en uzun önek eşleşmesinde kazandığı için duyuranın ağına gider
+      - Router'lar çakışan iki duyuruyu da reddeder
+      - Trafik iki ağ arasında yarı yarıya bölünür
+    dogru: 1
+    aciklama: Router paketi iletirken önce en uzun önek eşleşmesine bakar. /25 önek hedef adresi kapsadığı için bütün router'lar o yolu kullanır ve trafik ele geçiren AS'e gider. Sağlayıcılar RPKI kayıtlarıyla önekin hangi AS'e ait olduğunu denetleyerek böyle duyuruları reddedebilir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '5.4'
+    baslik: 'Routing Among the ISPs: BGP'
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '5.6.7'
+    baslik: BGP, The Exterior Gateway Routing Protocol
+  - eser: RFC 4271
+    baslik: A Border Gateway Protocol 4
+cihazlar:
+  as1:
+    ad: Önek sahibi AS64500
+    rol: 203.0.113.0/24 önekinin sahibi; sunucu 203.0.113.10 adresinde. AS64501 ve AS64502 sağlayıcılarının müşterisidir. Deneyde iki sağlayıcısına gönderdiği duyuruyu kendi numarasıyla uzatabilirsin.
+  as2:
+    ad: Bölgesel sağlayıcı AS64501
+    rol: AS64500 müşterisi, AS64503 sağlayıcısıdır. Müşterisinden öğrendiği yolu herkese, sağlayıcısından öğrendiği yolu yalnızca müşterisine duyurur.
+  as3:
+    ad: Bölgesel sağlayıcı AS64502
+    rol: AS64500 müşterisi, AS64504 sağlayıcısıdır. Deneyde önek sahibinin önekini ele geçirebilir.
+  as4:
+    ad: Büyük sağlayıcı AS64503
+    rol: AS64501 ve AS64505 sağlayıcısı, AS64504 eşidir. Müşteriden gelen yola LOCAL_PREF 200, eşten gelene 100, sağlayıcıdan gelene 50 verir.
+  as5:
+    ad: Büyük sağlayıcı AS64504
+    rol: AS64502 ve AS64505 sağlayıcısı, AS64503 eşidir. Eşler birbirinin müşterilerine giden trafiği ücretsiz taşır ama birbirine transit vermez.
+  as6:
+    ad: Kullanıcının ağı AS64505
+    rol: İki büyük sağlayıcının müşterisi; ping buradan gönderilir. İki sağlayıcıdan gelen yolların LOCAL_PREF değeri eşittir. Deneyde birini öne alabilirsin.
+  as1-as2:
+    ad: AS64500 ile AS64501 arasındaki bağlantı
+    rol: Transit bağlantısı; AS64501 sağlayıcı, AS64500 müşteri.
+  as1-as3:
+    ad: AS64500 ile AS64502 arasındaki bağlantı
+    rol: Transit bağlantısı; AS64502 sağlayıcı, AS64500 müşteri.
+  as2-as4:
+    ad: AS64501 ile AS64503 arasındaki bağlantı
+    rol: Transit bağlantısı; AS64503 sağlayıcı, AS64501 müşteri.
+  as3-as5:
+    ad: AS64502 ile AS64504 arasındaki bağlantı
+    rol: Transit bağlantısı; AS64504 sağlayıcı, AS64502 müşteri.
+  as4-as5:
+    ad: AS64503 ile AS64504 arasındaki eş bağlantısı
+    rol: İki büyük sağlayıcı arasında para alışverişi olmayan eş bağlantısı; sahnede kesik çizgiyle çizilir.
+  as4-as6:
+    ad: AS64503 ile AS64505 arasındaki bağlantı
+    rol: Transit bağlantısı; AS64503 sağlayıcı, AS64505 müşteri.
+  as5-as6:
+    ad: AS64504 ile AS64505 arasındaki bağlantı
+    rol: Transit bağlantısı; AS64504 sağlayıcı, AS64505 müşteri.
+adimlar:
+  kurulum:
+    baslik: Altı AS ve bir önek
+    metin: AS64500, 203.0.113.0/24 önekinin sahibidir ve iki bölgesel sağlayıcının, AS64501 ile AS64502'nin müşterisidir. Bölgesel sağlayıcılar da birbirinin eşi olan iki büyük sağlayıcının müşterisidir. Kullanıcının ağı AS64505 iki büyük sağlayıcıya bağlı. Komşu router'lar arasında TCP 179 üzerinden BGP oturumları açık ama henüz kimse yol duyurmadı. Her AS ticari ilişkisine göre davranır; müşteri sağlayıcısına transit için para öder, eşler birbirine para ödemez.
+  sahip-duyurur:
+    baslik: Önek sahibi duyurur
+    metin: AS64500 öneki iki sağlayıcısına UPDATE mesajıyla duyurur. Mesajda önek, NLRI alanında; AS_PATH yalnızca 64500; NEXT_HOP da AS64500 router'ının bağlantıdaki adresidir. AS64501 ve AS64502 yolu müşterisinden öğrendiği için ona LOCAL_PREF 200 verir. Müşteriden gelen yol para kazandırır, bu yüzden en yüksek değeri alır.
+  bolge-duyurur:
+    baslik: Bölgesel sağlayıcılar duyurur
+    metin: AS64501 ve AS64502 kendi numaralarını AS_PATH'in başına ekleyip yolu sağlayıcılarına duyurur; yol 64501 64500 ve 64502 64500 olur. Yolu geldiği komşuya, AS64500'e geri göndermezler. Müşteriden öğrenilen yol herkese duyurulabilir. AS64503 ve AS64504 yolu müşterilerinden öğrendiği için LOCAL_PREF 200 verir.
+  yakinsama:
+    baslik: Büyük sağlayıcılar duyurur ve ağ yakınsar
+    metin: AS64503 yolu eşi AS64504'e ve müşterisi AS64505'e duyurur; AS64504 de aynısını yapar. Her büyük sağlayıcı eşinden gelen yola LOCAL_PREF 100 verir ve müşterisinden gelen 200 değerli yolunu korur. Eşten öğrenilen yol yalnızca müşterilere gider, bu yüzden yeni duyuru çıkmaz. AS64505 iki sağlayıcısından birer yol alır; sağlayıcıdan gelen yolun LOCAL_PREF değeri 50'dir ve yolu başka kimseye duyurmaz. Gönderilecek UPDATE kalmadı, ağ yakınsadı.
+  secim:
+    baslik: AS64505 yolunu seçer
+    metin: AS64505 tablosunda iki yol var, AS64503 üzerinden 64503 64501 64500 ve AS64504 üzerinden 64504 64502 64500. İkisinin de LOCAL_PREF değeri 50, AS_PATH uzunlukları da 3. Son eşitlik bozucu router kimliğidir; AS64503'ünki 10.255.0.4, AS64504'ünki 10.255.0.5. Küçük olan AS64503 kazanır. Gerçek router'lar router kimliğinden önce MED ve yolun yaşı gibi birkaç ölçüte daha bakar; bu sahne onları kullanmaz.
+  ping-cikar:
+    baslik: Ping AS64503 üzerinden çıkar
+    metin: AS64505'teki kullanıcı 203.0.113.10 adresine ping gönderir. Router tablosunda bu adresi kapsayan 203.0.113.0/24 önekini bulur ve paketi en iyi yolun komşusu AS64503'e iletir. BGP yalnızca yolu seçer; paketi IP iletir.
+  ping-iletir:
+    baslik: AS64503 müşterisine iletir
+    metin: AS64503'ün en iyi yolu müşterisi AS64501 üzerinden. Paket bu bağlantıdan geçer. Eşi AS64504 üzerinden giden yol tabloda yedek olarak durur.
+  ping-varir:
+    baslik: Ping önek sahibine varır
+    metin: AS64501 paketi müşterisi AS64500'e iletir ve 203.0.113.10 adresli sunucu yanıt verir. Deneyde bir AS'e tıklayıp komşularından birini LOCAL_PREF ile öne alabilir, önek sahibinin duyurusunu uzatabilir ya da başka bir AS'e öneki ele geçirtebilirsin. Bir bağlantıya tıklayıp ağ yakınsadıktan sonra kopmasını da sağlayabilirsin.
+---
