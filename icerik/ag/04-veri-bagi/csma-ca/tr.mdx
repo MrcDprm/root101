@@ -1,0 +1,101 @@
+---
+baslik: Kablosuz LAN ve CSMA/CA
+terim: Carrier Sense Multiple Access with Collision Avoidance
+karsilik: Taşıyıcı dinlemeli çoklu erişim ve çakışmadan kaçınma
+tanim: Kablosuz ağda bir istasyon gönderirken başka bir sinyali duyamaz ve bazı istasyonlar birbirini hiç duymaz. Bu yüzden 802.11 çakışmayı algılamaz, ondan kaçınır. Kanal DIFS boyunca boş kalınca istasyon rastgele seçtiği backoff sayacını saymaya başlar, sayaç bitince gönderir ve alıcıdan ACK bekler. RTS ve CTS çerçeveleri kanalı önceden ayırır ve birbirini duymayan istasyonları da susturur.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: 802.11a'da SIFS 16 µs. Bir istasyon RTS ile kanalı ayıracak; CTS 44 µs, DATA 248 µs, ACK 44 µs sürüyor. RTS'in ve CTS'in Duration alanına kaç yazılır? RTS'i duymayan ama CTS'i duyan bir istasyon kanalı ne zamana kadar dolu sayar?
+  adimlar:
+    - RTS'ten sonra sırayla SIFS, CTS, SIFS, DATA, SIFS ve ACK gelir. RTS'in Duration alanı bunların toplamıdır, 3 kez 16 artı 44, 248 ve 44, yani 384 µs.
+    - CTS'ten sonra SIFS, DATA, SIFS ve ACK kalır, 16 artı 248 artı 16 artı 44, yani 324 µs. Bu, RTS'teki süreden SIFS ve CTS düşülerek de bulunur, 384 eksi 16 eksi 44.
+    - CTS'i duyan istasyon NAV'ını CTS bittiği andan başlayarak 324 µs kurar. NAV, ACK'in bittiği anda biter; RTS'i duyanların NAV'ı da aynı anda biter.
+  cevap: RTS'te 384 µs, CTS'te 324 µs yazar. RTS'i duymayan istasyon da CTS sayesinde ACK'in sonuna kadar susar.
+sorular:
+  - soru: Kablosuz ağda neden CSMA/CD kullanılmaz?
+    secenekler:
+      - Telsiz gönderirken başka sinyali duyamaz ve bazı istasyonlar birbirini hiç duymaz
+      - Kablosuz ağda çakışma olmaz
+      - Kablosuz çerçevelerde FCS yoktur
+      - Kablosuz ağlar kablolu ağlardan yavaştır
+    dogru: 0
+    aciklama: İstasyonun kendi sinyali, uzaktan gelen sinyalden çok daha güçlüdür; gönderirken çakışmayı duyamaz. Çakışma alıcıda olur ve alıcıyı duyan ama birbirini duymayan istasyonlar çakıştıklarını hiç anlamaz. 802.11 bu yüzden çakışmadan kaçınır ve her çerçeve için ACK bekler.
+  - soru: Backoff sayacı sayarken kanal dolarsa ne olur?
+    secenekler:
+      - Sayaç sıfırlanır ve yeni bir sayı seçilir
+      - Sayaç donar; kanal DIFS boyunca boş kalınca kaldığı yerden devam eder
+      - İstasyon hemen gönderir
+      - CW iki katına çıkar
+    dogru: 1
+    aciklama: Sayaç yalnızca kanal boşken azalır. Donan sayaç kaldığı yerden devam ettiği için uzun bekleyen istasyonun sırası her turda öne geçer. CW ancak bir çerçeve yanıtsız kalınca iki katına çıkar.
+  - soru: Gizli istasyon sorunu nedir?
+    secenekler:
+      - AP'nin bir istasyonu ağ listesinde göstermemesi
+      - Birbirini duymayan iki istasyonun aynı AP'ye gönderirken AP'de çarpışması
+      - Bir istasyonun SSID yayınlamaması
+      - Şifreli çerçevelerin Wireshark'ta okunamaması
+    dogru: 1
+    aciklama: İki istasyon da AP'yi duyar ama birbirini duymaz; biri gönderirken öbürü kanalı boş sanar ve o da gönderir. RTS/CTS bunu çözer, çünkü AP'nin CTS'ini herkes duyar ve NAV kurar.
+  - soru: Bir istasyona gönderdiği DATA için ACK gelmedi. Ne yapar?
+    secenekler:
+      - Çerçeveyi atar ve sıradakine geçer
+      - CW'yi iki katına çıkarır, yeni bir backoff seçer ve çerçeveyi Retry bayrağıyla yeniden gönderir
+      - DIFS beklemeden hemen yeniden gönderir
+      - AP'den ACK'i yeniden istemek için RTS gönderir
+    dogru: 1
+    aciklama: Gönderen çerçevenin mi ACK'in mi kaybolduğunu bilemez. Çerçeveyi aynı sıra numarası ve Retry bayrağıyla yeniden gönderir; AP çerçeveyi daha önce aldıysa kopyayı tanır, atar ve ACK'i yine gönderir. Yeniden deneme sınırı aşılırsa çerçeve atılır.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '7.3.2'
+    baslik: The 802.11 MAC Protocol
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '4.4.3'
+    baslik: The 802.11 MAC Sublayer Protocol
+  - eser: IEEE 802.11
+    baslik: Wireless LAN Medium Access Control and Physical Layer Specifications
+cihazlar:
+  a:
+    ad: A istasyonu
+    rol: Solda; AP'yi ve B'yi duyar. Çevresindeki kesik çember menzilidir. C bu çemberin dışında kalırsa A ile C birbirini duymaz.
+  b:
+    ad: B istasyonu
+    rol: Ortada; A'yı, C'yi ve AP'yi duyar. Herkesin çerçevesini duyduğu için sayacı en sık donan istasyondur.
+  c:
+    ad: C istasyonu
+    rol: Sağda, A'nın menzili dışında. A'ya göre gizli istasyondur; A gönderirken kanalı boş sanabilir. Deneyde A'nın menziline taşınabilir.
+  ap:
+    ad: Erişim noktası
+    rol: İstasyonları kablolu ağa bağlar ve herkesi duyar. RTS'e CTS ile, bozulmadan aldığı DATA'ya ACK ile cevap verir.
+adimlar:
+  kurulum:
+    baslik: Üç istasyon, bir erişim noktası
+    metin: A, B ve C aynı erişim noktasına, AP'ye bağlı ve her biri ağ geçidine 1500 baytlık bir ping paketi gönderecek. Kablosuz ağda istasyon gönderirken başka bir sinyali duyamaz, bu yüzden 802.11 çakışmayı algılamaz, ondan kaçınır. C, A'nın menzili dışında; A ile C birbirini duymaz ama ikisi de AP'yi duyar. Gönderecek çerçevesi olan istasyon 0 ile CW arasından bir backoff sayısı seçer, ilk denemede CW 15. A 2, B 6, C 12 seçti. Bu derste RTS/CTS açık.
+  sayma:
+    baslik: DIFS ve backoff
+    metin: Kanal boş. İstasyonlar önce DIFS, yani 34 µs bekler, sonra sayaçları her 9 µs'lik slotta bir azalır. Çizelgede gri slotlar sayacın azaldığı anlardır. A'nın sayacı 52. mikrosaniyede sıfıra iner ve A bir RTS gönderir. O anda B'nin sayacında 4, C'ninkinde 10 slot kalmıştır.
+  a-rts:
+    baslik: A kanalı RTS ile ayırır
+    metin: RTS 52 µs süren kısa bir çerçevedir; Duration alanında alışverişin geri kalanı, 384 µs yazar. B RTS'i duyar, NAV'ını kurar ve sayacı 4'te donar. C, A'nın menzili dışında olduğu için RTS'i duymaz ve saymayı sürdürür. AP, SIFS yani 16 µs sonra CTS ile cevap verir; CTS'in Duration alanı 324 µs. AP'yi herkes duyduğu için C de CTS'i duyar, NAV kurar ve sayacı 3'te donar. RTS/CTS gizli istasyon sorununu böyle çözer.
+  a-veri:
+    baslik: DATA ve ACK
+    metin: A, CTS'ten SIFS sonra DATA'yı gönderir; 1500 baytlık IP paketi 54 Mb/s ile 248 µs sürer. AP çerçevenin FCS'ini doğrular ve SIFS sonra ACK gönderir. Kablosuz ağda çerçevenin ulaştığını gönderene yalnızca ACK söyler; ACK gelmezse gönderen çerçeveyi yeniden dener. ACK 488. mikrosaniyede biter; B'nin ve C'nin NAV'ı da tam bu anda biter.
+  sayma-c:
+    baslik: Sayaçlar kaldığı yerden devam eder
+    metin: Kanal boşalınca B ve C yine DIFS bekler ve sayaçları kaldığı yerden azalır; yeni sayı seçmezler. C'de 3, B'de 4 slot kalmıştı. C'nin sayacı 549. mikrosaniyede sıfıra iner ve C RTS gönderir; B'nin sayacında 1 slot kalır. Donan sayaç kaldığı yerden devam ettiği için uzun bekleyen istasyonun sırası her turda öne geçer.
+  c-rts:
+    baslik: C kanalı ayırır
+    metin: C'nin RTS'ini B duyar, NAV kurar ve sayacı 1'de donar. A, C'nin menzili dışında olduğu için RTS'i duymaz. AP CTS ile cevap verir ve A bu CTS'i duyup NAV kurar. A'nın gönderecek çerçevesi kalmadı, ama olsaydı CTS onu da sustururdu.
+  c-veri:
+    baslik: NAV kanalı dolu tutar
+    metin: C, CTS'ten SIFS sonra DATA'yı gönderir ve AP ACK ile onaylar. Bu sürede A ve B NAV'larının bitmesini bekler. NAV, kanalı dinlemenin yanındaki ikinci yoldur; istasyon sinyal duymasa da Duration alanından öğrendiği süre boyunca kanalı dolu sayar. Buna sanal taşıyıcı dinleme denir.
+  sayma-b:
+    baslik: B'nin sırası gelir
+    metin: Kanal boşalınca B, DIFS bekler ve kalan tek slotunu sayar. Sayacı 1028. mikrosaniyede sıfıra iner ve B RTS gönderir. B en başta 6 seçmişti; iki kez donsa da hiç yeni sayı seçmedi.
+  b-rts:
+    baslik: Herkes B'yi duyar
+    metin: B ortada durduğu için RTS'ini hem A hem C duyar ve ikisi de NAV kurar. AP SIFS sonra CTS ile cevap verir.
+  b-veri:
+    baslik: Üç çerçeve de ulaştı
+    metin: B, DATA'yı gönderir ve ACK alır. Üç çerçeve 1464 µs'de AP'ye ulaştı ve hiç çarpışma olmadı. Deneyde RTS/CTS'i kapatıp A ile C'nin AP'de nasıl çarpıştığını görebilirsin. Bir istasyona tıklayıp backoff sayısını değiştirebilir, C'yi A'nın menziline taşıyabilir ya da bir ACK'i bozabilirsin.
+---

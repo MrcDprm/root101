@@ -31,6 +31,8 @@ export interface FieldDef {
   readonly show?: (value: number) => string;
   // Başlık yapısı çiziminde kutudaki kısa ad; verilmezse name kullanılır.
   readonly short?: string;
+  // 802.11 başlığındaki sayılar küçük uçtan yazılır: düşük bayt önce gelir.
+  readonly le?: boolean;
   // Alan bit düzeyinde birkaç alandan oluşuyorsa, örneğin Version ve IHL tek baytta, çizimde ayrı kutular olur.
   readonly parts?: readonly SubField[];
   readonly tr: string;
@@ -271,6 +273,111 @@ const STP_BPDU: LayerDef = {
     { key: 'maxAge', name: 'Max Age', bytes: 2, format: 'uint', show: STP_TIME, tr: 'BPDU bu kadar saniye gelmezse bilgi eskir ve port yeniden hesaplanır.', en: 'If no BPDU arrives for this many seconds, the information expires and the port is recalculated.' },
     { key: 'hello', name: 'Hello Time', bytes: 2, format: 'uint', show: STP_TIME, tr: "Root'un BPDU gönderme aralığı, saniye.", en: 'How often the root sends a BPDU, in seconds.' },
     { key: 'delay', name: 'Forward Delay', bytes: 2, format: 'uint', show: STP_TIME, tr: 'Port iletmeye başlamadan önce listening ve learning durumlarında bu kadar saniye bekler.', en: 'A port waits this many seconds in each of the listening and learning states before it forwards.' },
+  ],
+};
+
+// 802.11 çerçevelerinin başlığı. Frame Control'ün ilk baytı tür ve alt tür, ikincisi bayraklardır; Wireshark iki baytı
+// yazıldığı sırayla gösterir. Duration ve Sequence küçük uçtandır. FCS yakalamada yoktur, gösterilmez.
+const WLAN_FLAGS = (fc: number) => {
+  const f = fc & 0xff;
+  return ['O', 'P', 'D', 'M', 'R', 'F', 'F', 'T'].map((ch, i) => (f & (0x80 >> i) ? ch : '.')).join('');
+};
+const WLAN_KINDS: Readonly<Record<number, string>> = { 0xb4: 'Request-to-send', 0xc4: 'Clear-to-send', 0xd4: 'Acknowledgement', 0x08: 'Data' };
+const wlanTitle = (v: Readonly<Record<string, FieldValue>>) => {
+  const fc = Number(v.fc);
+  return `IEEE 802.11 ${WLAN_KINDS[fc >> 8] ?? 'Frame'}, Flags: ${WLAN_FLAGS(fc)}`;
+};
+const WLAN_FC = (tr: string, en: string): FieldDef => ({
+  key: 'fc',
+  name: 'Frame Control Field',
+  bytes: 2,
+  format: 'hex',
+  names: { 0xb400: 'Request-to-send', 0xc400: 'Clear-to-send', 0xd400: 'Acknowledgement', 0x0801: 'Data, To DS', 0x0809: 'Data, To DS, Retry' },
+  tr,
+  en,
+});
+const WLAN_DURATION = (tr: string, en: string): FieldDef => ({ key: 'dur', name: 'Duration', bytes: 2, format: 'uint', le: true, show: (n) => `${n} microseconds`, tr, en });
+const WLAN_RA = (tr: string, en: string): FieldDef => ({ key: 'ra', name: 'Receiver address', bytes: 6, format: 'mac', tr, en });
+
+const WLAN_RTS: LayerDef = {
+  key: 'wlan-rts',
+  title: wlanTitle,
+  fields: [
+    WLAN_FC('Tür kontrol, alt tür RTS. İstasyon kanalı veri göndermeden önce ayırmak ister.', 'Type control, subtype RTS. The station asks to reserve the channel before it sends data.'),
+    WLAN_DURATION(
+      'Bu çerçeveden sonra alışverişin daha ne kadar süreceği: SIFS, CTS, SIFS, DATA, SIFS ve ACK. RTS\'i duyan istasyonlar NAV\'ını bu kadar kurar.',
+      'How long the exchange lasts after this frame: SIFS, CTS, SIFS, DATA, SIFS and ACK. Stations that hear the RTS set their NAV for this long.',
+    ),
+    WLAN_RA('Alıcı, yani erişim noktası.', 'The receiver, the access point.'),
+    { key: 'ta', name: 'Transmitter address', bytes: 6, format: 'mac', tr: 'RTS\'i gönderen istasyonun MAC adresi.', en: 'MAC address of the station that sends the RTS.' },
+  ],
+};
+
+const WLAN_CTS: LayerDef = {
+  key: 'wlan-cts',
+  title: wlanTitle,
+  fields: [
+    WLAN_FC('Tür kontrol, alt tür CTS. AP kanalı RTS\'i gönderen istasyona ayırır.', 'Type control, subtype CTS. The AP reserves the channel for the station that sent the RTS.'),
+    WLAN_DURATION(
+      'RTS\'teki süreden SIFS ve CTS düşülür. AP\'yi herkes duyduğu için CTS, göndereni duymayan istasyonlarda da NAV kurar.',
+      'The duration in the RTS minus SIFS and the CTS. Everyone hears the AP, so the CTS sets the NAV even at stations that cannot hear the sender.',
+    ),
+    WLAN_RA('Kanalın ayrıldığı istasyon. CTS\'te gönderen adresi yoktur.', 'The station the channel is reserved for. A CTS has no transmitter address.'),
+  ],
+};
+
+const WLAN_ACK: LayerDef = {
+  key: 'wlan-ack',
+  title: wlanTitle,
+  fields: [
+    WLAN_FC('Tür kontrol, alt tür ACK. AP çerçeveyi bozulmadan aldığını bildirir.', 'Type control, subtype ACK. The AP reports that it received the frame intact.'),
+    WLAN_DURATION('Alışveriş bu çerçeveyle biter; Duration 0 olur ve NAV kurulmaz.', 'The exchange ends with this frame; the duration is 0 and no NAV is set.'),
+    WLAN_RA('Verisi onaylanan istasyon.', 'The station whose data is acknowledged.'),
+  ],
+};
+
+const WLAN_DATA: LayerDef = {
+  key: 'wlan-data',
+  title: wlanTitle,
+  fields: [
+    WLAN_FC(
+      'Tür veri. To DS bayrağı çerçevenin AP üzerinden kablolu ağa gittiğini söyler. Yeniden denemede Retry bayrağı da 1 olur.',
+      'Type data. The To DS flag says that the frame goes through the AP to the wired network. On a retry the Retry flag is also 1.',
+    ),
+    WLAN_DURATION('Bu çerçeveden sonra SIFS ve ACK gelecek; duyan istasyonlar NAV\'ı ACK\'in sonuna kadar kurar.', 'SIFS and an ACK follow this frame; stations that hear it set their NAV until the end of the ACK.'),
+    WLAN_RA('Alıcı, yani AP. Wireshark bu adresi BSS Id olarak da gösterir.', 'The receiver, the AP. Wireshark also shows this address as the BSS Id.'),
+    { key: 'ta', name: 'Transmitter address', bytes: 6, format: 'mac', tr: 'Gönderen istasyonun MAC adresi.', en: 'MAC address of the sending station.' },
+    {
+      key: 'da',
+      name: 'Destination address',
+      bytes: 6,
+      format: 'mac',
+      tr: 'Paketin asıl hedefi, kablolu ağdaki router. Ethernet\'te tek adres yeterken 802.11\'de üç adres gerekir.',
+      en: 'The real destination of the packet, the router on the wired network. Ethernet needs one address here; 802.11 needs three.',
+    },
+    {
+      key: 'seq',
+      name: 'Sequence number',
+      bytes: 2,
+      format: 'uint',
+      le: true,
+      show: (n) => `${n >> 4}`,
+      tr: 'Çerçevenin sıra numarası; alt 4 bit parça numarasıdır. Yeniden denemede aynı kalır, AP kopyayı bundan tanır.',
+      en: 'The sequence number of the frame; the low 4 bits are the fragment number. It stays the same on a retry, and the AP recognizes a copy by it.',
+    },
+  ],
+};
+
+// 802.11'de veri LLC ve SNAP başlığıyla taşınır; SNAP'teki Type, Ethernet'teki Type alanının yerini tutar.
+const LLC_SNAP: LayerDef = {
+  key: 'llc-snap',
+  title: () => 'Logical-Link Control',
+  fields: [
+    { key: 'dsap', name: 'DSAP', bytes: 1, format: 'hex', names: { 0xaa: 'SNAP' }, tr: '0xaa, ardından SNAP başlığı geldiğini söyler.', en: '0xaa says that a SNAP header follows.' },
+    { key: 'ssap', name: 'SSAP', bytes: 1, format: 'hex', names: { 0xaa: 'SNAP' }, tr: 'Kaynak tarafında da SNAP.', en: 'SNAP on the source side too.' },
+    { key: 'control', name: 'Control field', bytes: 1, format: 'hex', names: { 0x03: 'U, func=UI' }, tr: 'Bağlantısız, numarasız bilgi çerçevesi.', en: 'A connectionless, unnumbered information frame.' },
+    { key: 'oui', name: 'Organization Code', bytes: 3, format: 'hex', names: { 0: 'Encapsulated Ethernet' }, tr: '0, ardından gelen Type alanının Ethernet\'teki gibi okunacağını söyler.', en: '0 says that the Type field that follows is read as in Ethernet.' },
+    { key: 'type', name: 'Type', bytes: 2, format: 'hex', names: { 0x0800: 'IPv4' }, tr: 'Taşınan protokol; 0x0800 IPv4 demektir.', en: 'The carried protocol; 0x0800 means IPv4.' },
   ],
 };
 
@@ -959,6 +1066,11 @@ export const LAYERS: Readonly<Record<string, LayerDef>> = {
   dot1q: DOT1Q,
   eth8023: ETHERNET_8023,
   llc: LLC,
+  'llc-snap': LLC_SNAP,
+  'wlan-rts': WLAN_RTS,
+  'wlan-cts': WLAN_CTS,
+  'wlan-ack': WLAN_ACK,
+  'wlan-data': WLAN_DATA,
   stp: STP_BPDU,
   arp: ARP,
   ipv4: IPV4,
@@ -1086,6 +1198,7 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
               : f.format === 'ipv6'
                 ? ipv6Bytes(v, where)
                 : uintBytes(v, f.bytes, where);
+      if (f.le) part.reverse();
       if (part.length !== f.bytes) throw new FrameError(`${where}: ${f.bytes} bayt olmalı`);
       spans.push({ layer, field: f.key, start: bytes.length, end: bytes.length + part.length });
       bytes.push(...part);

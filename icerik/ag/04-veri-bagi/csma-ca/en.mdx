@@ -1,0 +1,101 @@
+---
+baslik: Wireless LAN and CSMA/CA
+terim: Carrier Sense Multiple Access with Collision Avoidance
+karsilik: Listen before sending, and avoid collisions instead of detecting them
+tanim: On a wireless network a station cannot hear another signal while it is sending, and some stations cannot hear each other at all. So 802.11 does not detect collisions, it avoids them. When the channel has been idle for DIFS, a station starts counting down a random backoff counter, sends when the counter ends and waits for an ACK from the receiver. RTS and CTS frames reserve the channel in advance and also silence stations that cannot hear each other.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: In 802.11a SIFS is 16 µs. A station will reserve the channel with an RTS; the CTS takes 44 µs, the DATA 248 µs and the ACK 44 µs. What is written in the Duration field of the RTS and of the CTS? Until when does a station that misses the RTS but hears the CTS treat the channel as busy?
+  adimlar:
+    - After the RTS come SIFS, CTS, SIFS, DATA, SIFS and ACK. The Duration field of the RTS is their sum, 3 times 16 plus 44, 248 and 44, that is 384 µs.
+    - After the CTS, SIFS, DATA, SIFS and ACK remain, 16 plus 248 plus 16 plus 44, that is 324 µs. It can also be found by taking SIFS and the CTS away from the duration in the RTS, 384 minus 16 minus 44.
+    - A station that hears the CTS sets its NAV for 324 µs from the end of the CTS. The NAV ends exactly when the ACK ends; the NAV of the stations that heard the RTS ends at the same moment.
+  cevap: The RTS says 384 µs and the CTS 324 µs. Thanks to the CTS, the station that missed the RTS also stays quiet until the end of the ACK.
+sorular:
+  - soru: Why is CSMA/CD not used on a wireless network?
+    secenekler:
+      - A radio cannot hear another signal while it is sending, and some stations cannot hear each other at all
+      - Collisions do not happen on a wireless network
+      - Wireless frames have no FCS
+      - Wireless networks are slower than wired ones
+    dogru: 0
+    aciklama: The station's own signal is much stronger than a signal from far away, so it cannot hear a collision while sending. The collision happens at the receiver, and stations that hear the receiver but not each other never notice that they collided. That is why 802.11 avoids collisions and waits for an ACK for every frame.
+  - soru: What happens if the channel becomes busy while the backoff counter is counting?
+    secenekler:
+      - The counter is reset and a new number is picked
+      - The counter freezes; when the channel has been idle for DIFS, it goes on from where it stopped
+      - The station sends at once
+      - CW doubles
+    dogru: 1
+    aciklama: The counter goes down only while the channel is idle. Because a frozen counter goes on from where it stopped, a station that has waited long moves ahead in every round. CW doubles only when a frame gets no answer.
+  - soru: What is the hidden station problem?
+    secenekler:
+      - The AP not showing a station in the network list
+      - Two stations that cannot hear each other colliding at the AP while sending to it
+      - A station not broadcasting an SSID
+      - Encrypted frames being unreadable in Wireshark
+    dogru: 1
+    aciklama: Both stations hear the AP but not each other; while one is sending, the other takes the channel as idle and sends too. RTS/CTS solves this because everyone hears the CTS of the AP and sets the NAV.
+  - soru: A station got no ACK for the DATA it sent. What does it do?
+    secenekler:
+      - It drops the frame and moves on to the next one
+      - It doubles CW, picks a new backoff and sends the frame again with the Retry flag
+      - It sends again at once without waiting for DIFS
+      - It sends an RTS to ask the AP for the ACK again
+    dogru: 1
+    aciklama: The sender cannot tell whether the frame or the ACK was lost. It sends the frame again with the same sequence number and the Retry flag; if the AP already received it, the AP recognizes the copy, drops it and still sends an ACK. When the retry limit is reached, the frame is dropped.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '7.3.2'
+    baslik: The 802.11 MAC Protocol
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '4.4.3'
+    baslik: The 802.11 MAC Sublayer Protocol
+  - eser: IEEE 802.11
+    baslik: Wireless LAN Medium Access Control and Physical Layer Specifications
+cihazlar:
+  a:
+    ad: Station A
+    rol: On the left; it hears the AP and B. The dashed circle around it is its range. If C stays outside this circle, A and C cannot hear each other.
+  b:
+    ad: Station B
+    rol: In the middle; it hears A, C and the AP. It hears every frame, so its counter freezes most often.
+  c:
+    ad: Station C
+    rol: On the right, outside the range of A. It is a hidden station to A; while A is sending, C may take the channel as idle. In the lab it can be moved into the range of A.
+  ap:
+    ad: Access point
+    rol: It connects the stations to the wired network and hears everyone. It answers an RTS with a CTS and an intact DATA frame with an ACK.
+adimlar:
+  kurulum:
+    baslik: Three stations, one access point
+    metin: A, B and C are connected to the same access point, the AP, and each will send a 1500-byte ping packet to the gateway. On a wireless network a station cannot hear another signal while it is sending, so 802.11 does not detect collisions, it avoids them. C is outside the range of A; A and C cannot hear each other, but both hear the AP. A station with a frame to send picks a backoff number between 0 and CW, and on the first attempt CW is 15. A picked 2, B 6 and C 12. RTS/CTS is on in this lesson.
+  sayma:
+    baslik: DIFS and backoff
+    metin: The channel is idle. The stations first wait DIFS, that is 34 µs, then their counters go down by one in every 9 µs slot. The grey slots in the timeline are the moments the counter goes down. The counter of A reaches zero at 52 µs and A sends an RTS. At that moment B has 4 slots left and C has 10.
+  a-rts:
+    baslik: A reserves the channel with an RTS
+    metin: An RTS is a short frame that takes 52 µs; its Duration field holds the rest of the exchange, 384 µs. B hears the RTS, sets its NAV and its counter freezes at 4. C is outside the range of A, so it does not hear the RTS and keeps counting. One SIFS, 16 µs, later the AP answers with a CTS; the Duration field of the CTS is 324 µs. Everyone hears the AP, so C hears the CTS too, sets its NAV and its counter freezes at 3. This is how RTS/CTS solves the hidden station problem.
+  a-veri:
+    baslik: DATA and ACK
+    metin: One SIFS after the CTS, A sends the DATA; the 1500-byte IP packet takes 248 µs at 54 Mb/s. The AP checks the FCS of the frame and sends an ACK one SIFS later. On a wireless network only the ACK tells the sender that the frame arrived; if no ACK comes, the sender tries again. The ACK ends at 488 µs, and the NAV of B and C ends at exactly this moment.
+  sayma-c:
+    baslik: The counters go on from where they stopped
+    metin: When the channel is idle again, B and C wait DIFS again and their counters go down from where they stopped; they do not pick new numbers. C had 3 slots left and B had 4. The counter of C reaches zero at 549 µs and C sends an RTS; B has 1 slot left. Because a frozen counter goes on from where it stopped, a station that has waited long moves ahead in every round.
+  c-rts:
+    baslik: C reserves the channel
+    metin: B hears the RTS of C, sets its NAV and its counter freezes at 1. A is outside the range of C, so it does not hear the RTS. The AP answers with a CTS, and A hears this CTS and sets its NAV. A has no frame left to send, but if it had one, the CTS would silence it too.
+  c-veri:
+    baslik: The NAV keeps the channel busy
+    metin: One SIFS after the CTS, C sends the DATA and the AP confirms it with an ACK. Meanwhile A and B wait for their NAV to end. The NAV is the second way of sensing the channel besides listening; even when a station hears no signal, it treats the channel as busy for the time it learned from the Duration field. This is called virtual carrier sensing.
+  sayma-b:
+    baslik: Now it is the turn of B
+    metin: When the channel is idle again, B waits DIFS and counts its last slot. Its counter reaches zero at 1028 µs and B sends an RTS. B picked 6 at the start; its counter froze twice, but it never picked a new number.
+  b-rts:
+    baslik: Everyone hears B
+    metin: B is in the middle, so both A and C hear its RTS and both set their NAV. One SIFS later the AP answers with a CTS.
+  b-veri:
+    baslik: All three frames arrived
+    metin: B sends the DATA and gets an ACK. The three frames reached the AP in 1464 µs without a single collision. In the lab you can turn RTS/CTS off to see A and C collide at the AP. You can click a station to change its backoff number, move C into the range of A, or corrupt an ACK.
+---
