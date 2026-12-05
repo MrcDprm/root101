@@ -96,6 +96,13 @@ export interface StpTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
-export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic | VlanTopic | StpTopic;
+// AP ve üç istasyonla 802.11 CSMA/CA'yı anlatan konu; adımlar ve deney src/lib/csmaca.ts benzetiminden gelir.
+export interface CsmacaTopic extends BaseTopic {
+  readonly kind: 'csmaca';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic | VlanTopic | StpTopic | CsmacaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
