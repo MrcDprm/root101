@@ -57,3 +57,35 @@ for (const topic of topics) {
     expect(scene?.width ?? 0).toBeGreaterThan(info.project.name === 'telefon' ? (vp?.width ?? 0) * 0.85 : 560);
   });
 }
+
+// Şeridin altındaki adım adı, şeridin ipucu ve ileri düğmesindeki sıradaki adımın adı kısaltılmaz; kişi gizlenen bir
+// sözcüğü tahmin etmek zorunda kalmaz. İpucu en çok iki satırdır, ders adımları şeride sığar ve şerit yana kaymaz.
+// Bütün adımlar gezilir, çünkü ileri düğmesi ve şeridin altındaki satır her adımda başka bir ad yazar.
+for (const topic of topics) {
+  test(`${topic.slug} sayfasında adım adları ve ipuçları kesilmiyor`, async ({ page }, info) => {
+    await page.goto(`/${topic.slug}/`);
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+    const clipped = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.adim-onizleme, .serit-ipucu, .kontroller .ileri span')]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 || getComputedStyle(el).textOverflow === 'ellipsis')
+          .map((el) => el.textContent ?? ''),
+      );
+    const bar = page.locator('.adim-cubugu button');
+    const n = await bar.count();
+    const problems: string[] = [];
+    for (let i = 0; i < n; i++) {
+      await bar.nth(i).click();
+      problems.push(...(await clipped()));
+    }
+    expect([...new Set(problems)]).toEqual([]);
+    if (info.project.name === 'masaustu') {
+      // Satır içi ipucu her satır için ayrı bir kutu verir; şerit başa dönünce ipucu yeniden görünür.
+      await bar.first().click();
+      const hintLines = await page.evaluate(() => document.querySelector('.serit-ipucu .secim-ipucu')?.getClientRects().length ?? 0);
+      expect(hintLines).toBeLessThanOrEqual(2);
+      const strip = await page.locator('.adim-cubugu').evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(strip).toBeLessThanOrEqual(1);
+    }
+  });
+}
