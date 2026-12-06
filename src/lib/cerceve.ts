@@ -21,6 +21,7 @@ export interface FieldDef {
     | 'ipv6-length'
     | 'ipv4-checksum'
     | 'icmp-checksum'
+    | 'icmpv6-checksum'
     | 'tcp-offset-flags'
     | 'tcp-checksum'
     | 'udp-length'
@@ -555,9 +556,9 @@ const IPV4: LayerDef = {
       name: 'Protocol',
       bytes: 1,
       format: 'uint',
-      names: { 1: 'ICMP', 6: 'TCP', 17: 'UDP' },
-      tr: 'İçerideki protokol. 1 ICMP, 6 TCP, 17 UDP demektir.',
-      en: 'The protocol inside. 1 means ICMP, 6 TCP and 17 UDP.',
+      names: { 1: 'ICMP', 6: 'TCP', 17: 'UDP', 41: 'IPv6' },
+      tr: 'İçerideki protokol. 1 ICMP, 6 TCP, 17 UDP demektir; 41 ise içeride bütün bir IPv6 paketi taşındığını söyler.',
+      en: 'The protocol inside. 1 means ICMP, 6 TCP and 17 UDP; 41 says a whole IPv6 packet is carried inside.',
     },
     {
       key: 'csum',
@@ -772,14 +773,16 @@ const DNS: LayerDef = {
 };
 
 // DNS soruları ve cevapları: values.list, örneğin q:example.com:A;a:example.com:A:300:203.0.113.10.
+// AAAA cevabında adres IPv6'dır ve iki nokta içerir: a:example.com:AAAA:300:2001:db8::80.
 // Cevaptaki ad, sorudaki ada işaret eden iki baytlık bir göstergeyle yazılır: c0 0c.
 export const DNS_RECORDS = 'dns-rr';
-const DNS_TYPES: Readonly<Record<string, number>> = { A: 1 };
+const DNS_TYPES: Readonly<Record<string, number>> = { A: 1, AAAA: 28 };
 
 interface EncodedRecord {
   readonly bytes: number[];
   readonly line: string;
   readonly answer: boolean;
+  readonly type: string;
 }
 
 function dnsName(name: string, where: string): number[] {
@@ -791,16 +794,19 @@ function dnsName(name: string, where: string): number[] {
 function dnsRecords(list: FieldValue | undefined): EncodedRecord[] {
   if (typeof list !== 'string' || list === '') throw new FrameError('dns-rr.list: kayıt listesi gerekli');
   return list.split(';').map((item) => {
-    const [kind, name = '', type = '', ttl = '', addr = ''] = item.split(':');
+    const [kind, name = '', type = '', ttl = '', ...rest] = item.split(':');
+    const addr = rest.join(':');
     const code = DNS_TYPES[type];
     if (!code) throw new FrameError(`dns-rr: desteklenmeyen kayıt türü ${item}`);
-    if (kind === 'q') return { bytes: [...dnsName(name, 'dns-rr'), 0, code, 0, 1], line: `${name}: type ${type}, class IN`, answer: false };
+    if (kind === 'q') return { bytes: [...dnsName(name, 'dns-rr'), 0, code, 0, 1], line: `${name}: type ${type}, class IN`, answer: false, type };
     if (kind !== 'a') throw new FrameError(`dns-rr: bilinmeyen kayıt ${item}`);
-    const rdata = ipv4Bytes(addr, 'dns-rr.addr');
+    const rdata = type === 'AAAA' ? ipv6Bytes(addr, 'dns-rr.addr') : ipv4Bytes(addr, 'dns-rr.addr');
+    const shown = type === 'AAAA' ? compressIpv6(parseIpv6(addr) ?? []) : addr;
     return {
       bytes: [0xc0, 0x0c, 0, code, 0, 1, ...uintBytes(Number(ttl), 4, 'dns-rr.ttl'), 0, rdata.length, ...rdata],
-      line: `${name}: type ${type}, class IN, ttl ${ttl}, addr ${addr}`,
+      line: `${name}: type ${type}, class IN, ttl ${ttl}, addr ${shown}`,
       answer: true,
+      type,
     };
   });
 }
@@ -814,7 +820,16 @@ const RECORD_NOTE = {
     tr: 'Cevap: adın IPv4 adresi. TTL, bu cevabın kaç saniye önbellekte tutulabileceğini söyler.',
     en: "The answer: the name's IPv4 address. The TTL says how many seconds this answer may be kept in a cache.",
   },
+  question6: {
+    tr: 'Soru: hangi ad için hangi tür kayıt isteniyor. AAAA türü 128 bitlik IPv6 adresi demektir; adı dört A, çünkü adres A kaydındakinin dört katı uzunlukta.',
+    en: 'The question: which record type is wanted for which name. Type AAAA means a 128-bit IPv6 address; four As, because the address is four times as long as the one in an A record.',
+  },
+  answer6: {
+    tr: 'Cevap: adın IPv6 adresi, 16 bayt. TTL, bu cevabın kaç saniye önbellekte tutulabileceğini söyler.',
+    en: "The answer: the name's IPv6 address, 16 bytes. The TTL says how many seconds this answer may be kept in a cache.",
+  },
 };
+const recordNote = (r: EncodedRecord) => RECORD_NOTE[`${r.answer ? 'answer' : 'question'}${r.type === 'AAAA' ? '6' : ''}` as keyof typeof RECORD_NOTE];
 
 // DHCP seçenekleri: her biri kod, uzunluk ve değerden oluşur; 255 listeyi bitirir.
 // Tanımda values.list kullanılır, örneğin 53=1;50=192.168.1.23;255.
@@ -1147,6 +1162,42 @@ const ICMP: LayerDef = {
   ],
 };
 
+// ICMPv6 Packet Too Big, RFC 4443 bölüm 3.2. IPv6'da router paketi parçalamaz; bağlantıya sığmayan paketi atar ve
+// gönderene bu mesajla sığan en büyük boyu bildirir. Mesaj, atılan paketin başını 1280 baytı aşmayacak kadar taşır.
+const ICMPV6_PTB: LayerDef = {
+  key: 'icmpv6-ptb',
+  title: () => 'Internet Control Message Protocol v6',
+  fields: [
+    {
+      key: 'type',
+      name: 'Type',
+      bytes: 1,
+      format: 'uint',
+      names: { 1: 'Destination Unreachable', 2: 'Packet Too Big', 3: 'Time Exceeded', 128: 'Echo (ping) request', 129: 'Echo (ping) reply' },
+      tr: "Mesajın türü. 2 paketin bağlantıya sığmadığını söyler. ICMPv6'da 128 ve üstü bilgi, altı hata mesajıdır.",
+      en: 'The message type. 2 says the packet did not fit the link. In ICMPv6, 128 and above are informational, lower values are errors.',
+    },
+    { key: 'code', name: 'Code', bytes: 1, format: 'uint', tr: 'Packet Too Big için her zaman 0.', en: 'Always 0 for Packet Too Big.' },
+    {
+      key: 'csum',
+      name: 'Checksum',
+      bytes: 2,
+      format: 'hex',
+      compute: 'icmpv6-checksum',
+      tr: "Sağlama toplamı. ICMP'den farklı olarak IPv6 adreslerini içeren sözde başlığı da kapsar; IPv6 başlığının kendi sağlama toplamı yoktur.",
+      en: 'The checksum. Unlike ICMP it also covers a pseudo header with the IPv6 addresses, because the IPv6 header has no checksum of its own.',
+    },
+    {
+      key: 'mtu',
+      name: 'MTU',
+      bytes: 4,
+      format: 'uint',
+      tr: 'Sonraki bağlantıya sığan en büyük IPv6 paketinin bayt sayısı. Gönderen bu yola giden paketlerini bu boya indirir.',
+      en: 'The size in bytes of the largest IPv6 packet that fits the next link. The sender cuts its packets on this path down to it.',
+    },
+  ],
+};
+
 // TLS kayıt başlığı, RFC 8446 bölüm 5.1. TLS 1.3'te el sıkışmadan sonraki bütün kayıtlar dışarıdan Application Data
 // görünür; kaydın gerçek türü şifreli verinin içindedir. Ardından şifreli veri gelir, ham baytlı bir veri katmanı olarak.
 const TLS: LayerDef = {
@@ -1199,6 +1250,7 @@ export const LAYERS: Readonly<Record<string, LayerDef>> = {
   ipv4: IPV4,
   ipv6: IPV6,
   icmp: ICMP,
+  'icmpv6-ptb': ICMPV6_PTB,
   tcp: TCP,
   'tcp-mss': TCP_MSS,
   udp: UDP,
@@ -1344,7 +1396,7 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
   };
   const layerBytes = (layer: number) => bytes.slice(layerStart[layer], layerStart[layer + 1]);
   // Sıra önemli: uzunluk ve bayraklar önce, sağlama toplamları en son yazılır.
-  const order = ['eth-length', 'tls-length', 'ipv4-length', 'ipv6-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'ipv4-checksum', 'icmp-checksum'] as const;
+  const order = ['eth-length', 'tls-length', 'ipv4-length', 'ipv6-length', 'udp-length', 'tcp-offset-flags', 'tcp-checksum', 'udp-checksum', 'icmpv6-checksum', 'ipv4-checksum', 'icmp-checksum'] as const;
   for (const kind of order) {
     frame.forEach((spec, layer) => {
       const def = LAYERS[spec.layer];
@@ -1378,6 +1430,13 @@ export function encodeFrame(frame: FrameSpec): EncodedFrame {
           const sum = checksumOf([...pseudo, ...segment]);
           // UDP'de 0 sağlama toplamı yok demektir; hesap 0 çıkarsa 0xffff yazılır.
           write(layer, f.key, kind === 'udp-checksum' && sum === 0 ? 0xffff : sum);
+        }
+        if (kind === 'icmpv6-checksum') {
+          const ip = frame[layer - 1];
+          if (ip?.layer !== 'ipv6') throw new FrameError(`${spec.layer}: önünde IPv6 katmanı olmalı`);
+          const message = bytes.slice(start);
+          const pseudo = [...ipv6Bytes(ip.values.src ?? '', 'ipv6.src'), ...ipv6Bytes(ip.values.dst ?? '', 'ipv6.dst'), ...uintBytes(message.length, 4, 'length'), 0, 0, 0, 58];
+          write(layer, f.key, checksumOf([...pseudo, ...message]));
         }
       }
     });
@@ -1429,7 +1488,7 @@ export function frameView(frame: FrameSpec, lang: 'tr' | 'en'): FrameView {
         title: records.some((r) => r.answer) ? 'Queries and Answers' : 'Queries',
         fields: records.map((r, i) => {
           const span = spans.find((s) => s.layer === layer && s.field === `rr${i}`) as FieldSpan;
-          return { id: `${layer}.rr${i}`, line: r.line, note: RECORD_NOTE[r.answer ? 'answer' : 'question'][lang], start: span.start, end: span.end };
+          return { id: `${layer}.rr${i}`, line: r.line, note: recordNote(r)[lang], start: span.start, end: span.end };
         }),
       };
     }

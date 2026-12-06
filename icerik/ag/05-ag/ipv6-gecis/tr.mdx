@@ -1,0 +1,123 @@
+---
+baslik: IPv6'ya geçiş
+terim: IPv6 transition
+karsilik: IPv6'ya geçiş yöntemleri
+tanim: İnternetteki bütün router'lar aynı gün IPv6'ya geçemez. Geçiş yıllarca sürer ve bu sürede iki sürüm yan yana çalışır. Çift yığında bir cihaz hem IPv4 hem IPv6 adresi taşır ve karşı taraf destekliyorsa IPv6'yı seçer. Yolda yalnız IPv4 bilen router'lar varsa tünel kurulur; IPv6 paketi bir IPv4 paketinin içine konup taşınır. Yalnız IPv6 bilen bir istemcinin yalnız IPv4 bilen bir sunucuya ulaşması için de NAT64 ve DNS64 adresleri çevirir.
+zorluk: zor
+sure: 12
+cozumluSoru:
+  soru: Bu sayfadaki ağda istemci sunucuya 1500 baytlık bir IPv6 paketi gönderirse ne olur ve istemcinin sonraki paketleri kaç bayt olur?
+  adimlar:
+    - Paket istemci ile R1 arasındaki bağlantıdan geçer, çünkü bağlantının MTU değeri 1500.
+    - R1 paketi tünele sokmak için başına 20 baytlık bir IPv4 başlığı ekler. Ortaya çıkan 1520 baytlık paket R1 ile R2 arasındaki 1500 baytlık bağlantıya sığmaz.
+    - IPv6'da router'lar paketi parçalamaz. R1 paketi atar ve istemciye ICMPv6 Packet Too Big mesajı gönderir. Mesaj tünelin MTU değerini, 1480'i taşır ve atılan paketin ilk baytlarını alıntılar.
+    - İstemci bu hedefin yol MTU değerini 1480 olarak kaydeder. Linux'ta ip -6 route get komutu bu değeri mtu 1480 diye gösterir.
+  cevap: İlk paket R1'de atılır ve istemci Packet Too Big mesajını alır. Sonraki paketler en fazla 1480 bayt olur; tünel başlığı eklenince 1500 bayta sığarlar. Deneyde istemciye tıklayıp büyük paket seçeneğini açarak aynı akışı sahnede görebilirsin.
+sorular:
+  - soru: Bir router 6in4 tünelinden geçen paketi nasıl tanır?
+    secenekler:
+      - Ethernet başlığındaki tür alanı 0x86DD olur
+      - Dış IPv4 başlığının protokol alanı 41 olur
+      - Dış IPv4 başlığının TTL değeri 41 olur
+      - İç IPv6 başlığının Next Header alanı 4 olur
+    dogru: 1
+    aciklama: Tünelin yolundaki router'lar yalnızca dış IPv4 başlığını okur. Protokol alanındaki 41, verinin bir IPv6 paketi olduğunu söyler. Tünelin çıkışındaki router bu değeri görünce dış başlığı atar ve içteki IPv6 paketini iletir.
+  - soru: Bu sayfadaki ağda istemcinin SYN paketi R1'e varıyor, R1 ile R4 arasındaki 6in4 tünelinden geçiyor ve R4'ten sunucuya çıkıyor. R1'e vardığı andan R4'ten çıktığı ana kadar iç IPv6 başlığındaki Hop Limit kaç azalır?
+    secenekler:
+      - Dört
+      - İki
+      - Bir
+      - Hiç azalmaz
+    dogru: 1
+    aciklama: Paketi IPv6 olarak ileten iki router var, tünele sokan R1 ve tünelden çıkaran R4. Her biri Hop Limit değerini bir azaltır; 64 önce 63, sonra 62 olur. Aradaki R2 ve R3 yalnızca dış IPv4 başlığının TTL değerini azaltır. IPv6 açısından tünel tek bir bağlantıdır; bu yüzden traceroute tünelin içini göremez.
+  - soru: Çift yığınlı bir istemci sunucunun hem AAAA hem A kaydını alıyor ama IPv6 yolu bozuk. Happy Eyeballs ne yapar?
+    secenekler:
+      - IPv6 bağlantısının zaman aşımını, yaklaşık 20 saniyeyi bekler
+      - IPv6 denemesine kısa bir süre, genellikle 250 ms tanır ve sonra IPv4 ile dener
+      - IPv6'yı bir daha hiç kullanmaz
+      - İki sürümle aynı anda bağlanır ve iki bağlantıyı da açık tutar
+    dogru: 1
+    aciklama: RFC 8305'e göre istemci önce IPv6 adresine bağlanmayı dener. Kısa süre içinde cevap gelmezse IPv4 denemesini başlatır ve ilk kurulan bağlantıyı kullanır. Kullanıcı bozuk IPv6 yolunu uzun bir bekleme olarak hissetmez.
+  - soru: Yalnız IPv6 bilen bir istemci, yalnız A kaydı olan bir siteye DNS64 ve NAT64 ile bağlanıyor. İstemci hangi adrese SYN gönderir?
+    secenekler:
+      - Sitenin IPv4 adresine
+      - 64:ff9b::/96 önekinin sonuna sitenin IPv4 adresi eklenmiş adrese
+      - DNS sunucusunun adresine
+      - ::ffff ile başlayan IPv4 eşlemeli adrese
+    dogru: 1
+    aciklama: DNS64, sitenin A kaydını alır ve 32 bitlik IPv4 adresini 64:ff9b::/96 önekinin son 32 bitine yazarak sahte bir AAAA kaydı üretir. İstemci bu adrese normal bir IPv6 paketi gönderir. Bu öneke giden paketleri NAT64 karşılar ve IPv4 paketine çevirir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '4.3.4'
+    baslik: IPv6
+  - eser: RFC 4213
+    baslik: Basic Transition Mechanisms for IPv6 Hosts and Routers
+  - eser: RFC 8305
+    baslik: Happy Eyeballs Version 2, Better Connectivity Using Concurrency
+  - eser: RFC 6146
+    baslik: Stateful NAT64, Network Address and Protocol Translation from IPv6 Clients to IPv4 Servers
+  - eser: RFC 6147
+    baslik: DNS64, DNS Extensions for Network Address Translation from IPv6 Clients to IPv4 Servers
+cihazlar:
+  istemci:
+    ad: İstemci
+    rol: Çift yığınlı bilgisayar; IPv6 adresi 2001:db8:a::10, IPv4 adresi 198.51.100.10. curl ile example.com sitesine bağlanır. Deneyde yalnız IPv6 bilen bir istemciye çevirebilir ya da 1500 baytlık büyük bir paket gönderebilirsin.
+  r1:
+    ad: R1
+    rol: İstemcinin ağındaki çift yığınlı router. Yolda yalnız IPv4 bilen router varsa 6in4 tünelinin girişi olur; tünel tarafındaki IPv4 adresi 192.0.2.1. İstemci yalnız IPv6 bildiğinde NAT64 geçidi de burada çalışır.
+  r2:
+    ad: R2
+    rol: Sağlayıcının çekirdek router'ı; derste yalnız IPv4 bilir. Deneyde IPv6'yı ya da ikisini birden bilen bir router'a çevirebilirsin.
+  r3:
+    ad: R3
+    rol: Sağlayıcının çekirdek router'ı; derste yalnız IPv4 bilir. Deneyde IPv6'yı ya da ikisini birden bilen bir router'a çevirebilirsin.
+  r4:
+    ad: R4
+    rol: Sunucunun ağındaki çift yığınlı router. Derste 6in4 tünelinin çıkışıdır; tünel tarafındaki IPv4 adresi 192.0.2.10.
+  sunucu:
+    ad: Sunucu
+    rol: example.com sitesi; IPv6 adresi 2001:db8:b::80, IPv4 adresi 203.0.113.80. Deneyde IPv6 yolunu bozabilir ya da sunucuyu yalnız IPv4 bilen bir sunucuya çevirebilirsin.
+  dns:
+    ad: DNS sunucusu
+    rol: İstemcinin kullandığı çözümleyici; adresi 2001:db8:d::53. example.com için hem AAAA hem A kaydını verir. İstemci yalnız IPv6 bildiğinde DNS64 olarak da çalışır; AAAA kaydı olmayan ad için A kaydından bir IPv6 adresi üretir.
+  istemci-r1:
+    ad: İstemci ile R1 arasındaki bağlantı
+    rol: İki sürümü de taşıyan yerel ağ; MTU 1500.
+  r1-r2:
+    ad: R1 ile R2 arasındaki bağlantı
+    rol: Derste yalnız IPv4 taşır; IPv6 paketleri bu bağlantıdan tünelin içinde geçer. Adresler 192.0.2.1 ve 192.0.2.2.
+  r2-r3:
+    ad: R2 ile R3 arasındaki bağlantı
+    rol: Sağlayıcının çekirdeğindeki bağlantı; derste yalnız IPv4 taşır. Adresler 192.0.2.5 ve 192.0.2.6.
+  r3-r4:
+    ad: R3 ile R4 arasındaki bağlantı
+    rol: Derste yalnız IPv4 taşır; tünel bu bağlantının ucunda biter. Adresler 192.0.2.9 ve 192.0.2.10.
+  r4-sunucu:
+    ad: R4 ile sunucu arasındaki bağlantı
+    rol: Sunucunun ağı; iki sürümü de taşır, MTU 1500.
+  r1-dns:
+    ad: R1 ile DNS sunucusu arasındaki bağlantı
+    rol: Sağlayıcının DNS sunucusuna giden bağlantı; iki sürümü de taşır.
+adimlar:
+  kurulum:
+    baslik: Çift yığınlı uçlar, IPv4 çekirdek
+    metin: İstemci, sunucu ve onların ağındaki R1 ile R4 hem IPv4 hem IPv6 bilir. Aradaki R2 ve R3 ise yalnız IPv4 bilen eski router'lardır. İstemci curl ile example.com sitesine bağlanacak. Önce sitenin adreslerini DNS'ten öğrenmesi, sonra hangi sürümü kullanacağına karar vermesi gerekir.
+  dns-sorgu:
+    baslik: İstemci iki kaydı birden sorar
+    metin: Çift yığınlı istemci DNS sunucusuna aynı anda iki sorgu gönderir. AAAA sorgusu IPv6 adresini, A sorgusu IPv4 adresini ister. Sorgular IPv6 paketi olarak 2001:db8:d::53 adresine gider; R1 ile DNS sunucusu arasındaki bağlantı iki sürümü de taşır.
+  dns-cevap:
+    baslik: İki adres de gelir
+    metin: DNS sunucusu example.com için 2001:db8:b::80 ve 203.0.113.80 adreslerini döndürür. RFC 6724'teki adres seçimi kurallarına göre istemci önce IPv6 adresini dener. Happy Eyeballs IPv4 denemesini hazırda tutar; IPv6 yolu cevap vermezse kısa süre sonra IPv4 ile bağlanır.
+  syn-cikar:
+    baslik: SYN IPv6 paketi olarak çıkar
+    metin: İstemci 2001:db8:b::80 adresinin 443 numaralı portuna 64 baytlık bir SYN gönderir. IPv6 başlığındaki Hop Limit 64. MSS seçeneği 1440, çünkü IPv6 başlığı IPv4 başlığından 20 bayt uzundur. R1 paketi iletirken Hop Limit değerini 63'e indirir.
+  tunel:
+    baslik: R1 paketi tünele sokar
+    metin: R1'in sunucuya giden yolu yalnız IPv4 bilen R2 üzerinden geçer. R1 IPv6 paketinin başına 20 baytlık bir IPv4 başlığı ekler; kaynak 192.0.2.1, hedef tünelin öbür ucu R4'ün 192.0.2.10 adresi, protokol alanı 41. Paket 84 bayt olur. R2 ve R3 yalnızca dış başlığı okur ve TTL'yi 64'ten 62'ye indirir; iç Hop Limit 63'te kalır.
+  tunel-cikis:
+    baslik: R4 tünelden çıkarır
+    metin: R4 protokol alanında 41'i görünce dış IPv4 başlığını atar ve içteki IPv6 paketini sunucuya iletir. Hop Limit yalnızca burada bir azalıp 62 olur. IPv6 açısından tünel tek bir bağlantıdır; traceroute aradaki R2 ve R3'ü göremez.
+  syn-ack:
+    baslik: SYN-ACK aynı tünelden döner
+    metin: Sunucu SYN-ACK ile cevap verir. R4 cevabı tünele sokar, R1 tünelden çıkarır ve istemciye iletir. curl bağlantının IPv6 adresine kurulduğunu yazar. Deneyde R2 ya da R3'e IPv6 öğretip tünelin kısaldığını görebilir, IPv6 yolunu bozup Happy Eyeballs'ı izleyebilir, istemciyi yalnız IPv6'ya çevirip NAT64'ü deneyebilir ya da tünele sığmayan büyük bir paket gönderebilirsin.
+---

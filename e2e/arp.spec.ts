@@ -856,6 +856,116 @@ test.describe('BGP', () => {
   });
 });
 
+test.describe("IPv6'ya geçiş", () => {
+  test('yedi adım: DNS iki kaydı verir, SYN 6in4 tünelinden geçer, Hop Limit tünelde azalmaz', async ({ page }, info) => {
+    await openTopic(page, 'ipv6-gecis');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(1700);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ipv6-gecis-${i + 1}.png` });
+    }
+    // Tüneldeki paket: dış IPv4 başlığının protokolü 41, iç Hop Limit 63'te kalır.
+    await bar.nth(4).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama p')).toContainText('protokol alanı 41');
+    await openTab(page, 'Wireshark');
+    await expect(page.locator('.wireshark h3')).toContainText('98 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('Protocol: IPv6 (41)');
+    await expect(page.locator('.ws-agac')).toContainText('Time to Live: 62');
+    await expect(page.locator('.ws-agac')).toContainText('Hop Limit: 63');
+    await closeSheet(page);
+    await bar.last().click();
+    await page.waitForTimeout(1700);
+    await openTab(page, 'Terminal');
+    await expect(page.locator('.terminal')).toContainText('* Connected to example.com (2001:db8:b::80) port 443');
+    await closeSheet(page);
+    // Tünel ucu seçilince terminal o router'ın tünel ayarını gösterir.
+    await page.locator('.sahne [data-id="r1"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('R1');
+    await noViolations(page);
+    await openTab(page, 'Terminal');
+    await expect(page.locator('.terminal')).toContainText('root@r1:~# ip tunnel show sit1');
+  });
+
+  test('R2 IPv6 öğrenince tünel kısalır, bozuk IPv6 yolunda Happy Eyeballs IPv4 ile bağlanır', async ({ page }, info) => {
+    await openTopic(page, 'ipv6-gecis');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="r2"]').click();
+    await page.getByRole('radio', { name: 'IPv4 ve IPv6' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(7);
+    await bar.nth(4).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama p')).toContainText('192.0.2.5');
+
+    await page.locator('.sahne [data-id="sunucu"]').click();
+    await page.getByRole('radio', { name: 'AAAA var, IPv6 bozuk' }).click();
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(8);
+    await bar.nth(6).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('Happy Eyeballs');
+    await bar.last().click();
+    await page.waitForTimeout(1700);
+    await openTab(page, 'Terminal');
+    await expect(page.locator('.terminal')).toContainText('*   Trying 203.0.113.80:443...');
+    await expect(page.locator('.terminal')).toContainText('* Connected to example.com (203.0.113.80) port 443');
+    await closeSheet(page);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ipv6-gecis-happy-eyeballs.png` });
+    await noViolations(page);
+
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(bar).toHaveCount(7);
+  });
+
+  test('yalnız IPv6 istemci NAT64 ile bağlanır, büyük paket Packet Too Big getirir', async ({ page }, info) => {
+    await openTopic(page, 'ipv6-gecis');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="sunucu"]').click();
+    await page.getByRole('radio', { name: 'IPv6 yok, yalnız A' }).click();
+    await card.locator('.kapat').click();
+    await page.locator('.sahne [data-id="istemci"]').click();
+    await page.getByRole('radio', { name: 'Yalnız IPv6, NAT64 ile' }).click();
+    await card.locator('.kapat').click();
+    await bar.last().click();
+    await page.waitForTimeout(1700);
+    await openTab(page, 'Terminal');
+    await expect(page.locator('.terminal')).toContainText('* IPv6: 64:ff9b::cb00:7150');
+    await expect(page.locator('.terminal')).toContainText('* Connected to example.com (64:ff9b::cb00:7150) port 443');
+    await closeSheet(page);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ipv6-gecis-nat64.png` });
+
+    // Çift yığınlı istemci ve derslik ağ: 1500 baytlık paket tünele sığmaz.
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await page.locator('.sahne [data-id="istemci"]').click();
+    await page.getByRole('radio', { name: '1500 baytlık paket' }).click();
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(10);
+    await bar.nth(7).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.sahne')).toContainText('1520 bayt');
+    await bar.nth(8).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('Packet Too Big');
+    await openTab(page, 'Wireshark');
+    await expect(page.locator('.ws-agac')).toContainText('Internet Control Message Protocol v6');
+    await closeSheet(page);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ipv6-gecis-ptb.png` });
+    await bar.last().click();
+    await page.waitForTimeout(1700);
+    await openTab(page, 'Terminal');
+    await expect(page.locator('.terminal')).toContainText('mtu 1480');
+    await closeSheet(page);
+    await noViolations(page);
+  });
+});
+
 test.describe('TCP/IP modeli', () => {
   async function open(page: Page) {
     await page.goto('/tcp-ip/');
