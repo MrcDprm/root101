@@ -2,7 +2,7 @@
 export const csmacaLabTexts = {
   tr: {
     and: 've',
-    hint: "Bir istasyona tıklayıp backoff sayısını, konumunu ya da ACK'inin kaybolmasını seç. RTS/CTS'i istasyonların ya da AP'nin kartından açıp kapatabilirsin.",
+    hint: "Bir istasyona tıklayıp backoff sayısını, konumunu ya da ACK kaybını seç. RTS/CTS'i kartlardan açıp kapatabilirsin.",
     scene: {
       rangeA: "A'nın menzili",
       rangeC: "C'nin menzili",
@@ -83,7 +83,7 @@ export const csmacaLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click a station to choose its backoff count, its position or whether its ACK is lost. You can turn RTS/CTS on or off from the card of a station or of the AP.',
+    hint: 'Click a station to set its backoff count, position or ACK loss. You can turn RTS/CTS on or off from the cards.',
     scene: {
       rangeA: 'range of A',
       rangeC: 'range of C',

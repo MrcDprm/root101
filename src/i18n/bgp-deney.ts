@@ -2,7 +2,7 @@
 export const bgpLabTexts = {
   tr: {
     and: 've',
-    hint: "Bir AS'e tıklayıp hangi komşusunun yolunu öne alacağını seç, önek sahibinin duyurusunu uzat ya da başka bir AS'e öneki ele geçirt. İki AS arasındaki bir bağlantıya tıklayıp ağ yakınsadıktan sonra kopmasını sağla. BGP yeni ayarla baştan yakınsar.",
+    hint: "Bir AS'e tıklayıp komşu seçimini, duyuru uzunluğunu ya da ele geçirmeyi ayarla. Bir bağlantıya tıklayıp kopar.",
     scene: {
       table: '{as} BGP tablosu',
       prefix: 'Önek',
@@ -93,7 +93,7 @@ export const bgpLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click an AS to choose which neighbor it prefers, to lengthen the owner\'s announcement or to make it hijack the prefix. Click a link between two ASes to make it fail after the network converges. BGP converges again with the new setting.',
+    hint: 'Click an AS to set its preferred neighbor, prepend the announcement or hijack the prefix. Click a link to break it.',
     scene: {
       table: '{as} BGP table',
       prefix: 'Prefix',
