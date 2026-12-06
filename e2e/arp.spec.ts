@@ -793,6 +793,10 @@ test.describe('BGP', () => {
     const card = page.locator('.panel.bilgi');
     await expect(card.locator('h3')).toHaveText('Büyük sağlayıcı AS64503');
     await expect(card).toContainText('AS64501 üzerinden');
+    await expect(card).toContainText('İki eş birbirini aynı anda öne alamaz');
+    // Zaten seçili ayara basmak deneyi başlatmaz.
+    await page.getByRole('radio', { name: 'İlişkiye göre' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(4).click();

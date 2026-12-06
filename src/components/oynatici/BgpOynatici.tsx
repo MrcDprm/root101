@@ -24,7 +24,9 @@ import {
   PREFIX,
   PREPENDS,
   PROVIDER,
+  relation,
   ROUTER_ID,
+  sameParams,
   showIpBgp,
   tablesAt,
   waveAt,
@@ -91,6 +93,8 @@ export default function BgpOynatici({ timeline: lessonTimeline, steps: lessonSte
   const tables = tablesAt(plan, now);
 
   const start = (next: BgpParams) => {
+    // Zaten seçili olan ayara basmak bir şey değiştirmez; deney yeniden kurulmaz, oynatma da durmaz.
+    if (sameParams(next, params)) return;
     const n = count + 1;
     const built = buildExperiment(next, `deney${n}-`);
     setCount(n);
@@ -151,6 +155,8 @@ export default function BgpOynatici({ timeline: lessonTimeline, steps: lessonSte
               { key: 'yok', text: c.preferNone, on: params.prefer[a] === null, run: () => start(withPrefer(params, a, null)) },
               ...neighborsOf(a).map((nb) => ({ key: nb, text: NAMES[nb] ?? nb, on: params.prefer[a] === nb, run: () => start(withPrefer(params, a, nb)) })),
             ])}
+          {/* İki büyük sağlayıcı birbirini seçerse öbürünün seçimi sıfırlanır; kişi bunu kartta okur. */}
+          {neighborsOf(a).some((nb) => relation(a, nb) === 'peer') && <p className="deney-baslik">{c.preferPeer}</p>}
           {a === OWNER &&
             (['as2', 'as3'] as const).map((nb) => (
               <div key={nb}>
