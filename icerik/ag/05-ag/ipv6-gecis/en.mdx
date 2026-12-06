@@ -1,0 +1,123 @@
+---
+baslik: Moving to IPv6
+terim: IPv6 transition
+karsilik: IPv6 transition mechanisms
+tanim: Not every router on the internet can switch to IPv6 on the same day. The move takes years, and the two versions run side by side meanwhile. With dual stack a device carries both an IPv4 and an IPv6 address and picks IPv6 when the other side supports it. When routers on the path only know IPv4, a tunnel is built; the IPv6 packet is put inside an IPv4 packet and carried across. For an IPv6-only client to reach an IPv4-only server, NAT64 and DNS64 translate the addresses.
+zorluk: zor
+sure: 12
+cozumluSoru:
+  soru: In the network on this page, what happens if the client sends a 1500-byte IPv6 packet to the server, and how big are the client's next packets?
+  adimlar:
+    - The packet crosses the link between the client and R1, because that link's MTU is 1500.
+    - To send the packet into the tunnel, R1 adds a 20-byte IPv4 header in front of it. The resulting 1520-byte packet does not fit the 1500-byte link between R1 and R2.
+    - Routers do not fragment in IPv6. R1 drops the packet and sends the client an ICMPv6 Packet Too Big message. The message carries the tunnel MTU, 1480, and quotes the first bytes of the dropped packet.
+    - The client records 1480 as the path MTU for this destination. On Linux, ip -6 route get shows it as mtu 1480.
+  cevap: The first packet is dropped at R1 and the client gets a Packet Too Big message. The next packets are at most 1480 bytes; with the tunnel header they fit in 1500 bytes. In the experiment you can click the client and turn on the big packet option to see the same flow in the scene.
+sorular:
+  - soru: How does a router recognise a packet travelling through a 6in4 tunnel?
+    secenekler:
+      - The type field in the Ethernet header is 0x86DD
+      - The protocol field of the outer IPv4 header is 41
+      - The TTL of the outer IPv4 header is 41
+      - The Next Header field of the inner IPv6 header is 4
+    dogru: 1
+    aciklama: Routers along the tunnel only read the outer IPv4 header. The value 41 in the protocol field says the payload is an IPv6 packet. The router at the tunnel exit sees this value, removes the outer header and forwards the IPv6 packet inside.
+  - soru: An IPv6 packet crosses three IPv4 routers through a 6in4 tunnel. By how much does the Hop Limit in the inner IPv6 header go down?
+    secenekler:
+      - Three
+      - One
+      - It does not go down
+      - Four
+    dogru: 1
+    aciklama: For IPv6 the tunnel is a single link. Routers inside the tunnel only decrement the TTL of the outer IPv4 header. The inner Hop Limit goes down by one only when the router at the tunnel exit forwards the packet as IPv6; this is why traceroute cannot see inside the tunnel.
+  - soru: A dual-stack client gets both the AAAA and the A record of a server, but the IPv6 path is broken. What does Happy Eyeballs do?
+    secenekler:
+      - It waits for the IPv6 connection timeout, about 20 seconds
+      - It gives the IPv6 attempt a short time, usually 250 ms, then tries IPv4
+      - It never uses IPv6 again
+      - It connects over both versions at once and keeps both connections open
+    dogru: 1
+    aciklama: Under RFC 8305 the client first tries to connect to the IPv6 address. If no answer arrives within a short time, it starts an IPv4 attempt and uses whichever connection is set up first. The user does not feel the broken IPv6 path as a long wait.
+  - soru: An IPv6-only client connects to a site that only has an A record through DNS64 and NAT64. To which address does the client send its SYN?
+    secenekler:
+      - To the site's IPv4 address
+      - To the 64:ff9b::/96 prefix with the site's IPv4 address added at the end
+      - To the DNS server's address
+      - To an IPv4-mapped address starting with ::ffff
+    dogru: 1
+    aciklama: DNS64 takes the site's A record and writes the 32-bit IPv4 address into the last 32 bits of the 64:ff9b::/96 prefix, making up an AAAA record. The client sends an ordinary IPv6 packet to this address. NAT64 picks up packets sent to this prefix and translates them into IPv4 packets.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '4.3.4'
+    baslik: IPv6
+  - eser: RFC 4213
+    baslik: Basic Transition Mechanisms for IPv6 Hosts and Routers
+  - eser: RFC 8305
+    baslik: Happy Eyeballs Version 2, Better Connectivity Using Concurrency
+  - eser: RFC 6146
+    baslik: Stateful NAT64, Network Address and Protocol Translation from IPv6 Clients to IPv4 Servers
+  - eser: RFC 6147
+    baslik: DNS64, DNS Extensions for Network Address Translation from IPv6 Clients to IPv4 Servers
+cihazlar:
+  istemci:
+    ad: Client
+    rol: A dual-stack computer; IPv6 address 2001:db8:a::10, IPv4 address 198.51.100.10. It connects to example.com with curl. In the experiment you can turn it into an IPv6-only client or have it send a big 1500-byte packet.
+  r1:
+    ad: R1
+    rol: The dual-stack router on the client's network. When a router on the path only knows IPv4 it becomes the entry of the 6in4 tunnel; its IPv4 address on the tunnel side is 192.0.2.1. When the client only knows IPv6, the NAT64 gateway also runs here.
+  r2:
+    ad: R2
+    rol: A core router of the provider; in the lesson it only knows IPv4. In the experiment you can turn it into a router that knows IPv6 or both versions.
+  r3:
+    ad: R3
+    rol: A core router of the provider; in the lesson it only knows IPv4. In the experiment you can turn it into a router that knows IPv6 or both versions.
+  r4:
+    ad: R4
+    rol: The dual-stack router on the server's network. In the lesson it is the exit of the 6in4 tunnel; its IPv4 address on the tunnel side is 192.0.2.10.
+  sunucu:
+    ad: Server
+    rol: The example.com site; IPv6 address 2001:db8:b::80, IPv4 address 203.0.113.80. In the experiment you can break its IPv6 path or turn it into an IPv4-only server.
+  dns:
+    ad: DNS server
+    rol: The resolver the client uses; address 2001:db8:d::53. It returns both the AAAA and the A record for example.com. When the client only knows IPv6 it also works as DNS64; for a name without an AAAA record it makes an IPv6 address from the A record.
+  istemci-r1:
+    ad: Link between the client and R1
+    rol: A local network that carries both versions; MTU 1500.
+  r1-r2:
+    ad: Link between R1 and R2
+    rol: In the lesson it only carries IPv4; IPv6 packets cross it inside the tunnel. Addresses 192.0.2.1 and 192.0.2.2.
+  r2-r3:
+    ad: Link between R2 and R3
+    rol: A link in the provider's core; in the lesson it only carries IPv4. Addresses 192.0.2.5 and 192.0.2.6.
+  r3-r4:
+    ad: Link between R3 and R4
+    rol: In the lesson it only carries IPv4; the tunnel ends at the far side of this link. Addresses 192.0.2.9 and 192.0.2.10.
+  r4-sunucu:
+    ad: Link between R4 and the server
+    rol: The server's network; it carries both versions, MTU 1500.
+  r1-dns:
+    ad: Link between R1 and the DNS server
+    rol: The link to the provider's DNS server; it carries both versions.
+adimlar:
+  kurulum:
+    baslik: Dual-stack edges, IPv4 core
+    metin: The client, the server and R1 and R4 on their networks know both IPv4 and IPv6. R2 and R3 in between are old routers that only know IPv4. The client will connect to example.com with curl. It first has to learn the site's addresses from DNS, then decide which version to use.
+  dns-sorgu:
+    baslik: The client asks for both records
+    metin: The dual-stack client sends two queries to the DNS server at once. The AAAA query asks for the IPv6 address, the A query for the IPv4 address. The queries go as IPv6 packets to 2001:db8:d::53; the link between R1 and the DNS server carries both versions.
+  dns-cevap:
+    baslik: Both addresses arrive
+    metin: The DNS server returns 2001:db8:b::80 and 203.0.113.80 for example.com. Following the address selection rules in RFC 6724, the client tries the IPv6 address first. Happy Eyeballs keeps an IPv4 attempt ready; if the IPv6 path does not answer, it connects over IPv4 shortly after.
+  syn-cikar:
+    baslik: The SYN leaves as an IPv6 packet
+    metin: The client sends a 64-byte SYN to port 443 of 2001:db8:b::80. The Hop Limit in the IPv6 header is 64. The MSS option is 1440, because the IPv6 header is 20 bytes longer than the IPv4 header. R1 lowers the Hop Limit to 63 as it forwards the packet.
+  tunel:
+    baslik: R1 sends the packet into the tunnel
+    metin: R1's path to the server goes through R2, which only knows IPv4. R1 puts a 20-byte IPv4 header in front of the IPv6 packet; source 192.0.2.1, destination 192.0.2.10 of R4 at the other end of the tunnel, protocol field 41. The packet becomes 84 bytes. R2 and R3 only read the outer header and lower the TTL from 64 to 62; the inner Hop Limit stays at 63.
+  tunel-cikis:
+    baslik: R4 takes it out of the tunnel
+    metin: R4 sees 41 in the protocol field, removes the outer IPv4 header and forwards the IPv6 packet inside to the server. Only here does the Hop Limit go down by one, to 62. For IPv6 the tunnel is a single link; traceroute cannot see R2 and R3 in between.
+  syn-ack:
+    baslik: The SYN-ACK comes back through the same tunnel
+    metin: The server answers with a SYN-ACK. R4 sends the answer into the tunnel, R1 takes it out and forwards it to the client. curl writes that the connection was made to the IPv6 address. In the experiment you can teach IPv6 to R2 or R3 and watch the tunnel get shorter, break the IPv6 path and watch Happy Eyeballs, switch the client to IPv6 only to try NAT64, or send a big packet that does not fit the tunnel.
+---

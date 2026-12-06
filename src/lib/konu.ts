@@ -110,6 +110,13 @@ export interface BgpTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
-export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic | VlanTopic | StpTopic | CsmacaTopic | BgpTopic;
+// İstemci ile sunucu arasında dört router ile IPv6'ya geçişi anlatan konu; adımlar ve deney src/lib/gecis.ts benzetiminden gelir.
+export interface GecisTopic extends BaseTopic {
+  readonly kind: 'gecis';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic | VlanTopic | StpTopic | CsmacaTopic | BgpTopic | GecisTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
