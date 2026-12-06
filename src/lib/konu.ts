@@ -103,6 +103,13 @@ export interface CsmacaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
-export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic | VlanTopic | StpTopic | CsmacaTopic;
+// Altı otonom sistemle BGP'yi anlatan konu; adımlar ve deney src/lib/bgp.ts benzetiminden gelir.
+export interface BgpTopic extends BaseTopic {
+  readonly kind: 'bgp';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic | VlanTopic | StpTopic | CsmacaTopic | BgpTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

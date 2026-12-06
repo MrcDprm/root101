@@ -765,6 +765,97 @@ test.describe('Kablosuz LAN ve CSMA/CA', () => {
   });
 });
 
+test.describe('BGP', () => {
+  async function open(page: Page) {
+    await page.goto('/bgp/');
+    await page.locator('.oynatici').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
+  }
+
+  test('sekiz adım: UPDATE turları, AS64505 router kimliğiyle seçer, ping önek sahibine varır', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(8);
+    for (let i = 0; i < 8; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(1700);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bgp-${i + 1}.png` });
+    }
+    // İkinci turda iki UPDATE gider; Wireshark AS_PATH ve NLRI alanlarını gösterir.
+    await bar.nth(2).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.sahne [data-id^="paket-"]')).toHaveCount(2);
+    await openTab(page, 'Wireshark');
+    await expect(page.locator('.wireshark h3')).toContainText('105 bayt');
+    await expect(page.locator('.ws-agac')).toContainText('Path Attribute - AS_PATH: 64501 64500');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="as4"]').click();
+    const card = page.locator('.panel.bilgi');
+    await expect(card.locator('h3')).toHaveText('Büyük sağlayıcı AS64503');
+    await expect(card).toContainText('AS64501 üzerinden');
+    await expect(card).toContainText('İki eş birbirini aynı anda öne alamaz');
+    // Zaten seçili ayara basmak deneyi başlatmaz.
+    await page.getByRole('radio', { name: 'İlişkiye göre' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(4).click();
+    await expect(page.locator('.aciklama p')).toContainText('Küçük olan AS64503 kazanır');
+    await openTab(page, 'Terminal');
+    await expect(page.locator('.terminal')).toContainText('*>  203.0.113.0/24     10.0.6.1');
+    await closeSheet(page);
+    await bar.last().click();
+    await expect(page.locator('.aciklama p')).toContainText('203.0.113.10 adresli sunucu yanıt verir');
+  });
+
+  test('LOCAL_PREF yolu değiştirir, /25 duyuru trafiği kaçırır, kopan bağlantıdan sonra ağ yeniden yakınsar', async ({ page }, info) => {
+    await open(page);
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="as6"]').click();
+    await expect(card.locator('h3')).toHaveText('Kullanıcının ağı AS64505');
+    await page.getByRole('radio', { name: 'AS64504' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(8);
+    await bar.nth(4).click();
+    await expect(page.locator('.aciklama p')).toContainText('Önce LOCAL_PREF karşılaştırılır');
+    await bar.last().click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('Ping AS64500 ağına varır');
+
+    // AS64502 öneki /25 ile duyurur; ping ona gider.
+    await page.locator('.sahne [data-id="as3"]').click();
+    await page.getByRole('radio', { name: '203.0.113.0/25 duyur' }).click();
+    await card.locator('.kapat').click();
+    // Dar önek dört turda önek sahibine kadar yayılır: başlangıç, üç tur, dört tur, seçim ve iki ping adımı.
+    await expect(bar).toHaveCount(11);
+    await bar.last().click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('Ping AS64502 ağına kaçırıldı');
+    await expect(page.locator('.aciklama p')).toContainText('RPKI');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bgp-ele-gecirme.png` });
+    await noViolations(page);
+
+    // AS64501 ile AS64503 arasındaki bağlantı yakınsamadan sonra kopar.
+    await page.locator('.sahne [data-id="as2-as4"]').click();
+    await page.getByRole('radio', { name: 'Yakınsamadan sonra kopar' }).click();
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(12);
+    await bar.nth(4).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('AS64501 ile AS64503 arasındaki bağlantı kopar');
+    await bar.nth(5).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama p')).toContainText('AS64503, 203.0.113.0/24 önekini geri çeker');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bgp-kopma.png` });
+
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(bar).toHaveCount(8);
+  });
+});
+
 test.describe('TCP/IP modeli', () => {
   async function open(page: Page) {
     await page.goto('/tcp-ip/');
