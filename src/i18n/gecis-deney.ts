@@ -99,6 +99,8 @@ export const gecisLabTexts = {
       'parca-v4': 'Paket {from} ile {to} arasında IPv4 olarak gider; her router TTL değerini bir azaltır.',
       'varir-v6': "SYN sunucuya varır; paketin Hop Limit değeri 64'ten {h} değerine indi.",
       'varir-v4': "SYN sunucuya varır; paketin TTL değeri 64'ten {h} değerine indi.",
+      'varir-nat64':
+        "SYN sunucuya varır. {r} router'ı paketi çevirirken IPv6 başlığındaki 64 Hop Limit değerini bir azaltıp IPv4 başlığının TTL alanına 63 olarak yazdı; TTL sunucuya {h} olarak ulaşır.",
       'tek-atlama': "Tünelin içindeki router'lar iç paketin Hop Limit değerine dokunmadı; IPv6 için bütün tünel tek atlamadır.",
       'dur-v4': "{n} router'ı IPv4 paketini iletemez: {next} yalnız IPv6 bilir ve bu yolda IPv4'ü IPv6 içinde taşıyan bir tünel yok. Paket atılır.",
       'dur-v6-tek': "{n} router'ı IPv6 paketini iletemez: {next} IPv6 bilmiyor, kendisi de IPv4 bilmediği için paketi tünele sokamaz. Paket atılır.",
@@ -131,7 +133,8 @@ export const gecisLabTexts = {
       'buyuk-sigmaz':
         "{a} router'ı paketi tünele sokmak için 20 baytlık IPv4 başlığı eklemeli; paket {n} bayt olur ve {mtu} baytlık bağlantıya sığmaz. IPv6'da router'lar paketi parçalamaz, {a} paketi atar.",
       'buyuk-sigar-v6': 'Yolda tünel yok; paket her bağlantıya sığar ve sunucuya varır.',
-      'buyuk-sigar-v4': 'Paket IPv4 olarak gider ve her bağlantıya sığar; tünel yalnız IPv6 paketlerini taşır.',
+      'buyuk-sigar-v4': 'Paket IPv4 olarak gider ve her bağlantıya sığar.',
+      'buyuk-sigar-v4-tunel': 'Tünel yalnız IPv6 paketlerini taşır; IPv4 paketi tünele girmez ve 20 baytlık ek başlık almaz.',
       'buyuk-sigar-nat64': "{r} router'ı paketi IPv4'e çevirince 40 baytlık IPv6 başlığının yerine 20 baytlık IPv4 başlığı gelir; paket {n} bayta iner ve yolun geri kalanına sığar.",
       'b-ptb': 'Packet Too Big',
       ptb: "{a} router'ı istemciye ICMPv6 Packet Too Big mesajı gönderir: bu yolda sığan en büyük paket {mtu} bayt. Mesaj, atılan paketin ilk baytlarını da taşır; istemci hangi bağlantısının paketi olduğunu buradan anlar.",
@@ -157,7 +160,7 @@ export const gecisLabTexts = {
       legendTunnel: 'tunnel',
       tunnel: '6in4 tunnel',
       strip: 'IP packet {n} bytes, link MTU {mtu}',
-      stripOver: 'In the tunnel it would be {n} bytes; MTU {mtu}, it does not fit',
+      stripOver: 'Would be {n} bytes in the tunnel; MTU {mtu}, too big',
       stripEmpty: 'When a packet sets off, its bytes show here.',
       data: 'data',
       quote: 'start of dropped packet',
@@ -237,6 +240,8 @@ export const gecisLabTexts = {
       'parca-v4': 'The packet travels as IPv4 between {from} and {to}; every router lowers the TTL by one.',
       'varir-v6': 'The SYN reaches the server; its Hop Limit went from 64 down to {h}.',
       'varir-v4': 'The SYN reaches the server; its TTL went from 64 down to {h}.',
+      'varir-nat64':
+        'The SYN reaches the server. While translating, {r} took the Hop Limit of 64 from the IPv6 header, lowered it by one and wrote 63 into the TTL field of the IPv4 header; the TTL reaches the server as {h}.',
       'tek-atlama': 'The routers inside the tunnel never touched the Hop Limit of the inner packet; to IPv6 the whole tunnel is a single hop.',
       'dur-v4': 'Router {n} cannot forward the IPv4 packet: {next} speaks IPv6 only and no tunnel carries IPv4 inside IPv6 on this path. The packet is dropped.',
       'dur-v6-tek': 'Router {n} cannot forward the IPv6 packet: {next} does not speak IPv6, and {n} cannot tunnel it because it does not speak IPv4 itself. The packet is dropped.',
@@ -269,7 +274,8 @@ export const gecisLabTexts = {
       'buyuk-sigmaz':
         'To tunnel the packet, router {a} has to add a 20-byte IPv4 header; the packet would grow to {n} bytes and does not fit the {mtu}-byte link. In IPv6 routers never fragment, so {a} drops the packet.',
       'buyuk-sigar-v6': 'There is no tunnel on the path; the packet fits every link and reaches the server.',
-      'buyuk-sigar-v4': 'The packet travels as IPv4 and fits every link; the tunnel carries only IPv6 packets.',
+      'buyuk-sigar-v4': 'The packet travels as IPv4 and fits every link.',
+      'buyuk-sigar-v4-tunel': 'The tunnel carries only IPv6 packets; the IPv4 packet does not enter it and gets no extra 20-byte header.',
       'buyuk-sigar-nat64': 'When router {r} translates the packet into IPv4, the 40-byte IPv6 header is replaced by a 20-byte IPv4 header; the packet shrinks to {n} bytes and fits the rest of the path.',
       'b-ptb': 'Packet Too Big',
       ptb: 'Router {a} sends the client an ICMPv6 Packet Too Big message: the largest packet that fits this path is {mtu} bytes. The message also carries the first bytes of the dropped packet, so the client can tell which connection it came from.',

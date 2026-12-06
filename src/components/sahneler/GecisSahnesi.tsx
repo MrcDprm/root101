@@ -7,12 +7,13 @@ import {
   linkPoints,
   LINKS,
   NODES,
-  packetParts,
   packetWidth,
   PACKET_H,
   PATH,
   stackOf,
   statusAt,
+  stripLayout,
+  STRIP_X,
   waveAt,
   LINK_MTU,
   type Carry,
@@ -258,46 +259,36 @@ export default function GecisSahnesi({
   const strip = (() => {
     const top = v.stripTop;
     const base = (
-      <line x1={12} y1={top - 12} x2={v.width - 12} y2={top - 12} stroke={INK} strokeOpacity={0.2} />
+      <line x1={STRIP_X} y1={top - 12} x2={v.width - 12} y2={top - 12} stroke={INK} strokeOpacity={0.2} />
     );
     if (!shown) {
       return (
         <g pointerEvents="none">
           {base}
-          <text x={12} y={top + 6} fontFamily={UI} fontSize={v.font - 1} fill={MUTED}>
+          <text x={STRIP_X} y={top + 6} fontFamily={UI} fontSize={v.font - 1} fill={MUTED}>
             {labels.stripEmpty}
           </text>
         </g>
       );
     }
-    const parts = packetParts(shown.frame);
-    const total = parts.reduce((s, x) => s + x.bytes, 0);
+    const { total, boxes: layout } = stripLayout(shown.frame, labels, v.font - 2);
     const over = total > LINK_MTU;
     const font = v.font - 2;
-    const name = (k: PartKey) => (k === 'data' ? labels.data : k === 'quote' ? labels.quote : k === 'icmpv6' ? 'ICMPv6' : k.toUpperCase().replace('V', 'v'));
-    const texts = parts.map((part) => `${name(part.key)} ${part.bytes}`);
-    const widths = texts.map((t) => t.length * font * 0.6 + 16);
-    // Her kutunun solu, kendinden önceki kutuların genişliği ve 4 piksellik aralıkların toplamıdır.
-    const lefts = widths.map((_, i) => widths.slice(0, i).reduce((s, w) => s + w + 4, 12));
-    const boxes = parts.map((part, i) => {
-      const text = texts[i] as string;
-      const w = widths[i] as number;
-      const x = lefts[i] as number;
-      const s = partStyle(part.key);
-      const node = (
-        <g key={`${part.key}-${i}`}>
-          <rect x={x} y={top + 14} width={w} height={26} rx={4} fill={s.fill} stroke={s.line} strokeWidth={1.4} strokeDasharray={part.key === 'data' || part.key === 'quote' ? '4 3' : undefined} />
-          <text x={x + w / 2} y={top + 31} textAnchor="middle" fontFamily={MONO} fontSize={font} fill={s.text}>
-            {text}
+    const boxes = layout.map((b, i) => {
+      const s = partStyle(b.key);
+      return (
+        <g key={`${b.key}-${i}`}>
+          <rect x={b.x} y={top + 14} width={b.w} height={26} rx={4} fill={s.fill} stroke={s.line} strokeWidth={1.4} strokeDasharray={b.key === 'data' || b.key === 'quote' ? '4 3' : undefined} />
+          <text x={b.x + b.w / 2} y={top + 31} textAnchor="middle" fontFamily={MONO} fontSize={font} fill={s.text}>
+            {b.text}
           </text>
         </g>
       );
-      return node;
     });
     return (
       <g pointerEvents="none">
         {base}
-        <text x={12} y={top + 4} fontFamily={UI} fontWeight={650} fontSize={v.font - 1} fill={over ? SIGNAL.dropped : INK}>
+        <text x={STRIP_X} y={top + 4} fontFamily={UI} fontWeight={650} fontSize={v.font - 1} fill={over ? SIGNAL.dropped : INK}>
           {fill(shown.over ? labels.stripOver : labels.strip, { n: total, mtu: LINK_MTU })}
         </text>
         {boxes}

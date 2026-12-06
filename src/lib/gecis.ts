@@ -303,6 +303,31 @@ export function packetParts(f: FrameSpec): PacketPart[] {
   return out;
 }
 
+// Şeritteki kutular: her katman adı ve bayt sayısıyla, soldan sağa 4 piksel arayla. Genişlik yazı tipi boyundan
+// tahmin edilir; sahne ve yerleşim testi aynı hesabı kullanır.
+export const STRIP_X = 12;
+export interface StripBox {
+  readonly key: PartKey;
+  readonly text: string;
+  readonly x: number;
+  readonly w: number;
+}
+export function stripLayout(f: FrameSpec, names: { readonly data: string; readonly quote: string }, font: number): { readonly total: number; readonly boxes: StripBox[] } {
+  const parts = packetParts(f);
+  const name = (k: PartKey) => (k === 'data' ? names.data : k === 'quote' ? names.quote : k === 'icmpv6' ? 'ICMPv6' : k.toUpperCase().replace('V', 'v'));
+  let x = STRIP_X;
+  const boxes = parts.map((part) => {
+    const text = `${name(part.key)} ${part.bytes}`;
+    const w = text.length * font * 0.6 + 16;
+    const box = { key: part.key, text, x, w };
+    x += w + 4;
+    return box;
+  });
+  return { total: parts.reduce((sum, p) => sum + p.bytes, 0), boxes };
+}
+// Şeridin başlığındaki düz yazının tahmini genişliği; harf başına yazı boyunun 0,55 katı.
+export const headingWidth = (text: string, font: number) => text.length * font * 0.55;
+
 const ISN = 1841920000;
 const IRS = 3007500000;
 const SYN = 0x002;
@@ -673,7 +698,7 @@ function segmentText(run: GecisRun, w: Wave): LabText {
   }
   if (w.last) {
     if (hop.end === 'arrive') {
-      body.push(part(a.family === 'v6' ? 'varir-v6' : 'varir-v4', { h: lastHops(run, hop) }));
+      body.push(part(`varir-${a.family}`, { h: lastHops(run, hop), r: dev('r1') }));
       if (a.tunnel) body.push(part('tek-atlama'));
     }
     else if (hop.end === 'drop') body.push(dropText(p, a));
@@ -683,7 +708,9 @@ function segmentText(run: GecisRun, w: Wave): LabText {
       body.push(part(p.client === 'dual' ? 'baglanamadi' : 'baglanamadi-v6'));
     }
   }
-  const title = he && w.first
+  // IPv4 denemesi ilk parçasında atılırsa başlık denemeyi değil sonucu söyler.
+  const failed = w.last && hop.end !== 'arrive';
+  const title = he && w.first && !failed
     ? part('b-he')
     : w.last
       ? hop.end === 'arrive'
@@ -723,6 +750,8 @@ function bigText(run: GecisRun, w: Wave): LabText {
     return { title: part('b-buyuk-atildi', { n: dev(run.mtuDrop) }), body };
   }
   body.push(part(`buyuk-sigar-${a.family}`, { r: dev('r1'), n: LINK_MTU - 20 }));
+  // Ağda tünel varsa IPv4 paketinin neden tünele girmediği söylenir.
+  if (a.family === 'v4' && run.tunnel) body.push(part('buyuk-sigar-v4-tunel'));
   return { title: part('b-buyuk-varir'), body };
 }
 

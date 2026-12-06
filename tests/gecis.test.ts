@@ -13,7 +13,13 @@ import {
   hopPosition,
   lesson,
   LESSON_STEPS,
+  GECIS_NARROW,
+  GECIS_WIDE,
+  headingWidth,
   LINK_MTU,
+  STRIP_X,
+  stripLayout,
+  type StripBox,
   LINKS,
   linkEnds,
   NODES,
@@ -32,6 +38,7 @@ import {
   type GecisRun,
   type Hop,
 } from '../src/lib/gecis.ts';
+import { fill } from '../src/i18n/ui.ts';
 
 const STYLE = /[()"“”«»âÂ]/;
 const lines = (f: FrameSpec) => frameView(f, 'tr').layers.flatMap((l) => [l.title, ...l.fields.map((x) => x.line)]);
@@ -288,7 +295,8 @@ describe('IPv6 geçişi deneyinin metinleri', () => {
   });
 
   it('yalnız IPv6 istemci DNS64 ve NAT64 ile IPv4 sunucuya bağlanır; bozuk IPv6da bağlanamaz', () => {
-    expect(keysOf({ ...GECIS_LESSON, client: 'v6', server: 'none' })).toEqual(expect.arrayContaining(['dns-cevap-dns64', 'syn-nat64', 'nat64-ceviri', 'synack-nat64', 'bagli-nat64']));
+    expect(keysOf({ ...GECIS_LESSON, client: 'v6', server: 'none' })).toEqual(expect.arrayContaining(['dns-cevap-dns64', 'syn-nat64', 'nat64-ceviri', 'varir-nat64', 'synack-nat64', 'bagli-nat64']));
+    expect(keysOf({ ...GECIS_LESSON, client: 'v6', server: 'none' })).not.toContain('varir-v4');
     const broken = keysOf({ ...GECIS_LESSON, client: 'v6', server: 'broken' });
     expect(broken).toEqual(expect.arrayContaining(['dns-cevap-aaaa', 'kayip', 'dns64-gercek', 'baglanamadi-v6']));
     const run = build({ ...GECIS_LESSON, client: 'v6', server: 'broken' });
@@ -301,6 +309,10 @@ describe('IPv6 geçişi deneyinin metinleri', () => {
     expect(build({ ...GECIS_LESSON, core: { r2: 'dual', r3: 'v4' } }).tunnel).toEqual({ entry: 'r2', exit: 'r4' });
     expect(keysOf({ ...GECIS_LESSON, core: { r2: 'v4', r3: 'v6' } })).toEqual(expect.arrayContaining(['dur-v6-tunel', 'dur-v4', 'baglanamadi']));
     expect(keysOf({ ...GECIS_LESSON, core: { r2: 'v6', r3: 'v4' } })).toEqual(expect.arrayContaining(['dur-v6-tek', 'dur-v4']));
+    // IPv4 denemesi ilk parçasında atılınca adımın başlığı denemeyi değil atılmayı söyler.
+    const dropped = experiment({ ...GECIS_LESSON, core: { r2: 'v6', r3: 'v4' } }).texts.at(-1);
+    expect(dropped?.title.key).toBe('b-atildi');
+    expect(dropped?.body.map((b) => b.key)).toContain('syn-he');
     // Yalnız IPv6 omurgada IPv4 sunucuya NAT64 de ulaşamaz.
     expect(keysOf({ ...GECIS_LESSON, client: 'v6', server: 'none', core: { r2: 'v6', r3: 'v6' } })).toEqual(expect.arrayContaining(['dur-v4', 'baglanamadi-v6']));
   });
@@ -309,8 +321,35 @@ describe('IPv6 geçişi deneyinin metinleri', () => {
     expect(keysOf({ ...GECIS_LESSON, big: true })).toEqual(expect.arrayContaining(['buyuk-sigmaz', 'b-ptb', 'ptb', 'yeniden']));
     expect(keysOf({ ...GECIS_LESSON, big: true, core: { r2: 'dual', r3: 'dual' } })).toContain('buyuk-sigar-v6');
     expect(keysOf({ ...GECIS_LESSON, big: true, client: 'v6', server: 'none' })).toContain('buyuk-sigar-nat64');
+    // IPv4 bağlantısında tünelden yalnız ağda tünel varsa söz edilir.
+    expect(keysOf({ ...GECIS_LESSON, big: true, server: 'broken' })).toEqual(expect.arrayContaining(['buyuk-sigar-v4', 'buyuk-sigar-v4-tunel']));
+    const noTunnel = keysOf({ ...GECIS_LESSON, big: true, server: 'broken', core: { r2: 'dual', r3: 'dual' } });
+    expect(noTunnel).toContain('buyuk-sigar-v4');
+    expect(noTunnel).not.toContain('buyuk-sigar-v4-tunel');
     const run = build({ ...GECIS_LESSON, big: true });
     expect(curlLines(run, run.waves.length).at(-1)).toContain('mtu 1480');
+  });
+
+  // Şerit sahnenin altında tek satırdır; en geniş hali Packet Too Big alıntısı ve tünele sığmayan 1520 baytlık paket.
+  it('şeridin kutuları ve başlığı her ayarda, iki dilde ve iki ekran boyunda sahneye sığar', () => {
+    const problems: string[] = [];
+    const runs = ALL_PARAMS.map((p) => build(p));
+    for (const lang of ['tr', 'en'] as const) {
+      const labels = gecisLabTexts[lang].scene;
+      for (const v of [GECIS_WIDE, GECIS_NARROW]) {
+        const right = v.width - STRIP_X;
+        if (headingWidth(labels.stripEmpty, v.font - 1) > right - STRIP_X) problems.push(`${lang} ${v.width} boş şerit`);
+        for (const run of runs)
+          for (const [ref, f] of Object.entries(run.frames)) {
+            const { total, boxes } = stripLayout(f, labels, v.font - 2);
+            const last = boxes.at(-1) as StripBox;
+            if (last.x + last.w > right) problems.push(`${lang} ${v.width} ${ref} kutular ${Math.round(last.x + last.w)}`);
+            const heading = fill(ref === run.oversize ? labels.stripOver : labels.strip, { n: total, mtu: LINK_MTU });
+            if (headingWidth(heading, v.font - 1) > right - STRIP_X) problems.push(`${lang} ${v.width} ${ref} başlık`);
+          }
+      }
+    }
+    expect(problems.slice(0, 5)).toEqual([]);
   });
 
   it('her bağlantının iki ucu cihaz listesinde', () => {
