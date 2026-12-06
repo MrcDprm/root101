@@ -22,14 +22,14 @@ sorular:
       - The Next Header field of the inner IPv6 header is 4
     dogru: 1
     aciklama: Routers along the tunnel only read the outer IPv4 header. The value 41 in the protocol field says the payload is an IPv6 packet. The router at the tunnel exit sees this value, removes the outer header and forwards the IPv6 packet inside.
-  - soru: An IPv6 packet crosses three IPv4 routers through a 6in4 tunnel. By how much does the Hop Limit in the inner IPv6 header go down?
+  - soru: In the network on this page, the client's SYN reaches R1, crosses the 6in4 tunnel between R1 and R4 and leaves R4 for the server. From the moment it reaches R1 until it leaves R4, by how much does the Hop Limit in the inner IPv6 header go down?
     secenekler:
-      - Three
+      - Four
+      - Two
       - One
       - It does not go down
-      - Four
     dogru: 1
-    aciklama: For IPv6 the tunnel is a single link. Routers inside the tunnel only decrement the TTL of the outer IPv4 header. The inner Hop Limit goes down by one only when the router at the tunnel exit forwards the packet as IPv6; this is why traceroute cannot see inside the tunnel.
+    aciklama: Two routers forward the packet as IPv6, R1 which sends it into the tunnel and R4 which takes it out. Each lowers the Hop Limit by one; 64 becomes 63, then 62. R2 and R3 in between only lower the TTL of the outer IPv4 header. For IPv6 the tunnel is a single link; this is why traceroute cannot see inside the tunnel.
   - soru: A dual-stack client gets both the AAAA and the A record of a server, but the IPv6 path is broken. What does Happy Eyeballs do?
     secenekler:
       - It waits for the IPv6 connection timeout, about 20 seconds

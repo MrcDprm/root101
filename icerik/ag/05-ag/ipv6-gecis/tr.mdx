@@ -22,14 +22,14 @@ sorular:
       - İç IPv6 başlığının Next Header alanı 4 olur
     dogru: 1
     aciklama: Tünelin yolundaki router'lar yalnızca dış IPv4 başlığını okur. Protokol alanındaki 41, verinin bir IPv6 paketi olduğunu söyler. Tünelin çıkışındaki router bu değeri görünce dış başlığı atar ve içteki IPv6 paketini iletir.
-  - soru: IPv6 paketi 6in4 tüneliyle üç IPv4 router'ından geçiyor. İç IPv6 başlığındaki Hop Limit kaç azalır?
+  - soru: Bu sayfadaki ağda istemcinin SYN paketi R1'e varıyor, R1 ile R4 arasındaki 6in4 tünelinden geçiyor ve R4'ten sunucuya çıkıyor. R1'e vardığı andan R4'ten çıktığı ana kadar iç IPv6 başlığındaki Hop Limit kaç azalır?
     secenekler:
-      - Üç
+      - Dört
+      - İki
       - Bir
       - Hiç azalmaz
-      - Dört
     dogru: 1
-    aciklama: IPv6 açısından tünel tek bir bağlantıdır. Tüneldeki router'lar yalnızca dış IPv4 başlığının TTL değerini azaltır. İç paketin Hop Limit değeri ancak tünelin çıkışındaki router paketi IPv6 olarak iletirken bir azalır; bu yüzden traceroute tünelin içini göremez.
+    aciklama: Paketi IPv6 olarak ileten iki router var, tünele sokan R1 ve tünelden çıkaran R4. Her biri Hop Limit değerini bir azaltır; 64 önce 63, sonra 62 olur. Aradaki R2 ve R3 yalnızca dış IPv4 başlığının TTL değerini azaltır. IPv6 açısından tünel tek bir bağlantıdır; bu yüzden traceroute tünelin içini göremez.
   - soru: Çift yığınlı bir istemci sunucunun hem AAAA hem A kaydını alıyor ama IPv6 yolu bozuk. Happy Eyeballs ne yapar?
     secenekler:
       - IPv6 bağlantısının zaman aşımını, yaklaşık 20 saniyeyi bekler
