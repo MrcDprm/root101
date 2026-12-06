@@ -18,6 +18,7 @@ export const bgpLabTexts = {
     },
     controls: {
       prefer: 'LOCAL_PREF ile öne alınan komşu',
+      preferPeer: 'İki eş birbirini aynı anda öne alamaz; biri öbürünü seçince öbürünün seçimi İlişkiye göre olur.',
       preferNone: 'İlişkiye göre',
       prepend: '{nb} komşusuna duyuruda AS_PATH uzatma',
       prependNone: 'Yok',
@@ -49,6 +50,7 @@ export const bgpLabTexts = {
       'b-paket': 'Ping {from} ile {to} arasında',
       'b-varir': 'Ping {to} ağına varır',
       'b-kacirildi': 'Ping {to} ağına kaçırıldı',
+      'b-yerinde': 'Ping {as} ağından çıkmaz',
       basla:
         "{owner}, {prefix} önekinin sahibidir ve iki bölgesel sağlayıcının müşterisidir. Bölgesel sağlayıcılar, birbirinin eşi olan iki büyük sağlayıcının müşterisidir. Kullanıcının ağı {home} iki büyük sağlayıcıya bağlı. Komşular arasındaki BGP oturumları açık ama henüz kimse yol duyurmadı.",
       'ayar-tercih': '{as}, {nb} komşusundan gelen yollara LOCAL_PREF {lp} verir; bu yollar ilişkiye bakılmadan öne geçer.',
@@ -107,6 +109,7 @@ export const bgpLabTexts = {
     },
     controls: {
       prefer: 'Neighbor preferred with LOCAL_PREF',
+      preferPeer: 'The two peers cannot prefer each other at the same time; when one picks the other, the other goes back to By relationship.',
       preferNone: 'By relationship',
       prepend: 'AS_PATH prepending toward {nb}',
       prependNone: 'None',
@@ -138,6 +141,7 @@ export const bgpLabTexts = {
       'b-paket': 'Ping from {from} to {to}',
       'b-varir': 'The ping reaches {to}',
       'b-kacirildi': 'The ping is diverted to {to}',
+      'b-yerinde': 'The ping never leaves {as}',
       basla:
         '{owner} owns {prefix} and is a customer of two regional providers. The regional providers are customers of two large providers that peer with each other. The user\'s network {home} is connected to both large providers. The BGP sessions between neighbors are up, but nobody has announced a route yet.',
       'ayar-tercih': '{as} gives LOCAL_PREF {lp} to routes from {nb}; they win whatever the relationship.',

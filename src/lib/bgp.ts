@@ -480,6 +480,13 @@ function changeText(p: BgpParams, w: Wave, a: AsId, prefix: string, heardFrom: r
   }
   const same = before !== null && before.from === after.from && pathKey(before.path) === pathKey(after.path);
   const fromVars = (r: Route) => ({ as: dev(a), nb: dev(r.from as AsId), path: pathKey(r.path), lp: r.lp, prefix });
+  // Bu dalgada gelip tabloya giren ama seçilmeyen yollar; skip, cümlesi zaten kurulmuş yolun komşusudur.
+  const kept = (skip: AsId | null) =>
+    heardFrom.flatMap((nb) => {
+      if (nb === after.from || nb === skip) return [];
+      const r = w.after[a].find((e) => e.prefix === prefix)?.routes.find((x) => x.from === nb);
+      return r ? [part(`korur-${reasonOf(after, r)}`, { as: dev(a), nb: dev(nb), lp: after.lp, newlp: r.lp, n: after.path.length, m: r.path.length })] : [];
+    });
   if (!same) {
     if (after.from === null) return out;
     if (before === null) out.push(part('ilk-yol', fromVars(after)));
@@ -489,19 +496,14 @@ function changeText(p: BgpParams, w: Wave, a: AsId, prefix: string, heardFrom: r
       else if (before.from === after.from) out.push(part('yol-degisti', fromVars(after)));
       else out.push(part(`yeni-${reasonOf(after, old)}`, { ...fromVars(after), old: dev(old.from as AsId), oldlp: old.lp, n: after.path.length, m: old.path.length }));
     }
+    out.push(...kept(before?.from ?? null));
     // Eşten ya da sağlayıcıdan öğrenilen yol yalnızca müşterilere gider.
     const blocked = neighborsOf(a).filter((x) => x !== after.from && !exportable(a, after, x));
     if (blocked.length > 0) out.push(part('politika', { as: dev(a), nbs: list(blocked.map(dev)) }));
     return out;
   }
   // En iyi yol değişmedi; yeni gelen yol tabloya girdi ama kazanamadı.
-  for (const nb of heardFrom) {
-    if (nb === after.from) continue;
-    const r = w.after[a].find((e) => e.prefix === prefix)?.routes.find((x) => x.from === nb);
-    if (!r) continue;
-    const why = reasonOf(after, r);
-    out.push(part(`korur-${why}`, { as: dev(a), nb: dev(nb), lp: after.lp, newlp: r.lp, n: after.path.length, m: r.path.length }));
-  }
+  out.push(...kept(null));
   return out;
 }
 
@@ -572,7 +574,9 @@ function dataText(run: BgpRun, w: Wave, last: boolean): LabText {
     else body.push(part('kacirildi', { to: dev(end), owner: dev(OWNER) }));
   }
   let title: TextPart;
-  if (!last || !h) title = h ? part('b-paket', { from: dev(h.from), to: dev(h.to) }) : part('b-kacirildi', { to: dev(end) });
+  // Öneki kullanıcının ağı ele geçirdiyse paket hiç yola çıkmaz.
+  if (!h) title = part('b-yerinde', { as: dev(HOME) });
+  else if (!last) title = part('b-paket', { from: dev(h.from), to: dev(h.to) });
   else title = end === OWNER ? part('b-varir', { to: dev(end) }) : part('b-kacirildi', { to: dev(end) });
   return { title, body };
 }

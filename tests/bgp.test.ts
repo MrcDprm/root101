@@ -319,4 +319,21 @@ describe('BGP deneyinin metinleri', () => {
     expect(hijacked.flatMap((t) => t.body.map((b) => b.key))).toContain('secim-dar');
     expect(experiment(BGP_LESSON).texts.at(-1)?.title.key).toBe('b-varir');
   });
+
+  it('kullanıcının ağı öneki kendisi ele geçirirse ping ağdan çıkmaz; başlık kaçırıldı demez', () => {
+    for (const len of [24, 25] as const) {
+      const last = experiment({ ...BGP_LESSON, hijack: { by: HOME, len } }).texts.at(-1);
+      expect(last?.title.key).toBe('b-yerinde');
+      expect(last?.body.map((b) => b.key)).toContain('yerinde');
+    }
+  });
+
+  it('aynı turda gelen iki yoldan seçilmeyenin nedeni de söylenir', () => {
+    // Dersin 3. turunda AS64505 iki yolu birden alır; AS64503 yolunu seçer, AS64504 yolunu router kimliği yüzünden seçmez.
+    const body = experiment(BGP_LESSON).texts[3]?.body ?? [];
+    const mine = body.filter((b) => b.vars?.as === '@as6');
+    expect(mine.map((b) => b.key)).toEqual(['ilk-yol', 'korur-router-id', 'politika']);
+    expect(mine[0]?.vars?.nb).toBe('@as4');
+    expect(mine[1]?.vars?.nb).toBe('@as5');
+  });
 });
