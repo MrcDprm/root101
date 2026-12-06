@@ -2,7 +2,7 @@
 export const vlanLabTexts = {
   tr: {
     and: 've',
-    hint: "Bir bilgisayara tıklayıp portunun VLAN'ını değiştir ya da ondan yayın ve ping gönder. Switch'ler arasındaki trunk'a tıklayıp izinli VLAN'ları ve iki ucun native VLAN'ını seç. Çerçevenin yolu yeni ayarla yeniden oynar.",
+    hint: "Bir bilgisayara tıklayıp VLAN'ını değiştir ya da yayın ve ping gönder. Trunk'a tıklayıp izinli ve native VLAN'ları seç.",
     controls: {
       port: "Port VLAN'ı",
       send: 'Bu bilgisayardan gönder',
@@ -65,7 +65,7 @@ export const vlanLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click a computer to change the VLAN of its port, or send a broadcast or a ping from it. Click the trunk between the switches to choose the allowed VLANs and the native VLAN of both ends. The path of the frame plays again with the new settings.',
+    hint: 'Click a computer to change its VLAN or send a broadcast or a ping. Click the trunk to pick the allowed and native VLANs.',
     controls: {
       port: 'Port VLAN',
       send: 'Send from this computer',

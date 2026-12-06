@@ -2,7 +2,7 @@
 export const stpLabTexts = {
   tr: {
     and: 've',
-    hint: "Bir switch'e tıklayıp önceliğini değiştir ya da STP'yi kapat. Switch'ler arasındaki bir kabloya tıklayıp hızını seç ya da kabloyu kopar. Ağaç yeni ayarla yeniden kurulur.",
+    hint: "Bir switch'e tıklayıp önceliğini değiştir ya da STP'yi kapat. Bir kabloya tıklayıp hızını seç ya da kopar.",
     scene: { cost: 'maliyet', root: 'root', legendRoot: 'root port', legendDesg: 'designated', legendBlocked: 'bloklu', stpOff: 'STP kapalı' },
     controls: {
       priority: 'Bridge priority',
@@ -68,7 +68,7 @@ export const stpLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click a switch to change its priority or to turn STP off. Click a cable between the switches to choose its speed or to break it. The tree is built again with the new setting.',
+    hint: 'Click a switch to change its priority or turn STP off. Click a cable to choose its speed or to break it.',
     scene: { cost: 'cost', root: 'root', legendRoot: 'root port', legendDesg: 'designated', legendBlocked: 'blocked', stpOff: 'STP off' },
     controls: {
       priority: 'Bridge priority',

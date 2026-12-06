@@ -1,5 +1,5 @@
 import type { PlayerAction, PlayerState } from '@root101/cekirdek';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fill, type UiStrings } from '@/i18n/ui.ts';
 
 export interface StepText {
@@ -56,7 +56,9 @@ export function AdimDugmeleri({
   );
 }
 
-// Sahnenin altındaki adım çizgisi: numaralı noktalar ve her adımın kısa adı.
+// Sahnenin altındaki adım çizgisi: numaralı noktalar ve altında tek satır adım adı.
+// Adlar noktaların altına sığmadığı için kısaltılmaz; fare ya da klavye odağı hangi noktadaysa onun
+// tam adı, hiçbiri değilse sıradaki adımın adı şeridin altındaki satırda yazar.
 export function AdimCizgisi({
   player,
   dispatch,
@@ -77,6 +79,18 @@ export function AdimCizgisi({
       list.scrollLeft = Math.max(0, left - (list.clientWidth - item.offsetWidth) / 2);
     }
   }, [player.step, steps.length]);
+  // Fare ya da klavye odağının üzerinde durduğu adım ve o an hangi adımda olunduğu. Adım değişince, örneğin
+  // ok tuşuyla ilerleyince ya da adım listesi kısalınca, eski işaret geçersiz sayılır ve sıradaki adım yazar.
+  const [pointer, setPointer] = useState<{ readonly index: number; readonly at: number } | null>(null);
+  const pointed = pointer && pointer.at === player.step && pointer.index < steps.length ? pointer.index : null;
+  const point = (index: number | null) => setPointer(index === null ? null : { index, at: player.step });
+  const shown = pointed ?? (player.step + 1 < steps.length ? player.step + 1 : player.step);
+  const shownStep = steps[shown];
+  const preview = shownStep
+    ? pointed === null && shown > player.step
+      ? fill(ui.nextNamed, { name: `${shown + 1}. ${shownStep.baslik}` })
+      : `${shown + 1}. ${shownStep.baslik}`
+    : null;
   return (
     <div className="adim-seridi">
       {labels && (
@@ -88,7 +102,13 @@ export function AdimCizgisi({
       )}
       <div className="serit-govde">
         {play}
-      <ol ref={listRef} className="adim-cubugu" aria-label={ui.steps} style={{ '--adim-sayisi': steps.length } as React.CSSProperties}>
+      <ol
+        ref={listRef}
+        className="adim-cubugu"
+        aria-label={ui.steps}
+        style={{ '--adim-sayisi': steps.length } as React.CSSProperties}
+        onMouseLeave={() => point(null)}
+      >
         {steps.map((s, i) => (
           <li key={s.id} className={i < player.step ? 'gecildi' : i === player.step ? 'simdiki' : undefined}>
             <button
@@ -97,18 +117,22 @@ export function AdimCizgisi({
               aria-current={i === player.step ? 'step' : undefined}
               aria-label={`${i + 1}. ${s.baslik}`}
               onClick={() => dispatch({ type: 'goto', step: i })}
+              onMouseEnter={() => point(i)}
+              onFocus={() => point(i)}
+              onBlur={() => point(null)}
             >
               {i + 1}
             </button>
-            {labels && (
-              <span className="adim-adi" aria-hidden="true">
-                {s.baslik}
-              </span>
-            )}
           </li>
         ))}
       </ol>
       </div>
+      {/* Düğmelerin erişilebilir adı zaten tam adı taşır; bu satır yalnızca gözle okunur. */}
+      {labels && preview && (
+        <p className="adim-onizleme" aria-hidden="true">
+          {preview}
+        </p>
+      )}
     </div>
   );
 }
