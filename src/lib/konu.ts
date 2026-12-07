@@ -155,6 +155,14 @@ export interface AgTurleriTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Aynı bilgisayarların beş bağlantı biçimini ve arızaların sonucunu anlatan konu; adımlar ve deney src/lib/topoloji.ts
+// benzetiminden gelir.
+export interface TopolojiTopic extends BaseTopic {
+  readonly kind: 'topoloji';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -171,6 +179,7 @@ export type NetworkTopic =
   | HaberlesmeTopic
   | AnalogTopic
   | BantTopic
-  | AgTurleriTopic;
+  | AgTurleriTopic
+  | TopolojiTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

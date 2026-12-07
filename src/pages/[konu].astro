@@ -16,6 +16,7 @@ import HaberlesmeOynatici from '@/components/oynatici/HaberlesmeOynatici.tsx';
 import AnalogOynatici from '@/components/oynatici/AnalogOynatici.tsx';
 import BantOynatici from '@/components/oynatici/BantOynatici.tsx';
 import AgOynatici from '@/components/oynatici/AgOynatici.tsx';
+import TopolojiOynatici from '@/components/oynatici/TopolojiOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -214,6 +215,8 @@ const extras = {
         <BantOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'agturleri' ? (
         <AgOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'topoloji' ? (
+        <TopolojiOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

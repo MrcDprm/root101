@@ -2687,3 +2687,59 @@ test.describe('Ağ türleri', () => {
     await expect(page.locator('.aciklama p')).toContainText('Paket şehirden çıkmadı');
   });
 });
+
+test.describe('Topolojiler', () => {
+  test('on bir adım: beş biçim ve kesikler; karşılaştırma tablosu dolu, anahtar seçilir', async ({ page }, info) => {
+    // Her adımda bilgisayarlar yer değiştirir ve mesaj gider; süre varsayılan sınırı aşar.
+    test.setTimeout(70_000);
+    await openTopic(page, 'topolojiler');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(11);
+    for (let i = 0; i < 11; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3200);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/topolojiler-${i + 1}.png` });
+      // Veri yolu kesilince sinyal yansır ve mesaj ulaşmaz.
+      if (i === 2) await expect(page.locator('.sahne')).toContainText('yansıma');
+      if (i === 6) await expect(page.locator('.sahne')).toContainText('ulaşmadı');
+      if (i === 7) await expect(page.locator('.sahne')).toContainText('3 atlama');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('6 bilgisayarda en çok kabloyu tam örgü ister');
+    await openTab(page, 'Karşılaştırma');
+    const rows = page.locator('.tablo-paneli tbody tr');
+    await expect(rows).toHaveCount(5);
+    await expect(rows.nth(4)).toContainText('15');
+    await expect(rows.nth(2)).toContainText('Arkası kopar');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="anahtar"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Anahtar');
+    await noViolations(page);
+  });
+
+  test('deney: halkada B kapanınca mesaj ulaşmaz; çift halkada öbür yönden gider; sekiz bilgisayarda örgü 28 kablo', async ({ page }) => {
+    await openTopic(page, 'topolojiler');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    // İlk adımda henüz kablo yok; ayarlar gönderen bilgisayarın kartında da çıkar.
+    await page.locator('.sahne [data-id="kaynak"]').click();
+    await page.getByRole('radio', { name: 'Halka', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(3);
+    await page.getByRole('radio', { name: 'B kapalı' }).click();
+    await expect(bar).toHaveCount(4);
+    await expect(card).toContainText('A, 5 bilgisayardan 0 tanesine ulaşıyor.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama p')).toContainText('B kapandı');
+    await expect(page.locator('.aciklama p')).toContainText("Mesaj D'ye ulaşamaz.");
+    await page.locator('.sahne [data-id="kablolar"]').press('Enter');
+    await page.getByRole('radio', { name: 'Çift halka' }).click();
+    await page.getByRole('radio', { name: '8', exact: true }).click();
+    await expect(card).toContainText('Kablo: 16.');
+    await card.locator('.kapat').click();
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama p')).toContainText('Mesaj yine ulaşır: yol A, H, G, F, E ve D, 5 atlama.');
+    await expect(page.locator('.sahne')).toContainText('28');
+  });
+});
