@@ -1,0 +1,109 @@
+---
+baslik: Port ve çoğullama
+terim: Çoğullama ve ayırma
+karsilik: Multiplexing ve demultiplexing
+tanim: Bir bilgisayarda aynı anda birçok program ağı kullanır, ama hepsinin tek bir IP adresi vardır. Taşıma katmanı her segmente 16 bitlik bir kaynak port ve hedef port yazar. Gönderen taraf birçok soketin verisini tek bir IP adresinden yola çıkarır, buna çoğullama denir. Alan taraf gelen segmentin portlarına bakıp onu doğru sokete verir, buna ayırma denir. UDP soketi yalnız hedef adres ve hedef portla bulunur. TCP her bağlantıya ayrı bir soket açar ve onu dört alanla tanır, kaynak adres, kaynak port, hedef adres ve hedef port.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bu sayfadaki ağda İstemci A'nın geçici port aralığı tek porta, 50412'ye indirilirse ve A aynı isteği ikinci bir soketten yeniden gönderirse ne olur? TCP 443 ve UDP 53 için ayrı ayrı düşün.
+  adimlar:
+    - TCP 443'e ilk bağlantı 50412 portunu alır. Bağlantı açık kaldıkça bu port, sunucunun 443 portuna giden bağlantıda kullanılıyor demektir.
+    - İkinci bağlantının dört alanı ilkinin aynısı olurdu, çünkü aralıkta başka port yok. Çekirdek bu bağlantıyı kuramaz, connect çağrısı Cannot assign requested address hatasıyla döner ve sunucuya hiçbir paket gitmez.
+    - UDP 53'te dig soruyu gönderir, cevabı alınca soketini kapatır. 50412 portu yeniden boşalır.
+    - İkinci dig aynı portu alır, soru yine unbound servisinin tek soketine düşer ve cevap gelir.
+  cevap: TCP'de ikinci bağlantı sunucuya hiç ulaşmadan yerelde başarısız olur, ilk bağlantı çalışmaya devam eder. UDP'de iki soru da cevap alır, çünkü kısa ömürlü soket portu hemen geri verir. Deneyde İstemci A'ya tıklayıp aralığı tek porta indirerek ve B'den ikinci bağlantıyı A'ya çevirerek aynı akışı görebilirsin.
+sorular:
+  - soru: İstemci A 198.51.100.10 adresinden, İstemci B 198.51.100.20 adresinden, ikisi de kaynak port 50412 ile sunucunun 443 portuna bağlanıyor. nginx tarafında kaç TCP soketi olur?
+    secenekler:
+      - Bir, iki bağlantı aynı porttan gelir
+      - İki, her bağlantıya bir ESTAB soketi
+      - Üç, bir LISTEN soketi ve iki ESTAB soketi
+      - Hiç, aynı kaynak port çakışır ve bağlantı reddedilir
+    dogru: 2
+    aciklama: LISTEN soketi yeni bağlantıları beklemeye devam eder. Her bağlantı kendi ESTAB soketini alır. Kaynak portlar aynı olsa da kaynak adresler farklı olduğu için dört alan farklıdır ve iki bağlantı karışmaz.
+  - soru: Taşıma katmanı gelen bir UDP datagramını hangi sokete vereceğine hangi alanlara bakarak karar verir?
+    secenekler:
+      - Kaynak adres ve kaynak port
+      - Hedef adres ve hedef port
+      - Dört alanın hepsi
+      - Yalnız IP başlığındaki protokol alanı
+    dogru: 1
+    aciklama: UDP bağlantı tutmaz; aynı porta gelen bütün datagramlar aynı sokete düşer. Sorunun kimden geldiğini uygulama kaynak adres ve porttan öğrenir ve cevabı oraya gönderir.
+  - soru: Sunucuda TCP 8080 portunu dinleyen bir soket yoksa gelen bir SYN segmentine ne cevap verilir?
+    secenekler:
+      - Hiç cevap verilmez
+      - ICMP Port Unreachable
+      - RST bayrağı açık bir TCP segmenti
+      - SYN,ACK, bağlantı sonra kapatılır
+    dogru: 2
+    aciklama: TCP kapalı porta RST,ACK ile cevap verir ve istemcideki connect çağrısı Connection refused hatası alır. ICMP Port Unreachable, kapalı UDP portuna gelen datagramın cevabıdır. Hiç cevap gelmemesi ise araya bir güvenlik duvarının girdiğini düşündürür.
+  - soru: Linux'ta istemci tarafındaki geçici portlar varsayılan olarak hangi aralıktan seçilir?
+    secenekler:
+      - 0 ile 1023 arası
+      - 1024 ile 49151 arası
+      - 32768 ile 60999 arası
+      - 49152 ile 65535 arası
+    dogru: 2
+    aciklama: Aralık net.ipv4.ip_local_port_range ayarındadır ve varsayılanı 32768 60999'dur. RFC 6335, geçici portlar için 49152 ile 65535 arasını önerir; Windows bunu kullanır. 0 ile 1023 arası iyi bilinen portlardır.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '3.2'
+    baslik: Multiplexing and Demultiplexing
+  - eser: RFC 768
+    baslik: User Datagram Protocol
+  - eser: RFC 9293
+    baslik: Transmission Control Protocol
+  - eser: RFC 6335
+    baslik: Internet Assigned Numbers Authority Procedures for the Management of the Service Name and Transport Protocol Port Number Registry
+cihazlar:
+  a:
+    ad: İstemci A
+    rol: IP adresi 198.51.100.10 olan bir bilgisayar. Sunucuya nc ile TCP, dig ile UDP isteği gönderir. Deneyde protokolü, hedef portu ve geçici port aralığını değiştirebilirsin.
+  b:
+    ad: İstemci B
+    rol: IP adresi 198.51.100.20 olan ikinci bilgisayar; A ile aynı porta bağlanır. Deneyde ikinci bağlantıyı B yerine A'nın ikinci soketinden gönderebilirsin.
+  kart:
+    ad: Ağ kartı
+    rol: Sunucunun tek ağ kartı. Bütün çerçeveler buradan girer ve çıkar; kart portlara bakmaz.
+  ip:
+    ad: IP katmanı
+    rol: Hedef adresi 203.0.113.80 olan paketleri kabul eder ve protokol alanına bakar. 6 TCP, 17 UDP demektir; paketi taşıma katmanının o bölümüne verir.
+  tcp:
+    ad: TCP
+    rol: Gelen segmentin dört alanına bakar. Bir bağlantıya aitse onun ESTAB soketine, yeni bir SYN ise o portu dinleyen LISTEN soketine verir. Soket yoksa RST gönderir.
+  udp:
+    ad: UDP
+    rol: Gelen datagramın yalnız hedef portuna bakar ve onu o portu dinleyen sokete verir. Soket yoksa çekirdek ICMP Port Unreachable gönderir.
+  nginx:
+    ad: nginx
+    rol: TCP 443 portunu dinleyen web sunucusu. Bütün bağlantılarını tek süreçte tutar, her bağlantı ayrı bir soket ve dosya tanımlayıcısıdır. Deneyde durdurabilirsin.
+  sshd:
+    ad: sshd
+    rol: TCP 22 portunu dinleyen SSH sunucusu. Her yeni bağlantı için ayrı bir süreç açar. Deneyde durdurabilirsin.
+  unbound:
+    ad: unbound
+    rol: UDP 53 portunu dinleyen DNS çözümleyicisi; bu sunucuda TCP 53 açık değil. Bütün sorular tek bir UDP soketine düşer. Deneyde durdurabilirsin.
+adimlar:
+  kurulum:
+    baslik: Bir sunucu, iki istemci
+    metin: Sunucunun tek bir IP adresi, 203.0.113.80, ve tek bir ağ kartı var. Üç servis çalışıyor, nginx TCP 443, sshd TCP 22 ve unbound UDP 53. Bir segmentin hangi sürece gideceğine ağ kartı ya da IP karar vermez; taşıma katmanı portlara bakar. Terminal sekmesi sunucudaki soketleri ss -tuanp çıktısıyla gösterir.
+  udp-sorgu:
+    baslik: UDP 53, tek soket
+    metin: İstemci A dig ile example.com adresini sorar. Çekirdek A için geçici aralıktan bir kaynak port seçer, 50412. Sunucuda IP katmanı protokol alanında 17 görür ve datagramı UDP bölümüne verir. UDP yalnız hedef porta bakar ve soruyu unbound servisinin 53 portundaki soketine bırakır. Cevap portlar yer değiştirerek döner, hedef port 50412.
+  syn-a:
+    baslik: TCP 443, A için yeni soket
+    metin: İstemci A nc ile 443 portuna bağlanır ve 50412 portundan bir SYN gönderir. SYN, nginx servisinin LISTEN soketine varır. Çekirdek bu bağlantı için yeni bir ESTAB soketi açar ve SYN,ACK gönderir. Bu soket dört alanla tanınır, 198.51.100.10:50412 ile 203.0.113.80:443.
+  syn-b:
+    baslik: TCP 443, B için yeni soket
+    metin: İstemci B de 443 portuna bağlanır. Onun çekirdeği de kaynak port olarak 50412'yi seçer; portlar A ile aynıdır. Kaynak adres farklı olduğu için dört alan farklıdır ve çekirdek ikinci bir ESTAB soketi açar. Artık 443 portunda bir LISTEN ve iki ESTAB soketi var.
+  veri-a:
+    baslik: A veri gönderir
+    metin: İstemci A ilk bağlantıdan 517 baytlık bir TLS ClientHello gönderir. Taşıma katmanı dört alanın hepsine bakar ve segmenti A'nın ESTAB soketine verir; LISTEN soketine ya da B'nin soketine gitmez. nginx veriyi bu soketten okur ve hangi istemciden geldiğini bilir.
+  kapali-tcp:
+    baslik: TCP 8080 kapalı, RST döner
+    metin: İstemci A şimdi 8080 portuna bağlanmayı dener. 50412 portu 443 bağlantısında kullanıldığı için çekirdek 50413'ü seçer. TCP bölümü 8080 için soket bulamaz, SYN segmentini atar ve RST,ACK ile cevap verir. nc Connection refused yazar.
+  kapali-udp:
+    baslik: UDP 8080 kapalı, ICMP döner
+    metin: İstemci A aynı portu UDP ile dener ve dig ile 8080 portuna bir soru gönderir. UDP bölümü soket bulamaz. UDP hata bildirmez; çekirdek ICMP Port Unreachable gönderir, tür 3, kod 3, ve içinde atılan paketin IP ve UDP başlığını alıntılar. dig connection refused yazar. Deneyde portu ve protokolü değiştirebilir, bir servisi durdurabilir ya da A'nın geçici port aralığını daraltabilirsin.
+---
