@@ -198,10 +198,11 @@ export default function CoklamaOynatici({ timeline: lessonTimeline, steps: lesso
       const s = sockets.find((x) => `soket-${x.id}` === active);
       if (!s) return null;
       const proto = s.proto.toUpperCase();
-      const text = s.peer
-        ? fill(c.sockEstab, { local: `${SERVER_IP}:${s.port}`, peer: `${CLIENT_IP[s.peer.client]}:${s.peer.port}` })
-        : fill(s.state === 'LISTEN' ? c.sockListen : c.sockUnconn, { proto, port: s.port });
-      return { kind: 'device', title: fill(c.socket, { service: s.service, state: s.state }), text, extra: fill(c.sockOwner, { service: s.service, pid: s.pid, fd: s.fd }) };
+      const ends = s.peer ? { local: `${SERVER_IP}:${s.port}`, peer: `${CLIENT_IP[s.peer.client]}:${s.peer.port}` } : null;
+      const text = ends ? fill(s.state === 'SYN-RECV' ? c.sockSynRecv : c.sockEstab, ends) : fill(s.state === 'LISTEN' ? c.sockListen : c.sockUnconn, { proto, port: s.port });
+      // SYN-RECV kaydının sahibi süreç yoktur; kart bunu metninde söyler.
+      const owner = s.pid !== null && s.fd !== null ? fill(c.sockOwner, { service: s.service, pid: s.pid, fd: s.fd }) : undefined;
+      return { kind: 'device', title: fill(c.socket, { service: s.service, state: sockLabel(s, strings.scene.short) }), text, ...(owner ? { extra: owner } : {}) };
     }
     const base = { kind: 'device' as const, title: parts[active]?.ad ?? active, text: parts[active]?.rol ?? '' };
     if (isClient(active)) {

@@ -31,7 +31,7 @@ const MUTED = '#55616d';
 const HIGHLIGHT = '#2f6fd0';
 const MONO = 'var(--font-mono)';
 const UI = 'var(--font-ui)';
-// TCP mavi, UDP yeşil; reddedilen paket ve cevabı kırmızı. Bağlantıya ait ESTAB soketi kehribar.
+// TCP mavi, UDP yeşil; reddedilen paket ve cevabı kırmızı. Bağlantıya ait ESTAB ve SYN-RECV soketi kehribar.
 const TCP = { fill: '#e3ecf9', line: '#2b5d9e', text: '#1d406e' };
 const UDP = { fill: '#e2f3e8', line: '#2f7d4f', text: '#1f5535' };
 const ERR = { fill: '#fbe4e2', line: '#b43a36', text: '#7d2420' };
@@ -170,11 +170,13 @@ export default function CoklamaSahnesi({
   const socket = (s: Sock) => {
     const [x, y] = sockPoint(v, sockets, s.id) as Point;
     const [bw, bh] = v.sockBox;
-    const c = s.state === 'ESTAB' ? ESTAB : IDLE;
+    const c = s.peer ? ESTAB : IDLE;
+    // SYN-RECV kaydı kesik çizgiyle çizilir: bağlantı yarım, sahibi süreç yok.
+    const half = s.state === 'SYN-RECV';
     return (
       <Pick key={s.id} id={`soket-${s.id}`} selection={selection}>
         <g>
-          <rect x={x - bw / 2} y={y - bh / 2} width={bw} height={bh} rx={5} fill={c.fill} stroke={c.line} strokeWidth={1.3} />
+          <rect x={x - bw / 2} y={y - bh / 2} width={bw} height={bh} rx={5} fill={half ? '#fff' : c.fill} stroke={c.line} strokeWidth={1.3} strokeDasharray={half ? '4 3' : undefined} />
           <text x={x} y={y + 4} textAnchor="middle" fontFamily={MONO} fontSize={v.font - 2} fill={c.text}>
             {sockLabel(s, labels.short)}
           </text>

@@ -3,7 +3,7 @@
 export const coklamaLabTexts = {
   tr: {
     and: 've',
-    hint: "İstemci A'ya tıklayıp hedef portu, B'ye tıklayıp ikinci bağlantıyı, bir servise tıklayıp durumunu değiştir.",
+    hint: "A'ya tıklayıp protokolü, portu ve aralığı, B'ye tıklayıp ikinci bağlantıyı değiştir ya da bir servisi durdur.",
     names: { a: 'İstemci A', b: 'İstemci B', nginx: 'nginx', sshd: 'sshd', unbound: 'unbound' },
     scene: {
       names: { a: 'İstemci A', b: 'İstemci B' },
@@ -40,6 +40,7 @@ export const coklamaLabTexts = {
       sockListen: 'Bağlantı bekleyen soket: {proto} {port} portuna gelen SYN segmentleri buraya düşer.',
       sockUnconn: 'Bağlantısız UDP soketi: {proto} {port} portuna gelen bütün datagramlar buraya düşer.',
       sockEstab: 'Tek bir bağlantının soketi: yerel {local}, karşı uç {peer}.',
+      sockSynRecv: 'Yarım bağlantının kaydı: yerel {local}, karşı uç {peer}. SYN geldi ve SYN,ACK gönderildi; istemcinin ACK segmenti bekleniyor. Kayıt henüz hiçbir sürece bağlı değil.',
       sockOwner: 'Sahibi {service}, süreç numarası {pid}, dosya tanımlayıcısı {fd}.',
       packet: 'Sunucudaki paket',
       packetName: '{label}, {client}',
@@ -70,7 +71,7 @@ export const coklamaLabTexts = {
       'kapali-durdu': '{s} durdurulduğu için bu portu dinleyen soket yok.',
       'kapali-tcp': 'Taşıma katmanı TCP {port} için soket bulamaz. Çekirdek SYN segmentini atar ve RST,ACK ile cevap verir; nc Connection refused yazar.',
       'kapali-udp':
-        'Taşıma katmanı UDP {port} için soket bulamaz. Çekirdek sorguyu atar ve ICMP Port Unreachable gönderir, tür 3, kod 3; mesaj atılan paketin IP ve UDP başlığını alıntılar. dig connection refused yazar.',
+        'Taşıma katmanı UDP {port} için soket bulamaz. Çekirdek sorguyu atar ve ICMP Port Unreachable gönderir, tür 3, kod 3; mesaj atılan paketin başını, IP ve UDP başlığıyla birlikte alıntılar. dig connection refused yazar.',
       'b-rst': 'TCP {port} kapalı, RST döner',
       'b-icmp': 'UDP {port} kapalı, ICMP döner',
       'udp-ayir':
@@ -81,19 +82,18 @@ export const coklamaLabTexts = {
       'b-udp': 'UDP {port}, tek soket',
       'tcp-dinle': 'SYN, {s} servisinin TCP {port} portundaki LISTEN soketine varır.',
       'tcp-yeni':
-        'Çekirdek bu bağlantı için yeni bir ESTAB soketi açar ve SYN,ACK gönderir. Soket dört alanla tanınır: {ip}:{sport} ile {server}:{port}. LISTEN soketi yeni bağlantıları beklemeye devam eder.',
+        'Çekirdek bu bağlantı için SYN-RECV durumunda yeni bir kayıt açar ve SYN,ACK gönderir; kayıt henüz bir sürece bağlı değil. İstemcinin ACK segmenti gelince bağlantı ESTAB olur ve {s} servisi onu accept ile alır. Soket dört alanla tanınır: {ip}:{sport} ile {server}:{port}. LISTEN soketi yeni bağlantıları beklemeye devam eder.',
       'tcp-yeni-sshd':
-        'Çekirdek bu bağlantı için yeni bir ESTAB soketi açar ve SYN,ACK gönderir. Soket dört alanla tanınır: {ip}:{sport} ile {server}:{port}. sshd her bağlantı için yeni bir süreç açar; soket o süreçte durur.',
+        'Çekirdek bu bağlantı için SYN-RECV durumunda yeni bir kayıt açar ve SYN,ACK gönderir; kayıt henüz bir sürece bağlı değil. İstemcinin ACK segmenti gelince bağlantı ESTAB olur. Soket dört alanla tanınır: {ip}:{sport} ile {server}:{port}. {s} bağlantıyı accept ile alınca yeni bir süreç açar; soket o süreçte durur.',
       'tcp-fark-port': 'Aynı istemcinin {oport} portundan açılmış bir bağlantısı daha var. Adresler aynı, yalnız kaynak port farklı, {oport} ile {sport}; bu iki ayrı soket için yeter.',
       'tcp-fark-ip':
         'Öbür bağlantının sahibi {o}, kaynak portu da {oport}. Portlar aynı ama kaynak adresler farklı; taşıma katmanı dört alana baktığı için iki bağlantıyı ayrı soketlere ayırır.',
-      'tcp-fark-iki': 'Öbür bağlantı {o} tarafından {oport} portundan açıldı. Kaynak adres de kaynak port da farklı; iki ayrı soket olur.',
       'b-tcp': 'TCP {port}, {c} için yeni soket',
     },
   },
   en: {
     and: 'and',
-    hint: 'Click Client A to change the destination port, B to change the second connection, or a service to stop it.',
+    hint: 'Click A to change the protocol, port and range, B to change the second connection, or stop a service.',
     names: { a: 'Client A', b: 'Client B', nginx: 'nginx', sshd: 'sshd', unbound: 'unbound' },
     scene: {
       names: { a: 'Client A', b: 'Client B' },
@@ -130,6 +130,7 @@ export const coklamaLabTexts = {
       sockListen: 'A socket that waits for connections: SYN segments to {proto} {port} land here.',
       sockUnconn: 'A connectionless UDP socket: every datagram to {proto} {port} lands here.',
       sockEstab: 'The socket of a single connection: local {local}, peer {peer}.',
+      sockSynRecv: 'The record of a half-open connection: local {local}, peer {peer}. The SYN arrived and the SYN,ACK went out; the ACK of the client is awaited. No process owns the record yet.',
       sockOwner: 'Owned by {service}, process ID {pid}, file descriptor {fd}.',
       packet: 'Packet in the server',
       packetName: '{label}, {client}',
@@ -160,7 +161,7 @@ export const coklamaLabTexts = {
       'kapali-durdu': '{s} is stopped, so no socket listens on this port.',
       'kapali-tcp': 'The transport layer finds no socket for TCP {port}. The kernel drops the SYN and answers with RST,ACK; nc prints Connection refused.',
       'kapali-udp':
-        'The transport layer finds no socket for UDP {port}. The kernel drops the query and sends ICMP Port Unreachable, type 3, code 3; the message quotes the IP and UDP headers of the dropped packet. dig prints connection refused.',
+        'The transport layer finds no socket for UDP {port}. The kernel drops the query and sends ICMP Port Unreachable, type 3, code 3; the message quotes the start of the dropped packet, its IP and UDP headers included. dig prints connection refused.',
       'b-rst': 'TCP {port} closed, RST comes back',
       'b-icmp': 'UDP {port} closed, ICMP comes back',
       'udp-ayir':
@@ -171,13 +172,12 @@ export const coklamaLabTexts = {
       'b-udp': 'UDP {port}, one socket',
       'tcp-dinle': 'The SYN reaches the LISTEN socket of {s} on TCP {port}.',
       'tcp-yeni':
-        'The kernel opens a new ESTAB socket for this connection and sends a SYN,ACK. The socket is known by four fields: {ip}:{sport} and {server}:{port}. The LISTEN socket keeps waiting for new connections.',
+        'The kernel opens a new record in the SYN-RECV state for this connection and sends a SYN,ACK; no process owns the record yet. When the ACK of the client arrives the connection becomes ESTAB and {s} takes it with accept. The socket is known by four fields: {ip}:{sport} and {server}:{port}. The LISTEN socket keeps waiting for new connections.',
       'tcp-yeni-sshd':
-        'The kernel opens a new ESTAB socket for this connection and sends a SYN,ACK. The socket is known by four fields: {ip}:{sport} and {server}:{port}. sshd starts a new process for each connection; the socket lives in that process.',
+        'The kernel opens a new record in the SYN-RECV state for this connection and sends a SYN,ACK; no process owns the record yet. When the ACK of the client arrives the connection becomes ESTAB. The socket is known by four fields: {ip}:{sport} and {server}:{port}. Once {s} takes the connection with accept, it starts a new process; the socket lives in that process.',
       'tcp-fark-port': 'The same client already has a connection from port {oport}. The addresses are the same and only the source port differs, {oport} and {sport}; that is enough for two separate sockets.',
       'tcp-fark-ip':
         '{o} also uses {oport} as its source port. The ports are the same but the source addresses differ; since the transport layer looks at four fields, it puts the two connections in separate sockets.',
-      'tcp-fark-iki': 'The other connection was opened by {o} from port {oport}. Both the source address and the source port differ; there are two separate sockets.',
       'b-tcp': 'TCP {port}, a new socket for {c}',
     },
   },

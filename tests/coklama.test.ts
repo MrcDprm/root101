@@ -22,6 +22,8 @@ import {
   LESSON_STEPS,
   lastRequest,
   lookupAt,
+  ARRIVE_LAYER,
+  PACKET_H,
   packetWidth,
   PILL_GAP,
   pillLeft,
@@ -43,6 +45,7 @@ const STYLE = /[()"“”«»âÂ]/;
 const lines = (f: FrameSpec) => frameView(f, 'tr').layers.flatMap((l) => [l.title, ...l.fields.map((x) => x.line)]);
 const frameOf = (run: CoklamaRun, hop: Hop) => run.frames[hop.frame] as FrameSpec;
 const hopsOf = (run: CoklamaRun) => run.waves.flatMap((w) => w.hops);
+const ip4 = (f: FrameSpec) => f.find((l) => l.layer === 'ipv4')?.values;
 const tcpOf = (f: FrameSpec) => f.find((l) => l.layer === 'tcp' || l.layer === 'tcp-mss')?.values as Record<string, number>;
 const run = (p: Partial<CoklamaParams>) => build({ ...COKLAMA_DEFAULT, ...p }, eventsOf({ ...COKLAMA_DEFAULT, ...p }));
 
@@ -60,6 +63,8 @@ describe('Port çoğullama çerçeveleri', () => {
     expect(r.ack).toBe((s.seq as number) + 1);
     expect([r.sport, r.dport]).toEqual([s.dport, s.sport]);
     expect(lines(frameOf(ders, rst)).join('\n')).toContain('RST');
+    // Linux RST'yi DF bitiyle ve IP kimliği 0 ile gönderir.
+    expect(ip4(frameOf(ders, rst))).toMatchObject({ id: 0, flagsfrag: 0x4000 });
   });
 
   it('kapalı UDP portu ICMP tür 3 kod 3 gönderir ve atılan sorgunun IP ve UDP başlığını alıntılar', () => {
@@ -71,6 +76,8 @@ describe('Port çoğullama çerçeveleri', () => {
     expect(f[1]?.values).toMatchObject({ proto: 1, src: SERVER_IP, dst: CLIENT_IP.a });
     expect(f.slice(3)).toEqual(frameOf(ders, query).slice(1));
     expect(lines(f)).toEqual(expect.arrayContaining(['Type: Destination unreachable (3)', 'Code: 3']));
+    // ICMP hata mesajı DF bitsiz gider, TOS alanı 0xc0.
+    expect(f[1]?.values).toMatchObject({ tos: 0xc0, flagsfrag: 0 });
   });
 
   it('DNS cevabı sorunun portlarını ters çevirir ve example.com adresini taşır', () => {
@@ -81,9 +88,18 @@ describe('Port çoğullama çerçeveleri', () => {
     expect(lines(frameOf(ders, a as Hop)).join('\n')).toContain(ANSWER);
   });
 
-  it('açık TCP portu SYN,ACK ile cevap verir; veri segmenti aynı portlarla gider', () => {
-    const synack = hops.find((h) => h.kind === 'synack') as Hop;
-    expect(tcpOf(frameOf(ders, synack)).flags).toBe(0x012);
+  it('açık TCP portunda üçlü el sıkışma: SYN, SYN,ACK, ACK; veri segmenti aynı portlarla gider', () => {
+    const w = ders.waves[1];
+    expect(w?.hops.map((h) => [h.kind, h.dir])).toEqual([
+      ['syn', 'in'],
+      ['synack', 'out'],
+      ['ack', 'in'],
+    ]);
+    const [syn, synack, ack] = (w?.hops as Hop[]).map((h) => tcpOf(frameOf(ders, h)));
+    expect(synack?.flags).toBe(0x012);
+    expect(synack?.ack).toBe((syn?.seq as number) + 1);
+    expect(ack).toMatchObject({ flags: 0x010, seq: (syn?.seq as number) + 1, ack: (synack?.seq as number) + 1, sport: syn?.sport, dport: 443 });
+    expect(ip4(frameOf(ders, w?.hops[1] as Hop))).toMatchObject({ id: 0, flagsfrag: 0x4000 });
     const data = hops.find((h) => h.kind === 'veri') as Hop;
     expect(tcpOf(frameOf(ders, data))).toMatchObject({ sport: ders.waves[1]?.sport, dport: 443 });
   });
@@ -115,9 +131,17 @@ describe('Port çoğullama dersi', () => {
     expect(w?.hops[0]?.sock).not.toBe('dinle-nginx');
   });
 
-  it('yeni soket SYN sokete varınca görünür; ss çıktısı soketleri sırayla gösterir', () => {
-    expect(socketsAt(ders, 1.5).some((s) => s.state === 'ESTAB')).toBe(false);
-    expect(socketsAt(ders, 1.6).some((s) => s.state === 'ESTAB')).toBe(true);
+  it('SYN varınca sürece bağlı olmayan SYN-RECV kaydı açılır, ACK varınca ESTAB olur; ss ikisini de gösterir', () => {
+    const states = (now: number) => socketsAt(ders, now).filter((s) => s.peer).map((s) => s.state);
+    expect(states(1.3)).toEqual([]);
+    expect(states(1.4)).toEqual(['SYN-RECV']);
+    expect(states(1.95)).toEqual(['SYN-RECV']);
+    expect(states(2)).toEqual(['ESTAB']);
+    const half = socketsAt(ders, 1.5).find((s) => s.state === 'SYN-RECV');
+    expect(half).toMatchObject({ pid: null, fd: null, peer: { client: 'a', port: 50412 } });
+    const recv = ssLines(socketsAt(ders, 1.5)).find((l) => l.includes('SYN-RECV'));
+    expect(recv).toContain('198.51.100.10:50412');
+    expect(recv).not.toContain('users:');
     const ss = ssLines(socketsAt(ders, 99));
     expect(ss[0]).toBe('$ ss -tuanp');
     expect(ss.filter((l) => l.startsWith('tcp   ESTAB')).length).toBe(2);
@@ -129,6 +153,8 @@ describe('Port çoğullama dersi', () => {
     expect(lookupAt(ders, 0.5)).toMatchObject({ proto: 'udp', port: 53, found: true });
     expect(lookupAt(ders, 4.5)).toMatchObject({ proto: 'tcp', port: 8080, found: false });
     expect(lookupAt(ders, 3.8)).toMatchObject({ proto: 'tcp', port: 443, found: true });
+    // ACK da taşıma katmanında dört alanla aranır ve SYN-RECV kaydını bulur.
+    expect(lookupAt(ders, 2.95)).toMatchObject({ proto: 'tcp', client: 'b', sport: 50412, found: true });
   });
 
   it('istemcinin terminali sonuçları sırayla yazar', () => {
@@ -232,8 +258,7 @@ describe('Port çoğullama deneyinin metinleri', () => {
       }
     }
     expect(problems.slice(0, 5)).toEqual([]);
-    // tcp-fark-iki yalnız A ile B farklı portlardan bağlandığında gelir; deneyde ikisi de 50412 alır.
-    const unused = Object.keys(coklamaLabTexts.tr.steps).filter((k) => !used.has(k) && k !== 'tcp-fark-iki');
+    const unused = Object.keys(coklamaLabTexts.tr.steps).filter((k) => !used.has(k));
     expect(unused).toEqual([]);
   });
 
@@ -293,6 +318,15 @@ describe('Port çoğullama sahnesi', () => {
               if (x < ox + half && x + w > ox - half) problems.push(`${lang} ${v.width} ${c} ${text} ${o} yolunda`);
             }
           }
+        // İki istemcinin etiketi, en uzun metinlerle bile birbirine binmez.
+        const texts = [sc.ok, sc.answered, sc.refused, sc.local];
+        for (const ta of texts)
+          for (const tb of texts) {
+            const wa = pillWidth(ta, v.font);
+            const xa = pillLeft(v, 'a', wa);
+            const xb = pillLeft(v, 'b', pillWidth(tb, v.font));
+            if (xa + wa > xb) problems.push(`${lang} ${v.width} ${ta} ile ${tb} üst üste`);
+          }
       }
     }
     expect(problems.slice(0, 5)).toEqual([]);
@@ -304,6 +338,31 @@ describe('Port çoğullama sahnesi', () => {
         const mono = (text: string, font: number) => text.length * font * 0.62;
         expect(mono(s, v.font - 1) + mono(`pid ${SERVICE[s].pid}`, v.font - 2) + 8).toBeLessThan(v.processBox[0] - 16);
       }
+  });
+
+  it('sokete varan paket başka bir soketin kutusuna ve arama etiketine değmez', () => {
+    const problems: string[] = [];
+    for (const v of [COKLAMA_WIDE, COKLAMA_NARROW])
+      for (const p of ALL_PARAMS) {
+        const r = build(p, eventsOf(p));
+        r.waves.forEach((w, i) =>
+          w.hops.forEach((hop) => {
+            if (hop.dir !== 'in' || !hop.sock) return;
+            const sockets = socketsAt(r, i + hop.end - 0.001);
+            const [x, y] = pointAlong(hopPath(v, hop, sockets), 1, ARRIVE_LAYER);
+            const pw = packetWidth(hop.label, v.font);
+            for (const s of sockets) {
+              const [sx, sy] = sockPoint(v, sockets, s.id) as readonly [number, number];
+              const overlapX = Math.abs(x - sx) < (pw + v.sockBox[0]) / 2;
+              const overlapY = Math.abs(y - sy) < (PACKET_H + v.sockBox[1]) / 2;
+              if (overlapX && overlapY) problems.push(`${v.width} ${JSON.stringify(p)} ${hop.label} ${s.id} üstünde`);
+            }
+            // Arama etiketi taşıma katmanının 24 birim üstüne kadar uzanır; paket ona değmez.
+            if (y + PACKET_H / 2 > v.transportY - v.layerH / 2 - 24) problems.push(`${v.width} ${hop.label} etikete değiyor`);
+          }),
+        );
+      }
+    expect(problems.slice(0, 5)).toEqual([]);
   });
 
   it('gelen paket taşıma katmanına yolun dörtte üçünde varır', () => {

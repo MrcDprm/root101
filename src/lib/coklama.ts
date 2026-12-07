@@ -81,7 +81,9 @@ export const isOpen = (p: Pick<CoklamaParams, 'stopped'>, proto: Proto, port: nu
 };
 
 // Sunucudaki bir soket. LISTEN bağlantı bekler, ESTAB tek bir bağlantıya aittir, UNCONN bağlantısız UDP soketidir.
-export type SockState = 'LISTEN' | 'ESTAB' | 'UNCONN';
+// SYN-RECV, SYN gelip SYN,ACK gönderilmiş ama istemcinin ACK segmenti henüz gelmemiş bağlantının kaydıdır; çekirdek
+// onu dinleyen soketin kuyruğunda tutar, kayıt henüz hiçbir sürece bağlı değildir.
+export type SockState = 'LISTEN' | 'ESTAB' | 'UNCONN' | 'SYN-RECV';
 export interface Sock {
   readonly id: string;
   readonly service: ServiceId;
@@ -89,8 +91,9 @@ export interface Sock {
   readonly state: SockState;
   readonly port: number;
   readonly peer: { readonly client: ClientId; readonly port: number } | null;
-  readonly pid: number;
-  readonly fd: number;
+  // Soketin sahibi süreç; SYN-RECV kaydının sahibi yoktur.
+  readonly pid: number | null;
+  readonly fd: number | null;
 }
 
 const listening = (stopped: readonly ServiceId[]): Sock[] =>
@@ -108,7 +111,7 @@ export interface Event {
 }
 
 // Paketin sunucu içindeki durakları: ağ kartı, IP, taşıma katmanının TCP ya da UDP bölümü ve soket.
-export type HopKind = 'syn' | 'synack' | 'veri' | 'rst' | 'sorgu' | 'cevap' | 'icmp';
+export type HopKind = 'syn' | 'synack' | 'ack' | 'veri' | 'rst' | 'sorgu' | 'cevap' | 'icmp';
 export interface Hop {
   readonly kind: HopKind;
   readonly label: string;
@@ -133,10 +136,13 @@ export interface Wave {
   readonly sport: number;
   readonly result: Result;
   readonly hops: readonly Hop[];
-  // Soketler dalga başında ve sonunda; yeni soket gelen paket sokete varınca görünür.
+  // Soketler dalga başında, ortasında ve sonunda. TCP'de SYN sokete varınca SYN-RECV kaydı açılır, mid onu gösterir;
+  // ACK varınca kayıt ESTAB olur, after onu gösterir. Diğer dalgalarda üçü aynıdır.
   readonly before: readonly Sock[];
+  readonly mid: readonly Sock[];
   readonly after: readonly Sock[];
   readonly switchAt: number;
+  readonly settleAt: number;
   // Bağlantının sunucudaki soketi: TCP'de yeni ESTAB soketi ya da veri segmentinin gittiği soket.
   readonly sock: string | null;
 }
@@ -149,10 +155,14 @@ export interface CoklamaRun {
   readonly initial: readonly Sock[];
 }
 
-const ip = (id: number, proto: number, src: string, dst: string, ttl: number): LayerSpec => ({
+const ip = (id: number, proto: number, src: string, dst: string, ttl: number, tos = 0, flagsfrag = 0x4000): LayerSpec => ({
   layer: 'ipv4',
-  values: { verihl: 0x45, tos: 0, id, flagsfrag: 0x4000, ttl, proto, src, dst },
+  values: { verihl: 0x45, tos, id, flagsfrag, ttl, proto, src, dst },
 });
+// Linux sunucudan DF bitiyle çıkan SYN,ACK, RST ve bağlantısız UDP cevaplarında IP kimliğini 0 yazar.
+const SERVER_ID = 0;
+// ICMP hata mesajları DF bitsiz gider ve TOS alanında ağ denetimi önceliği, 0xc0 taşır.
+const ICMP_TOS = 0xc0;
 // Sunucuya gelen ve sunucudan çıkan çerçeve; ikisi de sunucunun ağ kartında görülür.
 const ethIn = (): LayerSpec => ({ layer: 'eth', values: { dst: SERVER_MAC, src: ROUTER_MAC, type: 0x0800 } });
 const ethOut = (): LayerSpec => ({ layer: 'eth', values: { dst: ROUTER_MAC, src: SERVER_MAC, type: 0x0800 } });
@@ -180,6 +190,11 @@ function dnsUpper(sport: number, dport: number, query: boolean): LayerSpec[] {
 
 // Gelen paketin IP başlığındaki TTL: istemci 64 ile gönderir, yolda yedi router geçer.
 const TTL_IN = 57;
+// Açık TCP portunda dalga üç pakete bölünür: SYN, SYN,ACK ve ACK.
+const SYN_END = 0.36;
+const SYNACK_END = 0.66;
+// Soketleri değişmeyen dalga.
+const still = (before: readonly Sock[]) => ({ before, mid: before, after: before, switchAt: 1, settleAt: 1 });
 
 export function build(p: CoklamaParams, events: readonly Event[], prefix = 'c'): CoklamaRun {
   const frames: Record<string, FrameSpec> = {};
@@ -220,12 +235,12 @@ export function build(p: CoklamaParams, events: readonly Event[], prefix = 'c'):
         PAYLOAD[e.port] as LayerSpec,
       ]);
       const hop: Hop = { kind: 'veri', label: e.port === 443 ? 'TLS' : 'SSH', client: c.client, dir: 'in', proto: 'tcp', sock: sock.id, column: sock.service, frame: ref, drop: false, start: 0, end: 1 };
-      waves.push({ event: { ...e, client: c.client }, sport: c.sport, result: 'ok', hops: [hop], before, after: before, switchAt: 1, sock: sock.id });
+      waves.push({ event: { ...e, client: c.client }, sport: c.sport, result: 'ok', hops: [hop], ...still(before), sock: sock.id });
       return;
     }
     const sport = pickPort(e.client, e.port);
     if (sport === null) {
-      waves.push({ event: e, sport: RANGE_PORTS[p.range][0], result: 'local', hops: [], before, after: before, switchAt: 1, sock: null });
+      waves.push({ event: e, sport: RANGE_PORTS[p.range][0], result: 'local', hops: [], ...still(before), sock: null });
       return;
     }
     const service = serviceOf(e.proto, e.port);
@@ -244,35 +259,42 @@ export function build(p: CoklamaParams, events: readonly Event[], prefix = 'c'):
         // Kapalı port: çekirdek SYN'e RST ile cevap verir, ACK numarası SYN'in sıra numarasının bir fazlasıdır.
         const rst = frameOf([
           ethOut(),
-          ip(id + 1, 6, SERVER_IP, src, 64),
+          ip(SERVER_ID, 6, SERVER_IP, src, 64),
           { layer: 'tcp', values: { sport: e.port, dport: sport, seq: 0, ack: ISN + 1, flags: RST | ACK, win: 0, urg: 0 } },
         ]);
         const out: Hop = { kind: 'rst', label: 'RST', client: e.client, dir: 'out', proto: 'tcp', sock: null, column, frame: rst, drop: false, start: IN_END, end: 1 };
-        waves.push({ event: e, sport, result: 'refused', hops: [inHop, out], before, after: before, switchAt: 1, sock: null });
+        waves.push({ event: e, sport, result: 'refused', hops: [inHop, out], ...still(before), sock: null });
         return;
       }
       conns++;
       const sid = `bag-${conns}`;
+      // Üçlü el sıkışma: SYN dinleyen sokete varınca çekirdek SYN-RECV kaydı açar ve SYN,ACK gönderir; istemcinin ACK
+      // segmenti gelince kayıt ESTAB olur ve servis onu accept ile alır. sshd her bağlantı için yeni bir süreç açar.
+      const pending: Sock = { id: sid, service: listen.service, proto: 'tcp', state: 'SYN-RECV', port: e.port, peer: { client: e.client, port: sport }, pid: null, fd: null };
       const sock: Sock = {
-        id: sid,
-        service: listen.service,
-        proto: 'tcp',
+        ...pending,
         state: 'ESTAB',
-        port: e.port,
-        peer: { client: e.client, port: sport },
         pid: listen.service === 'sshd' ? SSHD_CHILD + conns : listen.pid,
         fd: listen.service === 'sshd' ? 4 : 11 + conns,
       };
       const synack = frameOf([
         ethOut(),
-        ip(id + 1, 6, SERVER_IP, src, 64),
+        ip(SERVER_ID, 6, SERVER_IP, src, 64),
         { layer: 'tcp-mss', values: { sport: e.port, dport: sport, seq: IRS, ack: ISN + 1, flags: SYN | ACK, win: 65160, urg: 0, opt: 0x02040000 + 1460 } },
       ]);
-      const out: Hop = { kind: 'synack', label: 'SYN,ACK', client: e.client, dir: 'out', proto: 'tcp', sock: sid, column, frame: synack, drop: false, start: IN_END, end: 1 };
+      const ack = frameOf([
+        ethIn(),
+        ip(id + 1, 6, src, SERVER_IP, TTL_IN),
+        { layer: 'tcp', values: { sport, dport: e.port, seq: ISN + 1, ack: IRS + 1, flags: ACK, win: 502, urg: 0 } },
+      ]);
+      const synIn: Hop = { ...inHop, end: SYN_END };
+      const out: Hop = { kind: 'synack', label: 'SYN,ACK', client: e.client, dir: 'out', proto: 'tcp', sock: sid, column, frame: synack, drop: false, start: SYN_END, end: SYNACK_END };
+      const ackIn: Hop = { kind: 'ack', label: 'ACK', client: e.client, dir: 'in', proto: 'tcp', sock: sid, column, frame: ack, drop: false, start: SYNACK_END, end: 1 };
+      const mid = [...sockets, pending];
       sockets = [...sockets, sock];
       held.push({ client: e.client, sport, port: e.port });
       if (!firstConn) firstConn = { client: e.client, sport, sock: sid };
-      waves.push({ event: e, sport, result: 'ok', hops: [inHop, out], before, after: [...sockets], switchAt: IN_END, sock: sid });
+      waves.push({ event: e, sport, result: 'ok', hops: [synIn, out, ackIn], before, mid, after: [...sockets], switchAt: SYN_END, settleAt: 1, sock: sid });
       return;
     }
     // UDP: dig sorguyu gönderir, cevap gelince soketini kapatır.
@@ -281,14 +303,14 @@ export function build(p: CoklamaParams, events: readonly Event[], prefix = 'c'):
     if (!listen) {
       // Kapalı UDP portu: çekirdek ICMP Port Unreachable gönderir ve gelen paketi içinde alıntılar.
       const quoted = (frames[query] as FrameSpec).slice(1);
-      const icmp = frameOf([ethOut(), ip(id + 1, 1, SERVER_IP, src, 64), { layer: 'icmp', values: { type: 3, code: 3, rest: 0 } }, ...quoted]);
+      const icmp = frameOf([ethOut(), ip(0x8d20 + k, 1, SERVER_IP, src, 64, ICMP_TOS, 0), { layer: 'icmp', values: { type: 3, code: 3, rest: 0 } }, ...quoted]);
       const out: Hop = { kind: 'icmp', label: 'ICMP', client: e.client, dir: 'out', proto: 'udp', sock: null, column, frame: icmp, drop: false, start: IN_END, end: 1 };
-      waves.push({ event: e, sport, result: 'refused', hops: [inHop, out], before, after: before, switchAt: 1, sock: null });
+      waves.push({ event: e, sport, result: 'refused', hops: [inHop, out], ...still(before), sock: null });
       return;
     }
-    const answer = frameOf([ethOut(), ip(id + 1, 17, SERVER_IP, src, 64), ...dnsUpper(sport, e.port, false)]);
+    const answer = frameOf([ethOut(), ip(SERVER_ID, 17, SERVER_IP, src, 64), ...dnsUpper(sport, e.port, false)]);
     const out: Hop = { kind: 'cevap', label: 'DNS', client: e.client, dir: 'out', proto: 'udp', sock: listen.id, column, frame: answer, drop: false, start: IN_END, end: 1 };
-    waves.push({ event: e, sport, result: 'ok', hops: [inHop, out], before, after: before, switchAt: 1, sock: listen.id });
+    waves.push({ event: e, sport, result: 'ok', hops: [inHop, out], ...still(before), sock: listen.id });
   });
   return { params: p, events, waves, frames, initial };
 }
@@ -337,7 +359,7 @@ export function socketsAt(run: CoklamaRun, now: number): readonly Sock[] {
   const { wave, progress } = waveAt(now);
   const w = run.waves[wave];
   if (!w) return wave < 0 ? run.initial : (run.waves.at(-1)?.after ?? run.initial);
-  return progress >= w.switchAt ? w.after : w.before;
+  return progress >= w.settleAt ? w.after : progress >= w.switchAt ? w.mid : w.before;
 }
 
 // O anda yolda olan paketler ve yoldaki yerleri, 0 ile 1 arası.
@@ -354,14 +376,13 @@ export function hopsAt(run: CoklamaRun, now: number): { readonly hop: Hop; reado
   return out;
 }
 
-// Taşıma katmanının o anda aradığı anahtar: yukarı çıkan paket taşıma katmanına vardıysa.
+// Taşıma katmanının o anda aradığı anahtar: yukarı çıkan son paket taşıma katmanına vardıysa.
 export function lookupAt(run: CoklamaRun, now: number): { readonly proto: Proto; readonly client: ClientId; readonly sport: number; readonly port: number; readonly found: boolean } | null {
   const { wave, progress } = waveAt(now);
   const w = run.waves[wave];
-  const hop = w?.hops[0];
-  if (!w || !hop || hop.dir !== 'in') return null;
-  const t = (progress - hop.start) / (hop.end - hop.start);
-  if (t < ARRIVE_LAYER) return null;
+  if (!w) return null;
+  const hop = [...w.hops].reverse().find((h) => h.dir === 'in' && (progress - h.start) / (h.end - h.start) >= ARRIVE_LAYER);
+  if (!hop) return null;
   return { proto: hop.proto, client: hop.client, sport: w.sport, port: w.event.port, found: !hop.drop };
 }
 // Gelen paketin taşıma katmanına vardığı an, yolun oranı olarak; sahne yolu bu orana göre böler.
@@ -383,13 +404,15 @@ export const clientStatus = (run: CoklamaRun, now: number, c: ClientId): Result 
 const pad = (s: string, n: number) => (s.length >= n ? `${s} ` : s.padEnd(n));
 const padL = (s: string, n: number) => (s.length >= n ? ` ${s}` : s.padStart(n));
 export function ssLines(sockets: readonly Sock[]): string[] {
-  const head = `${pad('Netid', 6)}${pad('State', 7)}${pad('Recv-Q', 7)}${pad('Send-Q', 7)}${padL('Local Address:Port', 20)} ${pad(padL('Peer Address:Port', 20), 21)}Process`;
+  const head = `${pad('Netid', 6)}${pad('State', 9)}${pad('Recv-Q', 7)}${pad('Send-Q', 7)}${padL('Local Address:Port', 20)} ${pad(padL('Peer Address:Port', 20), 21)}Process`;
   const order = [...sockets].sort((x, y) => (x.proto === y.proto ? 0 : x.proto === 'udp' ? -1 : 1));
   const rows = order.map((s) => {
-    const local = s.state === 'ESTAB' ? `${SERVER_IP}:${s.port}` : `0.0.0.0:${s.port}`;
+    const local = s.peer ? `${SERVER_IP}:${s.port}` : `0.0.0.0:${s.port}`;
     const peer = s.peer ? `${CLIENT_IP[s.peer.client]}:${s.peer.port}` : '0.0.0.0:*';
     const backlog = s.state === 'LISTEN' ? (s.service === 'nginx' ? '511' : '128') : '0';
-    return `${pad(s.proto, 6)}${pad(s.state, 7)}${pad('0', 7)}${pad(backlog, 7)}${padL(local, 20)} ${pad(padL(peer, 20), 21)}users:(("${s.service}",pid=${s.pid},fd=${s.fd}))`;
+    const row = `${pad(s.proto, 6)}${pad(s.state, 9)}${pad('0', 7)}${pad(backlog, 7)}${padL(local, 20)} ${pad(padL(peer, 20), 21)}`;
+    // SYN-RECV kaydı henüz bir sürece bağlı değildir; ss onun için süreç yazmaz.
+    return s.pid === null ? row.trimEnd() : `${row}users:(("${s.service}",pid=${s.pid},fd=${s.fd}))`;
   });
   return ['$ ss -tuanp', head, ...rows];
 }
@@ -467,13 +490,11 @@ function waveText(run: CoklamaRun, w: Wave, index: number): LabText {
   const sock = w.after.find((s) => s.id === w.sock) as Sock;
   const others = w.after.filter((s) => s.state === 'ESTAB' && s.port === e.port && s.id !== sock.id);
   body.push(part('tcp-dinle', { s: dev(sock.service), port: e.port }));
-  body.push(part(sock.service === 'sshd' ? 'tcp-yeni-sshd' : 'tcp-yeni', { ip: CLIENT_IP[e.client], sport: w.sport, server: SERVER_IP, port: e.port }));
-  const other = others[0];
-  if (other?.peer) {
-    const sameIp = other.peer.client === e.client;
-    const samePort = other.peer.port === w.sport;
-    body.push(part(sameIp ? 'tcp-fark-port' : samePort ? 'tcp-fark-ip' : 'tcp-fark-iki', { o: dev(other.peer.client), oport: other.peer.port, sport: w.sport }));
-  }
+  body.push(part(sock.service === 'sshd' ? 'tcp-yeni-sshd' : 'tcp-yeni', { s: dev(sock.service), ip: CLIENT_IP[e.client], sport: w.sport, server: SERVER_IP, port: e.port }));
+  // Öbür bağlantıyla yalnız bir alan farklıysa söylenir: aynı istemcinin başka portu ya da başka istemcinin aynı portu.
+  const peer = others[0]?.peer;
+  if (peer && peer.client === e.client) body.push(part('tcp-fark-port', { oport: peer.port, sport: w.sport }));
+  else if (peer && peer.port === w.sport) body.push(part('tcp-fark-ip', { o: dev(peer.client), oport: peer.port }));
   return { title: part('b-tcp', { c, port: e.port }), body };
 }
 
@@ -517,22 +538,22 @@ export interface CoklamaView {
 
 export const COKLAMA_WIDE: CoklamaView = {
   width: 600,
-  height: 456,
-  server: { x: 12, y: 8, w: 576, h: 362 },
+  height: 496,
+  server: { x: 12, y: 8, w: 576, h: 402 },
   column: { nginx: 132, sshd: 300, unbound: 482, tcp: 216, udp: 482 },
   processY: 58,
   processBox: [136, 34],
   sockY: 102,
-  sockStep: 29,
+  sockStep: 48,
   sockBox: [140, 24],
-  transportY: 238,
+  transportY: 278,
   tcp: [28, 388],
   udp: [396, 572],
-  ipY: 292,
-  nicY: 340,
+  ipY: 332,
+  nicY: 380,
   layerH: 34,
   layerX: [28, 572],
-  client: { a: [196, 424], b: [404, 424] },
+  client: { a: [196, 464], b: [404, 464] },
   clientBox: [156, 52],
   font: 13,
 };
@@ -542,19 +563,19 @@ export const COKLAMA_NARROW: CoklamaView = {
   height: 450,
   server: { x: 6, y: 6, w: 388, h: 362 },
   column: { nginx: 72, sshd: 200, unbound: 330, tcp: 138, udp: 330 },
-  processY: 54,
+  processY: 50,
   processBox: [118, 32],
-  sockY: 96,
-  sockStep: 27,
+  sockY: 88,
+  sockStep: 46,
   sockBox: [120, 22],
-  transportY: 236,
+  transportY: 253,
   tcp: [18, 262],
   udp: [270, 384],
-  ipY: 290,
-  nicY: 340,
-  layerH: 34,
+  ipY: 297,
+  nicY: 341,
+  layerH: 30,
   layerX: [18, 384],
-  client: { a: [110, 420], b: [290, 420] },
+  client: { a: [120, 420], b: [280, 420] },
   clientBox: [140, 50],
   font: 12,
 };
@@ -615,10 +636,7 @@ export const PACKET_H = 20;
 export const packetWidth = (label: string, font: number) => label.length * (font - 2) * 0.62 + 16;
 
 // İstemcinin sonucu, bağlantı çizgisinin yanında; paket çizginin üstünden geçtiği için çizgiden paketin yarı genişliğinden
-// uzakta durur. Sağda yer yoksa çizginin soluna geçer.
+// uzakta durur. A'nınki çizginin solunda, B'ninki sağında; iki etiket hiçbir zaman aynı yere düşmez.
 export const PILL_GAP = 36;
-export const pillWidth = (text: string, font: number) => text.length * (font - 3) * 0.6 + 18;
-export const pillLeft = (v: CoklamaView, c: ClientId, w: number) => {
-  const x = v.client[c][0];
-  return x + PILL_GAP + w <= v.width - 4 ? x + PILL_GAP : x - PILL_GAP - w;
-};
+export const pillWidth = (text: string, font: number) => text.length * (font - 3) * 0.6 + 14;
+export const pillLeft = (v: CoklamaView, c: ClientId, w: number) => (c === 'a' ? v.client.a[0] - PILL_GAP - w : v.client.b[0] + PILL_GAP);
