@@ -2791,3 +2791,58 @@ test.describe('İstemci sunucu ve eşler arası', () => {
     await expect(page.locator('.aciklama p')).toContainText('2000 s');
   });
 });
+
+test.describe('Paket ve devre anahtarlama', () => {
+  test('altı adım: kurulum, devre, paketler ve dağılım; tablolar dolu, süre çubuğu seçilir', async ({ page }, info) => {
+    // Her adımda gönderim saatle oynar; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'paket-devre-anahtarlama');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/paket-devre-anahtarlama-${i + 1}.png` });
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('0,5 s, bitti');
+      if (i === 2) await expect(page.locator('.sahne')).toContainText('10,5 s, bitti');
+      if (i === 3) await expect(page.locator('.sahne')).toContainText('1,5 s, bitti');
+      if (i === 4) await expect(page.locator('.sahne')).toContainText('10 üstü %0,042');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('İnternet paket anahtarlamalıdır');
+    // İki tablo sekmesi var; satırlar sekmenin başlığına göre seçilir.
+    const rowsOf = (heading: string) => page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: heading }) }).locator('tbody tr');
+    await openTab(page, 'Süreler');
+    const rows = rowsOf('Süreler');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(3)).toContainText('1,25 s');
+    await expect(rows.nth(0)).toContainText('10,5 s');
+    await openTab(page, 'Kullanıcılar');
+    const users = rowsOf('Kullanıcılar');
+    await expect(users.nth(2)).toContainText('%0,042');
+    await expect(users.nth(0)).toContainText('sıfır');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="sure-paket"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Paket anahtarlama süresi');
+    await noViolations(page);
+  });
+
+  test('deney: tek pakette 3 s; 50 kullanıcı yüzde 30 etkinken hattın yetmeme olasılığı yüzde 92', async ({ page }) => {
+    await openTopic(page, 'paket-devre-anahtarlama');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="kaynak"]').click();
+    await page.getByRole('radio', { name: '1', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(3);
+    await expect(card).toContainText('Devre 10,5 s, paket 3 s.');
+    await page.getByRole('radio', { name: '50', exact: true }).click();
+    await page.getByRole('radio', { name: '%30', exact: true }).click();
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama p')).toContainText('tek paket olarak gider');
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama p')).toContainText('%92');
+    await expect(page.locator('.aciklama p')).toContainText('5 katını');
+  });
+});

@@ -171,6 +171,14 @@ export interface DagitimTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Aynı mesajın devre anahtarlama ve paket anahtarlamayla gönderilmesini ve hattın kullanıcılar arasında paylaşımını
+// anlatan konu; adımlar ve deney src/lib/anahtarlama.ts benzetiminden gelir.
+export interface AnahtarlamaTopic extends BaseTopic {
+  readonly kind: 'anahtarlama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -189,6 +197,7 @@ export type NetworkTopic =
   | BantTopic
   | AgTurleriTopic
   | TopolojiTopic
-  | DagitimTopic;
+  | DagitimTopic
+  | AnahtarlamaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
