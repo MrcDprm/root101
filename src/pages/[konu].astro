@@ -20,6 +20,7 @@ import TopolojiOynatici from '@/components/oynatici/TopolojiOynatici.tsx';
 import DagitimOynatici from '@/components/oynatici/DagitimOynatici.tsx';
 import AnahtarlamaOynatici from '@/components/oynatici/AnahtarlamaOynatici.tsx';
 import GecikmeOynatici from '@/components/oynatici/GecikmeOynatici.tsx';
+import InternetOynatici from '@/components/oynatici/InternetOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -226,6 +227,8 @@ const extras = {
         <AnahtarlamaOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'gecikme' ? (
         <GecikmeOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'internet' ? (
+        <InternetOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

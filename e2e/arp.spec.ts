@@ -2898,3 +2898,55 @@ test.describe('Gecikme türleri', () => {
     await expect(page.locator('.aciklama p')).toContainText('En büyük pay kuyruk gecikmesinin');
   });
 });
+
+test.describe('İnternet mimarisi', () => {
+  test('yedi adım: erişim ağları, doğrudan bağlantı, hiyerarşi, çoklu bağlantı, IXP ve içerik ağı; tablo dolu, IXP seçilir', async ({ page }, info) => {
+    // Her adımda paket yolu saatle izler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'internet-mimarisi');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/internet-mimarisi-${i + 1}.png` });
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('Doğrudan bağlansalar 6 hat');
+      if (i === 2) await expect(page.locator('.sahne')).toContainText('4 bağlantı');
+      if (i === 3) await expect(page.locator('.sahne')).toContainText('5 bağlantı');
+      if (i === 4) await expect(page.locator('.sahne')).toContainText('3 bağlantı');
+      if (i === 5) await expect(page.locator('.sahne')).toContainText('2 bağlantı');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('İnternetin merkezi yoktur');
+    await openTab(page, 'Yollar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yollar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1)).toContainText('Telefon');
+    await expect(rows.nth(2)).toHaveAttribute('aria-current', 'true');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="ixp"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('IXP, internet değişim noktası');
+    await noViolations(page);
+  });
+
+  test('deney: hiyerarşide Bölgesel A ile 1. kademe B koparsa yol 5 bağlantıya uzar; öteki bağlantı koparsa yol değişmez', async ({ page }) => {
+    await openTopic(page, 'internet-mimarisi');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="erisim"]').press('Enter');
+    await page.getByRole('radio', { name: 'Yalnız hiyerarşi', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Yol 4 bağlantı; 4 ücretli, 0 eşleşme.');
+    await page.getByRole('radio', { name: 'Bölgesel A ile 1. kademe B', exact: true }).click();
+    await expect(card).toContainText('Yol 5 bağlantı; 4 ücretli, 1 eşleşme.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('öteki sağlayıcıdan bulunur');
+    await page.locator('.sahne [data-id="erisim"]').press('Enter');
+    await page.getByRole('radio', { name: 'Bölgesel A ile 1. kademe A', exact: true }).click();
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('bu yol o bağlantıyı kullanmıyor');
+  });
+});

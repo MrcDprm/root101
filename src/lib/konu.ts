@@ -187,6 +187,14 @@ export interface GecikmeTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Erişim, bölgesel ve 1. kademe ağların, IXP'nin ve içerik ağlarının internetteki yerini ve paketin yolunu anlatan
+// konu; adımlar ve deney src/lib/internet.ts benzetiminden gelir.
+export interface InternetTopic extends BaseTopic {
+  readonly kind: 'internet';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -207,6 +215,7 @@ export type NetworkTopic =
   | TopolojiTopic
   | DagitimTopic
   | AnahtarlamaTopic
-  | GecikmeTopic;
+  | GecikmeTopic
+  | InternetTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
