@@ -93,17 +93,17 @@ adimlar:
     metin: Client A asks for example.com with dig. The kernel picks a source port for A from the ephemeral range, 50412. On the server, IP sees 17 in the protocol field and hands the datagram to the UDP part. UDP looks only at the destination port and leaves the question in the socket of unbound on port 53. The answer comes back with the ports swapped, destination port 50412.
   syn-a:
     baslik: TCP 443, a new socket for A
-    metin: Client A connects to port 443 with nc and sends a SYN from port 50412. The SYN reaches the LISTEN socket of nginx. The kernel opens a new ESTAB socket for this connection and sends a SYN,ACK. This socket is known by four fields, 198.51.100.10:50412 and 203.0.113.80:443.
+    metin: Client A connects to port 443 with nc and sends a SYN from port 50412. The SYN reaches the LISTEN socket of nginx. The kernel opens a record in the SYN-RECV state for this connection and sends a SYN,ACK; no process owns the record yet. When the ACK of A arrives the connection becomes ESTAB and nginx takes it with accept. This socket is known by four fields, 198.51.100.10:50412 and 203.0.113.80:443.
   syn-b:
     baslik: TCP 443, a new socket for B
-    metin: Client B connects to port 443 too. Its kernel also picks 50412 as the source port; the ports are the same as A's. The source address differs, so the four fields differ and the kernel opens a second ESTAB socket. Port 443 now has one LISTEN and two ESTAB sockets.
+    metin: Client B connects to port 443 too. Its kernel also picks 50412 as the source port; the ports are the same as A's. The source address differs, so the four fields differ. After the same three-way handshake a second ESTAB socket opens. Port 443 now has one LISTEN and two ESTAB sockets.
   veri-a:
     baslik: A sends data
     metin: Client A sends a 517-byte TLS ClientHello on the first connection. The transport layer looks at all four fields and hands the segment to the ESTAB socket of A; it goes neither to the LISTEN socket nor to the socket of B. nginx reads the data from that socket and knows which client sent it.
   kapali-tcp:
     baslik: TCP 8080 closed, RST comes back
-    metin: Client A now tries to connect to port 8080. Port 50412 is in use by the connection to 443, so the kernel picks 50413. The TCP part finds no socket for 8080, drops the SYN and answers with RST,ACK. nc prints Connection refused.
+    metin: Client A now tries to connect to port 8080. The kernel picks a source port from the range, here 50413. The TCP part finds no socket for 8080, drops the SYN and answers with RST,ACK. nc prints Connection refused.
   kapali-udp:
     baslik: UDP 8080 closed, ICMP comes back
-    metin: Client A tries the same port over UDP and sends a question to port 8080 with dig. The UDP part finds no socket. UDP has no way to report errors; the kernel sends ICMP Port Unreachable, type 3, code 3, quoting the IP and UDP headers of the dropped packet. dig prints connection refused. In the experiment you can change the port and the protocol, stop a service or narrow the ephemeral port range of A.
+    metin: Client A tries the same port over UDP and sends a question to port 8080 with dig. The UDP part finds no socket. UDP has no way to report errors; the kernel sends ICMP Port Unreachable, type 3, code 3, quoting the start of the dropped packet, its IP and UDP headers included. dig prints connection refused. In the experiment you can change the port and the protocol, stop a service or narrow the ephemeral port range of A.
 ---

@@ -93,17 +93,17 @@ adimlar:
     metin: İstemci A dig ile example.com adresini sorar. Çekirdek A için geçici aralıktan bir kaynak port seçer, 50412. Sunucuda IP katmanı protokol alanında 17 görür ve datagramı UDP bölümüne verir. UDP yalnız hedef porta bakar ve soruyu unbound servisinin 53 portundaki soketine bırakır. Cevap portlar yer değiştirerek döner, hedef port 50412.
   syn-a:
     baslik: TCP 443, A için yeni soket
-    metin: İstemci A nc ile 443 portuna bağlanır ve 50412 portundan bir SYN gönderir. SYN, nginx servisinin LISTEN soketine varır. Çekirdek bu bağlantı için yeni bir ESTAB soketi açar ve SYN,ACK gönderir. Bu soket dört alanla tanınır, 198.51.100.10:50412 ile 203.0.113.80:443.
+    metin: İstemci A nc ile 443 portuna bağlanır ve 50412 portundan bir SYN gönderir. SYN, nginx servisinin LISTEN soketine varır. Çekirdek bu bağlantı için SYN-RECV durumunda bir kayıt açar ve SYN,ACK gönderir; kayıt henüz bir sürece bağlı değil. A'nın ACK segmenti gelince bağlantı ESTAB olur ve nginx onu accept ile alır. Bu soket dört alanla tanınır, 198.51.100.10:50412 ile 203.0.113.80:443.
   syn-b:
     baslik: TCP 443, B için yeni soket
-    metin: İstemci B de 443 portuna bağlanır. Onun çekirdeği de kaynak port olarak 50412'yi seçer; portlar A ile aynıdır. Kaynak adres farklı olduğu için dört alan farklıdır ve çekirdek ikinci bir ESTAB soketi açar. Artık 443 portunda bir LISTEN ve iki ESTAB soketi var.
+    metin: İstemci B de 443 portuna bağlanır. Onun çekirdeği de kaynak port olarak 50412'yi seçer; portlar A ile aynıdır. Kaynak adres farklı olduğu için dört alan farklıdır. Aynı üçlü el sıkışmadan sonra ikinci bir ESTAB soketi açılır. Artık 443 portunda bir LISTEN ve iki ESTAB soketi var.
   veri-a:
     baslik: A veri gönderir
     metin: İstemci A ilk bağlantıdan 517 baytlık bir TLS ClientHello gönderir. Taşıma katmanı dört alanın hepsine bakar ve segmenti A'nın ESTAB soketine verir; LISTEN soketine ya da B'nin soketine gitmez. nginx veriyi bu soketten okur ve hangi istemciden geldiğini bilir.
   kapali-tcp:
     baslik: TCP 8080 kapalı, RST döner
-    metin: İstemci A şimdi 8080 portuna bağlanmayı dener. 50412 portu 443 bağlantısında kullanıldığı için çekirdek 50413'ü seçer. TCP bölümü 8080 için soket bulamaz, SYN segmentini atar ve RST,ACK ile cevap verir. nc Connection refused yazar.
+    metin: İstemci A şimdi 8080 portuna bağlanmayı dener. Çekirdek aralıktan bir kaynak port seçer, burada 50413. TCP bölümü 8080 için soket bulamaz, SYN segmentini atar ve RST,ACK ile cevap verir. nc Connection refused yazar.
   kapali-udp:
     baslik: UDP 8080 kapalı, ICMP döner
-    metin: İstemci A aynı portu UDP ile dener ve dig ile 8080 portuna bir soru gönderir. UDP bölümü soket bulamaz. UDP hata bildirmez; çekirdek ICMP Port Unreachable gönderir, tür 3, kod 3, ve içinde atılan paketin IP ve UDP başlığını alıntılar. dig connection refused yazar. Deneyde portu ve protokolü değiştirebilir, bir servisi durdurabilir ya da A'nın geçici port aralığını daraltabilirsin.
+    metin: İstemci A aynı portu UDP ile dener ve dig ile 8080 portuna bir soru gönderir. UDP bölümü soket bulamaz. UDP hata bildirmez; çekirdek ICMP Port Unreachable gönderir, tür 3, kod 3, ve içinde atılan paketin başını, IP ve UDP başlığıyla birlikte alıntılar. dig connection refused yazar. Deneyde portu ve protokolü değiştirebilir, bir servisi durdurabilir ya da A'nın geçici port aralığını daraltabilirsin.
 ---
