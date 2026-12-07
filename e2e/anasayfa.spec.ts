@@ -24,7 +24,10 @@ test('ana sayfa: öğrenme yolu, her ünite seçilince konuları açılır, haz�
   expect(statuses.filter(([, status]) => status !== 200)).toEqual([]);
   await page.locator('.basla').click();
   await expect(page.locator('.oynatici')).toBeVisible();
-  await expect(page).toHaveURL(/\/osi\/$/);
+  // Başla düğmesi öğrenme yolunda hazır olan ilk konuya gider.
+  const written = new Set(topics.map((t) => t.slug));
+  const first = catalogTopics.find((t) => written.has(t.slug));
+  await expect(page).toHaveURL(new RegExp(`/${first?.slug}/$`));
 });
 
 test('ünite kutuları klavyeyle de seçilir', async ({ page }) => {
