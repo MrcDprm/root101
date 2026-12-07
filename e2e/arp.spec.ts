@@ -2624,3 +2624,66 @@ test.describe('Bant genişliği, veri hızı ve gecikme', () => {
     await expect(page.locator('.aciklama p')).toContainText('İki bağlantının hızı aynı');
   });
 });
+
+test.describe('Ağ türleri', () => {
+  test('dokuz adım: dört ölçek, Frankfurt yolu ve özet; yol tablosu dolar, ölçeğin parçaları seçilir', async ({ page }, info) => {
+    // Her adımın yakınlaşması oynayıp bitsin diye beklenir; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'ag-turleri');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(9);
+    // İlk adımda kamera PAN'da; telefon seçilebilir, hedef ayarı onun kartında da çıkar.
+    await page.locator('.sahne [data-id="telefon"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Telefon');
+    await expect(page.getByRole('radio', { name: 'Frankfurt sunucusu' })).toHaveAttribute('aria-checked', 'true');
+    await page.locator('.panel.bilgi .kapat').click();
+    for (let i = 0; i < 9; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(2800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ag-turleri-${i + 1}.png` });
+    }
+    await expect(page.locator('.aciklama p')).toContainText('LAN, MAN, WAN ve LAN');
+    await expect(page.locator('.aciklama p')).toContainText('12,62 ms');
+    await openTab(page, 'Yol');
+    const rows = page.locator('.tablo-paneli tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('40 ns');
+    await expect(rows.nth(1)).toContainText('120 µs');
+    await expect(rows.nth(2)).toContainText('12,5 ms');
+    await closeSheet(page);
+    // Özet WAN ölçeğinde; omurga seçilir, ev ölçeğinin parçaları artık seçilemez.
+    await expect(page.locator('.sahne [data-id="yonlendirici"]')).toHaveCount(0);
+    await page.locator('.sahne [data-id="omurga"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Omurga');
+    await page.locator('.sahne [data-id="tur-man"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('MAN, şehir ağı');
+    await noViolations(page);
+  });
+
+  test('hedef yazıcı olunca yol tek ağda kalır; okul seçilince şehirden çıkmaz', async ({ page }) => {
+    await openTopic(page, 'ag-turleri');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="hedef"]').click();
+    await page.getByRole('radio', { name: 'Yazıcı' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(card).toContainText('Yoldaki ağ sayısı: 1.');
+    await expect(page.locator('.sahne')).toContainText('Yazıcı');
+    await noViolations(page);
+    // Dört ölçek, bir yol adımı ve özet.
+    await expect(bar).toHaveCount(6);
+    await card.locator('.kapat').click();
+    await bar.last().click();
+    await expect(page.locator('.aciklama p')).toContainText('Mesaj tek bir ağda kaldı: LAN. Yol 18 m, 70 ns.');
+    await openTab(page, 'Yol');
+    await expect(page.locator('.tablo-paneli tbody tr')).toHaveCount(1);
+    await expect(page.locator('.tablo-paneli tbody tr')).toContainText('Wi-Fi, Ethernet');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="hedef"]').click();
+    await page.getByRole('radio', { name: 'Okul sunucusu' }).click();
+    await expect(bar).toHaveCount(8);
+    await card.locator('.kapat').click();
+    await bar.last().click();
+    await expect(page.locator('.aciklama p')).toContainText('Paket şehirden çıkmadı');
+  });
+});

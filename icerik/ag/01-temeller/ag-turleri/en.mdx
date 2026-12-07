@@ -1,0 +1,131 @@
+---
+baslik: Network types
+terim: PAN, LAN, MAN, WAN
+karsilik: networks by the area they cover
+tanim: Networks are named by the area they cover. A personal area network, PAN, is the few meters around one person. A local area network, LAN, covers a home, a building or a campus and belongs to the people who use it. A metropolitan area network, MAN, connects the networks of a city and is usually run by a service provider. A wide area network, WAN, connects cities and countries; its lines are run by carriers. The internet is formed by these networks connecting to each other.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: The phone sends a message to a server in a data center in Ankara. Which networks does the packet cross, who owns each one, and how long does light take for the path?
+  adimlar:
+    - The phone gives the packet to the router at home over Wi-Fi. This is the home LAN, owned by the household; about 12 m.
+    - The router puts the packet on the city ring of the service provider. This is the MAN, owned by the service provider; about 24 km.
+    - The packet leaves the city and travels to Ankara on the backbone of the carrier. This is the WAN, owned by the carrier; about 450 km.
+    - The LAN of the data center passes the packet to the server; about 200 m. About 474 km in total.
+    - Light travels about 200000 km per second in fiber; 474 km takes about 2.37 ms.
+  cevap: The packet crosses four networks, LAN, MAN, WAN and LAN again, and each has a different owner. The propagation is about 2.37 ms in total, 2.25 ms of it on the backbone. In the experiment, click Target and pick the Ankara server to see this path.
+sorular:
+  - soru: A smartwatch gets notifications from the phone over Bluetooth. Which network type is this connection?
+    secenekler:
+      - PAN
+      - LAN
+      - MAN
+      - WAN
+    dogru: 0
+    aciklama: The watch and the phone are on the same person, within a few meters, connected over Bluetooth; this is a personal area network.
+  - soru: All the buildings on a university campus are connected with the university's own cables. Which type is this network?
+    secenekler:
+      - PAN
+      - LAN
+      - MAN
+      - WAN
+    dogru: 1
+    aciklama: The network covers the area of one organization and belongs to it. Even with several buildings it is a local network; a campus network is usually called a LAN.
+  - soru: A laptop at home sends a print job to the printer in the same home. Does the packet go out to the network of the service provider?
+    secenekler:
+      - Yes, every packet goes to the service provider first
+      - No, the router passes the packet to the printer inside the home
+      - Only if the printer is on Wi-Fi
+      - Only the first packet does
+    dogru: 1
+    aciklama: The source and the target are on the same LAN. The router passes the packet straight to the printer; it does not need to put it on the line going out. In the experiment, make the printer the target and the path stays in one network.
+  - soru: The backbone fiber between Istanbul and Frankfurt is about 2500 km. Light travels 200000 km per second in fiber. What is the propagation delay?
+    secenekler:
+      - 1.25 ms
+      - 12.5 ms
+      - 125 ms
+      - 2.5 s
+    dogru: 1
+    aciklama: 2500 km divided by 200000 km/s is 0.0125 s, that is 12.5 ms. The time in the home network and the city network is tiny next to it.
+kaynaklar:
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '1.2'
+    baslik: Network Hardware
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '1.2'
+    baslik: Networks
+cihazlar:
+  tur-pan:
+    ad: PAN, personal area network
+    rol: Connects the devices around one person; the range is a few meters. Bluetooth and USB are examples. The owner and the user are the same person.
+  tur-lan:
+    ad: LAN, local area network
+    rol: Covers a home, a building or a campus. Devices connect over Ethernet cables or Wi-Fi; it belongs to the person or organization that uses it. It is fast and its delay is very short.
+  tur-man:
+    ad: MAN, metropolitan area network
+    rol: Connects the networks in a city; it covers tens of kilometers. It is usually a fiber ring a service provider lays across the city.
+  tur-wan:
+    ad: WAN, wide area network
+    rol: Connects cities, countries and continents; it covers thousands of kilometers. Carriers run its lines; it is the longest part of the path and has the most delay.
+  hedef:
+    ad: Target
+    rol: Where the message sent from the phone goes. In the experiment you can change the target and see how many networks the message crosses.
+  telefon:
+    ad: Phone
+    rol: The device that sends the message. It is part of the PAN with the earbuds and the watch over Bluetooth, and part of the LAN with the router at home over Wi-Fi. In the experiment you can change the target of the message.
+  saat:
+    ad: Smartwatch
+    rol: Connected to the phone over Bluetooth; it gets notifications from the phone. A device of the PAN.
+  kulaklik:
+    ad: Wireless earbuds
+    rol: Get the sound from the phone over Bluetooth. A device of the PAN; not connected to the home network directly.
+  yonlendirici:
+    ad: Router
+    rol: Connects the devices in the home and is the gate that connects the home network to the service provider. It offers both wired and Wi-Fi connections.
+  dizustu:
+    ad: Laptop
+    rol: A computer connected to the home LAN over Wi-Fi.
+  yazici:
+    ad: Printer
+    rol: Connected to the router with an Ethernet cable. The devices at home send print jobs through the home network.
+  sehir-halkasi:
+    ad: City ring
+    rol: The fiber ring the service provider lays under the city. Homes, schools and companies connect to the points on the ring; if the ring is cut in one place the traffic goes round the other way.
+  okul:
+    ad: School
+    rol: An organization with its own LAN. Its network is connected to the city ring; a packet from a home in the city reaches the school without leaving the city.
+  omurga:
+    ad: Backbone
+    rol: The high speed fiber lines of carriers that connect cities and countries. They run over land and under the sea.
+  veri-merkezi:
+    ad: Data center
+    rol: A building where servers stand. It has its own LAN and is connected to the backbone; websites and apps usually run in places like this.
+adimlar:
+  pan:
+    baslik: PAN, personal area network
+    metin: The smallest network is around one person. The phone, the watch and the wireless earbuds connect to each other over Bluetooth; the range is about 10 m. You own this network and you use it. This is called a personal area network, PAN.
+  lan:
+    baslik: LAN, local area network
+    metin: Zooming out, the home appears. The router connects the devices in the home, the laptop and the phone over Wi-Fi, the printer over an Ethernet cable. The network covers a building or a campus and belongs to the household or the organization. This is a local area network, LAN; the phone is part of both the PAN and the LAN.
+  man:
+    baslik: MAN, metropolitan network
+    metin: Zooming out further, the city appears. The service provider lays a fiber ring under the city; homes, schools and companies connect to the points on this ring. The network covers tens of kilometers and belongs to the service provider. This is a metropolitan area network, MAN.
+  wan:
+    baslik: WAN, wide area network
+    metin: Furthest out, cities and countries appear. The backbone lines of carriers connect the cities; thousands of kilometers of fiber run over land and under the sea. This is a wide area network, WAN. In the drawing each scale is ten times the previous one; in reality the city is thousands of times larger than the home.
+  yol1:
+    baslik: 'Path: inside the LAN'
+    metin: The phone sends a message to a server in Frankfurt. The packet first goes over Wi-Fi to the router at home. The target is outside the home; the router puts the packet on the line to the service provider. In the home network the path is about 12 m, 40 ns.
+  yol2:
+    baslik: 'Path: inside the MAN'
+    metin: The packet goes out to the city ring of the service provider and, through its points, reaches the backbone that leaves the city. About 24 km in the city, 120 µs.
+  yol3:
+    baslik: 'Path: inside the WAN'
+    metin: The packet travels on the backbone of the carrier through Sofia and Vienna to Frankfurt. About 2500 km of fiber, 12.5 ms; the longest part of the path.
+  yol4:
+    baslik: 'Path: a LAN again'
+    metin: The local network of the data center in Frankfurt passes the packet to the server, about 200 m. The packet has reached its target.
+  ozet:
+    baslik: A network of networks
+    metin: The message crossed four networks, LAN, MAN, WAN and LAN; the path is about 2524 km and light covers it in 12.62 ms. The home network belongs to the household, the city network to the service provider, the backbone to the carrier, the data center to a company. The internet is these networks connected together.
+---

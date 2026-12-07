@@ -147,6 +147,14 @@ export interface BantTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// PAN, LAN, MAN ve WAN'ın iç içe çizildiği, telefondan çıkan mesajın geçtiği ağları anlatan konu; adımlar ve deney
+// src/lib/agturleri.ts benzetiminden gelir.
+export interface AgTurleriTopic extends BaseTopic {
+  readonly kind: 'agturleri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -162,6 +170,7 @@ export type NetworkTopic =
   | CoklamaTopic
   | HaberlesmeTopic
   | AnalogTopic
-  | BantTopic;
+  | BantTopic
+  | AgTurleriTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
