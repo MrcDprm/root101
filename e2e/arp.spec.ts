@@ -2743,3 +2743,51 @@ test.describe('Topolojiler', () => {
     await expect(page.locator('.sahne')).toContainText('28');
   });
 });
+
+test.describe('İstemci sunucu ve eşler arası', () => {
+  test('altı adım: tek istemci, istemci sunucu, eşler arası ve grafik; süreler tablosu dolu, süre çubuğu seçilir', async ({ page }, info) => {
+    // Her adımda dağıtım saatle oynar; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'istemci-sunucu');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3400);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/istemci-sunucu-${i + 1}.png` });
+      if (i === 2) await expect(page.locator('.sahne')).toContainText('1000 s, bitti');
+      if (i === 3) await expect(page.locator('.sahne')).toContainText('333 s, bitti');
+      if (i === 4) await expect(page.locator('.sahne')).toContainText('F bölü u = 500 s');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('ses ve görüntü eşler arasında akar');
+    await openTab(page, 'Süreler');
+    const rows = page.locator('.tablo-paneli tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(2)).toContainText('1000 s');
+    await expect(rows.nth(2)).toContainText('333 s');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="sure-cs"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İstemci sunucu süresi');
+    await noViolations(page);
+  });
+
+  test('deney: yirmi alıcıda istemci sunucu 2000 s; eşler hızlı yükleyince eşler arası 222 s ve 9 kat hızlı', async ({ page }) => {
+    await openTopic(page, 'istemci-sunucu');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="sunucu"]').click();
+    await page.getByRole('radio', { name: '20', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(3);
+    await expect(card).toContainText('İstemci sunucu 2000 s, eşler arası 400 s.');
+    await page.getByRole('radio', { name: '24 Mbit/s' }).click();
+    await expect(card).toContainText('eşler arası 222 s.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama p')).toContainText('eşler arası 9 kat hızlı');
+    await expect(page.locator('.aciklama p')).toContainText('250 s');
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('2000 s');
+  });
+});

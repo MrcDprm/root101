@@ -1,0 +1,90 @@
+---
+baslik: İstemci sunucu ve eşler arası
+terim: İstemci sunucu ve eşler arası
+karsilik: Bir ağ uygulamasında işin bilgisayarlar arasında nasıl paylaşıldığı
+tanim: İstemci sunucu modelinde her zaman açık olan bir sunucu vardır; istemciler istekte bulunur, sunucu cevap verir ve istemciler birbiriyle doğrudan konuşmaz. Eşler arası modelde ise kalıcı bir sunucuya dayanılmaz; eş denen bilgisayarlar birbirinden alır ve birbirine verir. Aynı dosya çok kişiye dağıtılırken istemci sunucunun süresi alıcı sayısıyla doğrusal büyür, eşler arasında ise her yeni eş yükleme de getirdiği için süre yavaş büyür.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir oyun şirketi 1 GB'lık, yani 8000 Mbit'lik bir güncellemeyi 1000 oyuncuya dağıtacak. Sunucunun yükleme hızı 1000 Mbit/s. Her oyuncu 100 Mbit/s indirir, 10 Mbit/s yükler. İki yolla dağıtım en az ne kadar sürer?
+  adimlar:
+    - İstemci sunucuda sunucu her oyuncuya ayrı bir kopya yükler. 1000 kopya çarpı 8000 Mbit eder 8 milyon Mbit; 1000 Mbit/s ile 8000 s sürer. Oyuncuların indirmesi tek başına 8000 bölü 100, yani 80 s sürerdi; darboğaz sunucudur.
+    - Eşler arasında toplam yükleme hızı sunucunun 1000 Mbit/s'si ile 1000 oyuncunun 10'ar Mbit/s'sinin toplamıdır, 11000 Mbit/s.
+    - Yine 8 milyon Mbit taşınmalı. 8 milyon bölü 11000, yaklaşık 727 s. Bu süre 80 s'den ve sunucunun dosyayı bir kez çıkarması için gereken 8 s'den uzun olduğu için sınırı toplam yükleme belirler.
+  cevap: İstemci sunucu en az 8000 s, yaklaşık 2 saat 13 dakika sürer. Eşler arası yaklaşık 727 s, 12 dakika sürer; yaklaşık 11 kat hızlı. Deneyde Sunucu'ya tıklayıp alıcı sayısını artırarak aynı farkın nasıl açıldığını görebilirsin.
+sorular:
+  - soru: Sunucunun yükleme hızı 100 Mbit/s. 20 istemci 1000 Mbit'lik bir dosyayı istiyor ve indirme hızları yüksek. İstemci sunucuyla dağıtım en az ne kadar sürer?
+    secenekler:
+      - 10 s
+      - 50 s
+      - 200 s
+      - 2000 s
+    dogru: 2
+    aciklama: Sunucu 20 ayrı kopya yükler, 20 çarpı 1000 eder 20000 Mbit. 100 Mbit/s ile 200 s sürer.
+  - soru: Eşler arasında alıcı sayısı iki katına çıkınca süre neden iki katına çıkmaz?
+    secenekler:
+      - Sunucu daha hızlı yüklemeye başlar
+      - Her yeni eş indirdiği kadar yükleme de getirir
+      - Dosya daha küçük parçalara bölünür
+      - Eşler dosyanın yalnız bir kısmını indirir
+    dogru: 1
+    aciklama: Her eş dosyayı indirirken aldığı parçaları başkalarına da yükler. Alıcı sayısı artınca toplam yükleme hızı da artar.
+  - soru: Dosya 6000 Mbit, her eşin yükleme hızı 10 Mbit/s. Eş sayısı çok büyürse eşler arası dağıtım süresi hangi değere yaklaşır?
+    secenekler:
+      - 60 s
+      - 100 s
+      - 600 s
+      - Sınırsız büyür
+    dogru: 2
+    aciklama: Eş sayısı büyüdükçe sunucunun payı önemsizleşir ve süre dosyanın boyu bölü bir eşin yükleme hızına yaklaşır, 6000 bölü 10, 600 s.
+  - soru: Bir bankanın internet şubesi için hangi model seçilir?
+    secenekler:
+      - Eşler arası, çünkü daha hızlıdır
+      - Eşler arası, çünkü sunucu gerekmez
+      - İstemci sunucu, çünkü hesap verisi ve yetki tek yerde denetlenir
+      - İkisi de olur, fark yoktur
+    dogru: 2
+    aciklama: Bankada her işlemin tek bir kayda yazılması ve kimin neyi görebileceğinin denetlenmesi gerekir. Bu, veri tek yerde durduğunda kolaydır; eşler arasında hesap verisi güvenilmeyen bilgisayarlara dağılırdı.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking, A Top-Down Approach, 8. baskı
+    bolum: '2.1.1'
+    baslik: Network Application Architectures
+  - eser: Kurose ve Ross, Computer Networking, A Top-Down Approach, 8. baskı
+    bolum: '2.5'
+    baslik: Peer-to-Peer File Distribution
+cihazlar:
+  sunucu:
+    ad: Sunucu
+    rol: Dosyayı tutan ve dağıtan, her zaman açık bilgisayar. Yükleme hızı 60 Mbit/s; istemci sunucuda bu hız bütün istemciler arasında paylaşılır. Deneyde alıcı sayısını ve eşlerin yükleme hızını buradan değiştirebilirsin.
+  alicilar:
+    ad: Alıcılar
+    rol: Dosyayı isteyen bilgisayarlar. Altlarındaki çubuk dosyanın ne kadarını aldıklarını gösterir. İstemci sunucuda yalnız indirirler; eşler arasında aldıkları parçaları birbirine de yüklerler. Deneyde sayılarını değiştirebilirsin.
+  sure-cs:
+    ad: İstemci sunucu süresi
+    rol: Sunucunun dosyayı bütün istemcilere ulaştırma süresi. Sunucu her istemciye ayrı bir kopya yüklediği için istemci sayısıyla doğrusal büyür.
+  sure-p2p:
+    ad: Eşler arası süresi
+    rol: Dosyanın bütün eşlere ulaşma süresi. Eşler de yüklediği için alıcı sayısı artınca yavaş büyür. İki çubuk aynı ölçekle çizilir.
+  grafik:
+    ad: Süre grafiği
+    rol: İki yolun süresi 1'den 30 alıcıya kadar. Mavi çizgi istemci sunucu, turuncu çizgi eşler arasıdır; kesikli çizgi eşler arasının yaklaştığı sınırı gösterir.
+adimlar:
+  kurulum:
+    baslik: Bir dosya, çok alıcı
+    metin: Bir sunucuda 750 MB'lık bir dosya var, örneğin bir oyun güncellemesi; 750 MB 6000 Mbit eder. Sunucunun yükleme hızı 60 Mbit/s, her alıcının indirme hızı da 60 Mbit/s. Dosyayı önce bir kişiye, sonra on kişiye göndereceğiz; önce istemci sunucu, sonra eşler arası yolla.
+  tek:
+    baslik: Tek istemci
+    metin: Tek bir istemci var. Sunucu dosyayı 60 Mbit/s ile yükler, istemci aynı hızla indirir. 6000 bölü 60, dağıtım 100 s sürer. Saat bütün adımlarda aynı ölçekle akar; bu dağıtım adımın başında biter.
+  cs:
+    baslik: İstemci sunucu, 10 istemci
+    metin: On istemci aynı dosyayı istiyor. Sunucu her birine ayrı bir kopya yükler; 60 Mbit/s'lik yükleme hızı on istemci arasında paylaşılır ve her istemciye 6 Mbit/s düşer. 6000 bölü 6, dağıtım 1000 s sürer, yaklaşık 16,7 dakika. İstemciler 60 Mbit/s indirebilir ama bunun onda birini kullanır; darboğaz sunucunun yükleme hızıdır. Web siteleri, e-posta ve video servisleri bu modelle çalışır.
+  p2p:
+    baslik: Eşler arası, 10 eş
+    metin: Şimdi on alıcının her biri aynı zamanda yükleyen bir eş; her eşin yükleme hızı 12 Mbit/s. Sunucu dosyayı parçalara ayırır ve her eşe farklı parçalar gönderir; eşler aldıkları parçaları birbirine yükler. Toplam yükleme hızı 60 artı 10 çarpı 12, 180 Mbit/s; on eşe bölününce her eş 18 Mbit/s ile alır. Dağıtım 6000 bölü 18, yaklaşık 333 s sürer, yaklaşık 5,6 dakika; istemci sunucudan 3 kat hızlı.
+  grafik:
+    baslik: Alıcı sayısı artınca
+    metin: Grafik iki yolun süresini 1'den 30 alıcıya kadar çizer. İstemci sunucuda süre alıcı sayısıyla doğrusal büyür, 30 alıcıda 3000 s olur. Eşler arasında yeni gelen her eş yükleme de getirdiği için süre yavaş büyür ve dosya boyu bölü bir eşin yükleme hızına, 6000 bölü 12, 500 s'ye yaklaşır. Alıcı sayısı ne olursa olsun bu sınırı geçmez.
+  ozet:
+    baslik: Hangisi seçilir
+    metin: Eşler arası büyüdükçe hızlanır ama bedeli var. Eşler istedikleri an ayrılır, ellerindeki parçalar da onlarla gider. Evlerdeki bilgisayarlar çoğu zaman NAT arkasındadır ve dışarıdan bağlantı kabul etmez. BitTorrent, hiç yüklemeyenlere karşı kendisine yükleyen eşlere öncelik verir. İstemci sunucuda veri tek yerdedir; güncel tutmak ve yetkiyi denetlemek kolaydır. Web, e-posta ve bankacılık istemci sunucudur. Görüntülü görüşmeler ikisini birleştirir; sunucu kimin nerede olduğunu söyler, ses ve görüntü eşler arasında akar.
+---

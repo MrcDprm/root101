@@ -163,6 +163,14 @@ export interface TopolojiTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bir dosyanın istemci sunucu ve eşler arası yollarla N kişiye dağıtılmasını anlatan konu; adımlar ve deney
+// src/lib/dagitim.ts benzetiminden gelir.
+export interface DagitimTopic extends BaseTopic {
+  readonly kind: 'dagitim';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -180,6 +188,7 @@ export type NetworkTopic =
   | AnalogTopic
   | BantTopic
   | AgTurleriTopic
-  | TopolojiTopic;
+  | TopolojiTopic
+  | DagitimTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -1,0 +1,90 @@
+---
+baslik: Client server and peer to peer
+terim: Client server and peer to peer
+karsilik: how the work of a network application is shared between computers
+tanim: In the client server model there is an always-on server; clients send requests, the server answers and clients do not talk to each other directly. The peer to peer model does not rely on a permanent server; computers called peers get from and give to each other. When the same file is spread to many people, the time of client server grows in a straight line with the number of receivers, while in peer to peer it grows slowly because every new peer also brings upload capacity.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A game company will spread a 1 GB update, that is 8000 Mbit, to 1000 players. The upload rate of the server is 1000 Mbit/s. Each player downloads at 100 Mbit/s and uploads at 10 Mbit/s. At least how long does the distribution take with each of the two ways?
+  adimlar:
+    - In client server the server uploads a separate copy to each player. 1000 copies times 8000 Mbit is 8 million Mbit; at 1000 Mbit/s that takes 8000 s. The download of the players alone would take 8000 divided by 100, that is 80 s; the bottleneck is the server.
+    - In peer to peer the total upload rate is the 1000 Mbit/s of the server plus 10 Mbit/s from each of the 1000 players, 11000 Mbit/s.
+    - Again 8 million Mbit must be carried. 8 million divided by 11000 is about 727 s. This is longer than 80 s and longer than the 8 s the server needs to send the file out once, so the total upload sets the limit.
+  cevap: Client server takes at least 8000 s, about 2 hours 13 minutes. Peer to peer takes about 727 s, 12 minutes; about 11 times faster. In the experiment you can click the Server and raise the number of receivers to see the same gap open up.
+sorular:
+  - soru: The upload rate of the server is 100 Mbit/s. 20 clients want a 1000 Mbit file and their download rates are high. At least how long does client server distribution take?
+    secenekler:
+      - 10 s
+      - 50 s
+      - 200 s
+      - 2000 s
+    dogru: 2
+    aciklama: The server uploads 20 separate copies, 20 times 1000 is 20000 Mbit. At 100 Mbit/s that takes 200 s.
+  - soru: In peer to peer, why does the time not double when the number of receivers doubles?
+    secenekler:
+      - The server starts uploading faster
+      - Every new peer brings upload capacity as well as a download
+      - The file is split into smaller pieces
+      - Peers download only part of the file
+    dogru: 1
+    aciklama: While a peer downloads the file it also uploads the pieces it gets to others. As the number of receivers grows, the total upload rate grows too.
+  - soru: The file is 6000 Mbit and each peer uploads at 10 Mbit/s. If the number of peers gets very large, what value does the peer to peer time approach?
+    secenekler:
+      - 60 s
+      - 100 s
+      - 600 s
+      - It grows without limit
+    dogru: 2
+    aciklama: As the number of peers grows the share of the server stops mattering and the time approaches the file size divided by the upload rate of a peer, 6000 divided by 10, 600 s.
+  - soru: Which model is chosen for the online branch of a bank?
+    secenekler:
+      - Peer to peer, because it is faster
+      - Peer to peer, because no server is needed
+      - Client server, because account data and permissions are checked in one place
+      - Either works, there is no difference
+    dogru: 2
+    aciklama: A bank needs every transaction written to a single record and needs to control who can see what. That is easy when the data sits in one place; with peer to peer the account data would spread to untrusted computers.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking, A Top-Down Approach, 8th edition
+    bolum: '2.1.1'
+    baslik: Network Application Architectures
+  - eser: Kurose and Ross, Computer Networking, A Top-Down Approach, 8th edition
+    bolum: '2.5'
+    baslik: Peer-to-Peer File Distribution
+cihazlar:
+  sunucu:
+    ad: Server
+    rol: The always-on computer that holds the file and spreads it. Its upload rate is 60 Mbit/s; in client server this rate is shared by all the clients. In the experiment you can change the number of receivers and the upload rate of the peers here.
+  alicilar:
+    ad: Receivers
+    rol: The computers that want the file. The bar under each shows how much of the file it has. In client server they only download; in peer to peer they also upload the pieces they get to each other. In the experiment you can change how many there are.
+  sure-cs:
+    ad: Client server time
+    rol: The time for the server to get the file to all the clients. It grows in a straight line with the number of clients because the server uploads a separate copy to each.
+  sure-p2p:
+    ad: Peer to peer time
+    rol: The time for the file to reach all the peers. Because the peers upload too, it grows slowly as the number of receivers grows. Both bars are drawn on the same scale.
+  grafik:
+    ad: Time chart
+    rol: The time of both ways from 1 to 30 receivers. The blue line is client server, the orange line is peer to peer; the dashed line shows the limit that peer to peer approaches.
+adimlar:
+  kurulum:
+    baslik: One file, many receivers
+    metin: A server holds a 750 MB file, for example a game update; 750 MB is 6000 Mbit. The upload rate of the server is 60 Mbit/s and the download rate of each receiver is also 60 Mbit/s. We will send the file first to one person, then to ten; first with client server, then with peer to peer.
+  tek:
+    baslik: One client
+    metin: There is a single client. The server uploads the file at 60 Mbit/s and the client downloads at the same rate. 6000 divided by 60, the distribution takes 100 s. The clock runs on the same scale in every step; this distribution ends near the start of the step.
+  cs:
+    baslik: Client server, 10 clients
+    metin: Ten clients want the same file. The server uploads a separate copy to each; its upload rate of 60 Mbit/s is shared by ten clients and each client gets 6 Mbit/s. 6000 divided by 6, the distribution takes 1000 s, about 16.7 minutes. The clients could download at 60 Mbit/s but use a tenth of it; the bottleneck is the upload rate of the server. Websites, e-mail and video services work with this model.
+  p2p:
+    baslik: Peer to peer, 10 peers
+    metin: Now each of the ten receivers is also a peer that uploads; the upload rate of each peer is 12 Mbit/s. The server splits the file into pieces and sends different pieces to each peer; the peers upload the pieces they get to each other. The total upload rate is 60 plus 10 times 12, 180 Mbit/s; shared by ten peers, each gets 18 Mbit/s. The distribution takes 6000 divided by 18, about 333 s, about 5.6 minutes; 3 times faster than client server.
+  grafik:
+    baslik: As the receivers grow
+    metin: The chart draws the time of both ways from 1 to 30 receivers. In client server the time grows in a straight line with the number of receivers, reaching 3000 s at 30 receivers. In peer to peer every new peer also brings upload capacity, so the time grows slowly and approaches the file size divided by the upload rate of a peer, 6000 divided by 12, 500 s. Whatever the number of receivers, it never passes this limit.
+  ozet:
+    baslik: Which one is chosen
+    metin: Peer to peer gets faster as it grows, but it has costs. Peers leave whenever they want and the pieces they hold go with them. Home computers are often behind NAT and do not accept connections from outside. BitTorrent favors the peers that upload to it over those that never upload. In client server the data is in one place; keeping it current and checking permissions is easy. The web, e-mail and banking are client server. Video calls combine the two; a server says who is where, and the sound and picture flow between the peers.
+---
