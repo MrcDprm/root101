@@ -29,6 +29,7 @@ import ipv6Header from './ag/05-ag/ipv6-baslik/konu.ts';
 import linkState from './ag/05-ag/link-state/konu.ts';
 import bgp from './ag/05-ag/bgp/konu.ts';
 import ipv6Transition from './ag/05-ag/ipv6-gecis/konu.ts';
+import portMultiplexing from './ag/06-tasima/port-cogullama/konu.ts';
 import tcpConnection from './ag/06-tasima/tcp-baglanti/konu.ts';
 import udp from './ag/06-tasima/udp/konu.ts';
 import reliableDelivery from './ag/06-tasima/guvenilir-iletim/konu.ts';
@@ -40,4 +41,4 @@ import congestionControl from './ag/06-tasima/tikaniklik-kontrolu/konu.ts';
 import type { NetworkTopic } from '@/lib/konu.ts';
 
 // Sitedeki bütün konular. Yeni konu buraya eklenir.
-export const topics: readonly NetworkTopic[] = [osi, tcpIp, encapsulation, lineCoding, framing, parityChecksum, crc, hamming, flowErrorControl, macEthernet, csmaCd, hubSwitch, macTable, arp, vlan, spanningTree, csmaCa, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, bgp, icmpTraceroute, ipv6Address, ipv6Header, ipv6Transition, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];
+export const topics: readonly NetworkTopic[] = [osi, tcpIp, encapsulation, lineCoding, framing, parityChecksum, crc, hamming, flowErrorControl, macEthernet, csmaCd, hubSwitch, macTable, arp, vlan, spanningTree, csmaCa, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, bgp, icmpTraceroute, ipv6Address, ipv6Header, ipv6Transition, portMultiplexing, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];

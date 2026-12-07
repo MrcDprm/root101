@@ -1,0 +1,109 @@
+---
+baslik: Ports and multiplexing
+terim: Multiplexing and demultiplexing
+karsilik: Transport layer multiplexing
+tanim: Many programs on a computer use the network at the same time, but they all share one IP address. The transport layer writes a 16-bit source port and destination port into every segment. The sender sends the data of many sockets out through one IP address; this is multiplexing. The receiver looks at the ports of an incoming segment and hands it to the right socket; this is demultiplexing. A UDP socket is found by destination address and destination port alone. TCP opens a separate socket for each connection and knows it by four fields, the source address, source port, destination address and destination port.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: In the network on this page, what happens if the ephemeral port range of Client A is cut down to a single port, 50412, and A sends the same request again from a second socket? Think about TCP 443 and UDP 53 separately.
+  adimlar:
+    - The first connection to TCP 443 takes port 50412. As long as the connection stays open, this port is in use by the connection to port 443 of the server.
+    - The second connection would have the same four fields as the first, because there is no other port in the range. The kernel cannot set it up, the connect call fails with Cannot assign requested address and no packet goes to the server.
+    - On UDP 53, dig sends the question and closes its socket once the answer arrives. Port 50412 is free again.
+    - The second dig takes the same port, the question again lands in the single socket of unbound and the answer comes back.
+  cevap: With TCP the second connection fails locally without ever reaching the server, and the first connection keeps working. With UDP both questions get an answer, because the short-lived socket gives the port back right away. In the experiment you can see the same flow by clicking Client A to cut the range down to one port and switching the second connection from B to A.
+sorular:
+  - soru: Client A at 198.51.100.10 and Client B at 198.51.100.20 both connect to port 443 of the server from source port 50412. How many TCP sockets does nginx have?
+    secenekler:
+      - One, both connections come from the same port
+      - Two, one ESTAB socket per connection
+      - Three, one LISTEN socket and two ESTAB sockets
+      - None, the same source port clashes and the connection is refused
+    dogru: 2
+    aciklama: The LISTEN socket keeps waiting for new connections. Each connection gets its own ESTAB socket. Even though the source ports are the same, the source addresses differ, so the four fields differ and the two connections do not mix.
+  - soru: Which fields does the transport layer look at to decide which socket gets an incoming UDP datagram?
+    secenekler:
+      - The source address and source port
+      - The destination address and destination port
+      - All four fields
+      - Only the protocol field in the IP header
+    dogru: 1
+    aciklama: UDP keeps no connections; every datagram to the same port lands in the same socket. The application learns who asked from the source address and port and sends the answer there.
+  - soru: If no socket listens on TCP port 8080 of a server, what is the answer to an incoming SYN segment?
+    secenekler:
+      - No answer at all
+      - ICMP Port Unreachable
+      - A TCP segment with the RST flag set
+      - A SYN,ACK, and the connection is closed later
+    dogru: 2
+    aciklama: TCP answers a closed port with RST,ACK and the connect call on the client fails with Connection refused. ICMP Port Unreachable is the answer to a datagram sent to a closed UDP port. Getting no answer at all suggests that a firewall sits in between.
+  - soru: On Linux, from which range are the ephemeral ports of a client picked by default?
+    secenekler:
+      - 0 to 1023
+      - 1024 to 49151
+      - 32768 to 60999
+      - 49152 to 65535
+    dogru: 2
+    aciklama: The range lives in the net.ipv4.ip_local_port_range setting and defaults to 32768 60999. RFC 6335 suggests 49152 to 65535 for ephemeral ports, and Windows uses that. 0 to 1023 are the well-known ports.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '3.2'
+    baslik: Multiplexing and Demultiplexing
+  - eser: RFC 768
+    baslik: User Datagram Protocol
+  - eser: RFC 9293
+    baslik: Transmission Control Protocol
+  - eser: RFC 6335
+    baslik: Internet Assigned Numbers Authority Procedures for the Management of the Service Name and Transport Protocol Port Number Registry
+cihazlar:
+  a:
+    ad: Client A
+    rol: A computer with IP address 198.51.100.10. It sends TCP requests to the server with nc and UDP requests with dig. In the experiment you can change the protocol, the destination port and the ephemeral port range.
+  b:
+    ad: Client B
+    rol: A second computer with IP address 198.51.100.20; it connects to the same port as A. In the experiment you can send the second connection from a second socket of A instead of B.
+  kart:
+    ad: Network card
+    rol: The single network card of the server. Every frame comes in and goes out here; the card does not look at ports.
+  ip:
+    ad: IP layer
+    rol: It accepts packets with destination address 203.0.113.80 and looks at the protocol field. 6 means TCP, 17 means UDP; it hands the packet to that part of the transport layer.
+  tcp:
+    ad: TCP
+    rol: It looks at the four fields of an incoming segment. If the segment belongs to a connection it goes to that ESTAB socket; a new SYN goes to the LISTEN socket of that port. Without a socket it sends a RST.
+  udp:
+    ad: UDP
+    rol: It looks only at the destination port of an incoming datagram and hands it to the socket on that port. Without a socket the kernel sends ICMP Port Unreachable.
+  nginx:
+    ad: nginx
+    rol: The web server listening on TCP 443. It keeps all its connections in one process; each connection is a separate socket and file descriptor. In the experiment you can stop it.
+  sshd:
+    ad: sshd
+    rol: The SSH server listening on TCP 22. It starts a separate process for each new connection. In the experiment you can stop it.
+  unbound:
+    ad: unbound
+    rol: The DNS resolver listening on UDP 53; TCP 53 is not open on this server. All questions land in a single UDP socket. In the experiment you can stop it.
+adimlar:
+  kurulum:
+    baslik: One server, two clients
+    metin: The server has a single IP address, 203.0.113.80, and a single network card. Three services run on it, nginx on TCP 443, sshd on TCP 22 and unbound on UDP 53. Neither the network card nor IP decides which process gets a segment; the transport layer looks at the ports. The Terminal tab shows the sockets of the server with ss -tuanp.
+  udp-sorgu:
+    baslik: UDP 53, one socket
+    metin: Client A asks for example.com with dig. The kernel picks a source port for A from the ephemeral range, 50412. On the server, IP sees 17 in the protocol field and hands the datagram to the UDP part. UDP looks only at the destination port and leaves the question in the socket of unbound on port 53. The answer comes back with the ports swapped, destination port 50412.
+  syn-a:
+    baslik: TCP 443, a new socket for A
+    metin: Client A connects to port 443 with nc and sends a SYN from port 50412. The SYN reaches the LISTEN socket of nginx. The kernel opens a record in the SYN-RECV state for this connection and sends a SYN,ACK; no process owns the record yet. When the ACK of A arrives the connection becomes ESTAB and nginx takes it with accept. This socket is known by four fields, 198.51.100.10:50412 and 203.0.113.80:443.
+  syn-b:
+    baslik: TCP 443, a new socket for B
+    metin: Client B connects to port 443 too. Its kernel also picks 50412 as the source port; the ports are the same as A's. The source address differs, so the four fields differ. After the same three-way handshake a second ESTAB socket opens. Port 443 now has one LISTEN and two ESTAB sockets.
+  veri-a:
+    baslik: A sends data
+    metin: Client A sends a 517-byte TLS ClientHello on the first connection. The transport layer looks at all four fields and hands the segment to the ESTAB socket of A; it goes neither to the LISTEN socket nor to the socket of B. nginx reads the data from that socket and knows which client sent it.
+  kapali-tcp:
+    baslik: TCP 8080 closed, RST comes back
+    metin: Client A now tries to connect to port 8080. The kernel picks a source port from the range, here 50413. The TCP part finds no socket for 8080, drops the SYN and answers with RST,ACK. nc prints Connection refused.
+  kapali-udp:
+    baslik: UDP 8080 closed, ICMP comes back
+    metin: Client A tries the same port over UDP and sends a question to port 8080 with dig. The UDP part finds no socket. UDP has no way to report errors; the kernel sends ICMP Port Unreachable, type 3, code 3, quoting the start of the dropped packet, its IP and UDP headers included. dig prints connection refused. In the experiment you can change the port and the protocol, stop a service or narrow the ephemeral port range of A.
+---

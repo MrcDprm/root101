@@ -966,6 +966,75 @@ test.describe("IPv6'ya geçiş", () => {
   });
 });
 
+test.describe('Port ve çoğullama', () => {
+  test('yedi adım: UDP tek sokete, iki TCP bağlantısı ayrı soketlere gider, kapalı portlar RST ve ICMP döner', async ({ page }, info) => {
+    await openTopic(page, 'port-cogullama');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(1700);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/port-cogullama-${i + 1}.png` });
+    }
+    // B de 50412 portundan bağlanır; sunucuda 443 portunda iki ESTAB soketi olur.
+    await bar.nth(3).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.sahne')).toContainText('ESTAB B:50412');
+    await openTab(page, 'Terminal');
+    await expect(page.locator('.terminal')).toContainText('198.51.100.20:50412');
+    await expect(page.locator('.terminal')).toContainText('198.51.100.10:50412');
+    await closeSheet(page);
+    await bar.nth(5).click();
+    await page.waitForTimeout(1700);
+    await openTab(page, 'Wireshark');
+    await expect(page.locator('.ws-agac')).toContainText('Flags: 0x014 (RST, ACK)');
+    await closeSheet(page);
+    await bar.last().click();
+    await page.waitForTimeout(1700);
+    await openTab(page, 'Wireshark');
+    await expect(page.locator('.ws-agac')).toContainText('Type: Destination unreachable (3)');
+    await closeSheet(page);
+    // İstemci seçilince terminal onun nc ve dig çıktısını gösterir.
+    await page.locator('.sahne [data-id="a"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İstemci A');
+    await noViolations(page);
+    await openTab(page, 'Terminal');
+    await expect(page.locator('.terminal')).toContainText('nc: connect to 203.0.113.80 port 8080 (tcp) failed: Connection refused');
+  });
+
+  test('tek portluk aralıkta ikinci TCP bağlantısı kurulamaz; durdurulan servis portunu kapatır', async ({ page }, info) => {
+    await openTopic(page, 'port-cogullama');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="a"]').click();
+    await page.getByRole('radio', { name: 'Yalnız 50412' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await card.locator('.kapat').click();
+    await page.locator('.sahne [data-id="b"]').click();
+    await page.getByRole('radio', { name: 'İstemci A, ikinci soket' }).click();
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(4);
+    await bar.nth(2).click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama p')).toContainText('Cannot assign requested address');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/port-cogullama-tek-port.png` });
+
+    await page.locator('.sahne [data-id="nginx"]').click();
+    await page.getByRole('radio', { name: 'Durduruldu' }).click();
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(3);
+    await bar.last().click();
+    await page.waitForTimeout(1700);
+    await expect(page.locator('.aciklama p')).toContainText('RST,ACK');
+    await expect(page.locator('.sahne')).toContainText('durduruldu');
+    await noViolations(page);
+
+    await page.getByRole('button', { name: 'Derse dön' }).click();
+    await expect(page.locator('.deney-notu')).toHaveCount(0);
+    await expect(bar).toHaveCount(7);
+  });
+});
+
 test.describe('TCP/IP modeli', () => {
   async function open(page: Page) {
     await page.goto('/tcp-ip/');
