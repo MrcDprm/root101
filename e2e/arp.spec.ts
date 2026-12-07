@@ -2568,3 +2568,59 @@ test.describe('Analog ve sayısal', () => {
     await expect(page.locator('.tablo-paneli tbody tr').nth(1)).toContainText('62,5');
   });
 });
+
+test.describe('Bant genişliği, veri hızı ve gecikme', () => {
+  test('sekiz adım: altı olay zaman sırasıyla, uydu büyük mesajda önde; süreler tablosu dolar', async ({ page }, info) => {
+    // Sekiz adımın her biri oynayıp bitsin diye beklenir; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'bant-genisligi');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(8);
+    for (let i = 0; i < 8; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(2500);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bant-genisligi-${i + 1}.png` });
+    }
+    await expect(page.locator('.sahne')).toContainText('810 ms');
+    await expect(page.locator('.aciklama p')).toContainText('uyduda 20 Mbit/s, fiberde 9,9 Mbit/s');
+    await openTab(page, 'Süreler');
+    const rows = page.locator('.tablo-paneli tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText('400');
+    await expect(rows.first()).toContainText('Tamam');
+    await expect(rows.last()).toContainText('810');
+    await closeSheet(page);
+    // Uydu yolu bir üçgen çizer, ortası boştur; parça klavyeyle seçilir.
+    await page.locator('.sahne [data-id="hat-uydu"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Uydu bağlantısı');
+    await expect(page.locator('.panel.bilgi')).toContainText('Yola aynı anda 12 Mbit sığar.');
+    await noViolations(page);
+  });
+
+  test('küçük mesajda fiber önde; hızlar eşitlenince fiber her boyda önde kalır', async ({ page }, info) => {
+    await openTopic(page, 'bant-genisligi');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="a"]').click();
+    await page.getByRole('radio', { name: '10 KB' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(card).toContainText('Mesaj 10 KB, yani 80 kbit.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.last().click();
+    await page.waitForTimeout(2500);
+    await expect(page.locator('.aciklama p')).toContainText('Fiber daha yavaş olduğu halde önde');
+    await expect(page.locator('.aciklama p')).toContainText('241,6 ms');
+    await expect(page.locator('.sahne')).toContainText('241,6 ms');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bant-genisligi-kucuk.png` });
+    await page.locator('.sahne [data-id="hat-fiber"]').click();
+    await page.getByRole('radio', { name: '100 Mbit/s' }).click();
+    await card.locator('.kapat').click();
+    await page.locator('.sahne [data-id="uydu"]').click();
+    await page.getByRole('radio', { name: '100 Mbit/s' }).click();
+    await card.locator('.kapat').click();
+    await bar.last().click();
+    await page.waitForTimeout(2500);
+    await expect(page.locator('.aciklama p')).toContainText('İki bağlantının hızı aynı');
+  });
+});

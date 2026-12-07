@@ -139,6 +139,14 @@ export interface AnalogTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Aynı mesajın uydu ve fiberden gönderildiği, iletim ve yayılma gecikmesini anlatan konu; adımlar ve deney
+// src/lib/bant.ts benzetiminden gelir.
+export interface BantTopic extends BaseTopic {
+  readonly kind: 'bant';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -153,6 +161,7 @@ export type NetworkTopic =
   | GecisTopic
   | CoklamaTopic
   | HaberlesmeTopic
-  | AnalogTopic;
+  | AnalogTopic
+  | BantTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
