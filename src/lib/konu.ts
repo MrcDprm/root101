@@ -124,6 +124,77 @@ export interface CoklamaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Kaynak, verici, gürültülü kanal, alıcı ve hedefle haberleşme modelini anlatan konu; adımlar ve deney
+// src/lib/haberlesme.ts benzetiminden gelir.
+export interface HaberlesmeTopic extends BaseTopic {
+  readonly kind: 'haberlesme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Aynı sesin analog ve sayısal iki yoldan gönderildiği konu; adımlar ve deney src/lib/analog.ts benzetiminden gelir.
+export interface AnalogTopic extends BaseTopic {
+  readonly kind: 'analog';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Aynı mesajın uydu ve fiberden gönderildiği, iletim ve yayılma gecikmesini anlatan konu; adımlar ve deney
+// src/lib/bant.ts benzetiminden gelir.
+export interface BantTopic extends BaseTopic {
+  readonly kind: 'bant';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// PAN, LAN, MAN ve WAN'ın iç içe çizildiği, telefondan çıkan mesajın geçtiği ağları anlatan konu; adımlar ve deney
+// src/lib/agturleri.ts benzetiminden gelir.
+export interface AgTurleriTopic extends BaseTopic {
+  readonly kind: 'agturleri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Aynı bilgisayarların beş bağlantı biçimini ve arızaların sonucunu anlatan konu; adımlar ve deney src/lib/topoloji.ts
+// benzetiminden gelir.
+export interface TopolojiTopic extends BaseTopic {
+  readonly kind: 'topoloji';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Bir dosyanın istemci sunucu ve eşler arası yollarla N kişiye dağıtılmasını anlatan konu; adımlar ve deney
+// src/lib/dagitim.ts benzetiminden gelir.
+export interface DagitimTopic extends BaseTopic {
+  readonly kind: 'dagitim';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Aynı mesajın devre anahtarlama ve paket anahtarlamayla gönderilmesini ve hattın kullanıcılar arasında paylaşımını
+// anlatan konu; adımlar ve deney src/lib/anahtarlama.ts benzetiminden gelir.
+export interface AnahtarlamaTopic extends BaseTopic {
+  readonly kind: 'anahtarlama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Bir paketin bir yönlendiriciden ötekine giderken yaşadığı dört gecikmeyi anlatan konu; adımlar ve deney
+// src/lib/gecikme.ts benzetiminden gelir.
+export interface GecikmeTopic extends BaseTopic {
+  readonly kind: 'gecikme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Erişim, bölgesel ve 1. kademe ağların, IXP'nin ve içerik ağlarının internetteki yerini ve paketin yolunu anlatan
+// konu; adımlar ve deney src/lib/internet.ts benzetiminden gelir.
+export interface InternetTopic extends BaseTopic {
+  readonly kind: 'internet';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -136,6 +207,15 @@ export type NetworkTopic =
   | CsmacaTopic
   | BgpTopic
   | GecisTopic
-  | CoklamaTopic;
+  | CoklamaTopic
+  | HaberlesmeTopic
+  | AnalogTopic
+  | BantTopic
+  | AgTurleriTopic
+  | TopolojiTopic
+  | DagitimTopic
+  | AnahtarlamaTopic
+  | GecikmeTopic
+  | InternetTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

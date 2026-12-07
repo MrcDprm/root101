@@ -1,0 +1,121 @@
+---
+baslik: Topolojiler
+terim: Topoloji
+karsilik: Ağdaki cihazların birbirine bağlanma biçimi
+tanim: Topoloji, ağdaki cihazların ve kabloların birbirine nasıl bağlandığıdır. Veri yolunda herkes tek bir kabloya bağlanır. Yıldızda her cihaz kendi kablosuyla ortadaki bir anahtara bağlanır. Halkada her cihaz iki komşusuna bağlanır ve veri halkada döner. Tam örgüde her cihaz ötekilerin hepsine doğrudan bağlanır. Biçim seçilirken kablo sayısı, bir arızanın kaç cihazı etkilediği ve mesajın kaç atlamada vardığı birlikte düşünülür.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: Sekiz bilgisayarlık bir ofis kuruluyor. Tam örgü ile yıldızı kablo sayısı, bilgisayar başına bağlantı noktası ve bir kablo kesildiğinde olacaklar açısından karşılaştır.
+  adimlar:
+    - Tam örgüde her bilgisayar öteki 7 bilgisayara bağlanır. Her kablo iki bilgisayarı bağladığı için kablo sayısı 8 çarpı 7 bölü 2, yani 28.
+    - Tam örgüde her bilgisayarda 7 bağlantı noktası gerekir.
+    - Yıldızda her bilgisayarın tek kablosu anahtara gider; 8 kablo yeter. Her bilgisayarda 1, anahtarda 8 bağlantı noktası olur.
+    - Örgüde bir kablo kesilirse mesaj başka bir bilgisayarın üstünden 2 atlamada gider. Yıldızda bir kablo kesilirse yalnız o kablonun bilgisayarı düşer; anahtar kapanırsa herkes düşer.
+  cevap: Tam örgü 28 kablo ve bilgisayar başına 7 bağlantı noktası ister, tek bir kesiğe dayanır. Yıldız 8 kablo ve bilgisayar başına 1 bağlantı noktasıyla kurulur, bir kesikte yalnız bir bilgisayar düşer ama anahtar tek arıza noktasıdır. Ofislerde yıldız seçilir; deneyde Kablolar'a tıklayıp bilgisayar sayısını 8 yaparak iki biçimi karşılaştırabilirsin.
+sorular:
+  - soru: Altı bilgisayar tam örgü biçiminde bağlanacak. Kaç kablo gerekir?
+    secenekler:
+      - '6'
+      - '12'
+      - '15'
+      - '30'
+    dogru: 2
+    aciklama: Her bilgisayar öteki 5 bilgisayara bağlanır, 6 çarpı 5 eder 30; ama her kablo iki bilgisayarı bağladığı için ikiye bölünür, 15 kablo.
+  - soru: Bir yıldız ağında anahtar ile C arasındaki kablo kesildi. Ne olur?
+    secenekler:
+      - Bütün ağ durur
+      - Yalnız C ağdan düşer
+      - C'den sonraki bilgisayarlar düşer
+      - Mesajlar öbür yönden döner
+    dogru: 1
+    aciklama: Yıldızda her bilgisayarın kablosu ayrıdır; kesik yalnız o kablonun bilgisayarını etkiler. Bütün ağın durması için anahtarın kapanması gerekir.
+  - soru: Veri yolunda ana kablo ortasından kesildi. Kesiğin aynı tarafındaki iki bilgisayar haberleşebilir mi?
+    secenekler:
+      - Evet, aralarında kesik yok
+      - Hayır, kesik yerden yansıyan sinyal bütün kabloyu bozar
+      - Yalnız biri sonlandırıcıya yakınsa
+      - Evet, ama yarı hızla
+    dogru: 1
+    aciklama: Kablonun ucu sonlandırıcısız kaldığı için sinyal kesik yerden geri yansır ve kablodaki sinyallerle karışır. Kesiğin aynı tarafındakiler bile haberleşemez.
+  - soru: Saat yönünde dönen basit bir halkada altı bilgisayar var. A, F'ye mesaj gönderiyor; F, A'nın hemen solunda. Mesaj kaç atlamada varır?
+    secenekler:
+      - '1'
+      - '2'
+      - '3'
+      - '5'
+    dogru: 3
+    aciklama: Basit halkada veri tek yönde döner. A'nın solundaki F'ye varmak için mesaj B, C, D ve E'den geçer; 5 atlama. Çift halkada ise ters yöndeki halkayla 1 atlamada varırdı.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '1.2'
+    baslik: Networks, Physical Topology
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '4.3'
+    baslik: Ethernet
+cihazlar:
+  kaynak:
+    ad: Gönderen bilgisayar, A
+    rol: Mesajı gönderen bilgisayar. Deneyde bağlantı biçimini, bilgisayar sayısını, hedefi ve arızayı buradan değiştirebilirsin.
+  hedef:
+    ad: Hedef bilgisayar
+    rol: Mesajın gideceği bilgisayar. Mesaj varınca çevresindeki çerçeve yeşile döner. Deneyde başka bir hedef seçebilirsin.
+  anahtar:
+    ad: Anahtar
+    rol: Yıldızın merkezindeki cihaz. Gelen mesajı yalnız hedefin kablosuna iletir. Bütün yollar ondan geçtiği için kapanırsa ağın tamamı durur.
+  kablolar:
+    ad: Kablolar
+    rol: Bilgisayarları birbirine bağlayan hatlar. Kablo sayısı biçime göre çok değişir; sağdaki çubuklar beş biçimi aynı bilgisayar sayısında karşılaştırır. Deneyde bir kabloyu kesebilirsin.
+  sonlandirici:
+    ad: Sonlandırıcı
+    rol: Veri yolunun iki ucundaki direnç. Kablonun sonuna gelen sinyali emer; böylece sinyal geri yansıyıp öteki sinyallerle karışmaz.
+  topo-yol:
+    ad: Veri yolu
+    rol: Bütün bilgisayarlar tek bir ana kabloya bağlıdır. Az kablo gerekir, ama kablo kesilirse ağın tamamı durur ve aynı anda gönderenlerin sinyalleri çarpışır. Eski Ethernet böyleydi.
+  topo-yildiz:
+    ad: Yıldız
+    rol: Her bilgisayar kendi kablosuyla bir anahtara bağlıdır. Bir kablo yalnız kendi bilgisayarını etkiler. Bugünkü kablolu ev ve ofis ağları yıldızdır.
+  topo-halka:
+    ad: Halka
+    rol: Her bilgisayar iki komşusuna bağlıdır ve veri tek yönde döner. Her bilgisayar veriyi bir sonrakine aktardığı için tek bir arıza halkayı böler; arızadan sonraki bilgisayarlara veri ulaşmaz.
+  topo-cift:
+    ad: Çift halka
+    rol: İki halka ters yönlerde döner. Bir kablo kesilince trafik öbür halkadan dolaşır. Şehirlerdeki fiber halkalar böyle kurulur.
+  topo-orgu:
+    ad: Tam örgü
+    rol: Her bilgisayar ötekilerin hepsine doğrudan bağlıdır. Mesaj tek atlamada varır ve bir kesik başka bir yolla aşılır, ama kablo sayısı çok hızlı büyür.
+adimlar:
+  baslangic:
+    baslik: Altı bilgisayar
+    metin: Bir ofiste altı bilgisayar var. Her biri ötekilerle haberleşebilmeli. Bunları kablolarla nasıl bağlamalı? Ağdaki cihazların birbirine bağlanma biçimine topoloji denir. Her biçimde A, D'ye bir mesaj gönderecek; sonra bir kablo kesilecek.
+  yol:
+    baslik: Veri yolu
+    metin: Bütün bilgisayarlar tek bir ana kabloya bağlanır; kablonun iki ucunda sonlandırıcı var. A sinyali kabloya verir, sinyal iki yöne yayılır ve herkese ulaşır. Hepsi mesajı duyar, yalnız D alır. Tek bir ana kablo yeter, ama aynı anda iki bilgisayar gönderirse sinyaller çarpışır.
+  yol-ariza:
+    baslik: Veri yolunda kesik
+    metin: Ana kablo B ile C arasında kesildi. Kablonun ucu sonlandırıcısız kaldığı için sinyal kesik yerden geri yansır ve kablodaki bütün sinyalleri bozar. A ile B kesiğin aynı tarafında olsa bile haberleşemez; ağın tamamı durur.
+  yildiz:
+    baslik: Yıldız
+    metin: Her bilgisayar kendi kablosuyla ortadaki anahtara bağlanır; 6 kablo, anahtarda 6 bağlantı noktası. A mesajı anahtara gönderir, anahtar onu yalnız D'nin kablosuna iletir. Yol A, anahtar ve D; 2 atlama.
+  yildiz-ariza:
+    baslik: Yıldızda kesik
+    metin: Anahtar ile C arasındaki kablo kesildi. Yalnız C ağdan düştü; A'nın mesajı D'ye yine 2 atlamada gider. A, 5 bilgisayardan 4'üne ulaşır. Ama anahtar kapanırsa bütün yollar kapanır; yıldızda merkez tek arıza noktasıdır.
+  halka:
+    baslik: Halka
+    metin: Her bilgisayar iki komşusuna bağlanır ve halka kapanır; 6 kablo, her bilgisayarda 2 bağlantı noktası. Veri tek yönde, saat yönünde döner. Mesaj B'den ve C'den geçerek D'ye varır, 3 atlama. Her bilgisayar mesajı alıp bir sonrakine yeniden gönderir.
+  halka-ariza:
+    baslik: Halkada kesik
+    metin: B ile C arasındaki kablo kesildi. Mesaj B'ye kadar gelir ve orada kalır; veri tek yönde döndüğü için kesikten sonraki C, D, E ve F'ye hiçbir mesaj ulaşamaz. A, 5 bilgisayardan yalnız B'ye ulaşır.
+  cift:
+    baslik: Çift halka
+    metin: Yan yana iki halka kurulur, biri saat yönünde, öbürü ters yönde döner; 12 kablo, her bilgisayarda 4 bağlantı noktası. B ile C arasındaki kablo yine kesik, ama mesaj ters halkadan F ve E üzerinden D'ye varır, 3 atlama. Şehirlerdeki fiber halkalar bu yüzden çift kurulur.
+  orgu:
+    baslik: Tam örgü
+    metin: Her bilgisayar ötekilerin hepsine doğrudan bağlanır. 6 bilgisayar için 6 çarpı 5 bölü 2, yani 15 kablo; her bilgisayarda 5 bağlantı noktası. A ile D arasında doğrudan kablo var, mesaj tek atlamada varır.
+  orgu-ariza:
+    baslik: Örgüde kesik
+    metin: A ile D arasındaki doğrudan kablo kesildi. Mesaj B'nin üstünden gider, 2 atlama. Örgü tek bir kesiğe dayanır; bedeli kablo sayısıdır, 8 bilgisayarda 28 kabloya çıkar.
+  ozet:
+    baslik: Hangisi seçilir
+    metin: Kutular her biçimin kablo sayısını gösterir; 6 bilgisayarda en çok kabloyu tam örgü ister. İnternetin omurgası kısmi örgüdür, bir hat kesilince başka yol bulunur. Wi-Fi yıldıza benzer ama cihazlar aynı havayı paylaşır, veri yolu gibi çalışır.
+---

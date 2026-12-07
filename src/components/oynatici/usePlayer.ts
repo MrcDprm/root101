@@ -1,3 +1,4 @@
+import type { Timeline } from '@root101/cekirdek';
 import { useEffect, useState } from 'react';
 import { NARROW_WIDTH } from '@/lib/odak.ts';
 
@@ -15,4 +16,16 @@ export function useNarrow(ref: { current: HTMLElement | null }): boolean {
     return () => observer.disconnect();
   }, [ref]);
   return narrow;
+}
+
+// Telefonda ayar kartının anahtarı. Yeni deney kurulunca oynatıcı deneyin adımına bir efektte geçer; anahtar, oynatıcı
+// o adıma vardığı render'da artar ki kart yeni adımda açık kalsın. Derse dönüşte anahtar değişmez. Güncelleme efektte
+// değil render sırasında yapılır, Duzen'deki önceki değeri saklama kalıbı gibi.
+export function useCardKey(timeline: Timeline, experiment: boolean, step: number, target: number | undefined): number {
+  const [card, setCard] = useState({ key: 0, timeline });
+  if (card.timeline !== timeline) {
+    if (!experiment) setCard({ key: card.key, timeline });
+    else if (step === target) setCard({ key: card.key + 1, timeline });
+  }
+  return card.key;
 }

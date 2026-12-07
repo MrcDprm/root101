@@ -1,0 +1,102 @@
+---
+baslik: Internet architecture
+terim: Internet architecture
+karsilik: the network of networks; how access, regional and tier 1 networks, IXPs and content networks connect
+tanim: The Internet is not one network but hundreds of thousands of connected networks. A user connects to an access network. Access networks buy transit from regional networks, and regional networks buy it from tier 1 networks that reach every part of the world; the lower network is the customer, the upper one is the provider, and the customer pays its provider. Networks at the same level peer to carry the traffic between them for free; this is mostly done at IXPs, where many networks meet. Large content providers also build their own networks and reach users without going up the tiers.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: Regional A sends Regional B 2000 Mbit/s of traffic on average each month, and this traffic goes through its tier 1 provider. Assume the provider charges 0.5 dollars per Mbit/s each month. If Regional A peers with Regional B at an IXP it will pay the IXP 300 dollars a month. How much does peering save each month?
+  adimlar:
+    - When this traffic goes through the provider the charge is 2000 times 0.5, that is 1000 dollars a month.
+    - With peering the two networks do not pay each other; only the cost of the IXP connection is left, 300 dollars a month.
+    - The saving is 1000 minus 300, that is 700 dollars a month.
+  cevap: 700 dollars a month. Besides the money the route also gets shorter; the packet reaches Regional B without going up to a tier 1 network. In the experiment you can switch the structure to IXP peering and see how the number of links changes.
+sorular:
+  - soru: Each of 10 networks will be connected directly to all the others by a link. How many links are needed?
+    secenekler:
+      - '10'
+      - '20'
+      - '45'
+      - '90'
+    dogru: 2
+    aciklama: Each link connects two networks; n networks need n times n minus 1 divided by 2 links. 10 times 9 divided by 2 is 45. This number grows fast with the number of networks, which is why networks are connected in a hierarchy.
+  - soru: What is an IXP?
+    secenekler:
+      - A large network that reaches every part of the world
+      - A point where many networks connect to each other and exchange traffic
+      - The network that connects a home computer to the Internet
+      - A server that stores content such as video
+    dogru: 1
+    aciklama: An IXP is an Internet exchange point. Networks connect to each other there and usually peer, carrying the traffic between them without paying a provider.
+  - soru: Regional A is a customer of two tier 1 networks. What is the benefit?
+    secenekler:
+      - It carries traffic twice as fast
+      - It never pays its providers
+      - If its link to one provider breaks it still reaches the Internet through the other
+      - It becomes a tier 1 network
+    dogru: 2
+    aciklama: This is called multihoming. When a link or a provider fails the customers' traffic goes through the other provider; in return both providers are paid.
+  - soru: Regional A is a customer of Tier 1 A and Tier 1 B. Does it carry traffic going from Tier 1 A to Tier 1 B through itself?
+    secenekler:
+      - Yes, if the route is shorter
+      - No; if it carried traffic between its two providers it would pay both for it and earn nothing
+      - Yes, the tier 1 networks pay it
+      - Only at an IXP
+    dogru: 1
+    aciklama: A network carries only the traffic of its own customers. It does not pass traffic from a provider on to another provider or a peer; this is why a packet's route first goes up, crosses at most one peering, then only goes down.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking, A Top-Down Approach, 8th edition
+    bolum: '1.3.3'
+    baslik: A Network of Networks
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '1.5.1'
+    baslik: The Internet
+cihazlar:
+  kademe1:
+    ad: Tier 1 networks
+    rol: The top networks that reach every part of the world. They pay no one for transit and peer with each other. In the experiment you can change the destination, the structure and the broken link here.
+  bolgesel:
+    ad: Regional networks
+    rol: Networks that cover a country or a region. They sell transit to access networks and buy it from tier 1 networks. Regional A is connected to two tier 1 networks.
+  erisim:
+    ad: Access networks
+    rol: The first networks that connect users to the Internet; the home service provider, the campus network and the mobile operator. They are customers of the regional networks.
+  icerik:
+    ad: Content network
+    rol: The own network of a large content provider, where the video server is. It buys transit from Regional B; once it comes to the IXP it peers directly with regional networks.
+  ixp:
+    ad: IXP, Internet exchange point
+    rol: A point where many networks connect to each other. Peering is done here; with the hierarchy only it is shown faded.
+  uclar:
+    ad: Devices
+    rol: The home computer, the campus computer, the phone and the video server. The packet always leaves from home.
+  yol:
+    ad: This route
+    rol: The links the packet crosses, in order. Rust is a paid link, where the customer pays its provider; green is peering, with no payment.
+  hiyerarsi:
+    ad: Hierarchy only
+    rol: The route to the same destination without peering or the content network and with every link working. It is there to compare with this route.
+adimlar:
+  kurulum:
+    baslik: A network of networks
+    metin: The home computer, the campus computer, the phone and the video server are connected to different networks. The home connects to a service provider, the campus to its own network, the phone to a mobile operator; these are access networks. The video server sits in a content network. The Internet is not one network; it is made by connecting these networks to each other.
+  dogrudan:
+    baslik: If everyone connected to everyone
+    metin: Connecting these four networks directly would need 6 links; n networks need n times n minus 1 divided by 2. There are hundreds of thousands of access networks in the world; even 1000 networks would need 499500 links. This is why networks are connected in tiers, not directly.
+  hiyerarsi:
+    baslik: Customer and provider
+    metin: Access networks connect to regional networks, and regional networks to tier 1 networks. The lower network is the customer, the upper one the provider; the customer pays its provider for carrying its traffic. The packet goes from home to the phone through Access 1, Regional A, Tier 1 B, Regional B and Access 3; all 4 links are paid.
+  coklu:
+    baslik: Multihoming
+    metin: Regional A is connected to two tier 1 networks. The link between Regional A and Tier 1 B is broken; this time the packet goes up to Tier 1 A and crosses to Tier 1 B by peering. The route grows to 5 links, 4 paid and 1 peering. If Regional A had only one provider its customers would be cut off from the Internet.
+  ixp:
+    baslik: Peering at an IXP
+    metin: Regional A and Regional B peer at an IXP so that they do not pay a tier 1 network for the traffic between them. In peering the two networks do not pay each other. The packet now goes through Access 1, Regional A, Regional B and Access 3; 3 links, 2 paid and 1 peering. The packet never goes up to a tier 1 network.
+  icerik:
+    baslik: Content network
+    metin: This time the destination is the video server. With the hierarchy only the packet would cross 4 paid links; the faded band is that route. The content provider brings its own network to the IXP and peers directly with the regional networks. The packet crosses from Regional A to the content network through the IXP; 2 links, 1 paid and 1 peering.
+  ozet:
+    baslik: A structure with no center
+    metin: The Internet has no center. A dozen or so tier 1 networks and hundreds of thousands of lower tier networks connect to each other as customer, provider or peer. A network carries only the traffic of its own customers; this is why a packet first goes up, crosses at most one peering, then goes down. BGP chooses the routes between networks; it is covered in the network layer.
+---

@@ -1,0 +1,100 @@
+---
+baslik: Paket ve devre anahtarlama
+terim: Paket ve devre anahtarlama
+karsilik: Bir hattın kullanıcılar arasında paylaştırılmasının iki yolu
+tanim: Devre anahtarlamada veri gönderilmeden önce yol boyunca her hatta bir kanal ayrılır; konuşma bitene kadar o kanal yalnız bu konuşmanındır, hız sabittir, ama sessiz kalınan sürede kanal boşa gider. Paket anahtarlamada kanal ayrılmaz; mesaj paketlere bölünür, her paket hattın tamamını kullanır ve her yönlendirici paketin tamamını aldıktan sonra iletir. Hat o an veri gönderenler arasında paylaşıldığı için aynı hat çok daha fazla kullanıcıya yeter; karşılığında hat yoğunken paketler kuyrukta bekler.
+zorluk: orta
+sure: 11
+cozumluSoru:
+  soru: 640000 bitlik bir dosya devre anahtarlamalı bir ağda gönderiliyor. Bütün hatlar 1,536 Mbit/s ve 24 kanala bölünmüş; devrenin kurulumu 500 ms sürüyor. Dosya ne kadar sürede gider? Aynı dosya paket anahtarlamayla, boş bir hattın tamamı kullanılarak tek hattan gönderilseydi ne kadar sürerdi?
+  adimlar:
+    - Bir kanalın hızı hattın hızı bölü kanal sayısıdır, 1536 kbit/s bölü 24, yani 64 kbit/s.
+    - Dosya bu kanaldan 640000 bölü 64000, yani 10 s'de gider.
+    - Kurulum da eklenince 10 artı 0,5, yani 10,5 s olur. Devrede hız hat sayısına bağlı değildir; her hatta aynı kanal ayrılmıştır.
+    - Paket anahtarlamada dosya hattın tamamını kullanır; 640000 bölü 1536000, yaklaşık 0,42 s.
+  cevap: Devre anahtarlamayla 10,5 s, boş hatta paket anahtarlamayla yaklaşık 0,42 s. Devre, hatta başka konuşma olmasa da yalnız kendi kanalını kullanır. Deneyde paket sayısını değiştirip hat sayısıyla birlikte süreye nasıl etki ettiğini görebilirsin.
+sorular:
+  - soru: 1 Mbit'lik bir mesaj 5 pakete bölünüyor ve her biri 1 Mbit/s olan 4 hattan geçiyor. Yönlendiriciler depola ve ilet ile çalışıyor. Mesajın tamamı ne kadar sürede varır?
+    secenekler:
+      - 0,8 s
+      - 1,6 s
+      - 4 s
+      - 5 s
+    dogru: 1
+    aciklama: Bir paket 200 kbit, bir hattan 0,2 s'de geçer. Toplam süre hat sayısı artı paket sayısı eksi 1 çarpı 0,2 s, yani 8 çarpı 0,2, 1,6 s.
+  - soru: Devre anahtarlamalı bir hat 2 Mbit/s ve 32 kanala bölünmüş. Bir konuşmanın kanalı hangi hızla veri taşır?
+    secenekler:
+      - 32 kbit/s
+      - 62,5 kbit/s
+      - 2 Mbit/s
+      - Hatta kaç konuşma olduğuna göre değişir
+    dogru: 1
+    aciklama: Hat kanallara eşit bölünür; 2000 kbit/s bölü 32, 62,5 kbit/s. Öteki kanallar boş olsa da konuşma yalnız kendi kanalını kullanır.
+  - soru: Paket anahtarlama aynı hatla devre anahtarlamadan daha çok kullanıcıya nasıl hizmet edebilir?
+    secenekler:
+      - Paketleri sıkıştırarak
+      - Kullanıcıların hepsi aynı anda veri göndermediği için hattı o an gönderenler paylaşır
+      - Her kullanıcıya daha dar bir kanal ayırarak
+      - Kurulum süresini kısaltarak
+    dogru: 1
+    aciklama: Kullanıcılar zamanın çoğunda sessizdir. Hat yalnız o an veri gönderenler arasında paylaşıldığı için, aynı anda kanal sayısından fazla kullanıcının etkin olma olasılığı küçük kaldıkça çok daha fazla kullanıcı kabul edilebilir.
+  - soru: Devre anahtarlamalı bir telefon konuşmasında iki taraf bir süre susuyor. Ayrılmış kanallar ne olur?
+    secenekler:
+      - Başka bir konuşmaya verilir
+      - Konuşma bitene kadar ayrılmış kalır ve boşa gider
+      - Hattın hızı artar
+      - Devre kendiliğinden kapanır
+    dogru: 1
+    aciklama: Devre kurulunca kanallar konuşma bitene kadar bu konuşmanındır. Sessiz geçen sürede de kimse onları kullanamaz; devre anahtarlamanın bedeli budur.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking, A Top-Down Approach, 8. baskı
+    bolum: '1.3.1'
+    baslik: Packet Switching
+  - eser: Kurose ve Ross, Computer Networking, A Top-Down Approach, 8. baskı
+    bolum: '1.3.2'
+    baslik: Circuit Switching
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '2.6.5'
+    baslik: Switching
+cihazlar:
+  kaynak:
+    ad: Gönderen, A
+    rol: 1 Mbit'lik mesajı gönderen bilgisayar. Altındaki kutu henüz gönderilmemiş kısmı gösterir. Deneyde paket sayısını, kullanıcı sayısını ve etkin olma oranını buradan değiştirebilirsin.
+  hedef:
+    ad: Alıcı, B
+    rol: Mesajı alan bilgisayar. Altındaki kutu alınan kısmı gösterir; pakette her varan paket bir parça doldurur.
+  yonlendiriciler:
+    ad: Yönlendiriciler
+    rol: Yol üstündeki iki cihaz. Devrede ayrılmış kanalı bir sonraki hattın kanalına bağlarlar. Pakette gelen paketi tampona alır, tamamı gelince sonraki hatta iletirler; altlarındaki çubuk tamponun dolmasını gösterir.
+  hatlar:
+    ad: Hatlar
+    rol: Üç hat, her biri 1 Mbit/s. Devrede her hat 10 kanala bölünür; renkli kanal bizim konuşmamızın, gri kanallar başka konuşmaların, kesikli olanlar ayrılmış ama sessizdir. Pakette hat tek bir şerittir.
+  sure-devre:
+    ad: Devre anahtarlama süresi
+    rol: Kurulum ve veri birlikte. Paket sayısından etkilenmez; hız kanalın hızıyla sınırlıdır.
+  sure-paket:
+    ad: Paket anahtarlama süresi
+    rol: Hat sayısı artı paket sayısı eksi 1 çarpı bir paketin bir hattan geçme süresi. İki çubuk aynı ölçekle çizilir.
+  dagilim:
+    ad: Etkin kullanıcıların dağılımı
+    rol: Aynı anda kaç kullanıcının etkin olduğunun olasılıkları. Kesikli çizgi kanal sayısıdır; sağındaki kırmızı çubuklar hattın yetmediği anlardır.
+adimlar:
+  kurulum:
+    baslik: Bir hat, çok kullanıcı
+    metin: A, iki yönlendirici üzerinden B'ye 1 Mbit'lik bir mesaj gönderecek. Yolda üç hat var, her biri 1 Mbit/s. Bu hatları başka kullanıcılar da kullanıyor. Ağ bir hattı kullanıcılar arasında iki yolla paylaştırabilir, devre anahtarlama ve paket anahtarlama.
+  kur:
+    baslik: Devrenin kurulumu
+    metin: Devre anahtarlamada her hat 10 kanala bölünür, her kanal 100 kbit/s. Veri göndermeden önce bir kurulum sinyali yol boyunca gider ve her hatta bir kanal ayırır; B hazır olunca onay geri döner. Kurulum 0,5 s sürer. Gri kanallar başka konuşmalarındır, kesikli olanlar ayrılmış ama o an sessizdir. Eski telefon şebekesi böyle çalışırdı.
+  devre:
+    baslik: Devre anahtarlama
+    metin: Kanallar ayrıldı, veri 100 kbit/s ile akar. 1 Mbit bölü 100 kbit/s, 10 s; kurulumla birlikte 10,5 s. Hatlarda boş kanallar olduğu halde konuşmamız yalnız kendi kanalını kullanabilir. Sessiz kanallar da kimseye verilmez. Karşılığında hız sabittir ve yolda bekleme olmaz.
+  paket:
+    baslik: Paket anahtarlama, 4 paket
+    metin: Paket anahtarlamada kanal ayrılmaz. Mesaj 4 pakete bölünür, her biri 250 kbit; paket hattın tamamını kullanır ve bir hattan 0,25 s'de geçer. Her yönlendirici paketin tamamını tampona alıp sonra iletir; buna depola ve ilet denir. İlk paket Y1'den Y2'ye giderken ikinci paket A'dan Y1'e gider. Toplam 3 artı 4 eksi 1 çarpı 0,25, yani 1,5 s. Mesaj bölünmeseydi 3 hat çarpı 1 s, 3 s sürerdi.
+  dagilim:
+    baslik: Hattı kaç kullanıcı paylaşabilir
+    metin: 35 kullanıcı var; her biri zamanın %10'unda veri gönderir ve o anda 100 kbit/s ister. Devre anahtarlama her kullanıcıya bir kanal ayırır, 10 kanal olduğu için yalnız 10 kullanıcı bağlanabilir. Paket anahtarlama 35 kullanıcının hepsini kabul eder. Çubuklar aynı anda kaç kullanıcının etkin olduğunu gösterir. 10'dan fazlasının aynı anda etkin olma olasılığı yaklaşık %0,04; yalnız o anlarda paketler kuyrukta bekler.
+  ozet:
+    baslik: Hangisi seçilir
+    metin: Devre anahtarlama sabit hız ve beklemesiz iletim verir, ama kurulum ister ve kullanılmayan kanalı boşa harcar. Paket anahtarlama hattı o an veri gönderenler arasında paylaştırır ve aynı hatla çok daha fazla kullanıcıya hizmet eder; hat yoğunken paketler kuyrukta bekler, kuyruk dolarsa düşer. İnternet paket anahtarlamalıdır. Kuyrukta geçen süre ve öteki gecikmeler bir sonraki konunun, gecikme türlerinin konusudur.
+---

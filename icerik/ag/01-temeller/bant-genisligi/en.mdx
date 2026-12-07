@@ -1,0 +1,97 @@
+---
+baslik: Bandwidth, data rate and delay
+terim: Bandwidth and latency
+karsilik: how much a link carries and how long a bit travels
+tanim: The speed of a link is the number of bits it can put on the line per second; in networking this is often called bandwidth. In the physical layer the same word means the range of frequencies a channel passes, measured in Hz. The time a message takes to arrive has two parts. The transmission delay is the sender putting all the bits on the line, the size of the message divided by the speed of the link. The propagation delay is one bit crossing the path, the length of the path divided by the speed of the signal. The size of the message divided by the total time gives the effective data rate.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: On the two links of this page, the satellite at 50 Mbit/s and 240 ms and the fiber at 10 Mbit/s and 10 ms, how many bits must the message have for both to finish at the same time?
+  adimlar:
+    - Let the message be x bits. A link that carries R Mbit per second puts R times 1000 bits on the line every millisecond; the transmission takes x divided by R times 1000 ms.
+    - The total time is 240 plus x divided by 50000 ms over the satellite and 10 plus x divided by 10000 ms over the fiber.
+    - Set them equal. x divided by 10000 minus x divided by 50000, that is x times 4 divided by 50000, equals 230 ms.
+    - x equals 230 times 12500, that is 2875000 bits. This is about 359 KB.
+  cevap: 2875000 bits, about 359 KB. Below that the fiber is ahead, above it the satellite. In the experiment, click A and pick 10 KB; the fiber finishes at 18 ms and the satellite at 241.6 ms. With 1 MB the satellite is ahead at 400 ms.
+sorular:
+  - soru: A message of 1 MB, that is 8 Mbit, goes over a fiber line 1000 km long at 100 Mbit/s. Light travels 200000 km per second in glass. At how many ms does the last bit arrive?
+    secenekler:
+      - 5 ms
+      - 80 ms
+      - 85 ms
+      - 800 ms
+    dogru: 2
+    aciklama: The transmission is 8 Mbit divided by 100 Mbit/s, 80 ms. The propagation is 1000 km divided by 200000 km/s, 5 ms. The last bit sets off when the transmission ends and arrives one propagation delay later, at 85 ms.
+  - soru: If the satellite link goes from 50 Mbit/s to 100 Mbit/s, which one does not change?
+    secenekler:
+      - The transmission delay
+      - The propagation delay
+      - The effective data rate
+      - The number of bits that can be on the path at once
+    dogru: 1
+    aciklama: The propagation delay depends on the length of the path and the speed of the signal; the signal still travels 72000 km and takes 240 ms. The speed only changes how often bits are put on the line.
+  - soru: A satellite link runs at 50 Mbit/s with a propagation delay of 240 ms. At most how many bits can be on the path at once?
+    secenekler:
+      - 210 kbit
+      - 240 kbit
+      - 12 Mbit
+      - 50 Mbit
+    dogru: 2
+    aciklama: The sender puts out 50 Mbit every second and the first bit arrives 0.24 seconds later. What was sent in that time, 50 Mbit times 0.24, 12 Mbit, is on the path. This product is called the bandwidth-delay product.
+  - soru: In a game every move goes out as a small packet of a few hundred bytes. What mostly decides how long the packet takes to arrive?
+    secenekler:
+      - The speed of the link
+      - The propagation delay
+      - The size of the packet
+      - The bandwidth-delay product of the link
+    dogru: 1
+    aciklama: The transmission of a small packet ends in far less than a millisecond; what is left is the time on the path. On this page even the 10 KB message is put on the 100 Mbit/s satellite link in 0.8 ms but arrives 240 ms later.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking, A Top-Down Approach, 8th edition
+    bolum: '1.4'
+    baslik: Delay, Loss, and Throughput in Packet-Switched Networks
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '3.6'
+    baslik: Performance
+cihazlar:
+  a:
+    ad: Computer A
+    rol: The sending side. It sends the same message over both links at the same time. In the experiment you can change the size of the message.
+  b:
+    ad: Computer B
+    rol: The receiving side. The message is complete when its last bit arrives.
+  uydu:
+    ad: Satellite
+    rol: A communication satellite 36000 km above the ground that turns with the Earth, so it stays fixed in the sky. The signal goes up from A to the satellite and down to B. In the experiment you can change the speed of the link.
+  hat-uydu:
+    ad: Satellite link
+    rol: The signal travels through the air at the speed of light, 300000 km per second; the path is 72000 km, so the propagation delay is 240 ms. In the experiment you can change the speed of the link.
+  hat-fiber:
+    ad: Fiber line
+    rol: A fiber optic cable 2000 km long. Light travels about 200000 km per second inside the glass; the propagation delay is 10 ms. In the experiment you can change the speed of the link.
+adimlar:
+  kurulum:
+    baslik: One message, two links
+    metin: A is going to send B a message of 1 MB; that is 8 Mbit. The satellite link carries 50 Mbit per second, but the signal goes up to a satellite 36000 km high and comes back down. The fiber line carries 10 Mbit per second and is 2000 km long. The message sets off on both links at the same time. The timeline below shows, for each link, when A sends and when B receives.
+  olay1:
+    baslik: 'Fiber: first bit arrived'
+    metin: On the fiber line the first bit reached B after 10 ms. Light travels about 200000 km per second inside glass and the line is 2000 km. This is the propagation delay; it stays the same whatever the speed of the link. A is still putting bits on this link; 7.9 Mbit are left to send.
+  olay2:
+    baslik: 'Satellite: transmission done'
+    metin: The satellite carries 50 Mbit per second, so A puts the last of the 8 Mbit on the line at 160 ms. This is the transmission delay, the size of the message divided by the speed of the link. The first bit has not reached B yet; the whole message is on the way right now. 12 Mbit fit on this path at once, the speed times the propagation delay; this is called the bandwidth-delay product.
+  olay3:
+    baslik: 'Satellite: first bit arrived'
+    metin: On the satellite path the first bit reached B after 240 ms. The signal goes 36000 km up and 36000 km down and travels through the air at 300000 km per second. A wait 24 times longer than on the fiber; however fast the link is, this time does not get shorter.
+  olay4:
+    baslik: 'Satellite: message complete'
+    metin: The last bit reached B at 400 ms, 240 ms of propagation plus 160 ms of transmission. On the fiber the message is not complete yet; A is still sending there.
+  olay5:
+    baslik: 'Fiber: transmission done'
+    metin: The fiber carries 10 Mbit per second, so A puts the last bit on the line only at 800 ms. Right now 100 kbit are on the way, the speed times the propagation delay; the bits before them have reached B. A short path fills and empties quickly.
+  olay6:
+    baslik: 'Fiber: message complete'
+    metin: The last bit reached B at 810 ms, 10 ms of propagation plus 800 ms of transmission. 410 ms after the satellite.
+  sonuc:
+    baslik: Effective data rate
+    metin: The message took 400 ms over the satellite and 810 ms over the fiber. The size of the message divided by the total time gives the effective data rate, 20 Mbit/s on the satellite and 9.9 Mbit/s on the fiber. Both stay below the speed of the link, because no bit reaches B during the propagation delay. The satellite is ahead despite its long delay, because the message is large and the transmission time dominates. In the experiment, click A and pick 10 KB and the fiber gets ahead.
+---

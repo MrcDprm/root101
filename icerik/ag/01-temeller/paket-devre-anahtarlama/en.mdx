@@ -1,0 +1,100 @@
+---
+baslik: Packet and circuit switching
+terim: Packet and circuit switching
+karsilik: the two ways of sharing a link between users
+tanim: In circuit switching a channel is reserved on every link along the path before any data is sent; until the call ends that channel belongs only to this call and the rate is fixed, but the channel is wasted while the call is silent. In packet switching nothing is reserved; the message is split into packets, each packet uses the whole link and each router forwards a packet only after it has all of it. Because the link is shared by whoever is sending at the moment, the same link serves many more users; in return packets wait in a queue when the link is busy.
+zorluk: orta
+sure: 11
+cozumluSoru:
+  soru: A file of 640000 bits is sent over a circuit-switched network. All links are 1.536 Mbit/s and split into 24 channels; setting up the circuit takes 500 ms. How long does the file take? How long would it take with packet switching over a single idle link, using all of it?
+  adimlar:
+    - The rate of a channel is the link rate divided by the number of channels, 1536 kbit/s divided by 24, that is 64 kbit/s.
+    - The file goes through this channel in 640000 divided by 64000, that is 10 s.
+    - Adding the setup gives 10 plus 0.5, that is 10.5 s. In a circuit the rate does not depend on the number of links; the same channel is reserved on each.
+    - With packet switching the file uses the whole link; 640000 divided by 1536000, about 0.42 s.
+  cevap: 10.5 s with circuit switching, about 0.42 s with packet switching on an idle link. The circuit uses only its own channel even when there is no other call on the link. In the experiment you can change the number of packets and see how it works together with the number of links.
+sorular:
+  - soru: A 1 Mbit message is split into 5 packets and crosses 4 links of 1 Mbit/s each. The routers work with store and forward. How long until the whole message arrives?
+    secenekler:
+      - 0.8 s
+      - 1.6 s
+      - 4 s
+      - 5 s
+    dogru: 1
+    aciklama: A packet is 200 kbit and crosses a link in 0.2 s. The total is the number of links plus the number of packets minus 1 times 0.2 s, that is 8 times 0.2, 1.6 s.
+  - soru: A circuit-switched link is 2 Mbit/s and split into 32 channels. At what rate does the channel of one call carry data?
+    secenekler:
+      - 32 kbit/s
+      - 62.5 kbit/s
+      - 2 Mbit/s
+      - It depends on how many calls are on the link
+    dogru: 1
+    aciklama: The link is split into equal channels; 2000 kbit/s divided by 32, 62.5 kbit/s. Even when the other channels are idle the call uses only its own.
+  - soru: How can packet switching serve more users than circuit switching with the same link?
+    secenekler:
+      - By compressing the packets
+      - Users do not all send at once, so the link is shared by those sending at the moment
+      - By giving each user a narrower channel
+      - By shortening the setup
+    dogru: 1
+    aciklama: Users are silent most of the time. Because the link is shared only by those sending at the moment, many more users can be accepted as long as the chance of more users than channels being active at once stays small.
+  - soru: In a circuit-switched phone call both sides stay silent for a while. What happens to the reserved channels?
+    secenekler:
+      - They are given to another call
+      - They stay reserved until the call ends and are wasted
+      - The rate of the link goes up
+      - The circuit closes by itself
+    dogru: 1
+    aciklama: Once the circuit is set up the channels belong to this call until it ends. Nobody can use them during the silence either; that is the cost of circuit switching.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking, A Top-Down Approach, 8th edition
+    bolum: '1.3.1'
+    baslik: Packet Switching
+  - eser: Kurose and Ross, Computer Networking, A Top-Down Approach, 8th edition
+    bolum: '1.3.2'
+    baslik: Circuit Switching
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '2.6.5'
+    baslik: Switching
+cihazlar:
+  kaynak:
+    ad: Sender, A
+    rol: The computer that sends the 1 Mbit message. The box under it shows the part not yet sent. In the experiment you can change the number of packets, the number of users and how often they are active here.
+  hedef:
+    ad: Receiver, B
+    rol: The computer that gets the message. The box under it shows the part received; with packets each arriving packet fills one part.
+  yonlendiriciler:
+    ad: Routers
+    rol: The two devices on the path. In a circuit they connect the reserved channel to the channel of the next link. With packets they take an arriving packet into a buffer and forward it to the next link once all of it is in; the bar under each shows the buffer filling.
+  hatlar:
+    ad: Links
+    rol: Three links of 1 Mbit/s each. In a circuit each link is split into 10 channels; the colored channel is our call, the gray ones are other calls and the dashed ones are reserved but silent. With packets the link is a single lane.
+  sure-devre:
+    ad: Circuit switching time
+    rol: Setup and data together. The number of packets does not change it; the rate is limited by the rate of the channel.
+  sure-paket:
+    ad: Packet switching time
+    rol: The number of links plus the number of packets minus 1, times the time a packet needs to cross a link. Both bars are drawn on the same scale.
+  dagilim:
+    ad: Distribution of active users
+    rol: The chances of how many users are active at the same time. The dashed line is the number of channels; the red bars to its right are the moments the link falls short.
+adimlar:
+  kurulum:
+    baslik: One link, many users
+    metin: A will send a 1 Mbit message to B through two routers. There are three links on the way, 1 Mbit/s each. Other users use these links too. A network can share a link between users in two ways, circuit switching and packet switching.
+  kur:
+    baslik: Setting up the circuit
+    metin: In circuit switching each link is split into 10 channels of 100 kbit/s each. Before any data is sent a setup signal travels along the path and reserves a channel on each link; once B is ready an ack comes back. The setup takes 0.5 s. The gray channels belong to other calls, the dashed ones are reserved but silent at the moment. The old telephone network worked this way.
+  devre:
+    baslik: Circuit switching
+    metin: The channels are reserved and the data flows at 100 kbit/s. 1 Mbit divided by 100 kbit/s is 10 s; with the setup, 10.5 s. Although there are idle channels on the links, our call can use only its own. Silent channels are not given to anyone either. In return the rate is fixed and there is no waiting on the way.
+  paket:
+    baslik: Packet switching, 4 packets
+    metin: In packet switching nothing is reserved. The message is split into 4 packets of 250 kbit each; a packet uses the whole link and crosses it in 0.25 s. Each router takes the whole packet into its buffer and then forwards it; this is called store and forward. While the first packet goes from R1 to R2, the second goes from A to R1. In total 3 plus 4 minus 1 times 0.25, that is 1.5 s. Without splitting it would take 3 links times 1 s, 3 s.
+  dagilim:
+    baslik: How many users can share the link
+    metin: There are 35 users; each sends data 10% of the time and then wants 100 kbit/s. Circuit switching gives each user a channel, and with 10 channels only 10 users can connect. Packet switching accepts all 35. The bars show how many users are active at once. The chance that more than 10 are active at the same time is about 0.04%; only at those moments do packets wait in a queue.
+  ozet:
+    baslik: Which one is chosen
+    metin: Circuit switching gives a fixed rate and no waiting, but needs a setup and wastes the channel when it is not used. Packet switching shares the link between those sending at the moment and serves many more users with the same link; when the link is busy packets wait in a queue, and if the queue is full they are dropped. The Internet is packet switched. The time spent in queues and the other delays are the subject of the next topic, types of delay.
+---

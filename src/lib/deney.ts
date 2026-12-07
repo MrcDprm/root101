@@ -584,6 +584,9 @@ export function renderPart(part: TextPart, templates: Readonly<Record<string, st
   return template.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
 }
 
+// Deney metinlerindeki ondalık sayılar noktayla gelir, 62.5 gibi; Türkçede ayırıcı virgüldür.
+export const localNumbers = (text: string, lang: 'tr' | 'en') => (lang === 'tr' ? text.replace(/(\d)\.(\d)/g, '$1,$2') : text);
+
 export const renderText = (text: LabText, templates: Readonly<Record<string, string>>, names: Readonly<Record<string, string>>, and: string) => ({
   baslik: renderPart(text.title, templates, names, and),
   metin: text.body.map((b) => renderPart(b, templates, names, and)).join(' '),

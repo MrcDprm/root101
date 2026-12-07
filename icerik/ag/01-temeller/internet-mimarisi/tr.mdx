@@ -1,0 +1,102 @@
+---
+baslik: İnternet mimarisi
+terim: İnternet mimarisi
+karsilik: Ağların ağı; erişim, bölgesel ve 1. kademe ağların, IXP'lerin ve içerik ağlarının birbirine bağlanışı
+tanim: İnternet tek bir ağ değil, birbirine bağlı yüz binlerce ağdır. Kullanıcı bir erişim ağına bağlanır. Erişim ağları bölgesel ağlardan, bölgesel ağlar dünyanın her yerine ulaşan 1. kademe ağlardan geçiş hizmeti satın alır; alttaki müşteri, üstteki sağlayıcıdır ve müşteri sağlayıcısına öder. Aynı düzeydeki ağlar aralarındaki trafiği ücretsiz taşımak için eşleşir; bu çoğu zaman birçok ağın bir araya geldiği IXP'lerde yapılır. Büyük içerik sağlayıcıları da kendi ağlarını kurup kullanıcılara üst kademeye çıkmadan ulaşır.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: Bölgesel A, Bölgesel B'ye ayda ortalama 2000 Mbit/s trafik gönderiyor ve bu trafik 1. kademe sağlayıcısından geçiyor. Varsayalım ki sağlayıcı ayda Mbit/s başına 0,5 dolar alıyor. Bölgesel A, Bölgesel B ile bir IXP'de eşleşirse IXP'ye ayda 300 dolar ödeyecek. Eşleşme ayda ne kadar kazandırır?
+  adimlar:
+    - Bu trafik sağlayıcıdan geçtiğinde ücret 2000 çarpı 0,5, yani ayda 1000 dolardır.
+    - Eşleşmede iki ağ birbirine ücret ödemez; yalnız IXP'deki bağlantının bedeli kalır, ayda 300 dolar.
+    - Kazanç 1000 eksi 300, ayda 700 dolardır.
+  cevap: Ayda 700 dolar. Paranın yanında yol da kısalır; paket 1. kademe ağa çıkmadan Bölgesel B'ye geçer. Deneyde yapıyı IXP eşleşmesine çevirip bağlantı sayısının nasıl değiştiğini görebilirsin.
+sorular:
+  - soru: 10 ağın her biri ötekilerin hepsine doğrudan bir hatla bağlanacak. Kaç hat gerekir?
+    secenekler:
+      - '10'
+      - '20'
+      - '45'
+      - '90'
+    dogru: 2
+    aciklama: Her hat iki ağı bağlar; n ağ için n çarpı n eksi 1 bölü 2 hat gerekir. 10 çarpı 9 bölü 2, 45. Ağ sayısı büyüdükçe bu sayı hızla büyüdüğü için ağlar hiyerarşiyle bağlanır.
+  - soru: Bir IXP nedir?
+    secenekler:
+      - Dünyanın her yerine ulaşan büyük bir ağ
+      - Birçok ağın aynı yerde birbirine bağlanıp trafik değiştirdiği nokta
+      - Evdeki bilgisayarı internete bağlayan ağ
+      - Video gibi içerikleri saklayan sunucu
+    dogru: 1
+    aciklama: IXP, internet değişim noktasıdır. Ağlar burada birbirine bağlanır ve çoğu zaman eşleşerek aralarındaki trafiği sağlayıcıya ödemeden taşır.
+  - soru: Bölgesel A, iki 1. kademe ağın müşterisidir. Bunun yararı nedir?
+    secenekler:
+      - Trafiği iki kat hızlı taşır
+      - Sağlayıcılara hiç ödeme yapmaz
+      - Bir sağlayıcıyla bağlantısı koparsa öteki üzerinden internete ulaşmaya devam eder
+      - 1. kademe ağ olur
+    dogru: 2
+    aciklama: Buna çoklu bağlantı denir. Bir bağlantı ya da sağlayıcı arızalandığında müşterilerin trafiği öteki sağlayıcıdan geçer; karşılığında iki sağlayıcıya da ödenir.
+  - soru: Bölgesel A, 1. kademe A ve 1. kademe B'nin müşterisidir. 1. kademe A'dan 1. kademe B'ye giden trafiği kendi üzerinden taşır mı?
+    secenekler:
+      - Evet, yol daha kısaysa taşır
+      - Hayır; iki sağlayıcısı arasında trafik taşırsa bu trafik için ikisine de öder ve hiç kazanmaz
+      - Evet, 1. kademe ağlar ona öder
+      - Yalnız IXP'de taşır
+    dogru: 1
+    aciklama: Bir ağ yalnız kendi müşterilerinin trafiğini taşır. Sağlayıcıdan gelen trafiği başka bir sağlayıcıya ya da eşe aktarmaz; bu yüzden paketin yolu önce yukarı çıkar, en çok bir eşleşmeden geçer, sonra yalnız aşağı iner.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking, A Top-Down Approach, 8. baskı
+    bolum: '1.3.3'
+    baslik: A Network of Networks
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '1.5.1'
+    baslik: The Internet
+cihazlar:
+  kademe1:
+    ad: 1. kademe ağlar
+    rol: Dünyanın her yerine ulaşan en üst ağlar. Kimseye geçiş ücreti ödemezler, birbirleriyle eşleşirler. Deneyde hedefi, yapıyı ve kopan bağlantıyı buradan değiştirebilirsin.
+  bolgesel:
+    ad: Bölgesel ağlar
+    rol: Bir ülkeyi ya da bölgeyi kapsayan ağlar. Erişim ağlarına geçiş satar, 1. kademe ağlardan geçiş satın alır. Bölgesel A iki 1. kademe ağa bağlıdır.
+  erisim:
+    ad: Erişim ağları
+    rol: Kullanıcıyı internete bağlayan ilk ağlar; evin servis sağlayıcısı, kampüs ağı ve mobil operatör. Bölgesel ağların müşterisidirler.
+  icerik:
+    ad: İçerik ağı
+    rol: Büyük bir içerik sağlayıcısının kendi ağı, video sunucusu burada. Bölgesel B'den geçiş satın alır; IXP'ye gelince bölgesel ağlarla doğrudan eşleşir.
+  ixp:
+    ad: IXP, internet değişim noktası
+    rol: Birçok ağın aynı yerde birbirine bağlandığı nokta. Eşleşmeler burada yapılır; yalnız hiyerarşide soluk görünür.
+  uclar:
+    ad: Cihazlar
+    rol: Evdeki bilgisayar, kampüsteki bilgisayar, telefon ve video sunucusu. Paket her zaman evden çıkar.
+  yol:
+    ad: Bu yol
+    rol: Paketin geçtiği bağlantılar sırayla. Pas rengi ücretli bağlantıdır, müşteri sağlayıcısına öder; yeşil eşleşmedir, ücret yoktur.
+  hiyerarsi:
+    ad: Yalnız hiyerarşi
+    rol: Aynı hedefe, eşleşme ve içerik ağı olmadan, bütün bağlantılar sağlamken gidilen yol. Bu yolla karşılaştırmak içindir.
+adimlar:
+  kurulum:
+    baslik: Ağların ağı
+    metin: Evdeki bilgisayar, kampüsteki bilgisayar, telefon ve video sunucusu ayrı ağlara bağlı. Ev bir servis sağlayıcısına, kampüs kendi ağına, telefon bir mobil operatöre bağlanır; bunlar erişim ağlarıdır. Video sunucusu bir içerik ağında durur. İnternet tek bir ağ değildir; bu ağların birbirine bağlanmasıyla oluşur.
+  dogrudan:
+    baslik: Herkes herkese bağlansa
+    metin: Bu dört ağ birbirine doğrudan bağlansaydı 6 hat gerekirdi; n ağ için n çarpı n eksi 1 bölü 2. Dünyada yüz binlerce erişim ağı var; yalnız 1000 ağ için bile 499500 hat gerekirdi. Bu yüzden ağlar doğrudan değil, kademeler halinde bağlanır.
+  hiyerarsi:
+    baslik: Müşteri ve sağlayıcı
+    metin: Erişim ağları bölgesel ağlara, bölgesel ağlar 1. kademe ağlara bağlanır. Alttaki ağ müşteri, üstteki sağlayıcıdır; müşteri trafiği taşındığı için sağlayıcısına öder. Paket evden telefona Erişim 1, Bölgesel A, 1. kademe B, Bölgesel B ve Erişim 3 üzerinden gider; 4 bağlantının hepsi ücretli.
+  coklu:
+    baslik: Çoklu bağlantı
+    metin: Bölgesel A iki 1. kademe ağa bağlıdır. Bölgesel A ile 1. kademe B arasındaki bağlantı koptu; paket bu kez 1. kademe A'ya çıkar ve eşleşmeyle 1. kademe B'ye geçer. Yol 5 bağlantıya uzar, 4'ü ücretli, 1'i eşleşme. Bölgesel A tek sağlayıcıya bağlı olsaydı müşterileri internetten koparlardı.
+  ixp:
+    baslik: IXP'de eşleşme
+    metin: Bölgesel A ile Bölgesel B aralarındaki trafik için 1. kademe ağa ödememek üzere bir IXP'de eşleşir. Eşleşmede iki ağ birbirine ödemez. Paket artık Erişim 1, Bölgesel A, Bölgesel B ve Erişim 3 üzerinden gider; 3 bağlantı, 2'si ücretli, 1'i eşleşme. Paket 1. kademe ağlara hiç çıkmaz.
+  icerik:
+    baslik: İçerik ağı
+    metin: Hedef bu kez video sunucusu. Yalnız hiyerarşide paket 4 ücretli bağlantıdan geçerdi; soluk şerit o yoldur. İçerik sağlayıcısı kendi ağını IXP'ye getirip bölgesel ağlarla doğrudan eşleşir. Paket Bölgesel A'dan IXP üzerinden içerik ağına geçer; 2 bağlantı, 1'i ücretli, 1'i eşleşme.
+  ozet:
+    baslik: Merkezi olmayan bir yapı
+    metin: İnternetin merkezi yoktur. Bir düzine kadar 1. kademe ağ ve yüz binlerce alt kademe ağ birbirine müşteri, sağlayıcı ya da eş olarak bağlanır. Bir ağ yalnız kendi müşterilerinin trafiğini taşır; bu yüzden paket önce yukarı çıkar, en çok bir eşleşmeden geçer, sonra aşağı iner. Ağlar arasındaki yolları BGP seçer; ağ katmanında ayrıca anlatılır.
+---

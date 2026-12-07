@@ -1,0 +1,131 @@
+---
+baslik: Ağ türleri
+terim: PAN, LAN, MAN, WAN
+karsilik: Kapsadığı alana göre ağlar
+tanim: Ağlar kapsadıkları alana göre adlandırılır. Kişisel alan ağı, PAN, bir kişinin çevresindeki birkaç metredir. Yerel ağ, LAN, bir evi, binayı ya da kampüsü kaplar ve sahibi orayı kullananlardır. Şehir ağı, MAN, bir şehrin ağlarını birbirine bağlar ve çoğu zaman bir servis sağlayıcının elindedir. Geniş alan ağı, WAN, şehirleri ve ülkeleri bağlar; hatlarını operatörler işletir. İnternet bu ağların birbirine bağlanmasıyla oluşur.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Telefon Ankara'daki bir veri merkezinde duran sunucuya mesaj gönderiyor. Paket hangi ağlardan geçer, her birinin sahibi kimdir ve ışık bu yolu ne kadar sürede alır?
+  adimlar:
+    - Telefon paketi Wi-Fi ile evdeki yönlendiriciye verir. Bu evin LAN'ı, sahibi evdekiler; yaklaşık 12 m.
+    - Yönlendirici paketi servis sağlayıcının şehir halkasına verir. Bu MAN, sahibi servis sağlayıcı; yaklaşık 24 km.
+    - Paket şehirden çıkıp operatörün omurgasıyla Ankara'ya gider. Bu WAN, sahibi operatör; yaklaşık 450 km.
+    - Veri merkezinin LAN'ı paketi sunucuya iletir; yaklaşık 200 m. Toplam yaklaşık 474 km.
+    - Işık fiberde saniyede yaklaşık 200000 km gider; 474 km yaklaşık 2,37 ms sürer.
+  cevap: Paket dört ağdan geçer, LAN, MAN, WAN ve yine LAN; dördünün sahibi de farklıdır. Yayılma toplam yaklaşık 2,37 ms, bunun 2,25 ms'si omurgada geçer. Deneyde Hedef'e tıklayıp Ankara sunucusunu seçerek bu yolu görebilirsin.
+sorular:
+  - soru: Akıllı saat bildirimleri telefondan Bluetooth ile alıyor. Bu bağlantı hangi ağ türüdür?
+    secenekler:
+      - PAN
+      - LAN
+      - MAN
+      - WAN
+    dogru: 0
+    aciklama: Saat ile telefon aynı kişinin üstünde, birkaç metre içinde ve Bluetooth ile bağlı; bu kişisel alan ağıdır.
+  - soru: Bir üniversitenin kampüsündeki bütün binalar üniversitenin kendi kablolarıyla birbirine bağlı. Bu ağ hangi türdür?
+    secenekler:
+      - PAN
+      - LAN
+      - MAN
+      - WAN
+    dogru: 1
+    aciklama: Ağ tek bir kurumun alanını kaplıyor ve sahibi o kurum. Birkaç bina olsa da bu bir yerel ağdır; kampüs ağına çoğu zaman LAN denir.
+  - soru: Evdeki dizüstünden aynı evdeki yazıcıya baskı gönderiliyor. Paket servis sağlayıcının ağına çıkar mı?
+    secenekler:
+      - Evet, her paket önce servis sağlayıcıya gider
+      - Hayır, yönlendirici paketi evin içinde yazıcıya iletir
+      - Yalnız yazıcı Wi-Fi ile bağlıysa çıkar
+      - Yalnız ilk paket çıkar
+    dogru: 1
+    aciklama: Kaynak ve hedef aynı LAN'da. Yönlendirici paketi doğrudan yazıcıya iletir; dışarıya giden hatta vermesi gerekmez. Deneyde hedefi yazıcı yaparsan yol tek ağda kalır.
+  - soru: İstanbul ile Frankfurt arasındaki omurga fiberi yaklaşık 2500 km. Işık fiberde saniyede 200000 km gider. Yayılma gecikmesi ne kadardır?
+    secenekler:
+      - 1,25 ms
+      - 12,5 ms
+      - 125 ms
+      - 2,5 s
+    dogru: 1
+    aciklama: 2500 km bölü 200000 km/s, 0,0125 s, yani 12,5 ms. Ev ağının ve şehir ağının süresi bunun yanında çok küçük kalır.
+kaynaklar:
+  - eser: Tanenbaum ve Wetherall, Computer Networks, 5. baskı
+    bolum: '1.2'
+    baslik: Network Hardware
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '1.2'
+    baslik: Networks
+cihazlar:
+  tur-pan:
+    ad: PAN, kişisel alan ağı
+    rol: Bir kişinin çevresindeki cihazları bağlar; menzil birkaç metre. Bluetooth ve USB bunun örnekleridir. Sahibi ve kullanıcısı aynı kişidir.
+  tur-lan:
+    ad: LAN, yerel ağ
+    rol: Bir evi, binayı ya da kampüsü kaplar. Cihazlar Ethernet kablosuyla ya da Wi-Fi ile bağlanır; sahibi orayı kullanan kişi ya da kurumdur. Hızı yüksek, gecikmesi çok kısadır.
+  tur-man:
+    ad: MAN, şehir ağı
+    rol: Bir şehirdeki ağları birbirine bağlar; onlarca kilometre kaplar. Çoğu zaman bir servis sağlayıcının şehre döşediği fiber halkadır.
+  tur-wan:
+    ad: WAN, geniş alan ağı
+    rol: Şehirleri, ülkeleri ve kıtaları bağlar; binlerce kilometre kaplar. Hatlarını operatörler işletir; yolun en uzun ve en gecikmeli kısmıdır.
+  hedef:
+    ad: Hedef
+    rol: Telefonun gönderdiği mesajın gideceği yer. Deneyde hedefi değiştirerek mesajın kaç ağdan geçtiğini görebilirsin.
+  telefon:
+    ad: Telefon
+    rol: Mesajı gönderen cihaz. Kulaklık ve saatle Bluetooth üzerinden PAN'ın, evdeki yönlendiriciyle Wi-Fi üzerinden LAN'ın parçasıdır. Deneyde mesajın hedefini değiştirebilirsin.
+  saat:
+    ad: Akıllı saat
+    rol: Telefona Bluetooth ile bağlı; bildirimleri telefondan alır. PAN'ın bir cihazı.
+  kulaklik:
+    ad: Kablosuz kulaklık
+    rol: Sesi telefondan Bluetooth ile alır. PAN'ın bir cihazı; ev ağına doğrudan bağlı değildir.
+  yonlendirici:
+    ad: Yönlendirici
+    rol: Evdeki cihazları birbirine bağlar ve evin ağını servis sağlayıcıya bağlayan kapıdır. Hem kablolu hem Wi-Fi bağlantı verir.
+  dizustu:
+    ad: Dizüstü
+    rol: Evdeki LAN'a Wi-Fi ile bağlı bir bilgisayar.
+  yazici:
+    ad: Yazıcı
+    rol: Yönlendiriciye Ethernet kablosuyla bağlı. Evdeki cihazlar baskıyı ev ağının içinden gönderir.
+  sehir-halkasi:
+    ad: Şehir halkası
+    rol: Servis sağlayıcının şehrin altına döşediği fiber halka. Evler, okullar ve şirketler halkadaki dağıtım noktalarına bağlanır; halkanın bir yeri kesilse bile trafik öbür yönden döner.
+  okul:
+    ad: Okul
+    rol: Kendi LAN'ı olan bir kurum. Ağı şehir halkasına bağlıdır; şehirdeki bir evden gelen paket şehirden çıkmadan okula ulaşır.
+  omurga:
+    ad: Omurga
+    rol: Operatörlerin şehirleri ve ülkeleri bağlayan yüksek hızlı fiber hatları. Karadan ve deniz altından geçer.
+  veri-merkezi:
+    ad: Veri merkezi
+    rol: Sunucuların durduğu bina. Kendi LAN'ı vardır ve omurgaya bağlıdır; web siteleri ve uygulamalar çoğu zaman buralarda çalışır.
+adimlar:
+  pan:
+    baslik: PAN, kişisel alan ağı
+    metin: En küçük ağ bir kişinin çevresindedir. Telefon, saat ve kablosuz kulaklık birbirine Bluetooth ile bağlanır; menzil yaklaşık 10 m. Bu ağın sahibi de kullanıcısı da sensin. Buna kişisel alan ağı, PAN denir.
+  lan:
+    baslik: LAN, yerel ağ
+    metin: Uzaklaşınca ev görünür. Yönlendirici evdeki cihazları bağlar; dizüstü ve telefon Wi-Fi ile, yazıcı Ethernet kablosuyla. Ağ bir binayı ya da kampüsü kaplar, sahibi evdekiler ya da kurumdur. Buna yerel ağ, LAN denir; telefon hem PAN'ın hem LAN'ın parçasıdır.
+  man:
+    baslik: MAN, şehir ağı
+    metin: Biraz daha uzaklaşınca şehir görünür. Servis sağlayıcı şehrin altına fiber bir halka döşer; evler, okullar ve şirketler halkadaki dağıtım noktalarına bağlanır. Ağ onlarca kilometreyi kaplar, sahibi servis sağlayıcıdır. Buna şehir ağı, MAN denir.
+  wan:
+    baslik: WAN, geniş alan ağı
+    metin: En uzakta şehirler ve ülkeler görünür. Operatörlerin omurga hatları şehirleri bağlar; binlerce kilometre fiber karadan ve deniz altından geçer. Buna geniş alan ağı, WAN denir. Çizimde her ölçek öncekinin on katı; gerçekte şehir evden binlerce kat büyüktür.
+  yol1:
+    baslik: 'Yol: LAN içinde'
+    metin: Telefon Frankfurt'taki bir sunucuya mesaj gönderiyor. Paket önce Wi-Fi ile evdeki yönlendiriciye gider. Hedef evin dışında; yönlendirici paketi servis sağlayıcıya giden hatta verir. Ev ağında yol yaklaşık 12 m, 40 ns.
+  yol2:
+    baslik: 'Yol: MAN içinde'
+    metin: Paket servis sağlayıcının şehir halkasına çıkar ve dağıtım noktalarından geçerek şehrin dışına giden omurgaya ulaşır. Şehirde yaklaşık 24 km, 120 µs.
+  yol3:
+    baslik: 'Yol: WAN içinde'
+    metin: Paket operatörün omurgasında Sofya ve Viyana üzerinden Frankfurt'a gider. Yaklaşık 2500 km fiber, 12,5 ms; yolun en uzun parçası.
+  yol4:
+    baslik: 'Yol: yine LAN'
+    metin: Frankfurt'taki veri merkezinin yerel ağı paketi sunucuya iletir, yaklaşık 200 m. Paket hedefine vardı.
+  ozet:
+    baslik: Ağların ağı
+    metin: Mesaj dört ağdan geçti, LAN, MAN, WAN ve LAN; yol yaklaşık 2524 km, ışık bu yolu 12,62 ms sürede alır. Ev ağı evdekilerin, şehir ağı servis sağlayıcının, omurga operatörün, veri merkezi şirketin. İnternet bu ağların birbirine bağlanmasıdır.
+---

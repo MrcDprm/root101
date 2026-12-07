@@ -1,0 +1,97 @@
+---
+baslik: Bant genişliği, veri hızı ve gecikme
+terim: Bandwidth and latency
+karsilik: Bant genişliği ve gecikme
+tanim: Bir bağlantının hızı saniyede hatta verebildiği bit sayısıdır; ağlarda buna çoğu zaman bant genişliği denir. Fiziksel katmanda aynı söz bir kanalın geçirdiği frekans aralığı için kullanılır ve Hz ile ölçülür. Bir mesajın varış süresinin iki parçası vardır. İletim gecikmesi, göndericinin bütün bitleri hatta vermesidir, mesajın boyu bölü bağlantının hızı. Yayılma gecikmesi, bir bitin yolu katetmesidir, yolun uzunluğu bölü sinyalin hızı. Mesajın boyu bölü toplam süre etkin veri hızını verir.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: Bu sayfadaki iki bağlantıda, uydu 50 Mbit/s ve 240 ms, fiber 10 Mbit/s ve 10 ms. Mesaj kaç bit olursa ikisi aynı anda bitirir?
+  adimlar:
+    - Mesaj x bit olsun. Bağlantı saniyede R Mbit taşıyorsa her milisaniyede R çarpı 1000 bit verir; iletim x bölü R çarpı 1000 ms sürer.
+    - Uyduyla toplam süre 240 artı x bölü 50000, fiberle 10 artı x bölü 10000 ms.
+    - İkisi eşit olsun. x bölü 10000 eksi x bölü 50000, yani x çarpı 4 bölü 50000, 230 ms'ye eşittir.
+    - x eşittir 230 çarpı 12500, yani 2875000 bit. Bu yaklaşık 359 KB eder.
+  cevap: 2875000 bit, yaklaşık 359 KB. Bundan küçük mesajda fiber, büyük mesajda uydu önde. Deneyde A'ya tıklayıp 10 KB seçersen fiber 18 ms'de, uydu 241,6 ms'de bitirir; 1 MB'ta uydu 400 ms ile önde.
+sorular:
+  - soru: 1 MB yani 8 Mbit bir mesaj 100 Mbit/s hızında, 1000 km uzunluğunda bir fiber hattan gidiyor. Işık camda saniyede 200000 km gider. Son bit kaç ms'de varır?
+    secenekler:
+      - 5 ms
+      - 80 ms
+      - 85 ms
+      - 800 ms
+    dogru: 2
+    aciklama: İletim 8 Mbit bölü 100 Mbit/s, 80 ms. Yayılma 1000 km bölü 200000 km/s, 5 ms. Son bit iletim bitince yola çıkar ve yayılma kadar sonra varır, 85 ms.
+  - soru: Uydu bağlantısının hızı 50 Mbit/s'ten 100 Mbit/s'e çıkarsa hangisi değişmez?
+    secenekler:
+      - İletim gecikmesi
+      - Yayılma gecikmesi
+      - Etkin veri hızı
+      - Yolda aynı anda bulunabilen bit sayısı
+    dogru: 1
+    aciklama: Yayılma gecikmesi yolun uzunluğuna ve sinyalin hızına bağlıdır; sinyal yine 72000 km yol alır ve 240 ms sürer. Hız yalnız bitlerin hatta ne kadar sık verildiğini değiştirir.
+  - soru: Uydu bağlantısı 50 Mbit/s, yayılma gecikmesi 240 ms. Yolda aynı anda en fazla kaç bit bulunabilir?
+    secenekler:
+      - 210 kbit
+      - 240 kbit
+      - 12 Mbit
+      - 50 Mbit
+    dogru: 2
+    aciklama: Gönderici her saniye 50 Mbit verir ve ilk bit 0,24 saniye sonra varır. Bu sürede verilen 50 Mbit çarpı 0,24, 12 Mbit yoldadır. Bu çarpıma bant genişliği gecikme çarpımı denir.
+  - soru: Bir oyunda her hareket birkaç yüz baytlık küçük bir paket olarak gider. Paketin varış süresini çoğunlukla ne belirler?
+    secenekler:
+      - Bağlantının hızı
+      - Yayılma gecikmesi
+      - Paketin boyu
+      - Bağlantının bant genişliği gecikme çarpımı
+    dogru: 1
+    aciklama: Küçük bir paketin iletimi milisaniyenin çok altında biter; geriye yolun süresi kalır. Bu sayfada 10 KB'lık mesaj bile 100 Mbit/s uydu bağlantısında 0,8 ms'de hatta verilir ama 240 ms sonra varır.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking, A Top-Down Approach, 8. baskı
+    bolum: '1.4'
+    baslik: Delay, Loss, and Throughput in Packet-Switched Networks
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '3.6'
+    baslik: Performance
+cihazlar:
+  a:
+    ad: Bilgisayar A
+    rol: Mesajı gönderen taraf. Aynı mesajı iki bağlantıdan aynı anda gönderir. Deneyde mesajın boyunu değiştirebilirsin.
+  b:
+    ad: Bilgisayar B
+    rol: Mesajı alan taraf. Mesaj, son biti vardığında tamamlanmış olur.
+  uydu:
+    ad: Uydu
+    rol: Yerden 36000 km yükseklikte, dünyayla birlikte döndüğü için gökyüzünde sabit duran bir haberleşme uydusu. Sinyal A'dan uyduya çıkar, uydudan B'ye iner. Deneyde bağlantının hızını değiştirebilirsin.
+  hat-uydu:
+    ad: Uydu bağlantısı
+    rol: Sinyal havada ışık hızıyla, saniyede 300000 km gider; yol 72000 km olduğu için yayılma gecikmesi 240 ms. Deneyde bağlantının hızını değiştirebilirsin.
+  hat-fiber:
+    ad: Fiber hat
+    rol: 2000 km uzunluğunda bir fiber optik kablo. Işık camın içinde saniyede yaklaşık 200000 km gider; yayılma gecikmesi 10 ms. Deneyde bağlantının hızını değiştirebilirsin.
+adimlar:
+  kurulum:
+    baslik: Bir mesaj, iki bağlantı
+    metin: A, B'ye 1 MB bir mesaj gönderecek; bu 8 Mbit eder. Uydu bağlantısı saniyede 50 Mbit taşır ama sinyal 36000 km yükseklikteki uyduya çıkıp iner. Fiber hat saniyede 10 Mbit taşır ve 2000 km uzunluğundadır. Mesaj iki bağlantıdan aynı anda yola çıkar. Altta zaman çizelgesi her bağlantıda A'nın gönderdiği ve B'nin aldığı aralığı gösterir.
+  olay1:
+    baslik: 'Fiber: ilk bit vardı'
+    metin: Fiber hatta ilk bit 10 ms sonra B'ye vardı. Işık camın içinde saniyede yaklaşık 200000 km gider ve hat 2000 km. Bu süre yayılma gecikmesidir; bağlantının hızı ne olursa olsun değişmez. A bu bağlantıya hala bit veriyor; gönderecek 7,9 Mbit daha var.
+  olay2:
+    baslik: 'Uydu: iletim bitti'
+    metin: Uydu saniyede 50 Mbit taşıdığı için A 8 Mbit'in son bitini 160 ms'de hatta verir. Bu süre iletim gecikmesidir, mesajın boyu bölü bağlantının hızı. İlk bit henüz B'ye varmadı; mesajın tamamı şu an yolda. Bu yola aynı anda 12 Mbit sığar, hız çarpı yayılma gecikmesi; buna bant genişliği gecikme çarpımı denir.
+  olay3:
+    baslik: 'Uydu: ilk bit vardı'
+    metin: Uydu yolunda ilk bit 240 ms sonra B'ye vardı. Sinyal 36000 km çıkıp 36000 km iner ve havada saniyede 300000 km gider. Fiberden 24 kat uzun bir bekleme; bağlantı ne kadar hızlı olursa olsun bu süre kısalmaz.
+  olay4:
+    baslik: 'Uydu: mesaj tamam'
+    metin: Son bit 400 ms'de B'ye vardı, 240 ms yayılma artı 160 ms iletim. Fiberde mesaj henüz tamamlanmadı; A orada hala gönderiyor.
+  olay5:
+    baslik: 'Fiber: iletim bitti'
+    metin: Fiber saniyede 10 Mbit taşıdığı için A son biti ancak 800 ms'de hatta verir. Bu anda yolda 100 kbit var, hız çarpı yayılma gecikmesi kadar; öncesi B'ye vardı. Kısa yol hızlı dolar ve boşalır.
+  olay6:
+    baslik: 'Fiber: mesaj tamam'
+    metin: Son bit 810 ms'de B'ye vardı, 10 ms yayılma artı 800 ms iletim. Uydudan 410 ms sonra.
+  sonuc:
+    baslik: Etkin veri hızı
+    metin: Mesaj uyduyla 400 ms, fiberle 810 ms sürdü. Mesajın boyu bölü toplam süre etkin veri hızını verir, uyduda 20 Mbit/s, fiberde 9,9 Mbit/s. İkisi de bağlantının hızından düşük, çünkü yayılma süresince B'ye hiç bit varmaz. Uydu uzun gecikmesine rağmen önde, çünkü mesaj büyük ve iletim süresi baskın. Deneyde A'ya tıklayıp 10 KB seçersen fiber önde olur.
+---

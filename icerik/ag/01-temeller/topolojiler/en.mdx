@@ -1,0 +1,121 @@
+---
+baslik: Topologies
+terim: Topology
+karsilik: the way the devices of a network are connected
+tanim: Topology is how the devices and cables of a network are connected to each other. In a bus everyone is connected to a single cable. In a star each device connects with its own cable to a switch in the middle. In a ring each device connects to its two neighbors and data goes round the ring. In a full mesh each device connects directly to all the others. A layout is chosen by weighing the number of cables, how many devices a fault affects and in how many hops a message arrives.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: An office with eight computers is being set up. Compare a full mesh and a star by the number of cables, the ports per computer and what happens when a cable is cut.
+  adimlar:
+    - In a full mesh each computer connects to the other 7. Each cable joins two computers, so the number of cables is 8 times 7 divided by 2, that is 28.
+    - In a full mesh each computer needs 7 ports.
+    - In a star the single cable of each computer goes to the switch; 8 cables are enough. Each computer has 1 port and the switch has 8.
+    - If a cable is cut in the mesh, the message goes through another computer in 2 hops. If a cable is cut in the star, only the computer of that cable drops; if the switch goes off, everyone drops.
+  cevap: A full mesh needs 28 cables and 7 ports per computer and survives a single cut. A star is built with 8 cables and 1 port per computer; a cut drops only one computer, but the switch is a single point of failure. Offices choose the star; in the experiment, click Cables and set the number of computers to 8 to compare the two layouts.
+sorular:
+  - soru: Six computers will be connected as a full mesh. How many cables are needed?
+    secenekler:
+      - '6'
+      - '12'
+      - '15'
+      - '30'
+    dogru: 2
+    aciklama: Each computer connects to the other 5, and 6 times 5 is 30; but each cable joins two computers, so it is divided by two, 15 cables.
+  - soru: In a star network the cable between the switch and C is cut. What happens?
+    secenekler:
+      - The whole network stops
+      - Only C drops off the network
+      - The computers after C drop
+      - Messages go the other way round
+    dogru: 1
+    aciklama: In a star each computer has its own cable; the cut affects only the computer of that cable. For the whole network to stop, the switch would have to go off.
+  - soru: In a bus the backbone is cut in the middle. Can two computers on the same side of the cut talk?
+    secenekler:
+      - Yes, there is no cut between them
+      - No, the signal reflected from the cut spoils the whole cable
+      - Only if one of them is near a terminator
+      - Yes, but at half speed
+    dogru: 1
+    aciklama: The end of the cable is left without a terminator, so the signal reflects back from the cut and mixes with the signals on the cable. Even the computers on the same side of the cut cannot talk.
+  - soru: A simple ring turning clockwise has six computers. A sends a message to F, which sits just to the left of A. In how many hops does it arrive?
+    secenekler:
+      - '1'
+      - '2'
+      - '3'
+      - '5'
+    dogru: 3
+    aciklama: In a simple ring data goes one way. To reach F on the left of A, the message passes B, C, D and E; 5 hops. In a dual ring it would arrive in 1 hop on the ring turning the other way.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '1.2'
+    baslik: Networks, Physical Topology
+  - eser: Tanenbaum and Wetherall, Computer Networks, 5th edition
+    bolum: '4.3'
+    baslik: Ethernet
+cihazlar:
+  kaynak:
+    ad: Sending computer, A
+    rol: The computer that sends the message. In the experiment you can change the layout, the number of computers, the target and the fault from here.
+  hedef:
+    ad: Target computer
+    rol: The computer the message goes to. When the message arrives, the frame around it turns green. In the experiment you can choose another target.
+  anahtar:
+    ad: Switch
+    rol: The device in the middle of the star. It passes an incoming message only to the cable of the target. Every path goes through it, so if it goes off the whole network stops.
+  kablolar:
+    ad: Cables
+    rol: The lines that connect the computers. The number of cables changes a lot with the layout; the bars on the side compare the five layouts for the same number of computers. In the experiment you can cut a cable.
+  sonlandirici:
+    ad: Terminator
+    rol: The resistor at both ends of the bus. It absorbs the signal that reaches the end of the cable, so the signal does not reflect back and mix with the other signals.
+  topo-yol:
+    ad: Bus
+    rol: All the computers connect to one backbone cable. Little cable is needed, but if the cable is cut the whole network stops, and the signals of computers sending at the same time collide. Early Ethernet worked like this.
+  topo-yildiz:
+    ad: Star
+    rol: Each computer connects to a switch with its own cable. A cable affects only its own computer. Wired home and office networks today are stars.
+  topo-halka:
+    ad: Ring
+    rol: Each computer connects to its two neighbors and data goes one way. Each computer passes the data to the next one, so a single fault breaks the ring; no data reaches the computers after the fault.
+  topo-cift:
+    ad: Dual ring
+    rol: Two rings turn in opposite directions. When a cable is cut, the traffic goes round on the other ring. The fiber rings in cities are built like this.
+  topo-orgu:
+    ad: Full mesh
+    rol: Each computer connects directly to all the others. A message arrives in a single hop and a cut is passed by another path, but the number of cables grows very fast.
+adimlar:
+  baslangic:
+    baslik: Six computers
+    metin: An office has six computers. Each of them should be able to talk to the others. How should they be connected with cables? The way the devices of a network are connected is called the topology. In each layout A will send a message to D; then a cable will be cut.
+  yol:
+    baslik: Bus
+    metin: All the computers connect to one backbone cable; there is a terminator at both ends of the cable. A puts the signal on the cable, the signal spreads both ways and reaches everyone. All of them hear the message, only D takes it. One backbone cable is enough, but if two computers send at the same time the signals collide.
+  yol-ariza:
+    baslik: A cut in the bus
+    metin: The backbone is cut between B and C. The end of the cable is left without a terminator, so the signal reflects back from the cut and spoils every signal on the cable. Even though A and B are on the same side of the cut, they cannot talk; the whole network stops.
+  yildiz:
+    baslik: Star
+    metin: Each computer connects to the switch in the middle with its own cable; 6 cables, 6 ports on the switch. A sends the message to the switch, and the switch passes it only to the cable of D. The path is A, the switch and D; 2 hops.
+  yildiz-ariza:
+    baslik: A cut in the star
+    metin: The cable between the switch and C is cut. Only C dropped off the network; the message from A still reaches D in 2 hops. A reaches 4 of 5 computers. But if the switch goes off every path closes; in a star the center is a single point of failure.
+  halka:
+    baslik: Ring
+    metin: Each computer connects to its two neighbors and the ring closes; 6 cables, 2 ports on each computer. Data goes one way, clockwise. The message passes B and C and arrives at D, 3 hops. Each computer takes the message and sends it again to the next one.
+  halka-ariza:
+    baslik: A cut in the ring
+    metin: The cable between B and C is cut. The message comes as far as B and stays there; data goes one way, so no message reaches C, D, E and F after the cut. A reaches only B of the 5 computers.
+  cift:
+    baslik: Dual ring
+    metin: Two rings are laid side by side, one turns clockwise, the other the opposite way; 12 cables, 4 ports on each computer. The cable between B and C is still cut, but the message goes on the other ring through F and E to D, 3 hops. This is why the fiber rings in cities are built as dual rings.
+  orgu:
+    baslik: Full mesh
+    metin: Each computer connects directly to all the others. For 6 computers that is 6 times 5 divided by 2, 15 cables; 5 ports on each computer. There is a direct cable between A and D, and the message arrives in a single hop.
+  orgu-ariza:
+    baslik: A cut in the mesh
+    metin: The direct cable between A and D is cut. The message goes through B, 2 hops. A mesh survives a single cut; the price is the number of cables, which grows to 28 for 8 computers.
+  ozet:
+    baslik: Which one is chosen
+    metin: The boxes show the number of cables of each layout; with 6 computers the full mesh needs the most. The internet backbone is a partial mesh; when a line is cut another path is found. Wi-Fi looks like a star, but the devices share the same air, so it works like a bus.
+---
