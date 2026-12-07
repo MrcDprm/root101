@@ -132,6 +132,13 @@ export interface HaberlesmeTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Aynı sesin analog ve sayısal iki yoldan gönderildiği konu; adımlar ve deney src/lib/analog.ts benzetiminden gelir.
+export interface AnalogTopic extends BaseTopic {
+  readonly kind: 'analog';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -145,6 +152,7 @@ export type NetworkTopic =
   | BgpTopic
   | GecisTopic
   | CoklamaTopic
-  | HaberlesmeTopic;
+  | HaberlesmeTopic
+  | AnalogTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -13,6 +13,7 @@ import BgpOynatici from '@/components/oynatici/BgpOynatici.tsx';
 import GecisOynatici from '@/components/oynatici/GecisOynatici.tsx';
 import CoklamaOynatici from '@/components/oynatici/CoklamaOynatici.tsx';
 import HaberlesmeOynatici from '@/components/oynatici/HaberlesmeOynatici.tsx';
+import AnalogOynatici from '@/components/oynatici/AnalogOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -205,6 +206,8 @@ const extras = {
         <CoklamaOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'haberlesme' ? (
         <HaberlesmeOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'analog' ? (
+        <AnalogOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

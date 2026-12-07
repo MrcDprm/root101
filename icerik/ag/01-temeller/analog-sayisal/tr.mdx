@@ -1,0 +1,116 @@
+---
+baslik: Analog ve sayısal
+terim: Pulse code modulation, PCM
+karsilik: Darbe kod modülasyonu
+tanim: Analog sinyal zamanla sürekli değişir ve her an her değeri alabilir; mikrofonun verdiği gerilim böyledir. Sayısal sinyal yalnız belirli değerleri alır, örneğin 0 ve 1. Analog bir ses sayısal gönderilecekse önce örneklenir, örnekler belirli seviyelere yuvarlanır ve her seviye bir koda çevrilir. Yolda iki sinyal de gürültü alır; analog sinyalde gürültü sinyalden ayrılamaz, sayısal sinyalde her bit eşikle karşılaştırılıp yeniden üretilebilir.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: Bu sayfadaki sesi örnek başına 4 bitle ve saniyede 8000 örnekle gönderiyorsun. Seviyeler -1 V ile +1 V arasında. Hat saniyede kaç bit taşır, yuvarlama hatası en fazla kaç mV olur?
+  adimlar:
+    - 4 bit 2 üzeri 4, yani 16 seviye verir.
+    - -1 V ile +1 V arası 2000 mV'tur; 16 seviyeye bölününce her seviye 125 mV genişliğinde olur.
+    - Örnek kendi seviyesinin ortasına yuvarlanır; ortadan en uzak nokta seviyenin kenarıdır, yarım seviye, 62,5 mV.
+    - Saniyede 8000 örnek ve örnek başına 4 bit, saniyede 32000 bit eder.
+  cevap: Hat 32 kbit/s taşır, yuvarlama hatası en fazla 62,5 mV olur. 3 bite göre bit hızı üçte bir artar, en büyük hata yarıya iner. Deneyde ADC'ye tıklayıp 4 biti seçersen sayısal yolun ortalama hatası 65 mV'tan 37 mV'a düşer.
+sorular:
+  - soru: Bir seste en yüksek frekans 3 kHz. Örnekler sesi taşıyabilsin diye örnekleme hızı ne olmalı?
+    secenekler:
+      - En az 1,5 kHz
+      - 6 kHz'ten fazla
+      - Tam 3 kHz
+      - Örnekleme hızı sesin frekansına bağlı değildir
+    dogru: 1
+    aciklama: Örnekleme hızı sesteki en yüksek frekansın iki katından fazla olmalıdır; bu örnekleme teoremidir. Deneyde 4 kHz seçersen 3 kHz tonu örneklerde 1 kHz gibi görünür ve ses bozulur.
+  - soru: Analog yoldaki yükselteç neden hattaki gürültüyü temizleyemez?
+    secenekler:
+      - Yükselteç yalnız sayısal sinyali büyütür
+      - Gürültü sinyalin içine karışmıştır ve yükselteç ikisini ayıramaz
+      - Gürültü yükseltecin girişine hiç ulaşmaz
+      - Yükselteç sinyali küçültür
+    dogru: 1
+    aciklama: Analog sinyal her değeri alabildiği için yükselteç hangi kısmın ses, hangi kısmın gürültü olduğunu bilemez; ikisini birlikte büyütür. Sayısal yolda tekrarlayıcı yalnız iki seviye bekler ve biti yeniden üretir; bu yüzden gürültü eşiği aşmadıkça silinir.
+  - soru: Örnek başına bit sayısı 3'ten 4'e çıkınca ne olur?
+    secenekler:
+      - Seviye sayısı 8'den 16'ya çıkar, en büyük yuvarlama hatası yarıya iner, bit hızı artar
+      - Seviye sayısı 9 olur, bit hızı değişmez
+      - Örnekleme hızı iki katına çıkar
+      - Hattaki gürültü azalır
+    dogru: 0
+    aciklama: n bit 2 üzeri n seviye verir. Seviye sayısı iki katına çıkınca seviyeler yarı genişlikte olur, yuvarlama hatası da yarıya iner. Her örnek bir bit fazla taşıdığı için saniyede gönderilen bit sayısı da artar.
+  - soru: Sayısal telefon hattı saniyede 8000 örnek alır ve örnek başına 8 bit kullanır. Bir dakikalık konuşma kaç bit eder?
+    secenekler:
+      - 64 kbit
+      - 480 kbit
+      - 3,84 Mbit
+      - 30,72 Mbit
+    dogru: 2
+    aciklama: 8000 örnek ve 8 bit saniyede 64000 bit eder. Bir dakika 60 saniye olduğu için 64000 çarpı 60, 3840000 bit, yani 3,84 Mbit.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '3.1'
+    baslik: Data and Signals
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '4.2'
+    baslik: Analog-to-Digital Conversion
+  - eser: Shannon, Communication in the Presence of Noise, Proceedings of the IRE, 1949
+    baslik: The Sampling Theorem
+  - eser: ITU-T G.711
+    baslik: Pulse code modulation of voice frequencies
+cihazlar:
+  mikrofon:
+    ad: Mikrofon
+    rol: Sesi gerilime çevirir. Buradaki ses 1 kHz ve 3 kHz iki tondan oluşur; gerilim -1 V ile +1 V arasında sürekli değişir.
+  y1:
+    ad: Yükselteç Y1
+    rol: Birinci parçanın sonunda zayıflamış sinyali iki katına çıkarır. Sinyalle gürültüyü ayıramaz, ikisini birlikte büyütür.
+  y2:
+    ad: Yükselteç Y2
+    rol: İkinci parçanın sonunda sinyali yeniden iki katına çıkarır. Önceki parçaların gürültüsü artık sinyalin parçasıdır; o da büyür.
+  hoparlor:
+    ad: Hoparlör
+    rol: Analog yolun sonu. Girişindeki yükselteç son parçanın yarıya indirdiği sinyali iki katına çıkarır, hoparlör de gerilimi yeniden sese çevirir; üç parçanın biriken gürültüsü de duyulur.
+  adc:
+    ad: ADC
+    rol: Analogdan sayısala çevirici. Sinyali eşit aralıklarla örnekler, her örneği en yakın seviyeye yuvarlar ve seviyeyi bitlere çevirir. Deneyde bit sayısını ve örnekleme hızını değiştirebilirsin.
+  t1:
+    ad: Tekrarlayıcı T1
+    rol: Birinci parçanın sonunda her bitin ortasını 0 V eşiğiyle karşılaştırır ve biti temiz ±1 V olarak yeniden gönderir. Eşiği aşmayan gürültü burada silinir.
+  t2:
+    ad: Tekrarlayıcı T2
+    rol: İkinci parçanın sonunda bitleri aynı yolla yeniden üretir. Bir bit yolda ters okunduysa onu düzeltemez; ters haliyle iletir.
+  dac:
+    ad: DAC
+    rol: Sayısaldan analoga çevirici. Bitleri yeniden okur, her kodu seviyenin gerilimine çevirir ve basamaklı bir sinyal üretir.
+  hat-analog:
+    ad: Analog hat
+    rol: Üç parçalı kablo. Her parça sinyali yarıya indirir ve rastgele gürültü ekler. Deneyde gürültünün gücünü değiştirebilirsin.
+  hat-sayisal:
+    ad: Sayısal hat
+    rol: Analog hatla aynı kablo; bitler +1 V ve -1 V olarak gider. Her parça sinyali yarıya indirir ve aynı güçte gürültü ekler. Deneyde gürültünün gücünü değiştirebilirsin.
+adimlar:
+  kurulum:
+    baslik: Aynı ses, iki yol
+    metin: Mikrofon sesi gerilime çevirir. Ses 1 kHz ve 3 kHz iki tondan oluşur; gerilim zamanla sürekli değişir ve her an her değeri alabilir. Bu analog sinyaldir. Üstteki analog yolda gerilim olduğu gibi gönderilir ve yolda iki yükselteç vardır. Alttaki sayısal yolda ADC gerilimi bitlere çevirir, yolda iki tekrarlayıcı vardır, sonda DAC bitleri yeniden gerilime çevirir. İki yolda da hat üç parçadır; her parça sinyali yarıya indirir ve en fazla 80 mV gürültü ekler.
+  ornekleme:
+    baslik: Örnekleme
+    metin: ADC gerilimi her 125 µs bir kez ölçer, saniyede 8000 örnek. 1 ms içinde 8 örnek alır ve aradaki gerilimleri hiç görmez. Sesteki en yüksek frekans 3 kHz; 8 kHz bunun iki katından fazla olduğu için örnekler sesi taşımaya yeter. İlk örnek 144 mV, ikincisi 509 mV.
+  nicemleme:
+    baslik: Nicemleme
+    metin: 3 bit 8 seviye verir. -1 V ile +1 V arası 250 mV genişliğinde 8 seviyeye bölünür, seviyeler 0'dan 7'ye numaralanır ve her örnek kendi seviyesinin ortasına yuvarlanır. İlk örnek 144 mV, 4 numaralı seviyenin ortası 125 mV'a iner; 19 mV hata. Yuvarlama hatası en fazla 125 mV olur. Sayısal yolun ilk ve tek hatası budur.
+  kodlama:
+    baslik: Kodlama
+    metin: Her seviye numarası 3 bitlik ikili koda çevrilir, 4 numara 100, 6 numara 110 olur. Sekiz örnek 100 110 101 110 011 001 010 001 kodlarını verir, toplam 24 bit. Saniyede 8000 örnek ve örnek başına 3 bit, 24 kbit/s eder. Sayısal telefon hattı aynı yolla saniyede 8000 örnek alır ve örnek başına 8 bit kullanır, 64 kbit/s.
+  hat1:
+    baslik: Birinci hat parçası
+    metin: Analog yolda parça sinyali yarıya indirir ve gürültü ekler. Y1 yükselteci sinyali iki katına çıkarır ama gürültüyü sinyalden ayıramaz; gürültü de iki katına çıkar. Sayısal yolda T1 tekrarlayıcısı her bitin ortasını 0 V eşiğiyle karşılaştırır ve biti temiz ±1 V olarak yeniden üretir; bu parçanın gürültüsü burada silinir.
+  hat2:
+    baslik: İkinci hat parçası
+    metin: Analog yolda birinci parçanın gürültüsü artık sinyalin içinde. İkinci parçanın gürültüsü onun üstüne eklenir ve Y2 hepsini birlikte büyütür. Sayısal yolda T2 bitleri yine yeniden üretir; gürültü 0,5 V'a inmiş bitleri eşiğin öbür yanına geçirecek kadar büyük değil.
+  hat3:
+    baslik: Son parça
+    metin: Analog yolda üçüncü parçanın gürültüsü de eklenir ve sinyal hoparlöre gider; üç parçanın gürültüsü birikmiştir. Sayısal yolun sonunda DAC tekrarlayıcıyla aynı kararı verir, her bitin ortası 0 V eşiğiyle karşılaştırılır. 24 bitin hepsi doğru okundu.
+  karsilastir:
+    baslik: İki yolun sonu
+    metin: DAC her kodu seviyenin gerilimine çevirir ve basamaklı bir sinyal çıkar. Örnek anlarında sayısal yolun ortalama hatası 65 mV, analog yolunki 116 mV. Sayısal yolda hata yalnız yuvarlamadan, analog yolda üç parçanın biriken gürültüsünden gelir. Deneyde gürültüyü güçlü yaparsan analog yolun hatası 756 mV'a çıkar; sayısal yolda bir bit ters okunur ama hata 91 mV'ta kalır.
+---

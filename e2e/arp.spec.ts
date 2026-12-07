@@ -2514,3 +2514,57 @@ test.describe('Haberleşme modeli', () => {
     await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/haberlesme-modeli-guclu.png` });
   });
 });
+
+test.describe('Analog ve sayısal', () => {
+  test('sekiz adım: ses örneklenir, nicemlenir, kodlanır; iki yolun sonunda hatalar karşılaştırılır', async ({ page }, info) => {
+    await openTopic(page, 'analog-sayisal');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(8);
+    for (let i = 0; i < 8; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(2300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/analog-sayisal-${i + 1}.png` });
+    }
+    await expect(page.locator('.sahne')).toContainText('011');
+    await expect(page.locator('.aciklama p')).toContainText('sayısal yolun ortalama hatası 65 mV');
+    await openTab(page, 'Ölçümler');
+    const table = page.locator('.tablo-paneli table');
+    await expect(table.locator('tbody tr')).toHaveCount(8);
+    await expect(table.locator('tbody tr').first()).toContainText('144');
+    await expect(table.locator('tbody tr').first()).toContainText('100');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="adc"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('ADC');
+    await expect(page.locator('.panel.bilgi')).toContainText('örnek başına 3 bit, 8 seviye; 24 kbit/s');
+    await noViolations(page);
+  });
+
+  test('ADC ve hattaki ayarlar deneyi değiştirir: yavaş örnekleme uyarılır, güçlü gürültü bitleri bozar', async ({ page }, info) => {
+    await openTopic(page, 'analog-sayisal');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="adc"]').click();
+    await page.getByRole('radio', { name: '4 kHz' }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(2300);
+    await expect(page.locator('.aciklama p')).toContainText('3 kHz tonu için bu yavaş');
+    await page.locator('.sahne [data-id="adc"]').click();
+    await page.getByRole('radio', { name: '16 kHz' }).click();
+    await card.locator('.kapat').click();
+    await page.locator('.sahne [data-id="hat-sayisal"]').click();
+    await page.getByRole('radio', { name: 'Güçlü' }).click();
+    await expect(card).toContainText('en fazla 520 mV gürültü');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(8);
+    await bar.last().click();
+    await page.waitForTimeout(2300);
+    await expect(page.locator('.aciklama p')).toContainText('Gürültü toplam 4 biti bozdu');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/analog-sayisal-guclu.png` });
+    await openTab(page, 'Ölçümler');
+    await expect(page.locator('.tablo-paneli tbody tr')).toHaveCount(16);
+    await expect(page.locator('.tablo-paneli tbody tr').nth(1)).toContainText('62,5');
+  });
+});

@@ -1,0 +1,116 @@
+---
+baslik: Analog and digital
+terim: Pulse code modulation, PCM
+karsilik: sampling, quantizing and encoding a sound
+tanim: An analog signal changes continuously over time and can take any value at any moment; the voltage from a microphone is like this. A digital signal takes only certain values, for example 0 and 1. To send an analog sound digitally it is first sampled, the samples are rounded to fixed levels and each level becomes a code. On the way both signals pick up noise; in an analog signal the noise cannot be separated from the signal, in a digital signal each bit can be compared with a threshold and produced again.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: You send the sound on this page with 4 bits per sample and 8000 samples per second. The levels lie between -1 V and +1 V. How many bits per second does the line carry, and how large can the rounding error get?
+  adimlar:
+    - 4 bits give 2 to the power 4, that is 16 levels.
+    - The range from -1 V to +1 V is 2000 mV; split into 16 levels, each level is 125 mV wide.
+    - A sample is rounded to the middle of its level; the point farthest from the middle is the edge of the level, half a level, 62.5 mV.
+    - 8000 samples per second at 4 bits per sample is 32000 bits per second.
+  cevap: The line carries 32 kbit/s and the rounding error is at most 62.5 mV. Compared with 3 bits the bit rate grows by a third and the largest error halves. In the experiment, click the ADC and pick 4 bits; the average error of the digital path drops from 65 mV to 37 mV.
+sorular:
+  - soru: The highest frequency in a sound is 3 kHz. What should the sampling rate be so that the samples can carry the sound?
+    secenekler:
+      - At least 1.5 kHz
+      - More than 6 kHz
+      - Exactly 3 kHz
+      - The sampling rate does not depend on the frequency of the sound
+    dogru: 1
+    aciklama: The sampling rate has to be more than twice the highest frequency in the sound; this is the sampling theorem. If you pick 4 kHz in the experiment, the 3 kHz tone looks like 1 kHz in the samples and the sound is distorted.
+  - soru: Why can the amplifier on the analog path not clean the noise of the line?
+    secenekler:
+      - The amplifier only enlarges digital signals
+      - The noise is mixed into the signal and the amplifier cannot separate the two
+      - The noise never reaches the input of the amplifier
+      - The amplifier makes the signal smaller
+    dogru: 1
+    aciklama: An analog signal can take any value, so the amplifier cannot know which part is sound and which part is noise; it enlarges both. On the digital path the repeater expects only two levels and produces the bit again; that is why the noise is wiped out as long as it does not cross the threshold.
+  - soru: What happens when the bits per sample go from 3 to 4?
+    secenekler:
+      - The levels go from 8 to 16, the largest rounding error halves, the bit rate grows
+      - There are 9 levels and the bit rate stays the same
+      - The sampling rate doubles
+      - The noise on the line drops
+    dogru: 0
+    aciklama: n bits give 2 to the power n levels. When the number of levels doubles each level is half as wide, so the rounding error halves too. Each sample carries one more bit, so the number of bits sent per second grows as well.
+  - soru: A digital telephone line takes 8000 samples per second and uses 8 bits per sample. How many bits is one minute of speech?
+    secenekler:
+      - 64 kbit
+      - 480 kbit
+      - 3.84 Mbit
+      - 30.72 Mbit
+    dogru: 2
+    aciklama: 8000 samples at 8 bits is 64000 bits per second. One minute is 60 seconds, so 64000 times 60 is 3840000 bits, that is 3.84 Mbit.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '3.1'
+    baslik: Data and Signals
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '4.2'
+    baslik: Analog-to-Digital Conversion
+  - eser: Shannon, Communication in the Presence of Noise, Proceedings of the IRE, 1949
+    baslik: The Sampling Theorem
+  - eser: ITU-T G.711
+    baslik: Pulse code modulation of voice frequencies
+cihazlar:
+  mikrofon:
+    ad: Microphone
+    rol: Turns the sound into a voltage. The sound here is two tones, 1 kHz and 3 kHz; the voltage changes continuously between -1 V and +1 V.
+  y1:
+    ad: Amplifier A1
+    rol: At the end of the first part it doubles the weakened signal. It cannot tell signal from noise and enlarges both.
+  y2:
+    ad: Amplifier A2
+    rol: At the end of the second part it doubles the signal again. The noise of the earlier parts is now part of the signal; it grows too.
+  hoparlor:
+    ad: Speaker
+    rol: The end of the analog path. The amplifier at its input doubles the signal the last part halved, and the speaker turns the voltage back into sound; the noise built up over three parts is heard too.
+  adc:
+    ad: ADC
+    rol: Analog-to-digital converter. It samples the signal at equal intervals, rounds each sample to the nearest level and turns the level into bits. In the experiment you can change the bits per sample and the sampling rate.
+  t1:
+    ad: Repeater R1
+    rol: At the end of the first part it compares the middle of each bit with the 0 V threshold and sends the bit again as a clean ±1 V. Noise that does not cross the threshold is wiped out here.
+  t2:
+    ad: Repeater R2
+    rol: At the end of the second part it produces the bits again in the same way. If a bit was read inverted on the way it cannot fix it; it passes it on inverted.
+  dac:
+    ad: DAC
+    rol: Digital-to-analog converter. It reads the bits again, turns each code into the voltage of its level and produces a stepped signal.
+  hat-analog:
+    ad: Analog line
+    rol: A cable in three parts. Each part halves the signal and adds random noise. In the experiment you can change the strength of the noise.
+  hat-sayisal:
+    ad: Digital line
+    rol: The same cable as the analog line; the bits travel as +1 V and -1 V. Each part halves the signal and adds noise of the same strength. In the experiment you can change the strength of the noise.
+adimlar:
+  kurulum:
+    baslik: One sound, two paths
+    metin: The microphone turns the sound into a voltage. The sound is two tones, 1 kHz and 3 kHz; the voltage changes continuously over time and can take any value at any moment. This is an analog signal. On the analog path at the top the voltage is sent as it is, with two amplifiers on the way. On the digital path below the ADC turns the voltage into bits, there are two repeaters on the way, and at the end the DAC turns the bits back into a voltage. On both paths the line has three parts; each part halves the signal and adds up to 80 mV of noise.
+  ornekleme:
+    baslik: Sampling
+    metin: The ADC measures the voltage once every 125 µs, 8000 samples per second. It takes 8 samples in 1 ms and never sees the voltages in between. The highest frequency in the sound is 3 kHz; 8 kHz is more than twice that, so the samples are enough to carry the sound. The first sample is 144 mV, the second 509 mV.
+  nicemleme:
+    baslik: Quantization
+    metin: 3 bits give 8 levels. The range from -1 V to +1 V is split into 8 levels 250 mV wide, numbered 0 to 7, and each sample is rounded to the middle of its level. The first sample, 144 mV, drops to 125 mV, the middle of level 4; an error of 19 mV. The rounding error is at most 125 mV. This is the first and only error of the digital path.
+  kodlama:
+    baslik: Encoding
+    metin: Each level number becomes a 3-bit binary code, level 4 is 100 and level 6 is 110. The eight samples give the codes 100 110 101 110 011 001 010 001, 24 bits in total. 8000 samples per second at 3 bits per sample is 24 kbit/s. A digital telephone line works the same way with 8000 samples per second and 8 bits per sample, 64 kbit/s.
+  hat1:
+    baslik: Line part 1
+    metin: On the analog path the part halves the signal and adds noise. Amplifier A1 doubles the signal but cannot tell the noise from the signal; the noise doubles too. On the digital path repeater R1 compares the middle of each bit with the 0 V threshold and produces the bit again as a clean ±1 V; the noise of this part is wiped out here.
+  hat2:
+    baslik: Line part 2
+    metin: On the analog path the noise of the first part is now inside the signal. The noise of the second part adds on top and A2 enlarges all of it together. On the digital path R2 produces the bits again; the noise is not large enough to push bits that dropped to 0.5 V across the threshold.
+  hat3:
+    baslik: The last part
+    metin: On the analog path the noise of the third part is added as well and the signal goes to the speaker; the noise of three parts has built up. At the end of the digital path the DAC makes the same decision as a repeater, the middle of each bit is compared with the 0 V threshold. All 24 bits were read correctly.
+  karsilastir:
+    baslik: The end of both paths
+    metin: The DAC turns each code into the voltage of its level and a stepped signal comes out. At the sample instants the average error of the digital path is 65 mV and that of the analog path is 116 mV. On the digital path the error comes only from rounding, on the analog path from the noise built up over three parts. If you make the noise strong in the experiment, the error of the analog path rises to 756 mV; on the digital path one bit is read inverted but the error stays at 91 mV.
+---
