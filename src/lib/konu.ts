@@ -117,6 +117,25 @@ export interface GecisTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
-export type NetworkTopic = SceneTopic | ComputedTopic | SequenceTopic | StackTopic | MappingTopic | CollisionTopic | VlanTopic | StpTopic | CsmacaTopic | BgpTopic | GecisTopic;
+// Bir sunucuya bağlanan iki istemciyle port ve çoğullamayı anlatan konu; adımlar ve deney src/lib/coklama.ts benzetiminden gelir.
+export interface CoklamaTopic extends BaseTopic {
+  readonly kind: 'coklama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+export type NetworkTopic =
+  | SceneTopic
+  | ComputedTopic
+  | SequenceTopic
+  | StackTopic
+  | MappingTopic
+  | CollisionTopic
+  | VlanTopic
+  | StpTopic
+  | CsmacaTopic
+  | BgpTopic
+  | GecisTopic
+  | CoklamaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

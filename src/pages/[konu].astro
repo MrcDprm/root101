@@ -11,6 +11,7 @@ import StpOynatici from '@/components/oynatici/StpOynatici.tsx';
 import CsmacaOynatici from '@/components/oynatici/CsmacaOynatici.tsx';
 import BgpOynatici from '@/components/oynatici/BgpOynatici.tsx';
 import GecisOynatici from '@/components/oynatici/GecisOynatici.tsx';
+import CoklamaOynatici from '@/components/oynatici/CoklamaOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -199,6 +200,8 @@ const extras = {
         <BgpOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'gecis' ? (
         <GecisOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'coklama' ? (
+        <CoklamaOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load
