@@ -2846,3 +2846,55 @@ test.describe('Paket ve devre anahtarlama', () => {
     await expect(page.locator('.aciklama p')).toContainText('5 katını');
   });
 });
+
+test.describe('Gecikme türleri', () => {
+  test('yedi adım: dört gecikme sırayla, toplam ve yoğunluk eğrisi; tablo dolu, gecikme adı seçilir', async ({ page }, info) => {
+    // Her adımda paket saatle ilerler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'gecikme-turleri');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/gecikme-turleri-${i + 1}.png` });
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('t = 0,02 ms');
+      if (i === 3) await expect(page.locator('.sahne')).toContainText('t = 4,82 ms');
+      if (i === 4) await expect(page.locator('.sahne')).toContainText('9,82 ms, vardı');
+      if (i === 6) await expect(page.locator('.sahne')).toContainText('%75, 3,6 ms');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('tampon dolunca paketler düşer');
+    // Yoğunluk adımında ağ gizlidir; görünmeyen parçalar seçilemez.
+    await expect(page.locator('.sahne [data-id="hat"]')).toBeHidden();
+    await openTab(page, 'Gecikmeler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Gecikmeler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(1)).toContainText('3,6 ms');
+    await expect(rows.nth(3)).toContainText('Uzaklık');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="gecikme-yayilma"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Yayılma gecikmesi');
+    await noViolations(page);
+  });
+
+  test('deney: 1 Gbit/s ve 10000 km hatta toplam 50,1 ms; 1 km de paket hattan uzun, en büyük pay kuyruk', async ({ page }) => {
+    await openTopic(page, 'gecikme-turleri');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="y1"]').click();
+    await page.getByRole('radio', { name: '1 Gbit/s', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(6);
+    await page.getByRole('radio', { name: '10000 km', exact: true }).click();
+    await expect(card).toContainText('Toplam 50,1 ms');
+    await page.getByRole('radio', { name: '%90', exact: true }).click();
+    await expect(card).toContainText('kuyruk 0,108 ms');
+    await noViolations(page);
+    await page.getByRole('radio', { name: '1 km', exact: true }).click();
+    await card.locator('.kapat').click();
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama p')).toContainText('Paket hattan uzundur');
+    await bar.nth(4).click();
+    await expect(page.locator('.aciklama p')).toContainText('En büyük pay kuyruk gecikmesinin');
+  });
+});

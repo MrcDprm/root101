@@ -1,0 +1,106 @@
+---
+baslik: Gecikme türleri
+terim: Gecikme türleri
+karsilik: Bir paketin bir yönlendiriciden ötekine giderken harcadığı sürenin dört parçası
+tanim: Bir paket bir yönlendiriciden ötekine giderken dört gecikme yaşar. İşleme gecikmesi yönlendiricinin başlığı okuyup paketin yolunu seçmesidir. Kuyruk gecikmesi paketin, önündeki paketler iletilene kadar beklemesidir ve trafik yoğunluğuna bağlıdır. İletim gecikmesi paketin bütün bitlerinin hatta basılmasıdır, paket boyu bölü hattın hızı. Yayılma gecikmesi bir bitin hattın bir ucundan öbürüne gitmesidir, uzaklık bölü sinyalin hızı. Toplam gecikme bu dördünün toplamıdır.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: 1500 baytlık bir paket 100 Mbit/s'lik, 2500 km'lik bir hattan gönderilecek. Sinyal hatta saniyede 200000 km ile ilerliyor. Paket kuyrukta önünde 4 paket buluyor, işleme 0,02 ms sürüyor. Toplam gecikme nedir ve en büyük payı hangisi alır?
+  adimlar:
+    - Paket 1500 bayt, yani 12000 bit. İletim 12000 bölü 100000000, yani 0,12 ms.
+    - Önündeki 4 paketin her biri de 0,12 ms'de iletilir; kuyruk 4 çarpı 0,12, yani 0,48 ms.
+    - Yayılma 2500 km bölü saniyede 200000 km, yani 12,5 ms.
+    - Toplam 0,02 artı 0,48 artı 0,12 artı 12,5, yani 13,12 ms.
+  cevap: Toplam 13,12 ms ve en büyük pay yayılmanın. Hat hızlı ve uzun olduğunda paketi hatta basmak kısa sürer, bitlerin yolu uzun sürer. Deneyde hattın hızını ve uzaklığı değiştirip payların nasıl yer değiştirdiğini görebilirsin.
+sorular:
+  - soru: 12000 bitlik bir paket 1 Gbit/s'lik bir hatta basılıyor. İletim gecikmesi nedir?
+    secenekler:
+      - 0,012 ms
+      - 0,12 ms
+      - 1,2 ms
+      - 12 ms
+    dogru: 0
+    aciklama: İletim paket boyu bölü hattın hızıdır; 12000 bölü 1000000000, 0,000012 s, yani 0,012 ms.
+  - soru: Sinyal saniyede 200000 km ile ilerliyor. 2000 km'lik bir hatta yayılma gecikmesi nedir?
+    secenekler:
+      - 1 ms
+      - 5 ms
+      - 10 ms
+      - 20 ms
+    dogru: 2
+    aciklama: Yayılma uzaklık bölü sinyalin hızıdır; 2000 bölü 200000, 0,01 s, yani 10 ms. Paketin boyu ve hattın hızı bu süreyi değiştirmez.
+  - soru: Bir hattın hızı 10 katına çıkarılıyor, uzaklık aynı kalıyor. Hangi gecikme değişmez?
+    secenekler:
+      - İletim gecikmesi
+      - Yayılma gecikmesi
+      - Kuyruk gecikmesi
+      - Hepsi 10 kat kısalır
+    dogru: 1
+    aciklama: Yayılma yalnızca uzaklığa ve sinyalin hızına bağlıdır. İletim 10 kat kısalır; önündeki paketler de daha çabuk iletildiği için kuyruk da kısalır.
+  - soru: Bir hattın trafik yoğunluğu yüzde 90'dan yüzde 95'e çıkıyor. Ortalama kuyruk gecikmesi ne olur?
+    secenekler:
+      - Biraz artar
+      - İki katından fazla olur
+      - Değişmez
+      - Yarıya iner
+    dogru: 1
+    aciklama: Ortalama kuyruk gecikmesi yoğunluk bölü 1 eksi yoğunluk çarpı iletim süresidir. Yüzde 90'da 9 iletim süresi, yüzde 95'te 19 iletim süresi; yoğunluk 1'e yaklaştıkça küçük bir artış gecikmeyi çok büyütür.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking, A Top-Down Approach, 8. baskı
+    bolum: '1.4.1'
+    baslik: Overview of Delay in Packet-Switched Networks
+  - eser: Kurose ve Ross, Computer Networking, A Top-Down Approach, 8. baskı
+    bolum: '1.4.2'
+    baslik: Queuing Delay and Packet Loss
+cihazlar:
+  y1:
+    ad: Yönlendirici Y1
+    rol: Paketin girdiği yönlendirici. Başlığı okur, paketin hangi hatta gideceğine karar verir ve paketi o hattın çıkış kuyruğuna koyar. Deneyde hattın hızını, uzaklığı ve trafik yoğunluğunu buradan değiştirebilirsin.
+  kuyruk:
+    ad: Çıkış kuyruğu
+    rol: Hatta basılmayı bekleyen paketler. Baş sağdadır; gri paketler bizimkinden önce gelmiştir, turuncu olan bizim paketimizdir. Baştaki paket basıldıkça küçülür.
+  hat:
+    ad: Hat
+    rol: Y1 ile Y2 arasındaki bağlantı. Hattaki paketin boyu gerçek ölçektedir; iletim süresince ilk bitin aldığı yol kadar yer kaplar.
+  y2:
+    ad: Yönlendirici Y2
+    rol: Paketin vardığı yönlendirici. Paketin son biti buraya ulaşınca paket varmış olur.
+  gecikme-isleme:
+    ad: İşleme gecikmesi
+    rol: Başlığı okumak, bit hatası var mı bakmak ve yolu seçmek. Yönlendiricinin donanımına bağlıdır, genelde mikrosaniyeler sürer.
+  gecikme-kuyruk:
+    ad: Kuyruk gecikmesi
+    rol: Önündeki paketlerin iletilmesini beklemek. Trafik yoğunluğuna bağlıdır; boş hatta sıfırdır, yoğun hatta en büyük pay olabilir.
+  gecikme-iletim:
+    ad: İletim gecikmesi
+    rol: Paketin bütün bitlerini hatta basmak; paket boyu bölü hattın hızı. Uzaklığa bağlı değildir.
+  gecikme-yayilma:
+    ad: Yayılma gecikmesi
+    rol: Bir bitin hattın bir ucundan öbürüne gitmesi; uzaklık bölü sinyalin hızı. Paketin boyuna ve hattın hızına bağlı değildir.
+  yogunluk:
+    ad: Trafik yoğunluğu grafiği
+    rol: Ortalama kuyruk gecikmesinin, iletim süresinin katı olarak, trafik yoğunluğuna göre değişimi. Kesikli çizgi yoğunluğun 1 olduğu yerdir; eğri oraya yaklaştıkça sınırsız büyür.
+adimlar:
+  kurulum:
+    baslik: Bir paketin yolculuğu
+    metin: Y1'den Y2'ye 12000 bitlik, yani 1500 baytlık bir paket gidecek. Aradaki hat 1000 km ve 10 Mbit/s. Paket Y1'e girdiği andan son biti Y2'ye varana kadar dört gecikme yaşar; işleme, kuyruk, iletim ve yayılma. Saat paketin Y1'e girdiği anda başlar.
+  isleme:
+    baslik: İşleme gecikmesi
+    metin: Paket Y1'e girdi. Y1 başlığı okur, bit hatası var mı bakar ve paketin hangi hatta gideceğine karar verir; 0,02 ms sürer. İşleme gecikmesi hattın hızına ve uzaklığa bağlı değildir, yönlendiricinin donanımına bağlıdır.
+  kuyruk:
+    baslik: Kuyruk gecikmesi
+    metin: Trafik yoğunluğu %75; paket ortalama olarak önünde 3 paket bulur. Her biri 1,2 ms sürede iletilir, paket sırasını 3,6 ms bekler. Hat boşken bu gecikme sıfırdır; yoğunlaştıkça dört gecikmenin en büyüğü olabilir.
+  iletim:
+    baslik: İletim gecikmesi
+    metin: Sıra geldi. Y1 paketin 12000 bitini hatta tek tek basar; 12000 bit bölü 10 Mbit/s, 1,2 ms. İletim gecikmesi paketin boyuna ve hattın hızına bağlıdır, uzaklığa bağlı değildir. İletim bittiğinde ilk bit 240 km yol almıştır; paket hatta bu kadar yer kaplar.
+  yayilma:
+    baslik: Yayılma gecikmesi
+    metin: Bitler hatta saniyede 200000 km ile ilerler; 1000 km 5 ms sürer. Son bit Y2'ye varınca paket varmış olur. Yayılma gecikmesi uzaklığa bağlıdır, paketin boyuna ve hattın hızına bağlı değildir. İletimle karıştırılmasın; iletim paketi hatta basmak, yayılma bitlerin hatta yol almasıdır.
+  toplam:
+    baslik: Toplam gecikme
+    metin: İşleme 0,02 ms, kuyruk 3,6 ms, iletim 1,2 ms, yayılma 5 ms; toplam 9,82 ms. En büyük pay yayılma gecikmesinin. Yol üstünde birden çok yönlendirici varsa her biri bu dört gecikmeyi yeniden ekler; traceroute bu toplamı her durak için ölçer.
+  yogunluk:
+    baslik: Trafik yoğunluğu
+    metin: Trafik yoğunluğu, hatta gelen bit hızının hattın hızına oranıdır. Paketler rastgele geldiğinde ortalama kuyruk gecikmesi yoğunluk bölü 1 eksi yoğunluk çarpı iletim süresidir; %75 için 3,6 ms. Yoğunluk 1'e yaklaştıkça kuyruk sınırsız büyür; tampon dolunca paketler düşer.
+---

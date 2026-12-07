@@ -179,6 +179,14 @@ export interface AnahtarlamaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bir paketin bir yönlendiriciden ötekine giderken yaşadığı dört gecikmeyi anlatan konu; adımlar ve deney
+// src/lib/gecikme.ts benzetiminden gelir.
+export interface GecikmeTopic extends BaseTopic {
+  readonly kind: 'gecikme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -198,6 +206,7 @@ export type NetworkTopic =
   | AgTurleriTopic
   | TopolojiTopic
   | DagitimTopic
-  | AnahtarlamaTopic;
+  | AnahtarlamaTopic
+  | GecikmeTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

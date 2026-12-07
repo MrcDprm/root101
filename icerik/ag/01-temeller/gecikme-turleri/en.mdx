@@ -1,0 +1,106 @@
+---
+baslik: Types of delay
+terim: Types of delay
+karsilik: the four parts of the time a packet spends going from one router to the next
+tanim: A packet going from one router to the next meets four delays. Processing delay is the router reading the header and choosing the path. Queueing delay is the packet waiting until the packets ahead of it are sent, and it depends on the traffic intensity. Transmission delay is pushing all the bits of the packet onto the link, the packet size divided by the link rate. Propagation delay is a bit travelling from one end of the link to the other, the distance divided by the signal speed. The total delay is the sum of the four.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A packet of 1500 bytes is sent over a 100 Mbit/s link that is 2500 km long. The signal moves along the link at 200000 km per second. The packet finds 4 packets ahead of it in the queue, and processing takes 0.02 ms. What is the total delay, and which delay takes the largest share?
+  adimlar:
+    - The packet is 1500 bytes, that is 12000 bits. Transmission is 12000 divided by 100000000, that is 0.12 ms.
+    - Each of the 4 packets ahead is also sent in 0.12 ms; queueing is 4 times 0.12, that is 0.48 ms.
+    - Propagation is 2500 km divided by 200000 km per second, that is 12.5 ms.
+    - The total is 0.02 plus 0.48 plus 0.12 plus 12.5, that is 13.12 ms.
+  cevap: The total is 13.12 ms and propagation takes the largest share. On a fast, long link pushing the packet onto the link is quick and the journey of the bits is long. In the experiment you can change the link rate and the distance and watch the shares swap places.
+sorular:
+  - soru: A packet of 12000 bits is pushed onto a 1 Gbit/s link. What is the transmission delay?
+    secenekler:
+      - 0.012 ms
+      - 0.12 ms
+      - 1.2 ms
+      - 12 ms
+    dogru: 0
+    aciklama: Transmission is the packet size divided by the link rate; 12000 divided by 1000000000 is 0.000012 s, that is 0.012 ms.
+  - soru: The signal moves at 200000 km per second. What is the propagation delay on a 2000 km link?
+    secenekler:
+      - 1 ms
+      - 5 ms
+      - 10 ms
+      - 20 ms
+    dogru: 2
+    aciklama: Propagation is the distance divided by the signal speed; 2000 divided by 200000 is 0.01 s, that is 10 ms. The packet size and the link rate do not change it.
+  - soru: The rate of a link is made 10 times higher and the distance stays the same. Which delay does not change?
+    secenekler:
+      - Transmission delay
+      - Propagation delay
+      - Queueing delay
+      - All of them get 10 times shorter
+    dogru: 1
+    aciklama: Propagation depends only on the distance and the signal speed. Transmission gets 10 times shorter; the packets ahead are sent faster too, so queueing also gets shorter.
+  - soru: The traffic intensity on a link goes from 90 percent to 95 percent. What happens to the mean queueing delay?
+    secenekler:
+      - It grows a little
+      - It more than doubles
+      - It does not change
+      - It halves
+    dogru: 1
+    aciklama: The mean queueing delay is the intensity divided by 1 minus the intensity, times the transmission time. At 90 percent it is 9 transmission times, at 95 percent 19; as the intensity nears 1 a small increase makes the delay much larger.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking, A Top-Down Approach, 8th edition
+    bolum: '1.4.1'
+    baslik: Overview of Delay in Packet-Switched Networks
+  - eser: Kurose and Ross, Computer Networking, A Top-Down Approach, 8th edition
+    bolum: '1.4.2'
+    baslik: Queuing Delay and Packet Loss
+cihazlar:
+  y1:
+    ad: Router R1
+    rol: The router the packet enters. It reads the header, decides which link the packet goes out on and puts the packet in that link's output queue. In the experiment you can change the link rate, the distance and the traffic intensity here.
+  kuyruk:
+    ad: Output queue
+    rol: The packets waiting to be pushed onto the link. The head is on the right; the gray packets came before ours, the orange one is our packet. The packet at the head shrinks as it is pushed out.
+  hat:
+    ad: Link
+    rol: The connection between R1 and R2. The packet on the link is drawn to scale; it takes up as much of the link as the first bit travels during the transmission.
+  y2:
+    ad: Router R2
+    rol: The router the packet arrives at. The packet has arrived once its last bit reaches it.
+  gecikme-isleme:
+    ad: Processing delay
+    rol: Reading the header, checking for bit errors and choosing the path. It depends on the router hardware and usually takes microseconds.
+  gecikme-kuyruk:
+    ad: Queueing delay
+    rol: Waiting for the packets ahead to be sent. It depends on the traffic intensity; it is zero on an idle link and can be the largest share on a busy one.
+  gecikme-iletim:
+    ad: Transmission delay
+    rol: Pushing all the bits of the packet onto the link; the packet size divided by the link rate. It does not depend on the distance.
+  gecikme-yayilma:
+    ad: Propagation delay
+    rol: A bit travelling from one end of the link to the other; the distance divided by the signal speed. It does not depend on the packet size or the link rate.
+  yogunluk:
+    ad: Traffic intensity chart
+    rol: How the mean queueing delay, as a multiple of the transmission time, changes with the traffic intensity. The dashed line is where the intensity is 1; the curve grows without limit as it nears it.
+adimlar:
+  kurulum:
+    baslik: The journey of a packet
+    metin: A packet of 12000 bits, that is 1500 bytes, will go from R1 to R2. The link between them is 1000 km long and runs at 10 Mbit/s. From the moment the packet enters R1 until its last bit reaches R2 it meets four delays; processing, queueing, transmission and propagation. The clock starts when the packet enters R1.
+  isleme:
+    baslik: Processing delay
+    metin: The packet entered R1. R1 reads the header, checks for bit errors and decides which link the packet goes out on; it takes 0.02 ms. Processing delay does not depend on the link rate or the distance, it depends on the router hardware.
+  kuyruk:
+    baslik: Queueing delay
+    metin: The traffic intensity is 75%; on average the packet finds 3 packets ahead of it. Each is sent in 1.2 ms, and the packet waits 3.6 ms for its turn. On an idle link this delay is zero; as the link gets busier it can become the largest of the four.
+  iletim:
+    baslik: Transmission delay
+    metin: Its turn has come. R1 pushes the 12000 bits of the packet onto the link one by one; 12000 bits divided by 10 Mbit/s, 1.2 ms. Transmission delay depends on the packet size and the link rate, not on the distance. When the transmission ends the first bit has gone 240 km; the packet takes up that much of the link.
+  yayilma:
+    baslik: Propagation delay
+    metin: Bits move along the link at 200000 km per second; 1000 km takes 5 ms. The packet has arrived once the last bit reaches R2. Propagation delay depends on the distance, not on the packet size or the link rate. Do not mix it up with transmission; transmission is pushing the packet onto the link, propagation is the bits travelling along it.
+  toplam:
+    baslik: Total delay
+    metin: Processing 0.02 ms, queueing 3.6 ms, transmission 1.2 ms, propagation 5 ms; 9.82 ms in total. The largest share is the propagation delay. If there are several routers on the path each one adds these four delays again; traceroute measures this sum for every hop.
+  yogunluk:
+    baslik: Traffic intensity
+    metin: Traffic intensity is the rate at which bits arrive at the link divided by the link rate. When packets arrive at random the mean queueing delay is the intensity divided by 1 minus the intensity, times the transmission time; 3.6 ms for 75%. As the intensity nears 1 the queue grows without limit; once the buffer is full packets are dropped.
+---
