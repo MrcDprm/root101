@@ -1,0 +1,104 @@
+---
+baslik: Haberleşme modeli
+terim: Veri haberleşmesinin bileşenleri
+karsilik: Components of data communication
+tanim: Haberleşme, bir mesajın kaynaktan hedefe bir kanal üzerinden taşınmasıdır. Verici mesajı kanalın taşıyabileceği bir sinyale çevirir, alıcı gelen sinyali yeniden mesaja çözer. Yolda gürültü sinyale karışır; gürültü büyükse alıcı bazı bitleri yanlış okur. Verici ile alıcının mesajı nasıl kodlayacağı ve sinyali nasıl yorumlayacağı üzerinde anlaşmasına protokol denir.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Verici bu sayfadaki protokolle A harfini gönderiyor. Yolda ani bir parazit sondan ikinci biti 0 iken eşiğin üstüne itiyor. Alıcı hangi karakteri görür, hatayı fark edebilir mi?
+  adimlar:
+    - A harfinin ASCII kodu 0x41, bitleri 01000001.
+    - Sondan ikinci bit 0'dı; parazit onu eşiğin üstüne ittiği için alıcı 1 okur. Okunan bitler 01000011.
+    - 01000011, 0x43 eder; ASCII tablosunda bu C harfidir.
+    - ASCII'de sekiz bitin her birleşimi bir karakterdir. Alıcının elinde C'nin yanlış olduğunu gösterecek bir bilgi yoktur.
+  cevap: Alıcı C görür ve hatayı fark edemez. Fark edebilmesi için vericinin mesaja fazladan bit eklemesi gerekir; eşlik biti ve CRC bunu yapar. Deneyde gürültü kaynağına tıklayıp ani paraziti seçerek ve kaynaktan mesajı A yaparak bunu görebilirsin; parazit son bite bindiği için orada A, @ olur.
+sorular:
+  - soru: Verici ile alıcının karakter kodunda, bit süresinde ve gerilim seviyelerinde anlaşması haberleşme modelinin hangi bileşenidir?
+    secenekler:
+      - Kanal
+      - Protokol
+      - Mesaj
+      - Gürültü kaynağı
+    dogru: 1
+    aciklama: Protokol iki ucun ortak kurallarıdır. Verici 1 için +5 V gönderirken alıcı 1'i -5 V sanırsa kanal kusursuz olsa bile mesaj anlaşılmaz.
+  - soru: Gönderilen bit 0, yani -5 V. Alıcı bitin ortasında +1,2 V ölçüyor, eşik 0 V. Ne olur?
+    secenekler:
+      - 0 okunur, çünkü gönderilen bit 0'dı
+      - 1 okunur ve alıcı hatayı fark etmez
+      - 1 okunur ve alıcı biti yeniden ister
+      - Ölçüm geçersiz sayılır ve bit atılır
+    dogru: 1
+    aciklama: Alıcı yalnız ölçtüğü gerilimi bilir. +1,2 V eşiğin üstünde olduğu için 1 okur. Gönderilen değeri bilmediği için hatayı da göremez; yeniden istemek için önce hatayı yakalayan bir yöntem gerekir.
+  - soru: Kanaldaki gürültü aynı kalırken hangisi alıcının bitleri ters okuma ihtimalini düşürür?
+    secenekler:
+      - Bit süresini 1 ms'den 0,5 ms'ye indirmek
+      - Gerilim seviyelerini 5 V'tan 10 V'a çıkarmak
+      - Mesajı daha kısa yazmak
+      - Eşiği 0 V'tan +3 V'a çekmek
+    dogru: 1
+    aciklama: Gürültünün bir biti bozması için seviye ile eşik arasındaki mesafeyi aşması gerekir. Seviye 10 V olunca bu mesafe iki katına çıkar; sinyalin gürültüye oranı büyür. Eşiği +3 V'a çekmek 1 bitlerini eşiğe yaklaştırır ve onları daha kolay bozar.
+  - soru: Bu sayfadaki protokolle 4 karakterlik bir mesaj kanalda ne kadar sürer?
+    secenekler:
+      - 4 ms
+      - 8 ms
+      - 32 ms
+      - 64 ms
+    dogru: 2
+    aciklama: Her karakter 8 bittir, 4 karakter 32 bit eder. Her bit 1 ms sürdüğü için mesaj 32 ms sürer.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '1.1'
+    baslik: Data Communications
+  - eser: Shannon, A Mathematical Theory of Communication, Bell System Technical Journal, 1948
+    baslik: Introduction
+  - eser: RFC 20
+    baslik: ASCII format for Network Interchange
+cihazlar:
+  kaynak:
+    ad: Kaynak
+    rol: Mesajı üreten taraf; bir kişi ya da bir program. Burada OK mesajını verir. Deneyde mesajı değiştirebilirsin.
+  verici:
+    ad: Verici
+    rol: Mesajı kanalın taşıyabileceği sinyale çevirir. Önce her karakteri 8 bitlik ASCII koduna, sonra her biti bir gerilim seviyesine çevirir.
+  kanal:
+    ad: Kanal
+    rol: Sinyalin verici ile alıcı arasında geçtiği yol; burada bir kablo. Kablo, hava ya da fiber olabilir. Sinyal kanalda ilerlerken gürültü alır.
+  gurultu:
+    ad: Gürültü kaynağı
+    rol: Sinyale karışan istenmeyen gerilimleri temsil eder. Çevredeki kablolar, motorlar ve ısı bunları üretir. Deneyde gürültünün gücünü değiştirebilirsin.
+  alici:
+    ad: Alıcı
+    rol: Gelen sinyali yeniden bitlere ve karakterlere çevirir. Her bitin ortasında gerilimi bir kez ölçer, 0 V eşiğiyle karşılaştırır, bitleri sekizerli gruplar.
+  hedef:
+    ad: Hedef
+    rol: Mesajın ulaştığı taraf; bir kişi ya da bir program. Aldığı mesajın doğru olup olmadığını kendi başına bilemez.
+  protokol:
+    ad: Protokol
+    rol: Verici ile alıcının ortak kuralları. Karakter başına 8 bitlik ASCII, en anlamlı bit önce; 1 için +5 V, 0 için -5 V; her bit 1 ms; alıcı bitin ortasında ölçer.
+adimlar:
+  kurulum:
+    baslik: Beş bileşen
+    metin: Kaynak mesajı verir, verici onu sinyale çevirir, kanal sinyali taşır, alıcı sinyali geri çözer, hedef mesajı alır. Kanalın üstündeki gürültü kaynağı yolda sinyale karışan istenmeyen gerilimleri temsil eder. Verici ile alıcı aynı kurallarda anlaşır; bu anlaşma protokoldür. Burada protokol şudur, karakter başına 8 bit ASCII, 1 için +5 V, 0 için -5 V, her bit 1 ms.
+  mesaj:
+    baslik: Kaynak mesajı verir
+    metin: Kaynak OK mesajını verir. Mesaj iki karakterdir; kablo karakter taşıyamaz, önce bitlere çevrilmesi gerekir.
+  kodlama:
+    baslik: Karakterler bitlere
+    metin: Verici her karakterin ASCII kodunu bulur. O 0x4F, yani 01001111; K 0x4B, yani 01001011. Mesaj 16 bit olur. Terminal sekmesinde aynı bitleri xxd -b komutu gösterir.
+  sinyal:
+    baslik: Bitler gerilime
+    metin: Verici her biti 1 ms boyunca bir gerilim seviyesi olarak hatta verir, 1 için +5 V, 0 için -5 V. Hat kodlamanın en basit biçimi budur. 16 bit 16 ms sürer.
+  kanal:
+    baslik: Kanalda gürültü
+    metin: Sinyal kablo boyunca ilerlerken çevredeki kablolar, motorlar ve ısının kendisi ona küçük, rastgele gerilimler ekler. Bu kanalda gürültü en fazla 1,5 V; alıcıya varan sinyal titrek ama seviyeler belli.
+  ornekleme:
+    baslik: Alıcı örnek alır
+    metin: Alıcı her bitin ortasında gerilimi bir kez ölçer ve 0 V eşiğiyle karşılaştırır; eşiğin üstü 1, altı 0 sayılır. Gürültü hiçbir ölçümü eşiğin öbür yanına geçiremedi; 16 bitin hepsi doğru okundu.
+  cozme:
+    baslik: Bitler karaktere
+    metin: Alıcı bitleri sekizerli gruplar ve her grubu ASCII tablosunda arar, 01001111 O, 01001011 K. Hedef OK mesajını alır; mesaj kaynaktan çıktığı gibidir.
+  parazit:
+    baslik: Ani parazit bir biti bozar
+    metin: Aynı mesaj yeniden gönderilir. Bu kez 16. bitin ortasına kısa ve güçlü bir parazit denk gelir ve +5 V'luk 1 bitini eşiğin altına iter. Alıcı o biti 0 okur, 01001011 yerine 01001010, yani K yerine J. Hedef OJ alır ve bunun yanlış olduğunu bilemez; ASCII'de her 8 bit geçerli bir karakterdir. Hatayı yakalamak için vericinin fazladan bit eklemesi gerekir; eşlik biti ve CRC bunu yapar. Deneyde mesajı ve gürültüyü değiştirebilirsin.
+---

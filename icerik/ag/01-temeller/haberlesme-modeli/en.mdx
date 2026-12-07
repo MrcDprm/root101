@@ -1,0 +1,104 @@
+---
+baslik: Communication model
+terim: Components of data communication
+karsilik: Source, transmitter, channel, receiver, destination
+tanim: Communication is carrying a message from a source to a destination over a channel. The transmitter turns the message into a signal the channel can carry, and the receiver turns the incoming signal back into the message. On the way noise mixes into the signal; when the noise is large the receiver reads some bits wrong. The agreement between the transmitter and the receiver on how to encode the message and how to read the signal is called a protocol.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: With the protocol on this page the transmitter sends the letter A. On the way a sudden burst pushes the second to last bit, a 0, above the threshold. Which character does the receiver see, and can it notice the error?
+  adimlar:
+    - The ASCII code of A is 0x41, the bits are 01000001.
+    - The second to last bit was 0; the burst pushed it above the threshold, so the receiver reads 1. The bits read are 01000011.
+    - 01000011 is 0x43; in the ASCII table this is the letter C.
+    - In ASCII every combination of eight bits is a character. The receiver has nothing that shows C is wrong.
+  cevap: The receiver sees C and cannot notice the error. To notice it, the transmitter has to add extra bits to the message; a parity bit and CRC do this. In the experiment you can see it by clicking the noise source to pick the burst and making the message A at the source; the burst hits the last bit there, so A becomes @.
+sorular:
+  - soru: The agreement between the transmitter and the receiver on the character code, the bit duration and the voltage levels is which component of the communication model?
+    secenekler:
+      - The channel
+      - The protocol
+      - The message
+      - The noise source
+    dogru: 1
+    aciklama: The protocol is the set of rules both ends share. If the transmitter sends +5 V for 1 while the receiver takes 1 to be -5 V, the message is not understood even over a perfect channel.
+  - soru: The bit sent is 0, that is -5 V. The receiver measures +1.2 V in the middle of the bit and the threshold is 0 V. What happens?
+    secenekler:
+      - 0 is read, because the bit sent was 0
+      - 1 is read and the receiver does not notice the error
+      - 1 is read and the receiver asks for the bit again
+      - The measurement is treated as invalid and the bit is dropped
+    dogru: 1
+    aciklama: The receiver only knows the voltage it measured. +1.2 V is above the threshold, so it reads 1. Since it does not know the value that was sent it cannot see the error either; asking again first needs a method that catches the error.
+  - soru: With the noise on the channel unchanged, which of these lowers the chance that the receiver reads bits inverted?
+    secenekler:
+      - Cutting the bit duration from 1 ms to 0.5 ms
+      - Raising the voltage levels from 5 V to 10 V
+      - Writing a shorter message
+      - Moving the threshold from 0 V to +3 V
+    dogru: 1
+    aciklama: To damage a bit the noise has to cover the distance between the level and the threshold. At 10 V that distance doubles; the ratio of signal to noise grows. Moving the threshold to +3 V brings the 1 bits closer to it and damages them more easily.
+  - soru: With the protocol on this page, how long does a 4-character message take on the channel?
+    secenekler:
+      - 4 ms
+      - 8 ms
+      - 32 ms
+      - 64 ms
+    dogru: 2
+    aciklama: Each character is 8 bits, so 4 characters are 32 bits. Each bit takes 1 ms, so the message takes 32 ms.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '1.1'
+    baslik: Data Communications
+  - eser: Shannon, A Mathematical Theory of Communication, Bell System Technical Journal, 1948
+    baslik: Introduction
+  - eser: RFC 20
+    baslik: ASCII format for Network Interchange
+cihazlar:
+  kaynak:
+    ad: Source
+    rol: The side that produces the message, a person or a program. Here it gives the message OK. In the experiment you can change the message.
+  verici:
+    ad: Transmitter
+    rol: It turns the message into a signal the channel can carry. First it turns each character into its 8-bit ASCII code, then each bit into a voltage level.
+  kanal:
+    ad: Channel
+    rol: The path the signal takes between the transmitter and the receiver; here a cable. It can be a cable, the air or a fiber. The signal picks up noise as it travels on the channel.
+  gurultu:
+    ad: Noise source
+    rol: It stands for the unwanted voltages that mix into the signal. Nearby cables, motors and heat produce them. In the experiment you can change the strength of the noise.
+  alici:
+    ad: Receiver
+    rol: It turns the incoming signal back into bits and characters. It measures the voltage once in the middle of each bit, compares it with the 0 V threshold and groups the bits by eight.
+  hedef:
+    ad: Destination
+    rol: The side the message reaches, a person or a program. On its own it cannot know whether the message it got is right.
+  protokol:
+    ad: Protocol
+    rol: The shared rules of the transmitter and the receiver. 8-bit ASCII per character, most significant bit first; +5 V for 1, -5 V for 0; 1 ms per bit; the receiver measures in the middle of the bit.
+adimlar:
+  kurulum:
+    baslik: Five components
+    metin: The source gives a message, the transmitter turns it into a signal, the channel carries the signal, the receiver decodes the signal and the destination gets the message. The noise source above the channel stands for the unwanted voltages that mix into the signal on the way. The transmitter and the receiver agree on the same rules; this agreement is the protocol. Here the protocol is 8-bit ASCII per character, +5 V for 1, -5 V for 0, 1 ms per bit.
+  mesaj:
+    baslik: The source gives the message
+    metin: The source gives the message OK. It has two characters; a cable cannot carry characters, so they have to become bits first.
+  kodlama:
+    baslik: Characters to bits
+    metin: The transmitter looks up the ASCII code of each character. O is 0x4F, that is 01001111; K is 0x4B, that is 01001011. The message becomes 16 bits. The xxd -b command in the Terminal tab shows the same bits.
+  sinyal:
+    baslik: Bits to voltage
+    metin: The transmitter puts each bit on the line as a voltage level for 1 ms, +5 V for 1 and -5 V for 0. This is the simplest form of line coding. 16 bits take 16 ms.
+  kanal:
+    baslik: Noise on the channel
+    metin: As the signal travels along the cable, nearby cables, motors and heat itself add small random voltages to it. On this channel the noise is at most 1.5 V; the signal that reaches the receiver is shaky but the levels are clear.
+  ornekleme:
+    baslik: The receiver takes samples
+    metin: The receiver measures the voltage once in the middle of each bit and compares it with the 0 V threshold; above the threshold counts as 1, below as 0. The noise pushed no measurement across the threshold; all 16 bits were read correctly.
+  cozme:
+    baslik: Bits to characters
+    metin: The receiver groups the bits by eight and looks up each group in the ASCII table, 01001111 is O and 01001011 is K. The destination gets the message OK; it is exactly what the source gave.
+  parazit:
+    baslik: A sudden burst damages a bit
+    metin: The same message is sent again. This time a short, strong burst hits the middle of bit 16 and pushes the 1 bit at +5 V below the threshold. The receiver reads that bit as 0, 01001010 instead of 01001011, that is J instead of K. The destination gets OJ and cannot know that it is wrong; in ASCII every 8 bits are a valid character. To catch the error the transmitter has to add extra bits; a parity bit and CRC do this. In the experiment you can change the message and the noise.
+---

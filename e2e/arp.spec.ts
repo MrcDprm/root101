@@ -2458,3 +2458,59 @@ test.describe('e-posta ve soket deneyi', () => {
     await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('TimeoutError');
   });
 });
+
+test.describe('Haberleşme modeli', () => {
+  test('sekiz adım: mesaj bitlere ve gerilime döner, zayıf gürültüde OK gelir, parazit son biti bozar', async ({ page }, info) => {
+    await openTopic(page, 'haberlesme-modeli');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(8);
+    for (let i = 0; i < 8; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(2300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/haberlesme-modeli-${i + 1}.png` });
+    }
+    await bar.nth(6).click();
+    await page.waitForTimeout(2300);
+    await expect(page.locator('.sahne')).toContainText('K 0x4B');
+    await openTab(page, 'Terminal');
+    await expect(page.locator('.terminal')).toContainText("$ printf 'OK' | xxd -b");
+    await expect(page.locator('.terminal')).toContainText('00000000: 01001111 01001011');
+    await closeSheet(page);
+    await bar.last().click();
+    await page.waitForTimeout(2300);
+    await expect(page.locator('.sahne')).toContainText('J 0x4A');
+    // Alıcı seçilince terminal alıcıdaki baytları gösterir.
+    await page.locator('.sahne [data-id="alici"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Alıcı');
+    await expect(page.locator('.panel.bilgi')).toContainText('Ters okunan bitler: 16.');
+    await noViolations(page);
+    await openTab(page, 'Terminal');
+    await expect(page.locator('.terminal')).toContainText('00000000: 01001111 01001010');
+  });
+
+  test('mesaj kaynaktan değişir, Türkçe harf açık bir hatayla reddedilir; güçlü gürültü mesajı bozar', async ({ page }, info) => {
+    await openTopic(page, 'haberlesme-modeli');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="kaynak"]').click();
+    const input = page.getByRole('textbox', { name: 'Mesaj' });
+    await input.fill('Işık');
+    await input.press('Enter');
+    await expect(page.getByRole('alert')).toContainText('ş ASCII tablosunda yok');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await noViolations(page);
+    await input.fill('Hi');
+    await input.press('Enter');
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(card).toContainText('Mesaj Hi, 2 karakter.');
+    await card.locator('.kapat').click();
+    await page.locator('.sahne [data-id="gurultu"]').click();
+    await page.getByRole('radio', { name: 'Güçlü' }).click();
+    await card.locator('.kapat').click();
+    await expect(bar).toHaveCount(7);
+    await bar.last().click();
+    await page.waitForTimeout(2300);
+    await expect(page.locator('.aciklama p')).toContainText('Hedef Hi yerine');
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/haberlesme-modeli-guclu.png` });
+  });
+});

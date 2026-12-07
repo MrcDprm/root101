@@ -124,6 +124,14 @@ export interface CoklamaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Kaynak, verici, gürültülü kanal, alıcı ve hedefle haberleşme modelini anlatan konu; adımlar ve deney
+// src/lib/haberlesme.ts benzetiminden gelir.
+export interface HaberlesmeTopic extends BaseTopic {
+  readonly kind: 'haberlesme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -136,6 +144,7 @@ export type NetworkTopic =
   | CsmacaTopic
   | BgpTopic
   | GecisTopic
-  | CoklamaTopic;
+  | CoklamaTopic
+  | HaberlesmeTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
