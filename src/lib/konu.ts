@@ -219,6 +219,14 @@ export interface SenkronTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bitlerin ASK, FSK, BPSK, QPSK ve 16-QAM ile taşıyıcıya binişini ve gürültünün karar hatalarını anlatan konu; adımlar
+// ve deney src/lib/modulasyon.ts benzetiminden gelir.
+export interface ModulasyonTopic extends BaseTopic {
+  readonly kind: 'modulasyon';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -243,6 +251,7 @@ export type NetworkTopic =
   | InternetTopic
   | OrtamTopic
   | SeriTopic
-  | SenkronTopic;
+  | SenkronTopic
+  | ModulasyonTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

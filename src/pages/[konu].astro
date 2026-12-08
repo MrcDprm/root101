@@ -24,6 +24,7 @@ import InternetOynatici from '@/components/oynatici/InternetOynatici.tsx';
 import OrtamOynatici from '@/components/oynatici/OrtamOynatici.tsx';
 import SeriOynatici from '@/components/oynatici/SeriOynatici.tsx';
 import SenkronOynatici from '@/components/oynatici/SenkronOynatici.tsx';
+import ModulasyonOynatici from '@/components/oynatici/ModulasyonOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -238,6 +239,8 @@ const extras = {
         <SeriOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'senkron' ? (
         <SenkronOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'modulasyon' ? (
+        <ModulasyonOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

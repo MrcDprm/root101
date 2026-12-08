@@ -3119,3 +3119,65 @@ test.describe('Senkron ve asenkron iletim', () => {
     await expect(page.locator('.aciklama p')).toContainText('hat kodlama bu yüzden');
   });
 });
+
+test.describe('Modülasyon', () => {
+  test('yedi adım: taşıyıcı, ASK, FSK, BPSK, QPSK, 16-QAM ve gürültü; semboller tablosu dolu, parça seçilir', async ({ page }, info) => {
+    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'modulasyon');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/modulasyon-${i + 1}.png` });
+      if (i === 0) await expect(page.locator('.sahne')).toContainText('Taşıyıcı dalga');
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('ASK, genlik kaydırma');
+      if (i === 5) await expect(page.locator('.sahne')).toContainText('Hız 4 Mbit/s');
+      if (i === 6) await expect(page.locator('.sahne')).toContainText('64 sembolden 16 hatalı');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('Sembol başına bit arttıkça');
+    await bar.nth(4).click();
+    await openTab(page, 'Semboller');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Semboller' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('-0,707');
+    await expect(rows.nth(0)).toContainText('225°');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="bilgi"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Bilgi kutusu');
+    await noViolations(page);
+  });
+
+  test('deney: çok gürültüde 16-QAM 33 sembolde yanılır, BPSK yalnız birinde', async ({ page }) => {
+    await openTopic(page, 'modulasyon');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(6).click();
+    await page.locator('.sahne [data-id="yildiz"]').press('Enter');
+    await page.getByRole('radio', { name: 'Çok', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('16-QAM sembol başına 4 bit taşır, hız 4 Mbit/s. Gürültü çok iken alıcı 64 sembolden 33 tanesini yanlış çözer.');
+    await page.getByRole('radio', { name: 'BPSK', exact: true }).click();
+    await expect(card).toContainText('BPSK sembol başına 1 bit taşır, hız 1 Mbit/s. Gürültü çok iken alıcı 64 sembolden 1 tanesini yanlış çözer.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama p')).toContainText('64 sembolün 1 tanesi komşu sembole düşer; 64 bitin 1 biti hatalı.');
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('hız 1 Mbit/s');
+    // Deney dalga adımındayken gürültü seçilirse gürültü adımına geçilir.
+    await page.locator('.sahne [data-id="yildiz"]').press('Enter');
+    await page.getByRole('radio', { name: 'Az', exact: true }).click();
+    await expect(bar.nth(1)).toHaveAttribute('aria-current', 'step');
+    // FSK'da tablo faz değil frekans gösterir.
+    await page.getByRole('radio', { name: 'FSK', exact: true }).click();
+    await card.locator('.kapat').click();
+    await openTab(page, 'Semboller');
+    const table = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Semboller' }) });
+    await expect(table.locator('thead')).toContainText('Frekans');
+    await expect(table.locator('tbody tr').nth(1)).toContainText('f1');
+    await expect(table.locator('tbody tr').nth(1)).not.toContainText('°');
+  });
+});
