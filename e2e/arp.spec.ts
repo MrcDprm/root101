@@ -2950,3 +2950,56 @@ test.describe('İnternet mimarisi', () => {
     await expect(page.locator('.aciklama p')).toContainText('bu yol o bağlantıyı kullanmıyor');
   });
 });
+
+test.describe('İletim ortamları', () => {
+  test('yedi adım: dört ortam, zayıflama grafiği ve parazit; tablo dolu, ortam seçilir', async ({ page }, info) => {
+    // Her adımda sinyal saatle ilerler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'iletim-ortamlari');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/iletim-ortamlari-${i + 1}.png` });
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('Kayıp 20 dB');
+      if (i === 4) await expect(page.locator('.sahne')).toContainText('Kayıp 80,1 dB');
+      if (i === 5) await expect(page.locator('.sahne')).toContainText('kablolu alıcının sınırı');
+      if (i === 6) await expect(page.locator('.sahne')).toContainText('bozuluyor');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('aynı banttaki her yayın');
+    await bar.nth(5).click();
+    // Zayıflama adımında şeritler gizlidir; görünmeyen parçalar seçilemez.
+    await expect(page.locator('.sahne [data-id="utp"]')).toBeHidden();
+    await openTab(page, 'Ortamlar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Ortamlar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('20 dB');
+    await expect(rows.nth(3)).toContainText('80,1 dB');
+    await closeSheet(page);
+    await bar.nth(3).click();
+    await page.locator('.sahne [data-id="fiber"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Fiber optik kablo');
+    await noViolations(page);
+  });
+
+  test('deney: 1 km de bükümlü çift 9 tekrarlayıcı ister; fırın açılınca yalnız kablosuz bozulur', async ({ page }) => {
+    await openTopic(page, 'iletim-ortamlari');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="utp"]').press('Enter');
+    await page.getByRole('radio', { name: '1 km', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(6);
+    await expect(card).toContainText('1 km yolda kayıp: bükümlü çift 200 dB, koaks 65 dB, fiber 0,4 dB, kablosuz 100 dB.');
+    await page.getByRole('radio', { name: 'Fırın', exact: true }).click();
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('9 tekrarlayıcı gerekir');
+    await bar.nth(3).click();
+    await expect(page.locator('.aciklama p')).toContainText('Mikrodalga fırın 2,45 GHz');
+    await bar.nth(5).click();
+    await expect(page.locator('.aciklama p')).toContainText('Bozulan yalnız kablosuz bağlantı');
+  });
+});

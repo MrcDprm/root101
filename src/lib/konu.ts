@@ -195,6 +195,14 @@ export interface InternetTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Aynı verinin bükümlü çift, koaks, fiber ve kablosuz ortamdan gidişini, kaybı ve paraziti anlatan konu; adımlar ve deney
+// src/lib/ortam.ts benzetiminden gelir.
+export interface OrtamTopic extends BaseTopic {
+  readonly kind: 'ortam';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -216,6 +224,7 @@ export type NetworkTopic =
   | DagitimTopic
   | AnahtarlamaTopic
   | GecikmeTopic
-  | InternetTopic;
+  | InternetTopic
+  | OrtamTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
