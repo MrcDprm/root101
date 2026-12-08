@@ -1,0 +1,86 @@
+---
+baslik: İletim modları
+terim: İletim modu
+karsilik: İki cihaz arasındaki hattın veriyi hangi yönlere ve aynı anda kaç yöne taşıdığı
+tanim: Tek yönlü, simplex hatta veri yalnız bir yöne gider; radyo yayını böyledir. Yarım çift yönlü, half duplex hatta iki yön de vardır ama aynı anda yalnız biri kullanılır; telsizde konuşan bitirmeden karşı taraf konuşamaz. Tam çift yönlü, full duplex hatta her yönün kendi yolu vardır ve iki taraf aynı anda gönderir; telefon görüşmesi ve switch'e bağlı Ethernet böyledir.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Bir bilgisayar 100 Mbit/s hızındaki bir hatta 50 MB dosya yüklerken aynı anda 50 MB dosya indiriyor. Hat tam çift yönlüyse iş ne kadar sürer? Yarım çift yönlüyse en az ne kadar sürer?
+  adimlar:
+    - 50 MB, 50 çarpı 8, 400 Mbit eder. 100 Mbit/s hızda bir yön 4 saniye sürer.
+    - Tam çift yönlü hatta yükleme ve indirme ayrı yollardan aynı anda gider. İkisi de 4 saniyede biter.
+    - Yarım çift yönlü hatta iki yön sırayla kullanılır; 800 Mbit tek yoldan geçer ve en az 8 saniye sürer. Yön değişimleri ve çakışmalar bu süreyi uzatır.
+  cevap: Tam çift yönlü hatta iş 4 saniyede, yarım çift yönlü hatta en az 8 saniyede biter. Tam çift yönlü 100 Mbit/s bağlantı iki yöne birlikte saniyede 200 Mbit taşır. Deneyde modu ve yükü değiştirip bitiş sürelerini karşılaştırabilirsin.
+sorular:
+  - soru: FM radyo yayını hangi iletim modundadır?
+    secenekler:
+      - Tek yönlü
+      - Yarım çift yönlü
+      - Tam çift yönlü
+    dogru: 0
+    aciklama: Verici yayın yapar, radyolar yalnız dinler. Veri yalnız bir yöne gider.
+  - soru: Telsizde bas konuş düğmesi neden vardır?
+    secenekler:
+      - Pil tasarrufu için
+      - Hat yarım çift yönlü olduğu için aynı anda yalnız bir taraf konuşabilir
+      - Sesi şifrelemek için
+      - Hat tam çift yönlü olduğu için
+    dogru: 1
+    aciklama: Telsizde iki yön aynı kanalı paylaşır. Düğmeye basan konuşur, diğerleri dinler; iki kişi aynı anda basarsa sesler karışır.
+  - soru: Switch'e tam çift yönlü bağlı bir bilgisayarda çakışma neden olmaz?
+    secenekler:
+      - Switch çerçeveleri sıkıştırdığı için
+      - Gönderme ve alma ayrı yollardan gittiği ve hatta yalnız iki cihaz olduğu için
+      - Bilgisayar daha yavaş gönderdiği için
+      - Çerçeveler daha kısa olduğu için
+    dogru: 1
+    aciklama: Her yönün kendi yolu olduğu için iki tarafın sinyali karşılaşmaz. Bu yüzden tam çift yönlü Ethernet'te CSMA/CD kapalıdır.
+  - soru: Benzetimde A ve B dörder çerçeve gönderiyor ve geçiş süresi 2 ms. Yarım çift yönlü hat ne zaman biter?
+    secenekler:
+      - 8 ms
+      - 9,5 ms
+      - 14 ms
+      - 16 ms
+    dogru: 2
+    aciklama: Sıra A, B, A, B diye 4 kez gelir ve yön 3 kez değişir. 8 çerçeve 8 ms, 3 geçiş 6 ms sürer; iş 14 ms'de biter.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '1.1.2'
+    baslik: Data Flow
+  - eser: Stallings, Data and Computer Communications, 10. baskı
+    bolum: '3.1'
+    baslik: Concepts and Terminology
+cihazlar:
+  a:
+    ad: Cihaz A
+    rol: Göndereceği çerçeveler sırada bekler; hat izin verince birer birer gönderir. Aldı satırı B'den ulaşan çerçeveleri sayar. Deneyde modu, yükü ve geçiş süresini buradan değiştirebilirsin.
+  b:
+    ad: Cihaz B
+    rol: A gibi kendi çerçevelerini gönderir ve A'nınkileri alır. Tek yönlü hatta B'nin gönderebileceği bir yol yoktur.
+  hat:
+    ad: Hat
+    rol: Tek yönlüde tek yol ve tek ok, yarım çift yönlüde tek yol ve iki ok, tam çift yönlüde her yöne ayrı bir yol. Koyu ok o an gönderilen yönü gösterir; çerçeveler gönderenden alıcıya kayar.
+  zaman:
+    ad: Zaman çizelgesi
+    rol: Üst satır A'dan B'ye, alt satır B'den A'ya giden çerçeveler. Gri bloklar yön değişirken hattın boş kaldığı süredir. Son adımda üç modun bitiş süresi çubuklarla karşılaştırılır.
+adimlar:
+  kurulum:
+    baslik: İki cihaz, iki yön
+    metin: A ve B'nin her birinin göndereceği 4 çerçeve var, her çerçeve 1 ms sürer. Aradaki hattın hangi yönlere ve aynı anda kaç yöne veri taşıdığına iletim modu denir. Üç modu sırayla deneyelim.
+  simplex:
+    baslik: Tek yönlü, simplex
+    metin: Tek yönlü hatta veri yalnız A'dan B'ye gider. A'nın 4 çerçevesi 4 ms'de ulaşır, B'nin 4 çerçevesi için yol yoktur. Radyo ve televizyon yayını, bir sensörden kayıt cihazına giden veri böyledir.
+  yarim:
+    baslik: Yarım çift yönlü, half duplex
+    metin: Hat iki yöne de taşır ama aynı anda tek yöne. Her taraf sırası gelince en çok 2 çerçeve gönderir; yön 3 kez değişir ve her değişimde hat 0,5 ms boş kalır. A'nın son çerçevesi 7 ms'de, B'ninki 9,5 ms'de ulaşır.
+  carpisma:
+    baslik: Aynı anda gönderirlerse
+    metin: Yarım çift yönlü hatta iki taraf aynı anda gönderirse sinyaller tek yolda karşılaşır ve iki çerçeve de bozulur. Bu yüzden sırayı belirleyen bir kural gerekir; telsizde bas konuş düğmesi, eski Ethernet'te CSMA/CD, Wi-Fi'de CSMA/CA.
+  tam:
+    baslik: Tam çift yönlü, full duplex
+    metin: Her yönün kendi yolu var; A ve B aynı anda gönderir ve iki taraf da 4 ms'de biter. Switch'e bağlı 100 Mbit/s Ethernet'te bir tel çifti gönderir, diğeri alır. Telefon görüşmesi de tam çift yönlüdür.
+  karsilastir:
+    baslik: Karşılaştırma
+    metin: Tek yönlü hat 4 ms'de biter ama B'nin 4 çerçevesi gitmez. Yarım çift yönlü hat 9,5 ms, tam çift yönlü hat 4 ms sürer; bu yükte tam çift yönlü hat 2,38 kat hızlı biter.
+---

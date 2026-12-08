@@ -1,0 +1,93 @@
+---
+baslik: Modulation
+terim: Modulation
+karsilik: Sending digital bits by changing the amplitude, frequency or phase of a carrier wave
+tanim: Paths such as radio, Wi-Fi and modems carry bits not directly but on top of a carrier wave at a given frequency. Modulation changes the amplitude, the frequency, the phase or both the amplitude and the phase of this wave according to the bits. Each shape the wave takes is called a symbol; a symbol carries one or more bits. As the bits per symbol grow, more data goes at the same symbol rate, but the symbols move closer together and noise causes errors more easily.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A telephone line modem sends 2400 symbols a second and uses 16-QAM. What is the bit rate? How many symbols a second are needed to reach the same bit rate with BPSK?
+  adimlar:
+    - 16 points are named with 4 bits, since 2 to the power 4 is 16. Each symbol carries 4 bits.
+    - The bit rate is the symbol rate times the bits per symbol; 2400 times 4 is 9600 bits a second.
+    - BPSK carries 1 bit per symbol. 9600 bits need 9600 symbols a second.
+  cevap: The modem sends 9600 bits a second. BPSK sends 9600 symbols a second for the same rate and needs a band four times as wide. The telephone line has a narrow band, so modems moved to QAM, which carries many bits per symbol. In the experiment you can change the method and compare the rates.
+sorular:
+  - soru: In which method does only the phase of the wave change between 1 and 0?
+    secenekler:
+      - ASK
+      - FSK
+      - BPSK
+      - 16-QAM
+    dogru: 2
+    aciklama: BPSK keeps the amplitude and the frequency fixed and turns the phase by 180 degrees. ASK changes the amplitude, FSK the frequency, 16-QAM both the amplitude and the phase.
+  - soru: How many bits does each symbol carry in 64-QAM?
+    secenekler:
+      - '4'
+      - '6'
+      - '8'
+      - '64'
+    dogru: 1
+    aciklama: 64 points are named with 6 bits, since 2 to the power 6 is 64. Each symbol carries 6 bits.
+  - soru: Why does 16-QAM make more errors than QPSK under the same noise?
+    secenekler:
+      - Because 16-QAM is slower
+      - Because at the same energy the points of 16-QAM are closer together
+      - Because 16-QAM does not use the phase
+      - Because noise does not land on the carrier in QPSK
+    dogru: 1
+    aciklama: With the same average energy the closest two points are 1.41 units apart in QPSK and 0.632 units apart in 16-QAM. When the received point crosses the middle between two symbols the receiver picks the neighbouring symbol; with close points less noise is enough for that.
+  - soru: A transmitter sending 1 million symbols a second moves from QPSK to 16-QAM. What does the bit rate become?
+    secenekler:
+      - 1 Mbit/s
+      - 2 Mbit/s
+      - 4 Mbit/s
+      - 16 Mbit/s
+    dogru: 2
+    aciklama: QPSK carries 2 bits per symbol and 16-QAM 4 bits. With the symbol rate unchanged the bit rate rises from 2 Mbit/s to 4 Mbit/s.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '5.1'
+    baslik: Digital-to-Analog Conversion
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '5.1.5'
+    baslik: Quadrature Amplitude Modulation
+  - eser: Stallings, Data and Computer Communications, 10th edition
+    bolum: '5.2'
+    baslik: Digital Data, Analog Signals
+cihazlar:
+  bitler:
+    ad: Bits
+    rol: The 8 bits to send. Each box is a symbol; in ASK, FSK and BPSK a box holds 1 bit, in QPSK 2 bits and in 16-QAM 4 bits. In the experiment you can change the method and the noise from here.
+  dalga:
+    ad: Wave
+    rol: The dashed grey line is the carrier and the coloured line the wave sent. Dashed vertical lines are symbol boundaries. In the noise step the wave reaching the receiver, with noise on it, is shown.
+  yildiz:
+    ad: Constellation diagram
+    rol: Each symbol is a point; the horizontal axis is the cosine component I of the carrier and the vertical axis the sine component Q. The distance of a point from the centre gives the amplitude and its angle the phase. In the noise step the small dots are the received symbols; the red ones were decoded wrong.
+  bilgi:
+    ad: Info box
+    rol: The bits per symbol of the method, the rate it reaches at 1 million symbols a second and the distance between the closest two symbols. In all methods the symbols have the same average energy, so the comparison is fair.
+adimlar:
+  kurulum:
+    baslik: Carrier wave
+    metin: The 8 bits to send are 10110010. Paths such as radio, Wi-Fi and modems carry bits on top of a carrier wave; here the carrier makes 2 cycles per bit. Each method changes the amplitude, the frequency or the phase of the carrier according to the bits.
+  ask:
+    baslik: Amplitude shift keying, ASK
+    metin: ASK changes only the amplitude of the carrier; for 1 the carrier is sent, for 0 the line is silent. Each symbol carries 1 bit; at 1 million symbols a second the rate is 1 Mbit/s. In the constellation diagram 0 is at the centre and 1 is 1.41 units away on the horizontal axis.
+  fsk:
+    baslik: Frequency shift keying, FSK
+    metin: FSK keeps the amplitude fixed and changes the frequency; one cycle per bit for 0, two cycles for 1. The two frequencies are orthogonal, so the two axes of the constellation diagram are the two frequencies. Bluetooth also uses frequency shift keying.
+  psk:
+    baslik: Phase shift keying, BPSK
+    metin: BPSK keeps the amplitude and the frequency fixed and turns the phase by 180 degrees. Compare with the dashed carrier; for 1 the wave matches the carrier, for 0 it is the reverse. The two points sit 2 units apart on either side of the centre; at the same energy no two points are further apart.
+  qpsk:
+    baslik: Four phases, QPSK
+    metin: QPSK uses four phases; each symbol carries 2 bits and 8 bits go in 4 symbols. With the symbol rate unchanged the rate is 2 Mbit/s. The points are at 45, 135, 225 and 315 degrees; two neighbouring points differ in only one bit, which is called Gray code.
+  qam:
+    baslik: 16-QAM
+    metin: 16-QAM changes the amplitude and the phase together; 16 points form a 4 by 4 grid and each symbol carries 4 bits. 8 bits go in 2 symbols at 4 Mbit/s. Wi-Fi and cable modems use 256-QAM and denser grids when the signal is good.
+  gurultu:
+    baslik: Noise
+    metin: There is medium noise on the line. In 16-QAM the closest two points are 0.632 units apart; 16 of 64 symbols land on a neighbouring point. Under the same noise QPSK errs in only 1 symbol and BPSK in none. More bits per symbol means less resistance to noise.
+---

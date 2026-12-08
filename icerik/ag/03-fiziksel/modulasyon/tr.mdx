@@ -1,0 +1,93 @@
+---
+baslik: Modülasyon
+terim: Modülasyon
+karsilik: Sayısal bitlerin bir taşıyıcı dalganın genliği, frekansı ya da fazı değiştirilerek gönderilmesi
+tanim: Radyo, Wi-Fi ve modem gibi yollar bitleri doğrudan değil, belli frekanstaki bir taşıyıcı dalganın üstünde taşır. Modülasyon bu dalganın genliğini, frekansını, fazını ya da hem genliğini hem fazını bitlere göre değiştirir. Dalganın aldığı her biçime sembol denir; bir sembol bir ya da birkaç bit taşır. Sembol başına bit arttıkça aynı sembol hızında daha çok veri gider, ama semboller birbirine yaklaştığı için gürültü daha kolay hata yaptırır.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir telefon hattı modemi saniyede 2400 sembol gönderiyor ve 16-QAM kullanıyor. Bit hızı nedir? Aynı bit hızına BPSK ile ulaşmak için saniyede kaç sembol gerekir?
+  adimlar:
+    - 16 nokta 4 bitle adlandırılır, çünkü 2 üzeri 4, 16 eder. Her sembol 4 bit taşır.
+    - Bit hızı sembol hızı çarpı sembol başına bit; 2400 çarpı 4, saniyede 9600 bit.
+    - BPSK sembol başına 1 bit taşır. 9600 bit için saniyede 9600 sembol gerekir.
+  cevap: Modem saniyede 9600 bit gönderir. BPSK aynı hız için saniyede 9600 sembol gönderir ve dört kat geniş bant ister. Telefon hattının bandı dar olduğu için modemler sembol başına çok bit taşıyan QAM'e geçti. Deneyde yöntemi değiştirip hızı karşılaştırabilirsin.
+sorular:
+  - soru: Hangi yöntemde 1 ile 0 arasında yalnız dalganın fazı değişir?
+    secenekler:
+      - ASK
+      - FSK
+      - BPSK
+      - 16-QAM
+    dogru: 2
+    aciklama: BPSK genliği ve frekansı sabit tutar, fazı 180 derece çevirir. ASK genliği, FSK frekansı, 16-QAM hem genliği hem fazı değiştirir.
+  - soru: 64-QAM'de her sembol kaç bit taşır?
+    secenekler:
+      - '4'
+      - '6'
+      - '8'
+      - '64'
+    dogru: 1
+    aciklama: 64 nokta 6 bitle adlandırılır, çünkü 2 üzeri 6, 64 eder. Her sembol 6 bit taşır.
+  - soru: Aynı gürültüde 16-QAM neden QPSK'dan daha çok hata yapar?
+    secenekler:
+      - 16-QAM daha yavaş olduğu için
+      - Aynı enerjide 16-QAM'in noktaları birbirine daha yakın olduğu için
+      - 16-QAM fazı kullanmadığı için
+      - QPSK'ta gürültü taşıyıcıya binmediği için
+    dogru: 1
+    aciklama: Ortalama enerji aynıyken QPSK'ta en yakın iki nokta 1,41 birim, 16-QAM'de 0,632 birim arayla durur. Alınan nokta iki sembolün ortasını geçince alıcı komşu sembolü seçer; noktalar yakınsa bunun için daha az gürültü yeter.
+  - soru: Saniyede 1 milyon sembol gönderen bir verici QPSK'dan 16-QAM'e geçiyor. Bit hızı ne olur?
+    secenekler:
+      - 1 Mbit/s
+      - 2 Mbit/s
+      - 4 Mbit/s
+      - 16 Mbit/s
+    dogru: 2
+    aciklama: QPSK sembol başına 2 bit, 16-QAM 4 bit taşır. Sembol hızı değişmeden bit hızı 2 Mbit/s'tan 4 Mbit/s'a çıkar.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '5.1'
+    baslik: Digital-to-Analog Conversion
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '5.1.5'
+    baslik: Quadrature Amplitude Modulation
+  - eser: Stallings, Data and Computer Communications, 10. baskı
+    bolum: '5.2'
+    baslik: Digital Data, Analog Signals
+cihazlar:
+  bitler:
+    ad: Bitler
+    rol: Gönderilecek 8 bit. Her kutu bir semboldür; ASK, FSK ve BPSK'da kutu 1 bit, QPSK'da 2 bit, 16-QAM'de 4 bit tutar. Deneyde yöntemi ve gürültüyü buradan değiştirebilirsin.
+  dalga:
+    ad: Dalga
+    rol: Kesikli gri çizgi taşıyıcı, renkli çizgi gönderilen dalgadır. Kesikli dikey çizgiler sembol sınırlarıdır. Gürültü adımında alıcıya varan, gürültü binmiş dalga gösterilir.
+  yildiz:
+    ad: Yıldız diyagramı
+    rol: Her sembol bir noktadır; yatay eksen taşıyıcının kosinüs bileşeni I, dikey eksen sinüs bileşeni Q. Noktanın merkeze uzaklığı genliği, açısı fazı verir. Gürültü adımında küçük noktalar alınan sembollerdir, kırmızılar yanlış çözülmüştür.
+  bilgi:
+    ad: Bilgi kutusu
+    rol: Yöntemin sembol başına taşıdığı bit, saniyede 1 milyon sembolle ulaştığı hız ve en yakın iki sembolün arası. Bütün yöntemlerde sembollerin ortalama enerjisi aynıdır, böylece karşılaştırma adil olur.
+adimlar:
+  kurulum:
+    baslik: Taşıyıcı dalga
+    metin: Gönderilecek 8 bit 10110010. Radyo, Wi-Fi ve modem gibi yollar bitleri bir taşıyıcı dalganın üstünde taşır; burada taşıyıcı bit başına 2 dalga yapar. Her yöntem taşıyıcının genliğini, frekansını ya da fazını bitlere göre değiştirir.
+  ask:
+    baslik: Genlik kaydırma, ASK
+    metin: ASK yalnız taşıyıcının genliğini değiştirir; 1 için taşıyıcı gider, 0 için hat susar. Her sembol 1 bit taşır, saniyede 1 milyon sembolle hız 1 Mbit/s. Yıldız diyagramında 0 merkezde, 1 yatay eksende 1,41 birim uzaktadır.
+  fsk:
+    baslik: Frekans kaydırma, FSK
+    metin: FSK genliği sabit tutar, frekansı değiştirir; 0 için bit başına bir dalga, 1 için iki dalga gider. İki frekans birbirine dik olduğu için yıldız diyagramının iki ekseni iki frekanstır. Bluetooth da frekans kaydırma kullanır.
+  psk:
+    baslik: Faz kaydırma, BPSK
+    metin: BPSK genliği ve frekansı sabit tutar, fazı 180 derece çevirir. Kesikli taşıyıcıyla karşılaştır; 1'lerde dalga taşıyıcıyla aynı, 0'larda tersidir. İki nokta merkezin iki yanında 2 birim arayla durur; aynı enerjiyle birbirinden en uzak iki nokta budur.
+  qpsk:
+    baslik: Dört faz, QPSK
+    metin: QPSK dört faz kullanır; her sembol 2 bit taşır ve 8 bit 4 sembolde gider. Sembol hızı aynıyken hız 2 Mbit/s olur. Noktalar 45, 135, 225 ve 315 derecededir; komşu iki nokta yalnız bir bitte ayrılır, buna Gray kodu denir.
+  qam:
+    baslik: 16-QAM
+    metin: 16-QAM genliği ve fazı birlikte değiştirir; 16 nokta 4 çarpı 4 bir ızgara kurar ve her sembol 4 bit taşır. 8 bit 2 sembolde gider, hız 4 Mbit/s. Wi-Fi ve kablo modem sinyal iyiyken 256-QAM ve daha sık ızgaralar kullanır.
+  gurultu:
+    baslik: Gürültü
+    metin: Orta gürültüde 16-QAM'in en yakın iki noktası 0,632 birim arada; 64 sembolün 16'sı komşu noktaya düşer. Aynı gürültüde QPSK yalnız 1 sembolde yanılır, BPSK hiç yanılmaz. Sembol başına bit arttıkça hata artar.
+---

@@ -1,0 +1,105 @@
+---
+baslik: İletim ortamları
+terim: İletim ortamı
+karsilik: Verinin bir cihazdan ötekine giderken içinden geçtiği fiziksel yol; kablo, fiber ya da hava
+tanim: İletim ortamı, sinyali gönderenden alıcıya taşıyan fiziksel yoldur. Kılavuzlu ortamlarda sinyal bir kablonun yolunu izler; bükümlü çift ve koaksiyel kablo elektrik akımı, fiber ışık taşır. Kılavuzsuz ortamda radyo dalgası havada her yöne yayılır. Her ortamda sinyal yolda güç kaybeder; bu kayba zayıflama denir ve dB ile ölçülür. Ortamlar hız, uzaklık, gürültüye dayanıklılık ve maliyet bakımından birbirinden ayrılır.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Cat 6 bükümlü çift 100 m'de 20 dB, tek modlu fiber km'de 0,4 dB kaybediyor. Kablolu alıcı en çok 20 dB kaybı kaldırıyor. İki bina arası 2 km. Bükümlü çiftle kaç tekrarlayıcı gerekir, fiberde kayıp ne olur?
+  adimlar:
+    - Bükümlü çift 20 dB'ye 100 m'de ulaşır. 2 km, yani 2000 m, 100 m'lik 20 parçaya bölünür.
+    - 20 parçanın arasına 19 tekrarlayıcı gerekir.
+    - Fiberde kayıp 2 çarpı 0,4, yani 0,8 dB; 20 dB'nin çok altında.
+  cevap: Bükümlü çiftle 19 tekrarlayıcı gerekir. Fiberde kayıp 0,8 dB'dir ve tekrarlayıcı gerekmez; binalar arası bağlantılarda fiberin kullanılmasının bir nedeni budur. Deneyde uzaklığı değiştirip dört ortamın kaybını karşılaştırabilirsin.
+sorular:
+  - soru: Bükümlü çiftte teller neden birbirinin çevresine bükülür?
+    secenekler:
+      - Kabloyu daha esnek yapmak için
+      - Dışarıdan gelen gürültüyü iki tele eşit bindirip farkta silmek için
+      - Işığın kablo içinde tam yansımasını sağlamak için
+      - Kablonun kaybını sıfıra indirmek için
+    dogru: 1
+    aciklama: Alıcı iki telin farkını okur. Teller bükülü olduğu için gürültü kaynağına ikisi de ortalama aynı uzaklıkta kalır; gürültü iki tele eşit biner ve fark alınınca silinir.
+  - soru: Wi-Fi'de 2,4 GHz'te verici ile alıcı arası 10 m'den 100 m'ye çıkıyor. Boş uzayda kayıp ne kadar artar?
+    secenekler:
+      - 10 dB
+      - 20 dB
+      - 10 katına çıkar
+      - 1000 katına çıkar
+    dogru: 1
+    aciklama: Boş uzay kaybı uzaklığın logaritmasıyla büyür; uzaklık 10 katına çıkınca kayıp 20 dB artar, yani alınan güç 100 kat azalır. 10 m'de yaklaşık 60 dB olan kayıp 100 m'de yaklaşık 80 dB olur.
+  - soru: Güçlü motorların yanından geçecek bir bağlantı için hangi ortam elektrik gürültüsünden hiç etkilenmez?
+    secenekler:
+      - Bükümlü çift
+      - Koaksiyel kablo
+      - Fiber optik kablo
+      - Wi-Fi
+    dogru: 2
+    aciklama: Fiber veriyi ışıkla taşır ve elektromanyetik gürültü ışığı etkilemez. Bükümlü çift gürültüyü bükümle, koaks ekranla azaltır ama ikisi de bakırdır.
+  - soru: Bir sinyal yolda 30 dB kaybediyor. Alıcıya varan güç, vericinin gücünün ne kadarıdır?
+    secenekler:
+      - Otuzda biri
+      - Binde biri
+      - Yüzde biri
+      - Yarısı
+    dogru: 1
+    aciklama: Her 10 dB gücü 10'da birine indirir. 30 dB üç kez 10'da bir demektir, yani binde bir.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '1.2.2'
+    baslik: Physical Media
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '3.4'
+    baslik: Transmission Impairment
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '7.2'
+    baslik: Guided Media
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '7.3'
+    baslik: Unguided Media, Wireless
+cihazlar:
+  utp:
+    ad: Bükümlü çift kablo
+    rol: Dört çift bakır telden oluşan kablo; her çiftin telleri birbirinin çevresine bükülüdür. Ev ve ofis ağlarında Ethernet bu kabloyla çalışır ve bakır için 100 m sınırı koyar. Deneyde uzaklığı ve parazit kaynağını buradan değiştirebilirsin.
+  koaks:
+    ad: Koaksiyel kablo
+    rol: Ortada bakır iletken, çevresinde yalıtkan, örgülü ekran ve dış kılıf. Ekran dışarıdan gelen gürültüyü durdurur. İlk Ethernet bu kabloyla kurulurdu; bugün kablo TV ve kablo internet kullanır.
+  fiber:
+    ad: Fiber optik kablo
+    rol: Camdan bir çekirdek ve çevresinde kırılma indisi daha düşük bir kılıf. Veri ışık darbeleriyle taşınır; kaybı çok düşüktür ve elektrik gürültüsünden etkilenmez. Şehirler ve kıtalar arası hatlar ve veri merkezleri fiber kullanır.
+  kablosuz:
+    ad: Kablosuz ortam
+    rol: Antenler arasında havada yayılan radyo dalgası. Kablo gerekmez ve cihazlar yer değiştirebilir; ama ortam paylaşılır, duvarlar sinyali zayıflatır ve aynı banttaki yayınlar birbirini bozar. Wi-Fi vericisi 20 dBm basar, alıcı 6 Mbit/s hızda -82 dBm'yi duyar; aradaki 102 dB alıcının kaldırabildiği kayıptır.
+  motor:
+    ad: Elektrik motoru
+    rol: Çevresine elektromanyetik gürültü yayan bir kaynak; asansör, klima ve fabrika makineleri gibi. Bakır kablolara gürültü bindirir.
+  firin:
+    ad: Mikrodalga fırın
+    rol: 2,45 GHz'te çalışan fırın. Kapağından sızan dalga 2,4 GHz'teki Wi-Fi kanallarını bozar; kablolar etkilenmez.
+  zayiflama:
+    ad: Zayıflama grafiği
+    rol: Dört ortamın kaybının uzaklığa göre değişimi. Yatay eksen logaritmiktir, her çizgi uzaklığı 10 katına çıkarır. Kesikli çizgiler alıcıların kaldırabildiği kayıptır.
+adimlar:
+  kurulum:
+    baslik: Dört ortam
+    metin: İki bina arasında 100 m var; aynı veri dört ortamla gidecek. Bükümlü çift, koaksiyel kablo ve fiber kılavuzlu ortamdır, sinyal kablonun yolunu izler. Kablosuz ortamda dalga havada her yöne yayılır. Sinyal yolda güç kaybeder; kayıp dB ile ölçülür, her 10 dB gücü 10'da birine indirir.
+  utp:
+    baslik: Bükümlü çift
+    metin: Bükümlü çiftte veri iki tel arasındaki gerilim farkıyla taşınır; teller birbirinin çevresine bükülüdür. Cat 6 kablo 100 MHz'te 100 m'de yaklaşık 20 dB kaybeder; 100 m yolda kayıp 20 dB. Kayıp, alıcının kaldırabildiği 20 dB'yi aşmıyor; sinyal okunur. Ethernet de bakır kabloyu 100 m ile sınırlar.
+  koaks:
+    baslik: Koaksiyel kablo
+    metin: Koaksiyel kablonun ortasında bakır bir iletken, çevresinde yalıtkan ve örgülü bir ekran vardır. RG-6 koaks 100 MHz'te 100 m'de yaklaşık 6,5 dB kaybeder; 100 m yolda kayıp 6,5 dB. Kayıp 20 dB'ye ancak 308 m'de ulaşır. Kablo TV ve kablo internet bu kabloyu kullanır.
+  fiber:
+    baslik: Fiber optik kablo
+    metin: Fiberde veri ışık darbeleriyle taşınır. Işık camdan çekirdekte ilerler; çevresindeki kılıfın kırılma indisi daha düşüktür, sınıra yatık gelen ışık tam yansır ve çekirdekte kalır. Tek modlu fiber 1310 nm'de km'de yaklaşık 0,4 dB kaybeder; 100 m yolda kayıp 0,04 dB. Aynı 20 dB'lik payla fiber 50 km gider.
+  kablosuz:
+    baslik: Kablosuz ortam
+    metin: Anten radyo dalgasını her yöne yayar; alıcıya düşen güç uzaklığın karesiyle azalır. 2,4 GHz'te 1 m'de kayıp yaklaşık 40 dB, uzaklık 10 katına çıktıkça 20 dB artar; 100 m yolda kayıp 80,1 dB. Wi-Fi alıcısı 102 dB kayba dayanır; sinyal okunur, arada duvar varsa bu uzaklık kısalır.
+  zayiflama:
+    baslik: Zayıflama
+    metin: Kablolu ortamda dB olarak kayıp uzaklıkla doğru orantılıdır; kablosuzda uzaklık 10 katına çıkınca kayıp yalnız 20 dB artar. 100 m'de bükümlü çift 20 dB, koaks 6,5 dB, fiber 0,04 dB, kablosuz 80,1 dB kaybeder. 1 km'de bükümlü çift 200 dB'ye çıkar, kablosuz 100 dB'dedir.
+  parazit:
+    baslik: Parazit
+    metin: Motorun gürültüsü bükümlü çiftte iki tele aynı biner ve farkta silinir, koaksta ekranda kalır; ışık etkilenmez. 2,45 GHz'teki mikrodalga fırın ise Wi-Fi'nin 2,4 GHz kanallarını bozar. Kablosuz ortam paylaşılır; aynı banttaki her yayın birbirine karışır.
+---

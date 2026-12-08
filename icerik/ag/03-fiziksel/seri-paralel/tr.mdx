@@ -1,0 +1,96 @@
+---
+baslik: Seri ve paralel iletim
+terim: Seri ve paralel iletim
+karsilik: Bitlerin tek telden sırayla ya da birden çok telden aynı anda gönderilmesi
+tanim: Paralel iletimde bir grup bit, genellikle bir baytın 8 biti, 8 ayrı telden aynı saat tikinde yan yana gider; yanlarında bir saat teli alıcıya ne zaman okuyacağını söyler. Seri iletimde bitler tek telden sırayla gider ve alıcı zamanlamayı bitlerin kendisinden çıkarır. Paralel yol aynı saatte daha çok bit taşır, ama teller arasındaki küçük gecikme farkları, yani kayma, saati ve kablo uzunluğunu sınırlar. Seri yol bu sınıra takılmadığı için çok daha yüksek saatle çalışır.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: Paralel bir kablonun telleri saat teline göre metre başına en çok 0,225 ns önde ya da geride kalıyor. Kablo 2 m. Alıcı her biti tikin ortasında okuyor. Paralel yol en çok hangi saatle hatasız çalışır ve 2 baytlık mesaj ne kadar sürer?
+  adimlar:
+    - 2 m kabloda en büyük fark 2 çarpı 0,225, yani 0,45 ns.
+    - Alıcı tikin ortasında okuduğu için fark yarım tiki aşmamalı; tik en az 0,9 ns olmalı.
+    - 0,9 ns'lik tik 1,11 GHz saat demektir. 2 bayt 2 tikte gider, 1,8 ns.
+  cevap: Paralel yol en çok 1,11 GHz ile çalışır ve mesaj 1,8 ns sürer. 8 Gbit/s hızındaki seri yol aynı mesajı 2 ns'de gönderir; bu kısa kabloda paralel yol hala biraz öndedir. Deneyde kabloyu uzatıp hangisinin öne geçtiğini görebilirsin.
+sorular:
+  - soru: Yazıcı ve disk bağlantıları paralel kablodan seri kabloya neden geçti?
+    secenekler:
+      - Seri kablo daha çok tel taşıdığı için
+      - Paralel kabloda teller arası kayma saati ve uzunluğu sınırladığı için
+      - Paralel kablo elektrik gürültüsünü hiç önleyemediği için
+      - Seri kabloda bitler aynı anda gittiği için
+    dogru: 1
+    aciklama: Paralel kablonun telleri aynı uzunlukta olsa da sinyal hepsinde aynı hızla gitmez. Saat hızlandıkça bu fark yarım tike yaklaşır ve bitler komşu tikten okunur. Seri yolda tek tel olduğu için bu sorun yoktur ve saat çok yükseltilebilir.
+  - soru: 100 MHz saatle çalışan seri bir yoldan 2 bayt ne kadar sürede gider?
+    secenekler:
+      - 20 ns
+      - 80 ns
+      - 160 ns
+      - 1,6 µs
+    dogru: 2
+    aciklama: 100 MHz'te bir tik 10 ns sürer. Seri yolda her tikte bir bit gider; 2 bayt 16 bittir, 16 tik 160 ns sürer.
+  - soru: Seri iletimde ayrı bir saat teli yoksa alıcı bitleri ne zaman okuyacağını nereden bilir?
+    secenekler:
+      - Bitlerin değişimlerinden saati çıkarır
+      - Her biti rastgele bir anda okur
+      - Saati bir sonraki baytın içinden okur
+      - Gönderen her bitten sonra durup onay bekler
+    dogru: 0
+    aciklama: Hat kodlaması bitlerin içine yeterince seviye değişimi koyar; alıcı bu değişimlere kilitlenip saati kendi üretir. Bu yöntem saat kurtarma olarak bilinir.
+  - soru: Paralel bir kabloda en geç tel saat teline göre 0,9 ns geride kalıyor. Paralel yol en çok hangi saatle hatasız çalışır?
+    secenekler:
+      - 1,11 GHz
+      - 900 MHz
+      - 556 MHz
+      - 278 MHz
+    dogru: 2
+    aciklama: Fark yarım tiki aşmamalı; tik en az 1,8 ns olmalı. 1,8 ns'lik tik yaklaşık 556 MHz saat demektir.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '4.3'
+    baslik: Transmission Modes
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '4.3.1'
+    baslik: Parallel Transmission
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '4.3.2'
+    baslik: Serial Transmission
+cihazlar:
+  gonderen:
+    ad: Gönderen
+    rol: Mesajın iki baytını tutan yazmaç; O harfi 0x4F, K harfi 0x4B. Her satır bir bittir, D0 en düşük bittir. Paralel yolda bir sütun bir tikte gider, seri yolda bitler tek tek sıraya girer. Deneyde saat hızını ve kablo uzunluğunu buradan değiştirebilirsin.
+  kablo:
+    ad: Kablo
+    rol: Paralel kabloda 8 veri teli ve sarı saat teli yan yanadır; seri kabloda tek tel vardır. Tellerin uzunluğu eşit olsa da sinyal her telde biraz farklı hızla gider; bu fark kablo uzadıkça büyür.
+  saat:
+    ad: Saat teli
+    rol: Gönderenin saatini alıcıya taşıyan tel. Her tikin ilk yarısında yüksek, ikinci yarısında alçaktır; alıcı bitleri düşen kenarda, yani tikin ortasında okur.
+  zamanlama:
+    ad: Zamanlama çizelgesi
+    rol: Her telin zaman içindeki seviyesi. Kesikli çizgiler alıcının okuma anlarıdır; yeşil nokta doğru, kırmızı nokta komşu tikten okunan bittir. Kayan teller saat teline göre önde ya da geride başlar.
+  alici:
+    ad: Alıcı
+    rol: Okunan bitlerin yazıldığı yazmaç. Kırmızı çerçeveli bitler yanlış okunmuştur; üstteki harf alıcının elde ettiği baytı gösterir.
+  karsilastirma:
+    ad: Süre karşılaştırması
+    rol: Aynı mesajın paralel yoldan, bu kabloda hatasız çalıştığı en yüksek saatle, ve seri yoldan 8 Gbit/s hızla gönderilme süresi. Çubuklar süreyle orantılıdır.
+adimlar:
+  kurulum:
+    baslik: İki yol
+    metin: Gönderen iki baytlık OK mesajını yollayacak; O 0x4F, K 0x4B, her bayt 8 bit. Paralel yolda 8 veri teli ve bir saat teli vardır, bir baytın 8 biti aynı tikte yan yana gider. Seri yolda tek tel vardır, bitler sırayla gider. Kablo 5 m.
+  paralel:
+    baslik: Paralel iletim
+    metin: 10 MHz saatte bir tik 100 ns sürer; 2 bayt 2 tikte, 200 ns'de gider. 5 m kabloda teller saat teline göre en çok 1,13 ns önde ya da geride kalır. Alıcı her biti tikin ortasında okur; fark yarım tikten, 50 ns'den çok küçük, iki bayt da doğru okunur.
+  seri:
+    baslik: Seri iletim
+    metin: Seri yolda 16 bit tek telden sırayla gider, önce O'nun D0 biti. 10 MHz'te mesaj 16 tik, 1,6 µs sürer; aynı saatte paralel yolun 8 katı. Ayrı saat teli yoktur; alıcı saati bitlerin değişiminden çıkarır.
+  kayma:
+    baslik: Kayma
+    metin: Paralel yolu hızlandırmak için saat 1 GHz'e çıkıyor; bir tik 1 ns, yarım tik 0,5 ns. Kayma aynı kaldı ama artık yarım tiki aşıyor; D1, D3, D4, D6 ve D7'nin biti komşu tikten okunur. Alıcı O ve K yerine E ve 0x0B alır. 5 m kabloda sınır 444 MHz.
+  hizli:
+    baslik: Hızlı seri yol
+    metin: Seri yolda teller arası kayma yoktur, saat çok yükseltilebilir. PCIe 3.0 tek hatta saniyede 8 milyar bit gönderir; bir bit 0,125 ns sürer ve 16 bitlik mesaj 2 ns'de gider. Alıcı saati veriden çıkardığı için kablo uzunluğu bitlerin hizasını bozmaz.
+  karsilastir:
+    baslik: Hangisi hızlı
+    metin: 5 m kabloda paralel yol en çok 444 MHz'le çalışır, mesaj 4,5 ns sürer; seri yol 8 Gbit/s hızla 2 ns'de bitirir. USB ve SATA bu yüzden seridir; paralel yol işlemciyle bellek arası gibi kısa bağlantılarda kalır.
+---

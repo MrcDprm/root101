@@ -195,6 +195,54 @@ export interface InternetTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Aynı verinin bükümlü çift, koaks, fiber ve kablosuz ortamdan gidişini, kaybı ve paraziti anlatan konu; adımlar ve deney
+// src/lib/ortam.ts benzetiminden gelir.
+export interface OrtamTopic extends BaseTopic {
+  readonly kind: 'ortam';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// OK mesajının paralel ve seri yoldan gidişini, kaymanın paralel yolun saatini nasıl sınırladığını anlatan konu; adımlar
+// ve deney src/lib/seri.ts benzetiminden gelir.
+export interface SeriTopic extends BaseTopic {
+  readonly kind: 'seri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// NET mesajının asenkron çerçevelerle ve senkron blokla gidişini, kaymayı ve saat kurtarmayı anlatan konu; adımlar
+// ve deney src/lib/senkron.ts benzetiminden gelir.
+export interface SenkronTopic extends BaseTopic {
+  readonly kind: 'senkron';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Bitlerin ASK, FSK, BPSK, QPSK ve 16-QAM ile taşıyıcıya binişini ve gürültünün karar hatalarını anlatan konu; adımlar
+// ve deney src/lib/modulasyon.ts benzetiminden gelir.
+export interface ModulasyonTopic extends BaseTopic {
+  readonly kind: 'modulasyon';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// İletim modları: A ve B'nin çerçeveleri tek yönlü, yarım ve tam çift yönlü hatta gönderilir; adımlar
+// src/lib/iletimmod.ts'teki aşamalardan gelir.
+export interface IletimModTopic extends BaseTopic {
+  readonly kind: 'iletimmod';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Seviye sayısı, gürültü ve bant genişliğiyle Nyquist hızını ve Shannon sınırını anlatan konu; adımlar ve deney
+// src/lib/kapasite.ts benzetiminden gelir.
+export interface KapasiteTopic extends BaseTopic {
+  readonly kind: 'kapasite';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -216,6 +264,12 @@ export type NetworkTopic =
   | DagitimTopic
   | AnahtarlamaTopic
   | GecikmeTopic
-  | InternetTopic;
+  | InternetTopic
+  | OrtamTopic
+  | SeriTopic
+  | SenkronTopic
+  | ModulasyonTopic
+  | IletimModTopic
+  | KapasiteTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

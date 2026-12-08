@@ -1,0 +1,84 @@
+---
+baslik: Kanal kapasitesi
+terim: Kanal kapasitesi
+karsilik: Bir kanaldan saniyede geçebilecek en çok bit sayısı
+tanim: Bir kanalın hızını iki şey sınırlar. Bant genişliği saniyede gönderilebilecek sembol sayısını belirler; Nyquist sınırına göre B hertz bant saniyede en çok 2B sembol taşır. Sembol başına bit seviye sayısına bağlıdır, ama gürültü komşu seviyeleri birbirine karıştırır. Shannon sınırı gürültülü kanalın kapasitesini verir, B çarpı log2 1 artı SNR. Hiçbir kodlama bu sınırı aşamaz.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bant genişliği 3000 Hz ve sinyal gürültü oranı 30 dB olan bir telefon hattının kapasitesi nedir? Bu hıza ulaşmak için yaklaşık kaç seviye gerekir?
+  adimlar:
+    - 30 dB, 10 üzeri 3, yani sinyal gücü gürültünün 1000 katıdır.
+    - Shannon sınırı 3000 çarpı log2 1001. log2 1001 yaklaşık 9,97; kapasite yaklaşık 29,9 kbit/s.
+    - Nyquist hızı 2 çarpı 3000 çarpı log2 M. 29,9 kbit/s için log2 M yaklaşık 5, yani yaklaşık 32 seviye gerekir.
+  cevap: Hat saniyede en çok yaklaşık 29,9 kbit taşır ve buna yaklaşık 32 seviyeyle ulaşılır; daha fazla seviye gürültüde karışır. Tamamen analog telefon hattında çalışan V.34 modemler de saniyede 33,6 kbit ile bu sınırın yakınında kaldı. Deneyde kanalı, gürültüyü ve seviye sayısını değiştirebilirsin.
+sorular:
+  - soru: Gürültüsüz, 4 kHz genişliğindeki bir kanalda 8 seviyeli sinyalle en çok hangi hıza ulaşılır?
+    secenekler:
+      - 12 kbit/s
+      - 24 kbit/s
+      - 32 kbit/s
+      - 64 kbit/s
+    dogru: 1
+    aciklama: Kanal saniyede en çok 2 çarpı 4000, 8000 sembol taşır. 8 seviye 3 bit taşır; 8000 çarpı 3, 24 kbit/s.
+  - soru: SNR 20 dB ise sinyal gücü gürültü gücünün kaç katıdır?
+    secenekler:
+      - '2'
+      - '20'
+      - '100'
+      - '1000'
+    dogru: 2
+    aciklama: Desibel 10 çarpı log10 orandır. 20 dB, 10 üzeri 2, yani 100 kat eder.
+  - soru: SNR aynı kalırken bant genişliği iki katına çıkarsa Shannon kapasitesi ne olur?
+    secenekler:
+      - Aynı kalır
+      - İki katına çıkar
+      - Dört katına çıkar
+      - Yarıya iner
+    dogru: 1
+    aciklama: Kapasite B ile doğru orantılıdır. Bant iki katına çıkınca log2 1 artı SNR değişmez, kapasite iki katına çıkar.
+  - soru: 3 kHz'lik, SNR'ı 30 dB olan hatta 64 seviye neden 36 kbit/s taşıyamaz?
+    secenekler:
+      - 64 seviye Nyquist sınırını aşar
+      - Gürültü bantları karışır ve hız 29,9 kbit/s olan Shannon sınırını geçemez
+      - Telefon hattı yalnız 2 seviye taşır
+      - Sembol hızı yarıya iner
+    dogru: 1
+    aciklama: Bu gürültüde en çok 31 seviye ayırt edilir. 64 seviyenin Nyquist hızı 36 kbit/s olsa da alıcı seviyeleri ayıramaz; hız Shannon sınırını aşamaz.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '3.5'
+    baslik: Data Rate Limits
+  - eser: Stallings, Data and Computer Communications, 10. baskı
+    bolum: '3.4'
+    baslik: Channel Capacity
+cihazlar:
+  seviyeler:
+    ad: Seviyeler
+    rol: Sinyalin alabileceği seviyeler ve gönderilen semboller. Gürültü varsa her seviyenin çevresinde gürültü bandı vardır; bantlar birbirine karışırsa kırmızı olur ve alıcı seviyeleri ayıramaz. Deneyde kanalı, gürültüyü ve seviye sayısını buradan değiştirebilirsin.
+  grafik:
+    ad: Kapasite grafiği
+    rol: Yatay eksen SNR, dikey eksen hertz başına bit. Mor kesikli çizgi seçilen seviye sayısının Nyquist hızı, mavi eğri Shannon sınırı. Nokta kanalın en çok ulaşabileceği hızdır; Nyquist hızı eğrinin üstündeyse boş kırmızı daire ulaşılamayan hızı gösterir.
+  bilgi:
+    ad: Bilgi kutusu
+    rol: Kanalın bandı ve gürültüsü, seviyelerin Nyquist hızı, Shannon sınırı ve kanalın en çok ulaşabileceği hız. Renkli çizgiler grafikteki çizgilerle eşleşir.
+adimlar:
+  kurulum:
+    baslik: Kanal kapasitesi
+    metin: Bir kanaldan saniyede geçebilecek en çok bit sayısına kanal kapasitesi denir. Telefon hattının bandı yaklaşık 3 kHz. Kapasiteyi iki sınır belirler; önce gürültüsüz bir kanalla başlayalım.
+  nyquist:
+    baslik: Nyquist sınırı
+    metin: Gürültüsüz kanalda Nyquist sınırı geçerlidir; 3 kHz bant saniyede en çok 6000 sembol taşır. 2 seviyeli sembol 1 bit taşır, hız 6 kbit/s.
+  seviye:
+    baslik: Daha çok seviye
+    metin: Seviye sayısını 16'ya çıkaralım. 16 seviye 4 bitle adlandırılır; aynı 6000 sembolle hız 24 kbit/s olur. Nyquist hızı 2B çarpı log2 M.
+  gurultu:
+    baslik: Gürültü
+    metin: Gerçek hatta gürültü var. SNR 30 dB, yani sinyal gücü gürültünün 1000 katı. Her seviyenin çevresinde bir gürültü bandı oluşur; bu gürültüde en çok 31 seviye ayırt edilir, 16 seviye ayrı kalır.
+  shannon:
+    baslik: Shannon sınırı
+    metin: Gürültülü kanalın üst sınırını Shannon verir, B çarpı log2 1 artı SNR. Bu hatta 3000 çarpı log2 1001, yaklaşık 29,9 kbit/s. 16 seviyenin 24 kbit/s'lık hızı bu sınırın altında kalır.
+  sinir:
+    baslik: Sınır aşılamaz
+    metin: 64 seviyeyle Nyquist hızı 36 kbit/s olur ama bu Shannon sınırını aşar. Gürültü bantları karışır, hız en çok 29,9 kbit/s olur. Daha hızlı gitmek için bandı ya da SNR'ı artırmak gerekir.
+---

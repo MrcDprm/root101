@@ -1,0 +1,105 @@
+---
+baslik: Transmission media
+terim: Transmission medium
+karsilik: The physical path data travels through from one device to another; a cable, a fiber or the air
+tanim: A transmission medium is the physical path that carries the signal from the sender to the receiver. In guided media the signal follows the path of a cable; twisted pair and coaxial cable carry electric current, fiber carries light. In unguided media a radio wave spreads through the air in every direction. In every medium the signal loses power on the way; this loss is called attenuation and is measured in dB. Media differ in speed, distance, resistance to noise and cost.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Cat 6 twisted pair loses 20 dB per 100 m and single mode fiber loses 0.4 dB per km. A wired receiver handles at most 20 dB of loss. Two buildings are 2 km apart. How many repeaters does twisted pair need, and what is the loss over fiber?
+  adimlar:
+    - Twisted pair reaches 20 dB at 100 m. 2 km, that is 2000 m, splits into 20 pieces of 100 m.
+    - 20 pieces need 19 repeaters between them.
+    - Over fiber the loss is 2 times 0.4, that is 0.8 dB; far below 20 dB.
+  cevap: Twisted pair needs 19 repeaters. Over fiber the loss is 0.8 dB and no repeater is needed; this is one reason links between buildings use fiber. In the experiment you can change the distance and compare the loss of the four media.
+sorular:
+  - soru: Why are the wires of a twisted pair twisted around each other?
+    secenekler:
+      - To make the cable more flexible
+      - To make outside noise land equally on both wires so it cancels in the difference
+      - To make light reflect fully inside the cable
+      - To bring the loss of the cable down to zero
+    dogru: 1
+    aciklama: The receiver reads the difference of the two wires. Because the wires are twisted, both stay on average at the same distance from the noise source; the noise lands equally on both and cancels out in the difference.
+  - soru: On Wi-Fi at 2.4 GHz the distance between sender and receiver grows from 10 m to 100 m. How much does the loss in open space grow?
+    secenekler:
+      - 10 dB
+      - 20 dB
+      - It grows tenfold
+      - It grows a thousandfold
+    dogru: 1
+    aciklama: Free space loss grows with the logarithm of the distance; a tenfold distance adds 20 dB, so the received power drops a hundredfold. A loss of about 60 dB at 10 m becomes about 80 dB at 100 m.
+  - soru: For a link that runs past strong motors, which medium is not affected at all by electrical noise?
+    secenekler:
+      - Twisted pair
+      - Coaxial cable
+      - Fiber optic cable
+      - Wi-Fi
+    dogru: 2
+    aciklama: Fiber carries data as light and electromagnetic noise does not affect light. Twisted pair reduces noise with the twist and coax with the shield, but both are copper.
+  - soru: A signal loses 30 dB on the way. What share of the sender's power reaches the receiver?
+    secenekler:
+      - One thirtieth
+      - One thousandth
+      - One hundredth
+      - One half
+    dogru: 1
+    aciklama: Each 10 dB brings the power down to a tenth. 30 dB means a tenth three times, that is one thousandth.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '1.2.2'
+    baslik: Physical Media
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '3.4'
+    baslik: Transmission Impairment
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '7.2'
+    baslik: Guided Media
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '7.3'
+    baslik: Unguided Media, Wireless
+cihazlar:
+  utp:
+    ad: Twisted pair cable
+    rol: A cable of four pairs of copper wires; the wires of each pair are twisted around each other. Ethernet in homes and offices runs on this cable and sets a limit of 100 m for copper. In the experiment you can change the distance and the source of interference here.
+  koaks:
+    ad: Coaxial cable
+    rol: A copper conductor in the middle, insulation around it, a braided shield and an outer jacket. The shield stops noise from outside. The first Ethernet was built with this cable; today cable TV and cable internet use it.
+  fiber:
+    ad: Fiber optic cable
+    rol: A glass core and a cladding with a lower refractive index around it. Data is carried as pulses of light; the loss is very low and electrical noise does not affect it. Lines between cities and continents and data centers use fiber.
+  kablosuz:
+    ad: Wireless medium
+    rol: A radio wave spreading through the air between antennas. No cable is needed and devices can move; but the medium is shared, walls weaken the signal and signals in the same band corrupt each other. A Wi-Fi transmitter sends 20 dBm and the receiver hears -82 dBm at 6 Mbit/s; the 102 dB between them is the loss the receiver can handle.
+  motor:
+    ad: Electric motor
+    rol: A source that spreads electromagnetic noise around it, such as lifts, air conditioners and factory machines. It puts noise on copper cables.
+  firin:
+    ad: Microwave oven
+    rol: An oven that works at 2.45 GHz. The wave leaking from its door corrupts the Wi-Fi channels at 2.4 GHz; the cables are not affected.
+  zayiflama:
+    ad: Attenuation chart
+    rol: How the loss of the four media changes with distance. The horizontal axis is logarithmic, each gridline is ten times the distance. The dashed lines are the loss the receivers can handle.
+adimlar:
+  kurulum:
+    baslik: Four media
+    metin: Two buildings are 100 m apart; the same data will travel over four media. Twisted pair, coaxial cable and fiber are guided media, the signal follows the path of the cable. In the wireless medium the wave spreads through the air in every direction. The signal loses power on the way; loss is measured in dB, each 10 dB brings the power down to a tenth.
+  utp:
+    baslik: Twisted pair
+    metin: Twisted pair carries data as the voltage difference between two wires; the wires are twisted around each other. Cat 6 cable loses about 20 dB per 100 m at 100 MHz; over 100 m the loss is 20 dB. The loss does not exceed the 20 dB the receiver can handle; the signal is readable. Ethernet also limits copper cable to 100 m.
+  koaks:
+    baslik: Coaxial cable
+    metin: A coaxial cable has a copper conductor in the middle, insulation around it and a braided shield around that. RG-6 coax loses about 6.5 dB per 100 m at 100 MHz; over 100 m the loss is 6.5 dB. The loss reaches 20 dB only at 308 m. Cable TV and cable internet use this cable.
+  fiber:
+    baslik: Fiber optic cable
+    metin: Fiber carries data as pulses of light. Light travels in a glass core; the cladding around it has a lower refractive index, so light that hits the boundary at a shallow angle is fully reflected and stays in the core. Single mode fiber loses about 0.4 dB per km at 1310 nm; over 100 m the loss is 0.04 dB. With the same 20 dB margin fiber goes 50 km.
+  kablosuz:
+    baslik: Wireless medium
+    metin: The antenna spreads the radio wave in every direction; the power reaching the receiver falls with the square of the distance. At 2.4 GHz the loss is about 40 dB at 1 m and grows by 20 dB each time the distance grows tenfold; over 100 m the loss is 80.1 dB. A Wi-Fi receiver handles 102 dB of loss; the signal is readable, walls in between shorten this distance.
+  zayiflama:
+    baslik: Attenuation
+    metin: In wired media the loss in dB is proportional to the distance; in the wireless medium a tenfold distance adds only 20 dB. Over 100 m twisted pair loses 20 dB, coax 6.5 dB, fiber 0.04 dB and wireless 80.1 dB. At 1 km twisted pair rises to 200 dB while wireless is at 100 dB.
+  parazit:
+    baslik: Interference
+    metin: The noise of the motor lands on both wires of the twisted pair equally and cancels in the difference, on coax it stays on the shield; light is not affected. The microwave oven at 2.45 GHz corrupts the 2.4 GHz channels of Wi-Fi. The wireless medium is shared; every signal in the same band mixes with the others.
+---

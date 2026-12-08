@@ -2950,3 +2950,343 @@ test.describe('İnternet mimarisi', () => {
     await expect(page.locator('.aciklama p')).toContainText('bu yol o bağlantıyı kullanmıyor');
   });
 });
+
+test.describe('İletim ortamları', () => {
+  test('yedi adım: dört ortam, zayıflama grafiği ve parazit; tablo dolu, ortam seçilir', async ({ page }, info) => {
+    // Her adımda sinyal saatle ilerler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'iletim-ortamlari');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/iletim-ortamlari-${i + 1}.png` });
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('Kayıp 20 dB');
+      if (i === 4) await expect(page.locator('.sahne')).toContainText('Kayıp 80,1 dB');
+      if (i === 5) await expect(page.locator('.sahne')).toContainText('kablolu alıcının sınırı');
+      if (i === 6) await expect(page.locator('.sahne')).toContainText('bozuluyor');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('aynı banttaki her yayın');
+    await bar.nth(5).click();
+    // Zayıflama adımında şeritler gizlidir; görünmeyen parçalar seçilemez.
+    await expect(page.locator('.sahne [data-id="utp"]')).toBeHidden();
+    await openTab(page, 'Ortamlar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Ortamlar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('20 dB');
+    await expect(rows.nth(3)).toContainText('80,1 dB');
+    await closeSheet(page);
+    await bar.nth(3).click();
+    await page.locator('.sahne [data-id="fiber"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Fiber optik kablo');
+    await noViolations(page);
+  });
+
+  test('deney: 1 km de bükümlü çift 9 tekrarlayıcı ister; fırın açılınca yalnız kablosuz bozulur', async ({ page }) => {
+    await openTopic(page, 'iletim-ortamlari');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="utp"]').press('Enter');
+    await page.getByRole('radio', { name: '1 km', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(6);
+    await expect(card).toContainText('1 km yolda kayıp: bükümlü çift 200 dB, koaks 65 dB, fiber 0,4 dB, kablosuz 100 dB.');
+    await page.getByRole('radio', { name: 'Fırın', exact: true }).click();
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('9 tekrarlayıcı gerekir');
+    await bar.nth(3).click();
+    await expect(page.locator('.aciklama p')).toContainText('Mikrodalga fırın 2,45 GHz');
+    await bar.nth(5).click();
+    await expect(page.locator('.aciklama p')).toContainText('Bozulan yalnız kablosuz bağlantı');
+  });
+});
+
+test.describe('Seri ve paralel iletim', () => {
+  test('altı adım: paralel, seri, kayma, hızlı seri yol ve karşılaştırma; teller tablosu dolu, parça seçilir', async ({ page }, info) => {
+    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'seri-paralel');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/seri-paralel-${i + 1}.png` });
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('Mesaj 200 ns');
+      if (i === 2) await expect(page.locator('.sahne')).toContainText('Mesaj 1,6 µs');
+      if (i === 3) await expect(page.locator('.sahne')).toContainText('0x0B');
+      if (i === 4) {
+        await expect(page.locator('.sahne')).toContainText('Mesaj 2 ns');
+        await expect(page.locator('.sahne')).toContainText('8 Gbit/s');
+      }
+      if (i === 5) {
+        await expect(page.locator('.sahne')).toContainText('444 MHz');
+        await expect(page.locator('.sahne')).toContainText('Seri, 8 Gbit/s');
+      }
+    }
+    await expect(page.locator('.aciklama p')).toContainText('USB ve SATA');
+    // Karşılaştırma adımında yazmaçlar gizlidir; görünmeyen parçalar seçilemez.
+    await expect(page.locator('.sahne [data-id="gonderen"]')).toBeHidden();
+    await bar.nth(3).click();
+    await openTab(page, 'Teller');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Teller' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(8);
+    await expect(rows.nth(0)).toContainText('Kendi tiki');
+    await expect(rows.nth(1)).toContainText('0,675 ns geride');
+    await expect(rows.nth(1)).toContainText('Önceki tik');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="alici"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Alıcı');
+    await noViolations(page);
+    // Hızlı seri adımın hızı deneyin saat seçeneklerinde yoktur; kart bunu söyler.
+    await page.locator('.panel.bilgi .kapat').click();
+    await bar.nth(4).click();
+    await page.locator('.sahne [data-id="kablo"]').press('Enter');
+    await expect(page.locator('.panel.bilgi')).toContainText('Bu adımın 8 Gbit/s hızı deneyin saat seçeneklerinde yok');
+  });
+
+  test('deney: 30 m kabloda 100 MHz paralel yolu bozar; uzun kabloda seri yol öndedir', async ({ page }) => {
+    await openTopic(page, 'seri-paralel');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="gonderen"]').press('Enter');
+    await page.getByRole('radio', { name: '30 m', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(3);
+    await expect(card).toContainText('10 MHz saatte paralel yol 200 ns, seri yol 1,6 µs sürer. 30 m kabloda paralel yolun sınırı 74,1 MHz.');
+    await page.getByRole('radio', { name: '100 MHz', exact: true }).click();
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('komşu tikten okunur');
+    await expect(page.locator('.aciklama p')).toContainText('G ve 0x0B');
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama p')).toContainText('Uzun kabloda seri yol öndedir');
+  });
+});
+
+test.describe('Senkron ve asenkron iletim', () => {
+  test('yedi adım: asenkron çerçeve, kayma, senkron blok, saat kurtarma ve verim; baytlar tablosu dolu, parça seçilir', async ({ page }, info) => {
+    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'senkron-asenkron');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/senkron-asenkron-${i + 1}.png` });
+      if (i === 1 || i === 2 || i === 5) await expect(page.locator('.sahne')).toContainText('Okunan NET');
+      if (i === 4) await expect(page.locator('.sahne')).toContainText('11 bit yanlış');
+      if (i === 6) await expect(page.locator('.sahne')).toContainText('%99,9');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('uzun bloklar için senkron');
+    // Verim adımında hat gizlidir; görünmeyen parçalar seçilemez.
+    await expect(page.locator('.sahne [data-id="hat"]')).toBeHidden();
+    await bar.nth(4).click();
+    await openTab(page, 'Baytlar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Baytlar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('01111110');
+    await expect(rows.nth(2)).toContainText('01000101');
+    await expect(rows.nth(2)).toContainText('00100011');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kayma"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kayma göstergesi');
+    await noViolations(page);
+  });
+
+  test('deney: üç sıfır baytta saat kurtarma da şaşar; %6 yavaş saat asenkron çerçeveyi bozar', async ({ page }) => {
+    await openTopic(page, 'senkron-asenkron');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(5).click();
+    await page.locator('.sahne [data-id="hat"]').press('Enter');
+    await page.getByRole('radio', { name: '3 sıfır bayt', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(3);
+    await expect(card).toContainText('Alıcının saati %3 yavaşken asenkron yol 0, tek hizalamalı senkron yol 1, saat kurtarmalı yol 1 biti yanlış okur. Asenkron yol en çok %5,26 yavaşlığı kaldırır.');
+    await page.getByRole('radio', { name: '%6 yavaş', exact: true }).click();
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('3 bit yanlış okunur');
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama p')).toContainText('hat kodlama bu yüzden');
+  });
+});
+
+test.describe('Modülasyon', () => {
+  test('yedi adım: taşıyıcı, ASK, FSK, BPSK, QPSK, 16-QAM ve gürültü; semboller tablosu dolu, parça seçilir', async ({ page }, info) => {
+    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'modulasyon');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/modulasyon-${i + 1}.png` });
+      if (i === 0) await expect(page.locator('.sahne')).toContainText('Taşıyıcı dalga');
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('ASK, genlik kaydırma');
+      if (i === 5) await expect(page.locator('.sahne')).toContainText('Hız 4 Mbit/s');
+      if (i === 6) await expect(page.locator('.sahne')).toContainText('64 sembolden 16 hatalı');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('Sembol başına bit arttıkça');
+    await bar.nth(4).click();
+    await openTab(page, 'Semboller');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Semboller' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('-0,707');
+    await expect(rows.nth(0)).toContainText('225°');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="bilgi"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Bilgi kutusu');
+    await noViolations(page);
+  });
+
+  test('deney: çok gürültüde 16-QAM 33 sembolde yanılır, BPSK yalnız birinde', async ({ page }) => {
+    await openTopic(page, 'modulasyon');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(6).click();
+    await page.locator('.sahne [data-id="yildiz"]').press('Enter');
+    await page.getByRole('radio', { name: 'Çok', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('16-QAM sembol başına 4 bit taşır, hız 4 Mbit/s. Gürültü çok iken alıcı 64 sembolden 33 tanesini yanlış çözer.');
+    await page.getByRole('radio', { name: 'BPSK', exact: true }).click();
+    await expect(card).toContainText('BPSK sembol başına 1 bit taşır, hız 1 Mbit/s. Gürültü çok iken alıcı 64 sembolden 1 tanesini yanlış çözer.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama p')).toContainText('64 sembolün 1 tanesi komşu sembole düşer; 64 bitin 1 biti hatalı.');
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('hız 1 Mbit/s');
+    // Deney dalga adımındayken gürültü seçilirse gürültü adımına geçilir.
+    await page.locator('.sahne [data-id="yildiz"]').press('Enter');
+    await page.getByRole('radio', { name: 'Az', exact: true }).click();
+    await expect(bar.nth(1)).toHaveAttribute('aria-current', 'step');
+    // FSK'da tablo faz değil frekans gösterir.
+    await page.getByRole('radio', { name: 'FSK', exact: true }).click();
+    await card.locator('.kapat').click();
+    await openTab(page, 'Semboller');
+    const table = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Semboller' }) });
+    await expect(table.locator('thead')).toContainText('Frekans');
+    await expect(table.locator('tbody tr').nth(1)).toContainText('f1');
+    await expect(table.locator('tbody tr').nth(1)).not.toContainText('°');
+  });
+});
+
+test.describe('İletim modları', () => {
+  test('altı adım: tek yönlü, yarım çift yönlü, çakışma, tam çift yönlü ve karşılaştırma; çerçeveler tablosu dolu, parça seçilir', async ({ page }, info) => {
+    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'iletim-modlari');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/iletim-modlari-${i + 1}.png` });
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('4 çerçeve gönderilemez');
+      if (i === 2) await expect(page.locator('.sahne')).toContainText('Bitiş 9,5 ms, 3 yön değişimi');
+      if (i === 3) await expect(page.locator('.sahne')).toContainText('çerçeve bozuldu');
+      if (i === 4) await expect(page.locator('.sahne')).toContainText('Bitiş 4 ms');
+      if (i === 5) await expect(page.locator('.sahne')).toContainText('Tam çift yönlü hat 2,38 kat hızlı');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('2,38 kat hızlı biter');
+    await bar.nth(2).click();
+    await openTab(page, 'Çerçeveler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Çerçeveler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(8);
+    await expect(rows.nth(2)).toContainText('B1');
+    await expect(rows.nth(2)).toContainText('2,5 ms');
+    await expect(rows.nth(2)).toContainText('3,5 ms');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="hat"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hat');
+    await noViolations(page);
+  });
+
+  test('deney: veri ve onay yükünde 2 ms geçiş yarım çift yönlü hattı 12 ms ye uzatır; tek yönlü hatta onaylar gitmez', async ({ page }) => {
+    await openTopic(page, 'iletim-modlari');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(2).click();
+    await page.locator('.sahne [data-id="a"]').press('Enter');
+    await page.getByRole('radio', { name: '6 veri, 2 onay', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText("Yarım çift yönlü hatta 8 çerçevenin 8 tanesi 9 ms'de ulaşır.");
+    await page.getByRole('radio', { name: '2 ms', exact: true }).click();
+    await expect(card).toContainText("Yarım çift yönlü hatta 8 çerçevenin 8 tanesi 12 ms'de ulaşır.");
+    await page.getByRole('radio', { name: 'Tek yönlü', exact: true }).click();
+    await expect(card).toContainText("Tek yönlü hatta 8 çerçevenin 6 tanesi 6 ms'de ulaşır.");
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText("B'nin 2 çerçevesi için yol yok");
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama p')).toContainText('Yarım çift yönlü hat 12 ms, tam çift yönlü hat 6 ms sürer.');
+  });
+});
+
+test.describe('Kanal kapasitesi', () => {
+  test('altı adım: Nyquist sınırı, daha çok seviye, gürültü, Shannon sınırı ve aşılamayan sınır; sınırlar tablosu dolu, parça seçilir', async ({ page }, info) => {
+    // Her adımda sinyal saatle çizilir; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'kanal-kapasitesi');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kanal-kapasitesi-${i + 1}.png` });
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('Nyquist, 2 seviye, 6 kbit/s');
+      if (i === 2) await expect(page.locator('.sahne')).toContainText('Nyquist, 16 seviye, 24 kbit/s');
+      if (i === 3) await expect(page.locator('.sahne')).toContainText('SNR 30 dB');
+      if (i === 4) {
+        await expect(page.locator('.sahne')).toContainText('Shannon sınırı 29,9 kbit/s');
+        await expect(page.locator('.sahne')).toContainText('Hız en çok 24 kbit/s');
+      }
+      if (i === 5) await expect(page.locator('.sahne')).toContainText('Hız en çok 29,9 kbit/s');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('hız en çok 29,9 kbit/s olur');
+    await openTab(page, 'Sınırlar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Sınırlar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(2)).toContainText('30 dB');
+    await expect(rows.nth(2)).toContainText('29,9 kbit/s');
+    await expect(rows.nth(2)).toContainText('31');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="grafik"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kapasite grafiği');
+    await noViolations(page);
+  });
+
+  test('deney: Wi-Fi kanalında 20 dB gürültüde 64 seviye Shannon sınırına takılır, hız en çok 133 Mbit/s olur', async ({ page }) => {
+    await openTopic(page, 'kanal-kapasitesi');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(4).click();
+    await page.locator('.sahne [data-id="seviyeler"]').press('Enter');
+    await page.getByRole('radio', { name: 'Wi-Fi, 20 MHz', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('20 MHz kanalda 16 seviyeyle hız en çok 160 Mbit/s olur.');
+    await page.getByRole('radio', { name: '20 dB', exact: true }).click();
+    await page.getByRole('radio', { name: '64', exact: true }).click();
+    await expect(card).toContainText('20 MHz kanalda 64 seviyeyle hız en çok 133 Mbit/s olur.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('en çok 10 seviye ayırt edilir; 64 seviyenin gürültü bantları birbirine karışır');
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama p')).toContainText('Nyquist hızı 240 Mbit/s bu sınırı aşar. Seviyeler karışır, hız en çok 133 Mbit/s olur.');
+  });
+});
