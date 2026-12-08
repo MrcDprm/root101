@@ -22,6 +22,7 @@ import AnahtarlamaOynatici from '@/components/oynatici/AnahtarlamaOynatici.tsx';
 import GecikmeOynatici from '@/components/oynatici/GecikmeOynatici.tsx';
 import InternetOynatici from '@/components/oynatici/InternetOynatici.tsx';
 import OrtamOynatici from '@/components/oynatici/OrtamOynatici.tsx';
+import SeriOynatici from '@/components/oynatici/SeriOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -232,6 +233,8 @@ const extras = {
         <InternetOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'ortam' ? (
         <OrtamOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'seri' ? (
+        <SeriOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

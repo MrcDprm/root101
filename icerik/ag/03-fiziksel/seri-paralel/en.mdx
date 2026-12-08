@@ -1,0 +1,96 @@
+---
+baslik: Serial and parallel transmission
+terim: Serial and parallel transmission
+karsilik: Sending bits one after another over one wire or at the same time over several wires
+tanim: In parallel transmission a group of bits, usually the 8 bits of a byte, travels side by side over 8 separate wires in the same clock tick; a clock wire next to them tells the receiver when to read. In serial transmission the bits travel one after another over a single wire and the receiver takes the timing from the bits themselves. The parallel path carries more bits at the same clock, but small delay differences between the wires, called skew, limit the clock and the cable length. The serial path does not hit this limit, so it runs at a much higher clock.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: The wires of a parallel cable are at most 0.225 ns per metre ahead of or behind the clock wire. The cable is 2 m. The receiver reads each bit in the middle of the tick. Up to which clock does the parallel path work without errors, and how long does a 2 byte message take?
+  adimlar:
+    - Over a 2 m cable the largest difference is 2 times 0.225, that is 0.45 ns.
+    - The receiver reads in the middle of the tick, so the difference must not exceed half a tick; the tick must be at least 0.9 ns.
+    - A 0.9 ns tick means a 1.11 GHz clock. 2 bytes go in 2 ticks, 1.8 ns.
+  cevap: The parallel path works up to 1.11 GHz and the message takes 1.8 ns. An 8 Gbit/s serial path sends the same message in 2 ns; over this short cable the parallel path is still slightly ahead. In the experiment you can make the cable longer and see which one gets ahead.
+sorular:
+  - soru: Why did printer and disk links move from parallel cables to serial cables?
+    secenekler:
+      - Because a serial cable carries more wires
+      - Because skew between the wires of a parallel cable limits the clock and the length
+      - Because a parallel cable cannot block electrical noise at all
+      - Because the bits of a serial cable travel at the same time
+    dogru: 1
+    aciklama: Even when the wires of a parallel cable have the same length, the signal does not travel equally fast in all of them. As the clock gets faster this difference nears half a tick and bits are read from a neighbouring tick. A serial path has a single wire, so it has no such problem and its clock can be raised much further.
+  - soru: How long do 2 bytes take over a serial path running at 100 MHz?
+    secenekler:
+      - 20 ns
+      - 80 ns
+      - 160 ns
+      - 1.6 µs
+    dogru: 2
+    aciklama: At 100 MHz one tick takes 10 ns. A serial path sends one bit per tick; 2 bytes are 16 bits, and 16 ticks take 160 ns.
+  - soru: If serial transmission has no separate clock wire, how does the receiver know when to read the bits?
+    secenekler:
+      - It recovers the clock from the changes of the bits
+      - It reads each bit at a random moment
+      - It reads the clock from inside the next byte
+      - The sender stops after each bit and waits for an acknowledgement
+    dogru: 0
+    aciklama: Line coding puts enough level changes into the bits; the receiver locks onto these changes and produces the clock itself. This method is known as clock recovery.
+  - soru: On a parallel cable the latest wire is 0.9 ns behind the clock wire. Up to which clock does the parallel path work without errors?
+    secenekler:
+      - 1.11 GHz
+      - 900 MHz
+      - 556 MHz
+      - 278 MHz
+    dogru: 2
+    aciklama: The difference must not exceed half a tick; the tick must be at least 1.8 ns. A 1.8 ns tick means a clock of about 556 MHz.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '4.3'
+    baslik: Transmission Modes
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '4.3.1'
+    baslik: Parallel Transmission
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '4.3.2'
+    baslik: Serial Transmission
+cihazlar:
+  gonderen:
+    ad: Sender
+    rol: The register that holds the two bytes of the message; O is 0x4F, K is 0x4B. Each row is a bit, D0 is the lowest bit. On the parallel path one column goes in one tick; on the serial path the bits queue up one by one. In the experiment you can change the clock rate and the cable length from here.
+  kablo:
+    ad: Cable
+    rol: A parallel cable has 8 data wires and the yellow clock wire side by side; a serial cable has a single wire. Even when the wires have equal length, the signal travels at a slightly different speed in each; the difference grows as the cable gets longer.
+  saat:
+    ad: Clock wire
+    rol: The wire that carries the sender's clock to the receiver. It is high in the first half of each tick and low in the second; the receiver reads the bits on the falling edge, that is in the middle of the tick.
+  zamanlama:
+    ad: Timing diagram
+    rol: The level of each wire over time. Dashed lines are the moments the receiver reads; a green dot is a correct bit, a red dot a bit read from a neighbouring tick. Skewed wires start ahead of or behind the clock wire.
+  alici:
+    ad: Receiver
+    rol: The register the read bits are written into. Bits with a red frame were read wrong; the letter above shows the byte the receiver got.
+  karsilastirma:
+    ad: Time comparison
+    rol: How long the same message takes over the parallel path, at the highest clock that works without errors over this cable, and over the serial path at 8 Gbit/s. The bars are proportional to the time.
+adimlar:
+  kurulum:
+    baslik: Two paths
+    metin: The sender will send the two byte message OK; O is 0x4F, K is 0x4B, each byte 8 bits. The parallel path has 8 data wires and a clock wire, and the 8 bits of a byte go side by side in the same tick. The serial path has a single wire and the bits go one after another. The cable is 5 m.
+  paralel:
+    baslik: Parallel transmission
+    metin: At 10 MHz one tick takes 100 ns; 2 bytes go in 2 ticks, 200 ns. Over a 5 m cable the wires are at most 1.13 ns ahead of or behind the clock wire. The receiver reads each bit in the middle of the tick; the difference is far below half a tick, 50 ns, and both bytes are read correctly.
+  seri:
+    baslik: Serial transmission
+    metin: On the serial path the 16 bits go one after another over a single wire, the D0 bit of O first. At 10 MHz the message takes 16 ticks, 1.6 µs; 8 times the parallel path at the same clock. There is no separate clock wire; the receiver recovers the clock from the changes of the bits.
+  kayma:
+    baslik: Skew
+    metin: To speed up the parallel path the clock goes up to 1 GHz; one tick is 1 ns, half a tick 0.5 ns. The skew is the same but now exceeds half a tick; the bits of D1, D3, D4, D6 and D7 are read from a neighbouring tick. The receiver gets E and 0x0B instead of O and K. Over 5 m the limit is 444 MHz.
+  hizli:
+    baslik: Fast serial path
+    metin: A serial path has no skew between wires, so its clock can be raised far. PCIe 3.0 sends 8 billion bits a second on one lane; a bit takes 0.125 ns and the 16 bit message goes in 2 ns. The receiver takes the clock from the data, so the cable length does not break the alignment of the bits.
+  karsilastir:
+    baslik: Which is faster
+    metin: Over a 5 m cable the parallel path works up to 444 MHz and the message takes 4.5 ns; the serial path at 8 Gbit/s finishes in 2 ns. This is why USB and SATA are serial; the parallel path stays on short links such as the one between the processor and memory.
+---

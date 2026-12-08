@@ -203,6 +203,14 @@ export interface OrtamTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// OK mesajının paralel ve seri yoldan gidişini, kaymanın paralel yolun saatini nasıl sınırladığını anlatan konu; adımlar
+// ve deney src/lib/seri.ts benzetiminden gelir.
+export interface SeriTopic extends BaseTopic {
+  readonly kind: 'seri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -225,6 +233,7 @@ export type NetworkTopic =
   | AnahtarlamaTopic
   | GecikmeTopic
   | InternetTopic
-  | OrtamTopic;
+  | OrtamTopic
+  | SeriTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
