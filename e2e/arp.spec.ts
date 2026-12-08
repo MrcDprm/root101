@@ -3181,3 +3181,57 @@ test.describe('Modülasyon', () => {
     await expect(table.locator('tbody tr').nth(1)).not.toContainText('°');
   });
 });
+
+test.describe('İletim modları', () => {
+  test('altı adım: tek yönlü, yarım çift yönlü, çakışma, tam çift yönlü ve karşılaştırma; çerçeveler tablosu dolu, parça seçilir', async ({ page }, info) => {
+    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'iletim-modlari');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/iletim-modlari-${i + 1}.png` });
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('4 çerçeve gönderilemez');
+      if (i === 2) await expect(page.locator('.sahne')).toContainText('Bitiş 9,5 ms, 3 yön değişimi');
+      if (i === 3) await expect(page.locator('.sahne')).toContainText('çerçeve bozuldu');
+      if (i === 4) await expect(page.locator('.sahne')).toContainText('Bitiş 4 ms');
+      if (i === 5) await expect(page.locator('.sahne')).toContainText('Tam çift yönlü hat 2,38 kat hızlı');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('2,38 kat hızlı biter');
+    await bar.nth(2).click();
+    await openTab(page, 'Çerçeveler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Çerçeveler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(8);
+    await expect(rows.nth(2)).toContainText('B1');
+    await expect(rows.nth(2)).toContainText('2,5 ms');
+    await expect(rows.nth(2)).toContainText('3,5 ms');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="hat"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hat');
+    await noViolations(page);
+  });
+
+  test('deney: veri ve onay yükünde 2 ms geçiş yarım çift yönlü hattı 12 ms ye uzatır; tek yönlü hatta onaylar gitmez', async ({ page }) => {
+    await openTopic(page, 'iletim-modlari');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(2).click();
+    await page.locator('.sahne [data-id="a"]').press('Enter');
+    await page.getByRole('radio', { name: '6 veri, 2 onay', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText("Yarım çift yönlü hatta 8 çerçevenin 8 tanesi 9 ms'de ulaşır.");
+    await page.getByRole('radio', { name: '2 ms', exact: true }).click();
+    await expect(card).toContainText("Yarım çift yönlü hatta 8 çerçevenin 8 tanesi 12 ms'de ulaşır.");
+    await page.getByRole('radio', { name: 'Tek yönlü', exact: true }).click();
+    await expect(card).toContainText("Tek yönlü hatta 8 çerçevenin 6 tanesi 6 ms'de ulaşır.");
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText("B'nin 2 çerçevesi için yol yok");
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama p')).toContainText('Yarım çift yönlü hat 12 ms, tam çift yönlü hat 6 ms sürer.');
+  });
+});

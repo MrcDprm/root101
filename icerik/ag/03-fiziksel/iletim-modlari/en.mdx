@@ -1,0 +1,86 @@
+---
+baslik: Transmission modes
+terim: Transmission mode
+karsilik: Which directions a line between two devices carries data in and how many at the same time
+tanim: On a simplex line data goes only one way; a radio broadcast works like this. A half duplex line has both directions but only one is used at a time; on a walkie talkie the other side cannot talk until the speaker is done. On a full duplex line each direction has its own path and both sides send at the same time; a phone call and Ethernet connected to a switch work like this.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: A computer uploads a 50 MB file over a 100 Mbit/s line while downloading a 50 MB file at the same time. How long does the job take if the line is full duplex? At least how long if it is half duplex?
+  adimlar:
+    - 50 MB is 50 times 8, which is 400 Mbit. At 100 Mbit/s one direction takes 4 seconds.
+    - On a full duplex line the upload and the download go over separate paths at the same time. Both are done in 4 seconds.
+    - On a half duplex line the two directions take turns; 800 Mbit pass over one path and take at least 8 seconds. Turnarounds and collisions make this longer.
+  cevap: The job takes 4 seconds on a full duplex line and at least 8 seconds on a half duplex line. A full duplex 100 Mbit/s link carries 200 Mbit a second over both directions together. In the experiment you can change the mode and the load and compare the finishing times.
+sorular:
+  - soru: Which transmission mode does an FM radio broadcast use?
+    secenekler:
+      - Simplex
+      - Half duplex
+      - Full duplex
+    dogru: 0
+    aciklama: The transmitter broadcasts and the radios only listen. Data goes in one direction only.
+  - soru: Why does a walkie talkie have a push to talk button?
+    secenekler:
+      - To save battery
+      - The line is half duplex, so only one side can talk at a time
+      - To encrypt the voice
+      - Because the line is full duplex
+    dogru: 1
+    aciklama: On a walkie talkie both directions share the same channel. Whoever presses the button talks and the others listen; if two people press at the same time the voices mix.
+  - soru: Why are there no collisions on a computer connected to a switch in full duplex?
+    secenekler:
+      - The switch compresses the frames
+      - Sending and receiving use separate paths and there are only two devices on the line
+      - The computer sends more slowly
+      - The frames are shorter
+    dogru: 1
+    aciklama: Each direction has its own path, so the signals of the two sides never meet. This is why CSMA/CD is turned off on full duplex Ethernet.
+  - soru: In the simulation A and B send four frames each and the turnaround time is 2 ms. When is the half duplex line done?
+    secenekler:
+      - 8 ms
+      - 9.5 ms
+      - 14 ms
+      - 16 ms
+    dogru: 2
+    aciklama: The turn goes A, B, A, B, 4 times in all, and the direction changes 3 times. 8 frames take 8 ms and 3 turnarounds take 6 ms; the job is done at 14 ms.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '1.1.2'
+    baslik: Data Flow
+  - eser: Stallings, Data and Computer Communications, 10th edition
+    bolum: '3.1'
+    baslik: Concepts and Terminology
+cihazlar:
+  a:
+    ad: Device A
+    rol: The frames it will send wait in the queue; it sends them one by one when the line allows. The Got line counts the frames that arrived from B. In the experiment you can change the mode, the load and the turnaround time here.
+  b:
+    ad: Device B
+    rol: Like A it sends its own frames and receives those of A. On a simplex line there is no path B can send on.
+  hat:
+    ad: Line
+    rol: One path and one arrow for simplex, one path and two arrows for half duplex, a separate path for each direction for full duplex. The dark arrow shows the direction in use; frames slide from the sender to the receiver.
+  zaman:
+    ad: Timeline
+    rol: The upper row holds the frames from A to B, the lower row those from B to A. Grey blocks are the time the line stays idle while the direction changes. In the last step the finishing times of the three modes are compared with bars.
+adimlar:
+  kurulum:
+    baslik: Two devices, two directions
+    metin: A and B each have 4 frames to send and each frame takes 1 ms. The transmission mode is which directions the line between them carries data in and how many at the same time. Let us try the three modes in turn.
+  simplex:
+    baslik: Simplex
+    metin: On a simplex line data goes only from A to B. The 4 frames of A arrive by 4 ms; there is no path for the 4 frames of B. Radio and TV broadcasts and data from a sensor to a recorder work like this.
+  yarim:
+    baslik: Half duplex
+    metin: The line carries both directions but only one at a time. Each side sends at most 2 frames when its turn comes; the direction changes 3 times and each change leaves the line idle for 0.5 ms. The last frame of A arrives at 7 ms and that of B at 9.5 ms.
+  carpisma:
+    baslik: If they send at the same time
+    metin: If both sides send at the same time on a half duplex line, the signals meet on the single path and both frames are corrupted. So a rule that decides the turn is needed; push to talk on a walkie talkie, CSMA/CD on old Ethernet, CSMA/CA on Wi-Fi.
+  tam:
+    baslik: Full duplex
+    metin: Each direction has its own path; A and B send at the same time and both are done by 4 ms. On 100 Mbit/s Ethernet connected to a switch one wire pair sends and the other receives. A phone call is full duplex too.
+  karsilastir:
+    baslik: Comparison
+    metin: The simplex line is done at 4 ms but the 4 frames of B never go. The half duplex line takes 9.5 ms and the full duplex line 4 ms; with this load the full duplex line finishes 2.38 times faster.
+---

@@ -227,6 +227,14 @@ export interface ModulasyonTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// İletim modları: A ve B'nin çerçeveleri tek yönlü, yarım ve tam çift yönlü hatta gönderilir; adımlar
+// src/lib/iletimmod.ts'teki aşamalardan gelir.
+export interface IletimModTopic extends BaseTopic {
+  readonly kind: 'iletimmod';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -252,6 +260,7 @@ export type NetworkTopic =
   | OrtamTopic
   | SeriTopic
   | SenkronTopic
-  | ModulasyonTopic;
+  | ModulasyonTopic
+  | IletimModTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
