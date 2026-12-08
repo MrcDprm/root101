@@ -3235,3 +3235,58 @@ test.describe('İletim modları', () => {
     await expect(page.locator('.aciklama p')).toContainText('Yarım çift yönlü hat 12 ms, tam çift yönlü hat 6 ms sürer.');
   });
 });
+
+test.describe('Kanal kapasitesi', () => {
+  test('altı adım: Nyquist sınırı, daha çok seviye, gürültü, Shannon sınırı ve aşılamayan sınır; sınırlar tablosu dolu, parça seçilir', async ({ page }, info) => {
+    // Her adımda sinyal saatle çizilir; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'kanal-kapasitesi');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kanal-kapasitesi-${i + 1}.png` });
+      if (i === 1) await expect(page.locator('.sahne')).toContainText('Nyquist, 2 seviye, 6 kbit/s');
+      if (i === 2) await expect(page.locator('.sahne')).toContainText('Nyquist, 16 seviye, 24 kbit/s');
+      if (i === 3) await expect(page.locator('.sahne')).toContainText('SNR 30 dB');
+      if (i === 4) {
+        await expect(page.locator('.sahne')).toContainText('Shannon sınırı 29,9 kbit/s');
+        await expect(page.locator('.sahne')).toContainText('Hız en çok 24 kbit/s');
+      }
+      if (i === 5) await expect(page.locator('.sahne')).toContainText('Hız en çok 29,9 kbit/s');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('hız en çok 29,9 kbit/s olur');
+    await openTab(page, 'Sınırlar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Sınırlar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(2)).toContainText('30 dB');
+    await expect(rows.nth(2)).toContainText('29,9 kbit/s');
+    await expect(rows.nth(2)).toContainText('31');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="grafik"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kapasite grafiği');
+    await noViolations(page);
+  });
+
+  test('deney: Wi-Fi kanalında 20 dB gürültüde 64 seviye Shannon sınırına takılır, hız en çok 133 Mbit/s olur', async ({ page }) => {
+    await openTopic(page, 'kanal-kapasitesi');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(4).click();
+    await page.locator('.sahne [data-id="seviyeler"]').press('Enter');
+    await page.getByRole('radio', { name: 'Wi-Fi, 20 MHz', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('20 MHz kanalda 16 seviyeyle hız en çok 160 Mbit/s olur.');
+    await page.getByRole('radio', { name: '20 dB', exact: true }).click();
+    await page.getByRole('radio', { name: '64', exact: true }).click();
+    await expect(card).toContainText('20 MHz kanalda 64 seviyeyle hız en çok 133 Mbit/s olur.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('en çok 10 seviye ayırt edilir; 64 seviyenin gürültü bantları birbirine karışır');
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama p')).toContainText('Nyquist hızı 240 Mbit/s bu sınırı aşar. Seviyeler karışır, hız en çok 133 Mbit/s olur.');
+  });
+});

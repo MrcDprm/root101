@@ -235,6 +235,14 @@ export interface IletimModTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Seviye sayısı, gürültü ve bant genişliğiyle Nyquist hızını ve Shannon sınırını anlatan konu; adımlar ve deney
+// src/lib/kapasite.ts benzetiminden gelir.
+export interface KapasiteTopic extends BaseTopic {
+  readonly kind: 'kapasite';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -261,6 +269,7 @@ export type NetworkTopic =
   | SeriTopic
   | SenkronTopic
   | ModulasyonTopic
-  | IletimModTopic;
+  | IletimModTopic
+  | KapasiteTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

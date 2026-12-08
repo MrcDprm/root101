@@ -1,0 +1,84 @@
+---
+baslik: Channel capacity
+terim: Channel capacity
+karsilik: The most bits a second that can pass through a channel
+tanim: Two things limit the rate of a channel. The bandwidth sets how many symbols can be sent a second; by the Nyquist limit a band of B hertz carries at most 2B symbols a second. The bits per symbol depend on the number of levels, but noise mixes neighbouring levels into each other. The Shannon limit gives the capacity of a noisy channel, B times log2 of 1 plus SNR. No coding can go over this limit.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: What is the capacity of a telephone line with a bandwidth of 3000 Hz and a signal to noise ratio of 30 dB? About how many levels are needed to reach this rate?
+  adimlar:
+    - 30 dB is 10 to the power 3, so the signal power is 1000 times the noise.
+    - The Shannon limit is 3000 times log2 1001. log2 1001 is about 9.97; the capacity is about 29.9 kbit/s.
+    - The Nyquist rate is 2 times 3000 times log2 M. For 29.9 kbit/s log2 M is about 5, so about 32 levels are needed.
+  cevap: The line carries at most about 29.9 kbit a second, reached with about 32 levels; more levels mix in the noise. V.34 modems, which worked over a fully analog telephone line, also stayed close to this limit at 33.6 kbit a second. In the experiment you can change the channel, the noise and the number of levels.
+sorular:
+  - soru: On a noiseless channel 4 kHz wide, what is the highest rate a signal with 8 levels can reach?
+    secenekler:
+      - 12 kbit/s
+      - 24 kbit/s
+      - 32 kbit/s
+      - 64 kbit/s
+    dogru: 1
+    aciklama: The channel carries at most 2 times 4000, 8000 symbols a second. 8 levels carry 3 bits; 8000 times 3 is 24 kbit/s.
+  - soru: If the SNR is 20 dB, how many times the noise power is the signal power?
+    secenekler:
+      - '2'
+      - '20'
+      - '100'
+      - '1000'
+    dogru: 2
+    aciklama: Decibels are 10 times log10 of the ratio. 20 dB is 10 to the power 2, which is 100 times.
+  - soru: What happens to the Shannon capacity if the bandwidth doubles while the SNR stays the same?
+    secenekler:
+      - It stays the same
+      - It doubles
+      - It grows four times
+      - It halves
+    dogru: 1
+    aciklama: The capacity is proportional to B. When the band doubles, log2 of 1 plus SNR does not change and the capacity doubles.
+  - soru: Why can 64 levels not carry 36 kbit/s on a 3 kHz line with an SNR of 30 dB?
+    secenekler:
+      - 64 levels go over the Nyquist limit
+      - The noise bands mix and the rate cannot pass the Shannon limit of 29.9 kbit/s
+      - A telephone line carries only 2 levels
+      - The symbol rate halves
+    dogru: 1
+    aciklama: At this noise at most 31 levels can be told apart. Even though the Nyquist rate of 64 levels is 36 kbit/s, the receiver cannot tell the levels apart; the rate cannot pass the Shannon limit.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '3.5'
+    baslik: Data Rate Limits
+  - eser: Stallings, Data and Computer Communications, 10th edition
+    bolum: '3.4'
+    baslik: Channel Capacity
+cihazlar:
+  seviyeler:
+    ad: Levels
+    rol: The levels the signal can take and the symbols sent. With noise each level has a noise band around it; if the bands mix into each other they turn red and the receiver cannot tell the levels apart. In the experiment you can change the channel, the noise and the number of levels here.
+  grafik:
+    ad: Capacity chart
+    rol: The horizontal axis is the SNR, the vertical axis is bits per hertz. The dashed purple line is the Nyquist rate of the chosen number of levels, the blue curve is the Shannon limit. The dot is the highest rate the channel can reach; if the Nyquist rate is above the curve, an empty red circle shows the rate that cannot be reached.
+  bilgi:
+    ad: Info box
+    rol: The band and the noise of the channel, the Nyquist rate of the levels, the Shannon limit and the highest rate the channel can reach. The coloured lines match the lines in the chart.
+adimlar:
+  kurulum:
+    baslik: Channel capacity
+    metin: The most bits a second that can pass through a channel is called the channel capacity. A telephone line has a band of about 3 kHz. Two limits set the capacity; let us start with a noiseless channel.
+  nyquist:
+    baslik: Nyquist limit
+    metin: On a noiseless channel the Nyquist limit holds; a 3 kHz band carries at most 6000 symbols a second. A symbol with 2 levels carries 1 bit, so the rate is 6 kbit/s.
+  seviye:
+    baslik: More levels
+    metin: Let us raise the number of levels to 16. 16 levels are named with 4 bits; with the same 6000 symbols the rate becomes 24 kbit/s. The Nyquist rate is 2B times log2 M.
+  gurultu:
+    baslik: Noise
+    metin: A real line has noise. The SNR is 30 dB, so the signal power is 1000 times the noise. A noise band forms around each level; at this noise at most 31 levels can be told apart, and the 16 levels stay apart.
+  shannon:
+    baslik: Shannon limit
+    metin: Shannon gives the upper limit of a noisy channel, B times log2 of 1 plus SNR. On this line it is 3000 times log2 1001, about 29.9 kbit/s. The 24 kbit/s of 16 levels stays under this limit.
+  sinir:
+    baslik: The limit cannot be passed
+    metin: With 64 levels the Nyquist rate becomes 36 kbit/s, but this goes over the Shannon limit. The noise bands mix and the rate is at most 29.9 kbit/s. To go faster the band or the SNR must grow.
+---
