@@ -12,6 +12,7 @@ import tcpIp from './ag/02-katmanli-mimari/tcp-ip/konu.ts';
 import encapsulation from './ag/02-katmanli-mimari/kapsulleme/konu.ts';
 import transmissionMedia from './ag/03-fiziksel/iletim-ortamlari/konu.ts';
 import serialParallel from './ag/03-fiziksel/seri-paralel/konu.ts';
+import synchronousAsynchronous from './ag/03-fiziksel/senkron-asenkron/konu.ts';
 import lineCoding from './ag/03-fiziksel/hat-kodlama/konu.ts';
 import flowErrorControl from './ag/04-veri-bagi/akis-hata-kontrolu/konu.ts';
 import macEthernet from './ag/04-veri-bagi/mac-ethernet/konu.ts';
@@ -52,4 +53,4 @@ import congestionControl from './ag/06-tasima/tikaniklik-kontrolu/konu.ts';
 import type { NetworkTopic } from '@/lib/konu.ts';
 
 // Sitedeki bütün konular. Yeni konu buraya eklenir.
-export const topics: readonly NetworkTopic[] = [communicationModel, analogDigital, bandwidthDelay, networkTypes, topologies, clientServer, switching, delayTypes, internetArchitecture, transmissionMedia, serialParallel, osi, tcpIp, encapsulation, lineCoding, framing, parityChecksum, crc, hamming, flowErrorControl, macEthernet, csmaCd, hubSwitch, macTable, arp, vlan, spanningTree, csmaCa, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, bgp, icmpTraceroute, ipv6Address, ipv6Header, ipv6Transition, portMultiplexing, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];
+export const topics: readonly NetworkTopic[] = [communicationModel, analogDigital, bandwidthDelay, networkTypes, topologies, clientServer, switching, delayTypes, internetArchitecture, transmissionMedia, serialParallel, synchronousAsynchronous, osi, tcpIp, encapsulation, lineCoding, framing, parityChecksum, crc, hamming, flowErrorControl, macEthernet, csmaCd, hubSwitch, macTable, arp, vlan, spanningTree, csmaCa, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, bgp, icmpTraceroute, ipv6Address, ipv6Header, ipv6Transition, portMultiplexing, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];

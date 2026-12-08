@@ -1,0 +1,96 @@
+---
+baslik: Synchronous and asynchronous transmission
+terim: Synchronous and asynchronous transmission
+karsilik: Matching the moments the receiver reads the bits to the sender per byte or over a whole block
+tanim: In serial transmission the receiver reads the bits with its own clock, and this clock has to match the sender's clock. In asynchronous transmission each byte travels in its own frame with a start bit and a stop bit; the receiver restarts its clock at the start of every byte and the line may wait idle between bytes. In synchronous transmission the bytes travel without gaps inside a block; the receiver aligns its clock at the start of the block and usually keeps correcting it from the edges in the data with clock recovery. The asynchronous path is simple but adds extra bits to every byte; over long blocks the synchronous path spends nearly all bits on data.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: A UART line sends 9600 bits a second; each byte travels with 1 start, 8 data and 1 stop bit. How many bytes of data are carried per second? At most how many percent slower than the sender can the receiver clock be?
+  adimlar:
+    - Each byte takes 10 bits. 9600 divided by 10 is 960 bytes a second; the efficiency is 80%.
+    - The receiver reads the stop bit 9.5 bits after the start edge. This reading must not move more than half a bit from the middle of the bit.
+    - The skew is the slowness times 9.5 bits. 0.5 divided by 9.5 is 5.26%.
+  cevap: The line carries 960 bytes of data a second and the receiver clock can be at most 5.26% slow. In practice the receiver noticing the edge a little late also uses up some of this margin, so the two clocks are kept closer. In the experiment you can make the receiver clock 6% slow and watch the stop bit drift.
+sorular:
+  - soru: Why is the start bit 0 in asynchronous transmission?
+    secenekler:
+      - The idle line stays at 1; the edge falling to 0 tells the receiver a byte has started
+      - Because the first data bit of a byte is always 0
+      - To slow down the receiver clock
+      - To reduce noise on the line
+    dogru: 0
+    aciklama: The idle line is at level 1 and the stop bit of the previous frame is also 1. Since the start bit is 0, every frame begins with a falling edge; the receiver starts its clock at this edge.
+  - soru: 1000 bytes of data travel over a synchronous path as one block with one flag byte. What percentage of the bits sent is data?
+    secenekler:
+      - 80%
+      - 88.9%
+      - 99.9%
+      - 100%
+    dogru: 2
+    aciklama: The block is 8000 data bits and 8 flag bits, 8008 bits in total. 8000 divided by 8008 is about 99.9%. Over the asynchronous path the same data would take 10000 bits.
+  - soru: On what data can a receiver with clock recovery not correct its clock?
+    secenekler:
+      - Data in which 0s and 1s change often
+      - Data in which the same bit is sent for a long time
+      - Data that starts with a flag byte
+      - Short blocks
+    dogru: 1
+    aciklama: The receiver corrects its clock at the edges on the line. A long run of zeros or ones has no edges and the skew builds up. This is why line codes such as Manchester or 4B5B add edges to the data.
+  - soru: On a synchronous path the receiver aligns its clock only at the first edge of the block and its clock is 1% slow. At which bit does the skew first exceed half a bit?
+    secenekler:
+      - The 10th bit
+      - The 26th bit
+      - The 51st bit
+      - The 101st bit
+    dogru: 2
+    aciklama: The middle of bit n is n minus 0.5 bits after the first edge, and the skew is one percent of that. For the skew to exceed 0.5, n minus 0.5 must be greater than 50; the first such bit is the 51st.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5th edition
+    bolum: '4.3.2'
+    baslik: Serial Transmission
+  - eser: Stallings, Data and Computer Communications, 10th edition
+    bolum: '6.1'
+    baslik: Asynchronous and Synchronous Transmission
+cihazlar:
+  saat:
+    ad: Sender clock
+    rol: The sender ticks at the boundary of every bit. This clock is not sent on the line; the receiver only sees the levels on the line. In the experiment you can change the receiver clock and the data sent from here.
+  hat:
+    ad: Line
+    rol: The level of the single wire over time. Reddish boxes are start bits, greenish boxes stop bits and purple boxes flag bits; the value of each bit is written below. The idle line is at 1.
+  alici:
+    ad: Receiver clock
+    rol: The moments the receiver reads the bits. A green line is a bit read correctly, a red line a bit read wrong. A blue triangle shows that the receiver realigned its clock to an edge on the line at that moment.
+  okunan:
+    ad: Bytes read
+    rol: The byte the receiver gets after reading the 8 data bits of a byte. Green means it matches the byte sent, red means at least one bit was read wrong.
+  kayma:
+    ad: Skew gauge
+    rol: How far each reading is from the middle of its bit, in bits. The dashed line is half a bit; a reading past it reads the value of the neighbouring bit.
+  verim:
+    ad: Efficiency comparison
+    rol: How many bits the same data takes over the asynchronous and the synchronous path. The blue part is data, the orange part extra bits; in each group the bars are scaled to the longer one.
+adimlar:
+  kurulum:
+    baslik: Whose clock
+    metin: The sender will send the three bytes of the message NET over a single wire. There is no separate clock wire; the receiver reads the bits with its own clock, in the middle of each bit. If the two clocks do not run at the same rate, the reading moves a little further from the middle of the bit with every bit; this is called skew.
+  asenkron:
+    baslik: Asynchronous transmission
+    metin: On the asynchronous path each byte travels in a 10 bit frame; a start bit that is 0, 8 data bits and a stop bit that is 1. The idle line is at 1; the falling edge of the start bit says a byte is coming. Between frames the line may wait as long as it likes. 24 of the 30 bits are data.
+  asenkron-kayma:
+    baslik: Skew resets every byte
+    metin: The receiver clock is 3% slow. The receiver restarts its clock at every start edge; skew builds up over one frame and reaches 0.285 bits at the stop bit. It stays below half a bit, so all three bytes are read correctly. The asynchronous path handles up to 5.26% slowness.
+  senkron:
+    baslik: Synchronous transmission
+    metin: On the synchronous path the bytes go without gaps; there are no start or stop bits. The flag 01111110 at the start of the block tells the receiver that the block begins, and the receiver aligns its clock at the first edge of the flag. 24 of the 32 bits are data.
+  senkron-kayma:
+    baslik: Skew builds up over the block
+    metin: The receiver clock is again 3% slow but aligns only at the start of the block. Skew builds up over 32 bits and reaches 0.945 bits; from the 18th bit on, readings slip to the neighbouring bit. 11 bits are read wrong and the receiver gets 0x23 and 0xAA instead of E and T.
+  kurtarma:
+    baslik: Clock recovery
+    metin: With clock recovery the receiver realigns its clock at every edge on the line. The longest run of equal bits in this block is the six 1s of the flag; skew reaches at most 0.165 bits and all bits are read correctly. Ethernet and USB receivers take the clock from the data this way.
+  verim:
+    baslik: Which is efficient
+    metin: The asynchronous path adds 2 bits to every byte; its efficiency is always 80%. The synchronous path adds one flag to the block; 75% for 3 bytes, 99.9% for 1000 bytes. The asynchronous path suits short and sparse data, the synchronous path long blocks.
+---

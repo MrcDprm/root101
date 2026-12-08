@@ -1,0 +1,96 @@
+---
+baslik: Senkron ve asenkron iletim
+terim: Senkron ve asenkron iletim
+karsilik: Alıcının bitleri okuma zamanlamasını her baytta ya da bütün blok boyunca gönderenle eşlemesi
+tanim: Seri iletimde alıcı bitleri kendi saatiyle okur ve bu saatin gönderenin saatine uyması gerekir. Asenkron iletimde her bayt bir başlangıç ve bir bitiş bitiyle kendi çerçevesinde gider; alıcı her baytın başında saatini yeniden başlatır ve baytlar arasında hat boşta bekleyebilir. Senkron iletimde baytlar bir blok içinde aralıksız gider; alıcı saatini bloğun başında hizalar ve çoğu zaman saat kurtarmayla verideki kenarlardan sürekli düzeltir. Asenkron yol basittir ama her bayta ek bit koyar, senkron yol uzun bloklarda neredeyse bütün bitleri veriye ayırır.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: Bir UART hattı saniyede 9600 bit gönderiyor; her bayt 1 başlangıç, 8 veri ve 1 bitiş bitiyle gidiyor. Saniyede kaç bayt veri taşınır? Alıcının saati gönderenden en çok yüzde kaç yavaş olabilir?
+  adimlar:
+    - Her bayt 10 bit tutar. 9600 bölü 10, saniyede 960 bayt; verim %80.
+    - Alıcı bitiş bitini, başlangıç kenarından 9,5 bit sonra okur. Bu okuma bitin ortasından yarım bitten fazla kaymamalı.
+    - Kayma, yavaşlık çarpı 9,5 bittir. 0,5 bölü 9,5, yani %5,26.
+  cevap: Hat saniyede 960 bayt veri taşır ve alıcının saati en çok %5,26 yavaş olabilir. Uygulamada alıcının kenarı biraz geç fark etmesi de bu payı yer, bu yüzden iki tarafın saati daha sıkı tutulur. Deneyde alıcının saatini %6 yavaşlatıp bitiş bitinin nasıl kaydığını görebilirsin.
+sorular:
+  - soru: Asenkron iletimde başlangıç biti neden 0'dır?
+    secenekler:
+      - Boştaki hat 1'de durur; 0'a inen kenar alıcıya baytın başladığını söyler
+      - Baytın ilk veri biti her zaman 0 olduğu için
+      - Alıcının saatini yavaşlatmak için
+      - Hattaki gürültüyü azaltmak için
+    dogru: 0
+    aciklama: Boşta hat 1 seviyesindedir ve bir önceki çerçevenin bitiş biti de 1'dir. Başlangıç biti 0 olduğu için her çerçevenin başında mutlaka bir düşen kenar olur; alıcı saatini bu kenarda başlatır.
+  - soru: 1000 baytlık veri senkron yolda bir bayrak baytıyla tek blok olarak gidiyor. Gönderilen bitlerin yüzde kaçı veridir?
+    secenekler:
+      - '%80'
+      - '%88,9'
+      - '%99,9'
+      - '%100'
+    dogru: 2
+    aciklama: Blok 8000 veri biti ve 8 bayrak biti, toplam 8008 bittir. 8000 bölü 8008 yaklaşık %99,9 eder. Aynı veri asenkron yolda 10000 bit tutardı.
+  - soru: Saat kurtarmalı bir alıcı hangi veride saatini düzeltemez?
+    secenekler:
+      - 0 ve 1'lerin sık sık değiştiği veride
+      - Uzun süre hep aynı bitin gittiği veride
+      - Bayrak baytıyla başlayan veride
+      - Kısa bloklarda
+    dogru: 1
+    aciklama: Alıcı saatini hattaki kenarlarda düzeltir. Uzun bir sıfır ya da bir dizisinde kenar olmaz ve kayma birikir. Hat kodlamaları, örneğin Manchester ya da 4B5B, veriye bu yüzden kenar ekler.
+  - soru: Senkron yolda alıcı saatini yalnız bloğun ilk kenarında hizalıyor ve saati %1 yavaş. Kayma kaçıncı bitte yarım biti aşar?
+    secenekler:
+      - 10. bitte
+      - 26. bitte
+      - 51. bitte
+      - 101. bitte
+    dogru: 2
+    aciklama: n. bitin ortası ilk kenardan n eksi 0,5 bit sonradır ve kayma bunun yüzde biridir. Kaymanın 0,5'i aşması için n eksi 0,5 50'den büyük olmalı; ilk böyle bit 51. bittir.
+kaynaklar:
+  - eser: Forouzan, Data Communications and Networking, 5. baskı
+    bolum: '4.3.2'
+    baslik: Serial Transmission
+  - eser: Stallings, Data and Computer Communications, 10. baskı
+    bolum: '6.1'
+    baslik: Asynchronous and Synchronous Transmission
+cihazlar:
+  saat:
+    ad: Gönderenin saati
+    rol: Gönderen her bitin sınırında bir tik atar. Bu saat hatta ayrıca gitmez; alıcı yalnız hattaki seviyeleri görür. Deneyde alıcının saatini ve gönderilen veriyi buradan değiştirebilirsin.
+  hat:
+    ad: Hat
+    rol: Tek telin zaman içindeki seviyesi. Kırmızımsı kutular başlangıç bitleri, yeşilimsi kutular bitiş bitleri, mor kutular bayrak bitleridir; altında her bitin değeri yazar. Boştaki hat 1'dedir.
+  alici:
+    ad: Alıcının saati
+    rol: Alıcının bitleri okuduğu anlar. Yeşil çizgi doğru, kırmızı çizgi yanlış okunan bittir. Mavi üçgen, alıcının saatini o anda hattaki bir kenara göre yeniden hizaladığını gösterir.
+  okunan:
+    ad: Okunan baytlar
+    rol: Alıcının bir baytın 8 veri bitini okuduktan sonra elde ettiği bayt. Yeşilse gönderilenle aynıdır, kırmızıysa en az bir biti yanlış okunmuştur.
+  kayma:
+    ad: Kayma göstergesi
+    rol: Her okumanın bitin ortasından ne kadar uzak olduğu, bit cinsinden. Kesikli çizgi yarım bittir; bu çizgiyi aşan okuma komşu bitin değerini okur.
+  verim:
+    ad: Verim karşılaştırması
+    rol: Aynı verinin asenkron ve senkron yolda kaç bit tuttuğu. Mavi kısım veri, turuncu kısım ek bitlerdir; çubuklar her grupta uzun olana göre ölçeklenir.
+adimlar:
+  kurulum:
+    baslik: Kimin saati
+    metin: Gönderen NET mesajının üç baytını tek telden yollayacak. Ayrı bir saat teli yok; alıcı bitleri kendi saatiyle, her bitin ortasında okur. İki saat aynı hızda değilse okuma anı her bitte bitin ortasından biraz daha uzaklaşır; buna kayma denir.
+  asenkron:
+    baslik: Asenkron iletim
+    metin: Asenkron yolda her bayt 10 bitlik bir çerçevede gider; 0 olan başlangıç biti, 8 veri biti ve 1 olan bitiş biti. Boşta hat 1'dedir; başlangıç bitinin düşen kenarı baytın geldiğini söyler. Çerçeveler arasında hat istediği kadar bekleyebilir. 30 bitin 24'ü veri.
+  asenkron-kayma:
+    baslik: Kayma baytta sıfırlanır
+    metin: Alıcının saati %3 yavaş. Alıcı her başlangıç kenarında saatini yeniden başlatır; kayma yalnız bir çerçevede birikir, bitiş bitinde 0,285 bit olur. Yarım biti aşmadığı için üç bayt da doğru okunur. Asenkron yolun sınırı %5,26.
+  senkron:
+    baslik: Senkron iletim
+    metin: Senkron yolda baytlar aralıksız gider; başlangıç ve bitiş biti yoktur. Bloğun başındaki 01111110 bayrağı alıcıya bloğun başladığını söyler ve alıcı saatini bayrağın ilk kenarında hizalar. 32 bitin 24'ü veri.
+  senkron-kayma:
+    baslik: Kayma blokta birikir
+    metin: Alıcının saati yine %3 yavaş ama saatini yalnız bloğun başında hizalıyor. Kayma 32 bit boyunca birikir ve 0,945 bite ulaşır; 18. bitten başlayarak okumalar komşu bite kayar. 11 bit yanlış okunur, alıcı E ve T yerine 0x23 ve 0xAA alır.
+  kurtarma:
+    baslik: Saat kurtarma
+    metin: Saat kurtarmada alıcı hattaki her kenarda saatini yeniden hizalar. Bu blokta en uzun aynı bit dizisi bayraktaki altı 1; kayma en çok 0,165 bit olur ve bütün bitler doğru okunur. Ethernet ve USB alıcıları saati böyle veriden çıkarır.
+  verim:
+    baslik: Hangisi verimli
+    metin: Asenkron yol her bayta 2 bit ekler; verim hep %80'dir. Senkron yol bloğa bir bayrak ekler; 3 baytta %75, 1000 baytta %99,9. Kısa ve seyrek veri için asenkron, uzun bloklar için senkron yol uygundur.
+---

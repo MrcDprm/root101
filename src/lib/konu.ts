@@ -211,6 +211,14 @@ export interface SeriTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// NET mesajının asenkron çerçevelerle ve senkron blokla gidişini, kaymayı ve saat kurtarmayı anlatan konu; adımlar
+// ve deney src/lib/senkron.ts benzetiminden gelir.
+export interface SenkronTopic extends BaseTopic {
+  readonly kind: 'senkron';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -234,6 +242,7 @@ export type NetworkTopic =
   | GecikmeTopic
   | InternetTopic
   | OrtamTopic
-  | SeriTopic;
+  | SeriTopic
+  | SenkronTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

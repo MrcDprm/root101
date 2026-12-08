@@ -3068,3 +3068,54 @@ test.describe('Seri ve paralel iletim', () => {
     await expect(page.locator('.aciklama p')).toContainText('Uzun kabloda seri yol öndedir');
   });
 });
+
+test.describe('Senkron ve asenkron iletim', () => {
+  test('yedi adım: asenkron çerçeve, kayma, senkron blok, saat kurtarma ve verim; baytlar tablosu dolu, parça seçilir', async ({ page }, info) => {
+    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'senkron-asenkron');
+    const bar = page.locator('.adim-cubugu button');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/senkron-asenkron-${i + 1}.png` });
+      if (i === 1 || i === 2 || i === 5) await expect(page.locator('.sahne')).toContainText('Okunan NET');
+      if (i === 4) await expect(page.locator('.sahne')).toContainText('11 bit yanlış');
+      if (i === 6) await expect(page.locator('.sahne')).toContainText('%99,9');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('uzun bloklar için senkron');
+    // Verim adımında hat gizlidir; görünmeyen parçalar seçilemez.
+    await expect(page.locator('.sahne [data-id="hat"]')).toBeHidden();
+    await bar.nth(4).click();
+    await openTab(page, 'Baytlar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Baytlar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('01111110');
+    await expect(rows.nth(2)).toContainText('01000101');
+    await expect(rows.nth(2)).toContainText('00100011');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kayma"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kayma göstergesi');
+    await noViolations(page);
+  });
+
+  test('deney: üç sıfır baytta saat kurtarma da şaşar; %6 yavaş saat asenkron çerçeveyi bozar', async ({ page }) => {
+    await openTopic(page, 'senkron-asenkron');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(5).click();
+    await page.locator('.sahne [data-id="hat"]').press('Enter');
+    await page.getByRole('radio', { name: '3 sıfır bayt', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(3);
+    await expect(card).toContainText('Alıcının saati %3 yavaşken asenkron yol 0, tek hizalamalı senkron yol 1, saat kurtarmalı yol 1 biti yanlış okur. Asenkron yol en çok %5,26 yavaşlığı kaldırır.');
+    await page.getByRole('radio', { name: '%6 yavaş', exact: true }).click();
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('3 bit yanlış okunur');
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama p')).toContainText('hat kodlama bu yüzden');
+  });
+});
