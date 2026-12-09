@@ -120,7 +120,7 @@ describe('Analog ve sayısal benzetimi', () => {
 
 describe('Analog ve sayısal dersi', () => {
   const { run, timeline } = lesson();
-  const read = (lang: string) => readFileSync(fileURLToPath(new URL(`../icerik/ag/01-temeller/analog-sayisal/${lang}.mdx`, import.meta.url)), 'utf-8');
+  const read = (lang: string) => readFileSync(fileURLToPath(new URL(`../icerik/ag/01-temeller/analog-sayisal/${lang}.mdx`, import.meta.url)), 'utf-8').replace(/\r\n/g, '\n');
   const tr = read('tr');
   const en = read('en');
 
