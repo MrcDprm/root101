@@ -160,7 +160,7 @@ describe('Gecikme zaman çizelgesi', () => {
 });
 
 describe('Gecikme türleri dersi', () => {
-  const read = (lang: string) => readFileSync(fileURLToPath(new URL(`../icerik/ag/01-temeller/gecikme-turleri/${lang}.mdx`, import.meta.url)), 'utf-8');
+  const read = (lang: string) => readFileSync(fileURLToPath(new URL(`../icerik/ag/01-temeller/gecikme-turleri/${lang}.mdx`, import.meta.url)), 'utf-8').replace(/\r\n/g, '\n');
   const tr = read('tr');
   const en = read('en');
 
