@@ -9,10 +9,12 @@ import type { StackSpec } from './yigin.ts';
 import type { StackLab } from './yigin-deney.ts';
 import type { Job, MappingSpec } from './esleme.ts';
 import type { CsmaParams } from './csma.ts';
+import type { Course } from '../../icerik/katalog.ts';
 
 // Her konunun ortak kısmı. Metinler aynı klasördeki tr.mdx ve en.mdx'tedir.
 interface BaseTopic {
-  readonly course: 'ag';
+  // Konunun dersi; klasörü icerik/<ders>/ altındadır ve ünitesi dersin aralığındadır, karar 003.
+  readonly course: Course;
   readonly slug: string;
   // İçerik koleksiyonundaki metin dosyalarının yolu, dil eki olmadan.
   readonly textPath: string;

@@ -367,3 +367,17 @@ export const catalogTopics: readonly CatalogEntry[] = catalogUnits.flatMap((unit
 export function findTopic(slug: string): CatalogEntry | undefined {
   return catalogTopics.find((x) => x.slug === slug);
 }
+
+// Dört ders ve kapsadıkları ünite numaraları, katalog sırasıyla; karar 003. Konunun metinleri
+// icerik/<ders>/<ünite>/<konu>/ klasöründedir.
+export const COURSES = ['ag', 'isletim', 'guvenlik', 'sizma'] as const;
+export type Course = (typeof COURSES)[number];
+export const COURSE_UNITS: Readonly<Record<Course, readonly [number, number]>> = {
+  ag: [1, 7],
+  isletim: [8, 13],
+  guvenlik: [14, 20],
+  sizma: [21, 25],
+};
+export function courseOfUnit(unitNo: number): Course | undefined {
+  return COURSES.find((c) => unitNo >= COURSE_UNITS[c][0] && unitNo <= COURSE_UNITS[c][1]);
+}

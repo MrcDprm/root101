@@ -36,7 +36,7 @@ import { findTopic, catalogTopics, catalogUnits } from '../../icerik/katalog.ts'
 import { topics } from '../../icerik/index.ts';
 
 export function getStaticPaths() {
-  return topics.filter((t) => t.course === 'ag').map((topic) => ({ params: { konu: topic.slug }, props: { topic } }));
+  return topics.map((topic) => ({ params: { konu: topic.slug }, props: { topic } }));
 }
 
 const { topic } = Astro.props;
