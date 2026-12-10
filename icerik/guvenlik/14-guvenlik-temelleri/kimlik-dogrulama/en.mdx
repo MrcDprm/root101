@@ -1,0 +1,89 @@
+---
+baslik: Authentication and authorization
+terim: Authentication, authorization
+karsilik: The answers to who are you and what may you do
+tanim: Authentication is a person proving they are who they claim to be; it is done with something they know, something they have or something they are. Once the login passes, the server gives a session cookie and every later request comes with it. Authorization decides what the account with a known identity may do; with no identity the app returns 401, with an identity but no permission it returns 403.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: In a school's grade system the teacher role enters grades and the student role only reads them. The password of a student, Can, is stolen and the system has no second step. The attacker wants to change a grade with Can's account. What happens, and which control stops what?
+  adimlar:
+    - The password is right, so authentication passes; the server takes the attacker for Can and gives them a session cookie.
+    - The attacker asks to change a grade. Can's role is student, which may not change grades; the app returns 403.
+    - The attacker can still read the grades Can can see; confidentiality is broken.
+    - With the second step on, the code would have gone to Can's phone and the attacker could not have logged in at all.
+  cevap: Authorization stops the grade change but not the reading; only the second step stops the login. The two controls answer different questions and both are needed. In the experiment you can change the person, the second step, the role and the action yourself.
+sorular:
+  - soru: A banking app asks for a password and a fingerprint at login. Which factors are these?
+    secenekler:
+      - Both are something you know
+      - Something you know and something you are
+      - Something you have and something you are
+      - Both are something you have
+    dogru: 1
+    aciklama: A password is something you know, a fingerprint something you are. They are two factors of different kinds, so this login is two-factor.
+  - soru: Why is a login that asks for a password and a security question not two-factor?
+    secenekler:
+      - The security question is too easy
+      - Both are something you know and can be stolen the same way
+      - The security question is not encrypted
+      - The server does not store the answer
+    dogru: 1
+    aciklama: Factors are counted by kind. A password and a security question are both something you know; a phishing page can take both at once.
+  - soru: A logged-in account with the reader role asks to delete a user. What does the app return?
+    secenekler:
+      - '200'
+      - '401'
+      - '403'
+      - '404'
+    dogru: 2
+    aciklama: The identity is known but the reader role may not delete; that is 403. 401 is when the identity was never verified.
+  - soru: An attacker has taken Ayşe's session cookie. What happens?
+    secenekler:
+      - Nothing, a password is needed
+      - The second step stops them
+      - They can make requests with Ayşe's role
+      - The app returns 401 to every request
+    dogru: 2
+    aciklama: The cookie is the result of the login; whoever carries it skips the password and code steps. This is why the cookie is set HttpOnly and Secure and kept short-lived.
+kaynaklar:
+  - eser: NIST SP 800-63B
+    baslik: Digital Identity Guidelines, Authentication and Lifecycle Management
+  - eser: RFC 9110
+    baslik: HTTP Semantics, 15.5.2 401 Unauthorized and 15.5.4 403 Forbidden
+cihazlar:
+  kisi:
+    ad: Person
+    rol: The person trying to log in to Ayşe's account. Ayşe knows the right password and has her phone; the attacker knows Ayşe's stolen password but has no phone; the guesser does not know the password. The role belongs to the account, so whoever logs in works with that role.
+  giris:
+    ad: Login server
+    rol: Does the authentication. It first compares the password with the record; with the second step on it sends a code to the phone and asks for it too. If both steps pass, it opens a session.
+  cerez:
+    ad: Session cookie
+    rol: An unguessable identifier the server gives once the login passes. The browser sends it with every request and the app knows the account without asking for the password again. Whoever takes the cookie skips the login, so it is set HttpOnly and Secure and kept short-lived.
+  uygulama:
+    ad: Reports app
+    rol: Does the authorization. On every request it finds the account and its role from the cookie; if the role may do the action it returns 200 and does it. With no permission it returns 403, with no cookie 401.
+adimlar:
+  kurulum:
+    baslik: Two questions
+    metin: Ayşe wants to use the reports app. First the login server asks who are you; this is called authentication. Then on every request the app asks what may you do; this is called authorization.
+  parola:
+    baslik: Password
+    metin: Ayşe sends her user name and password. The server compares the password with the record and it matches. A password is something you know and here it is the only factor. Once the login passes, the server gives Ayşe a session cookie.
+  calinti:
+    baslik: Stolen password
+    metin: The attacker has stolen Ayşe's password with a phishing page. They send the same password and the server cannot tell the difference; the password is right. The attacker gets Ayşe's session cookie. A single-factor login is open to anyone who takes that factor.
+  ikinci-adim:
+    baslik: Second step
+    metin: Now the second step is on. Once the password passes, the server sends a code to Ayşe's phone and asks for it. The phone is something you have; it could also be something you are, like a fingerprint. Ayşe types the code and the session opens.
+  engel:
+    baslik: The attacker stops
+    metin: The attacker comes back with the stolen password. The password step passes, but the code goes to Ayşe's phone and the attacker has no phone. The login is rejected. Two factors of different kinds stop an attacker who has stolen one.
+  yetki:
+    baslik: Authorization
+    metin: Ayşe has logged in and wants to delete a user. The app finds the account and its role from the cookie; the role is editor. An editor reads and edits the report but cannot delete users. The app returns 403; the identity is known but the permission is missing.
+  oturumsuz:
+    baslik: Request without login
+    metin: The guesser could not log in without the password, but still wants to read the report. They have no session cookie and the app returns 401. 401 says the identity is not verified, 403 says it is known but has no permission.
+---

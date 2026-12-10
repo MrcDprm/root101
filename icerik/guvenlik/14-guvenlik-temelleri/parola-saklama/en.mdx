@@ -1,0 +1,88 @@
+---
+baslik: Password storage
+terim: Password storage
+karsilik: Choosing what the server stores to verify a password
+tanim: A server does not store a password as plain text; it derives a one-way value from it and at login computes the same value again and compares. Each user gets a random salt, so equal passwords look different and ready tables are useless. The hash is chosen to be slow on purpose, so that after a leak every guess costs the attacker dearly. The slow hashes recommended today are Argon2id, scrypt, bcrypt and PBKDF2.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A site stores passwords with PBKDF2 at 600,000 rounds and its database leaks. A user's password is 8 random lowercase letters. With one graphics card the attacker makes about 2 times 10 to the 10 guesses a second against SHA-256 and 10 to the 4 against this PBKDF2. How long does the password last, and what if the method were SHA-256?
+  adimlar:
+    - There are 26 to the 8 possible passwords, about 2 times 10 to the 11. On average the attacker tries half of them, about 10 to the 11.
+    - With SHA-256 that is 10 to the 11 divided by 2 times 10 to the 10, about 5 seconds.
+    - With PBKDF2 it is 10 to the 11 divided by 10 to the 4, 10 to the 7 seconds, about 116 days.
+    - If the attacker uses 100 graphics cards, the time is divided by a hundred and drops to about 1 day.
+  cevap: A slow hash moves the time from seconds to months, but it does not save a short password on its own. A long random password, such as four random words, needs thousands of years under the same slow hash. In the experiment you can change the storage method and Deniz's password yourself.
+sorular:
+  - soru: In a leaked database using unsalted SHA-256, two users have the same value. What does the attacker learn?
+    secenekler:
+      - The two users are the same person
+      - The two users have the same password
+      - Both passwords are strong
+      - Nothing
+    dogru: 1
+    aciklama: Without a salt the same password always gives the same hash. Cracking one cracks the other.
+  - soru: What does a salt prevent?
+    secenekler:
+      - Weak passwords being cracked
+      - Ready tables, and equal passwords looking the same
+      - The database leaking
+      - Users forgetting their password
+    dogru: 1
+    aciklama: The salt is different for each user; the attacker cannot use a precomputed table and has to work on each person separately. A weak password is still found quickly.
+  - soru: The server uses PBKDF2 at 600,000 rounds and a user's password is 123456. What happens?
+    secenekler:
+      - The password lasts thousands of years
+      - The password is still found at once
+      - The attacker has to reverse the hash
+      - The server cannot store this password
+    dogru: 1
+    aciklama: The attacker tries the most common passwords first. Even if every guess is expensive, a password found on the first guess is not saved.
+  - soru: A developer encrypts passwords with AES and keeps the key on the same server. What is the problem?
+    secenekler:
+      - AES is a slow algorithm
+      - If the key leaks too, every password can be decrypted
+      - Encrypted passwords take more space
+      - There is no problem, this is the right way
+    dogru: 1
+    aciklama: Encryption can be reversed. Verifying a password never needs reversing it; a one-way slow hash is enough.
+kaynaklar:
+  - eser: OWASP Cheat Sheet Series
+    baslik: Password Storage Cheat Sheet
+  - eser: NIST SP 800-63B-4
+    baslik: Digital Identity Guidelines, Authentication and Authenticator Management
+  - eser: RFC 8018
+    baslik: PKCS 5, Password-Based Cryptography Specification Version 2.1
+cihazlar:
+  yontem:
+    ad: Storage method buttons
+    rol: Four storage methods; plain text, SHA-256 hash, salted hash and PBKDF2 at 600,000 rounds. The chosen method is dark. In the experiment you can choose the method here.
+  veritabani:
+    ad: Server database
+    rol: The stored value of each user. The values are really computed in your browser with Web Crypto. Rows storing the same value are highlighted in yellow. In salted methods the value is the salt and the hash with a dollar sign between them.
+  saldirgan:
+    ad: Attacker
+    rol: The person who took a copy of the leaked database. It shows the speed for the chosen method and about how long each password takes to find. Red is a password that falls within a year. The times are rough estimates for one strong graphics card.
+  parola:
+    ad: Deniz's password
+    rol: The password Deniz chose and the estimated number of guesses the attacker needs to find it. The bar shows the size of that number. In the experiment you can change Deniz's password here.
+adimlar:
+  kurulum:
+    baslik: Sign up
+    metin: Ayşe, Mehmet, Zeynep and Deniz signed up to a site. Ayşe and Mehmet chose the same password, 123456. At login the server has to store something to verify the password. The database can leak one day; the real question is how much work the attacker has after it does.
+  duz:
+    baslik: Plain text
+    metin: The server stores the passwords as they are. When the database leaks, the attacker reads every password. Most people reuse their password on other sites, so the harm does not stay on this site.
+  hash:
+    baslik: Hash
+    metin: The server now stores the SHA-256 hash of each password. A hash is one-way and cannot be reversed. But the same password gives the same hash; Ayşe's and Mehmet's rows are equal. The attacker looks up a table of hashes of common passwords computed in advance and finds all four passwords at once.
+  tuz:
+    baslik: Salt
+    metin: Each user gets a random salt, and the salt is hashed together with the password. Ayşe's and Mehmet's values now differ and the ready table is useless. But SHA-256 is fast; with one graphics card the attacker tries about 20 billion guesses a second and still finds these four passwords in under a second.
+  yavas:
+    baslik: Slow hash
+    metin: The server uses PBKDF2; the hash is repeated 600,000 times with the salt. The attacker's speed drops to about 10 thousand guesses a second. 123456 is still found at once, because it is at the top of the list. Zeynep's password falls within seconds, Deniz's password Istanbul2024! within hours.
+  guclu:
+    baslik: Strong password
+    metin: Deniz changes the password to four random words; mavi-kedi-tren-elma. Four words chosen from a list of 7,776 words give about 3.7 times 10 to the 15 possibilities. Searching them under a slow hash takes thousands of years. Good storage and a strong password are both needed; one does not replace the other.
+---

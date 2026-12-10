@@ -1,0 +1,88 @@
+---
+baslik: Güvenlik standartları ve ISO 27001
+terim: ISO/IEC 27001
+karsilik: Bilgi güvenliği yönetim sisteminin şartlarını koyan uluslararası standart
+tanim: ISO/IEC 27001 bir kuruluşun bilgi güvenliğini rastgele önlemlerle değil, işleyen bir yönetim sistemiyle sağlamasını ister. Bu sisteme BGYS denir ve PUKÖ döngüsüyle anlatılır; Planla, Uygula, Kontrol et, Önlem al. Standardın Ek A bölümünde 2022 sürümüyle dört temada 93 kontrol vardır. Kuruluş riskine göre bunlardan uygun olanları seçer ve seçmediklerini gerekçesiyle yazar. Standart ne yapılacağını söyler; nasıl yapılacağını kuruluş seçer, ISO/IEC 27002 de bunun için rehberlik eder. NIST CSF ve PCI DSS gibi başka çerçeveler de vardır. Türkiye'de kişisel verileri 6698 sayılı KVKK korur; o bir standart değil, yasadır.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir şirket Ek A'daki 93 kontrolden 78'ini uyguluyor. Uygulanabilirlik Bildirgesi kaç kontrolü listeler ve dışarıda kalanlar için ne yazılır? Kayıp bir dizüstüden sonra 8.24 Kriptografi kontrolü eklenirse sayılar ne olur?
+  adimlar:
+    - Uygulanabilirlik Bildirgesi Ek A'nın tamamını listeler; uygulanan ya da uygulanmayan her kontrol için bir satır vardır, yani 93 satır.
+    - Uygulanmayan kontrol sayısı 93 eksi 78, yani 15. Her biri için dışarıda bırakma gerekçesi yazılır.
+    - Denetçi gerekçesi yazılmamış bir dışlama görürse bunu uygunsuzluk olarak kaydeder.
+    - Önlem al adımında 8.24 eklenince uygulanan kontrol 79'a çıkar, dışarıda kalan 14'e iner. Bildirge ve risk kaydı güncellenir.
+  cevap: Bildirge her zaman 93 kontrolü listeler. Önce 78 uygulanan ve gerekçeli 15 dışlama vardır; olaydan sonra 79 ve 14 olur. Deneyde bir olay ve eklenecek kontrolü seçip sonucu kendin görebilirsin.
+sorular:
+  - soru: PUKÖ döngüsünde olay kaydının incelendiği ve eksik kontrolün bulunduğu adım hangisidir?
+    secenekler:
+      - Planla
+      - Uygula
+      - Kontrol et
+      - Önlem al
+    dogru: 2
+    aciklama: Kontrol et adımında olaylar, ölçümler, iç denetim ve yönetim gözden geçirmesi incelenir. Bulunan eksik Önlem al adımında giderilir.
+  - soru: Fidye yazılımı ortak klasördeki dosyaları şifreledi. Dosyaları geri getiren kontrol hangisidir?
+    secenekler:
+      - 5.15 Erişim kontrolü
+      - 6.3 Farkındalık
+      - 8.13 Yedekleme
+      - 7.2 Fiziksel giriş
+    dogru: 2
+    aciklama: Yedek, şifrelenen dosyaları geri yüklemeyi sağlar. Farkındalık eğitimi bulaşmayı azaltır ama şifrelenmiş dosyayı geri getirmez.
+  - soru: ISO 27001 belgesi için hangisi doğrudur?
+    secenekler:
+      - Bir kez alınır ve süresizdir
+      - 3 yıl geçerlidir, her yıl gözetim denetimi yapılır
+      - Her ay yenilenmelidir
+      - Yalnızca kamu kurumlarına verilir
+    dogru: 1
+    aciklama: Belgelendirme kuruluşu 3 yıllık belge verir. Arada her yıl gözetim denetimi yapılır, üçüncü yılın sonunda yeniden belgelendirme gerekir.
+  - soru: ISO/IEC 27001 ile ISO/IEC 27002 arasındaki fark nedir?
+    secenekler:
+      - 27001 şartları koyar ve belgelendirilir; 27002 kontrollerin nasıl uygulanacağını anlatan rehberdir
+      - 27002 yeni sürümdür, 27001'in yerini almıştır
+      - 27001 yalnızca bankalar içindir
+      - İkisi aynı belgenin iki dildeki adıdır
+    dogru: 0
+    aciklama: Denetçi 27001'in şartlarına göre denetler. 27002 ise her kontrol için amaç ve uygulama önerisi verir.
+kaynaklar:
+  - eser: ISO/IEC 27001:2022
+    baslik: Information security management systems, Requirements
+  - eser: ISO/IEC 27002:2022
+    baslik: Information security controls
+  - eser: NIST CSWP 29
+    baslik: The NIST Cybersecurity Framework 2.0
+cihazlar:
+  dongu:
+    ad: PUKÖ döngüsü
+    rol: Bilgi güvenliği yönetim sisteminin dört adımı; Planla, Uygula, Kontrol et, Önlem al. Etkin adım koyu görünür, mavi işaret döngüde ilerler. Standardın 6. maddesi planlamaya, 8. maddesi işletime, 9. maddesi performans değerlendirmeye, 10. maddesi iyileştirmeye karşılık gelir.
+  kontroller:
+    ad: Ek A kontrolleri
+    rol: Ek A'da dört temada 93 kontrol vardır; sahnede altısı görünür. Satırın solundaki renk temayı gösterir. Derste etiket kontrolün seçilip seçilmediğini, deneyin sonunda kontrolün seçilen olayın zararına etkisini söyler; önler, azaltır ya da etkisizdir.
+  kayit:
+    ad: Olay kaydı
+    rol: Olayın, eksik kontrolün, alınan önlemin ve sonucun yazıldığı kayıt. Deneyde olayı ve eklenecek kontrolü buradan değiştirebilirsin.
+adimlar:
+  kurulum:
+    baslik: Bir şirket, bir standart
+    metin: Bir e-ticaret şirketi müşteri verisini korumak ve bunu müşterilerine kanıtlamak istiyor. ISO/IEC 27001 bunun için bir yönetim sistemi ister ve onu dört adımlı bir döngüyle işletir. Ek A'da dört temada 93 kontrol vardır; şirket hepsini uygulamak zorunda değildir.
+  planla:
+    baslik: Planla
+    metin: Şirket riskleri değerlendirir ve kontrolleri seçer. Erişim kontrolü, farkındalık eğitimi, fiziksel giriş, güvenli kimlik doğrulama ve yedekleme seçilir. Dizüstüler düşük riskli sayıldığı için 8.24 Kriptografi seçilmez. Seçimler ve gerekçeler Uygulanabilirlik Bildirgesi'ne yazılır.
+  uygula:
+    baslik: Uygula
+    metin: Seçilen kontroller işe konur. Yetkiler role göre verilir, girişte ikinci adım istenir, çalışanlar eğitim alır, sunucu odası kartla açılır, yedekler her gece alınır.
+  olay:
+    baslik: Olay
+    metin: Bir çalışan müşteri verisi taşıyan dizüstünü taksite unutur. Disk şifreli değildir. Olay kayda geçer.
+  kontrol:
+    baslik: Kontrol et
+    metin: Olay kaydı incelenir. Şifrelenmemiş disk, Planla adımındaki risk değerlendirmesinin yanlış olduğunu gösterir; 8.24 Kriptografi eksiktir. İç denetim ve yönetim gözden geçirmesi de bu adımın parçasıdır.
+  onlem:
+    baslik: Önlem al
+    metin: Düzeltici faaliyet olarak bütün dizüstülerde disk şifreleme açılır. 8.24 Bildirge'ye eklenir, risk kaydı güncellenir ve döngü yeniden Planla adımına döner.
+  belge:
+    baslik: Denetim ve belge
+    metin: Şirket dışarıdan bir belgelendirme kuruluşuna denetlenir. Denetçi kayıtlara bakar; olayın bulunup düzeltilmesi sistemin işlediğini gösterir. Belge 3 yıl geçerlidir ve her yıl gözetim denetimi yapılır.
+---

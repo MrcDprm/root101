@@ -9,10 +9,12 @@ import type { StackSpec } from './yigin.ts';
 import type { StackLab } from './yigin-deney.ts';
 import type { Job, MappingSpec } from './esleme.ts';
 import type { CsmaParams } from './csma.ts';
+import type { Course } from '../../icerik/katalog.ts';
 
 // Her konunun ortak kısmı. Metinler aynı klasördeki tr.mdx ve en.mdx'tedir.
 interface BaseTopic {
-  readonly course: 'ag';
+  // Konunun dersi; klasörü icerik/<ders>/ altındadır ve ünitesi dersin aralığındadır, karar 003.
+  readonly course: Course;
   readonly slug: string;
   // İçerik koleksiyonundaki metin dosyalarının yolu, dil eki olmadan.
   readonly textPath: string;
@@ -243,6 +245,54 @@ export interface KapasiteTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Doktor, sunucu ve aradaki saldırganla gizlilik, bütünlük ve erişilebilirliği anlatan konu; adımlar ve deney
+// src/lib/uclu.ts benzetiminden gelir.
+export interface UcluTopic extends BaseTopic {
+  readonly kind: 'uclu';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Bir varlık, üç tehdit ve zafiyet senaryosu ve risk matrisiyle tehdit, zafiyet ve riski anlatan konu; adımlar ve deney
+// src/lib/risk.ts benzetiminden gelir.
+export interface RiskTopic extends BaseTopic {
+  readonly kind: 'risk';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Bir hesaba giriş ve uygulamaya istekle kimlik doğrulama ve yetkilendirmeyi anlatan konu; adımlar ve deney
+// src/lib/kimlik.ts benzetiminden gelir.
+export interface KimlikTopic extends BaseTopic {
+  readonly kind: 'kimlik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Aynı dosya ve üç kişiyle DAC, MAC, RBAC ve ABAC modellerini anlatan konu; adımlar ve deney
+// src/lib/erisim.ts benzetiminden gelir.
+export interface ErisimTopic extends BaseTopic {
+  readonly kind: 'erisim';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Sızan bir veritabanında dört saklama yoluyla parola saklamayı anlatan konu; adımlar ve deney
+// src/lib/parola.ts benzetiminden gelir; değerler Web Crypto ile hesaplanır.
+export interface ParolaTopic extends BaseTopic {
+  readonly kind: 'parola';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// PUKÖ döngüsü ve ISO 27001 Ek A kontrolleriyle güvenlik standartlarını anlatan konu; adımlar ve deney
+// src/lib/standart.ts benzetiminden gelir.
+export interface StandartTopic extends BaseTopic {
+  readonly kind: 'standart';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -270,6 +320,12 @@ export type NetworkTopic =
   | SenkronTopic
   | ModulasyonTopic
   | IletimModTopic
-  | KapasiteTopic;
+  | KapasiteTopic
+  | UcluTopic
+  | RiskTopic
+  | KimlikTopic
+  | ErisimTopic
+  | ParolaTopic
+  | StandartTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

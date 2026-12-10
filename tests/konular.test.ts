@@ -4,7 +4,7 @@ import { resolveStates, translationDiff } from '@root101/cekirdek';
 import { findOverlaps, outOfBounds, sceneShapes, tagRect } from '@root101/cizim';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { findTopic, catalogTopics, catalogUnits } from '../icerik/katalog.ts';
+import { findTopic, catalogTopics, catalogUnits, courseOfUnit } from '../icerik/katalog.ts';
 import { topics } from '../icerik/index.ts';
 import { frameToScene, translateLabels, validateFrame } from '../src/lib/ag.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
@@ -95,6 +95,30 @@ describe.each(topics.map((t) => [t.slug, t] as const))('%s metinleri', (_slug, t
   // Çekirdeğin eksik çeviri kontrolü: anahtarlar, liste uzunlukları, doğru cevaplar ve süre iki dilde aynı olmalı.
   it('İngilizce metin Türkçeyle aynı yapıda, eksik çeviri yok', () => {
     expect(translationDiff(readText(topic.textPath, 'tr'), readText(topic.textPath, 'en'))).toEqual([]);
+  });
+});
+
+// Karar 003: konunun dersi ünitesinin aralığına uyar, metinleri icerik/<ders>/<ünite>/<konu>/ klasöründedir.
+describe('konuların dersi ve klasörü', () => {
+  it('her ünite tek bir derse düşer ve dersler bütün üniteleri kapsar', () => {
+    expect(catalogUnits.map((_, i) => courseOfUnit(i + 1)).filter((c) => c === undefined)).toEqual([]);
+    expect(courseOfUnit(0)).toBeUndefined();
+    expect(courseOfUnit(catalogUnits.length + 1)).toBeUndefined();
+    expect(courseOfUnit(7)).toBe('ag');
+    expect(courseOfUnit(14)).toBe('guvenlik');
+  });
+
+  it('her konunun dersi ünitesine, klasörü dersine ve ünitesine uyuyor', () => {
+    const problems = topics.flatMap((t) => {
+      const c = findTopic(t.slug);
+      if (!c) return [`${t.slug}: katalogda yok`];
+      const unitNo = catalogUnits.indexOf(c.unit) + 1;
+      const out: string[] = [];
+      if (courseOfUnit(unitNo) !== t.course) out.push(`${t.slug}: ${unitNo}. ünite ${courseOfUnit(unitNo)} dersinde, konu ${t.course} diyor`);
+      if (t.textPath !== `${t.course}/${c.unit.slug}/${t.slug}`) out.push(`${t.slug}: klasör ${t.textPath}`);
+      return out;
+    });
+    expect(problems).toEqual([]);
   });
 });
 

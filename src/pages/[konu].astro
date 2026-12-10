@@ -27,6 +27,12 @@ import SenkronOynatici from '@/components/oynatici/SenkronOynatici.tsx';
 import ModulasyonOynatici from '@/components/oynatici/ModulasyonOynatici.tsx';
 import IletimModOynatici from '@/components/oynatici/IletimModOynatici.tsx';
 import KapasiteOynatici from '@/components/oynatici/KapasiteOynatici.tsx';
+import UcluOynatici from '@/components/oynatici/UcluOynatici.tsx';
+import StandartOynatici from '@/components/oynatici/StandartOynatici.tsx';
+import ParolaOynatici from '@/components/oynatici/ParolaOynatici.tsx';
+import ErisimOynatici from '@/components/oynatici/ErisimOynatici.tsx';
+import KimlikOynatici from '@/components/oynatici/KimlikOynatici.tsx';
+import RiskOynatici from '@/components/oynatici/RiskOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
 import { frameView } from '@/lib/cerceve.ts';
@@ -36,7 +42,7 @@ import { findTopic, catalogTopics, catalogUnits } from '../../icerik/katalog.ts'
 import { topics } from '../../icerik/index.ts';
 
 export function getStaticPaths() {
-  return topics.filter((t) => t.course === 'ag').map((topic) => ({ params: { konu: topic.slug }, props: { topic } }));
+  return topics.map((topic) => ({ params: { konu: topic.slug }, props: { topic } }));
 }
 
 const { topic } = Astro.props;
@@ -247,6 +253,18 @@ const extras = {
         <IletimModOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'kapasite' ? (
         <KapasiteOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'uclu' ? (
+        <UcluOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'risk' ? (
+        <RiskOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'kimlik' ? (
+        <KimlikOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'erisim' ? (
+        <ErisimOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'parola' ? (
+        <ParolaOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'standart' ? (
+        <StandartOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

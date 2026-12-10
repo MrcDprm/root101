@@ -1,0 +1,92 @@
+---
+baslik: Confidentiality, integrity, availability
+terim: Confidentiality, integrity, availability
+karsilik: The three basic principles of information security
+tanim: Confidentiality means information is read only by authorized people. Integrity means information is not changed without authorisation, and that a change is noticed if it happens. Availability means information reaches an authorized person when needed. Every attack breaks at least one of these principles and every principle has its own defence.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Three things happen in a bank's transfer system. An employee's customer list leaks, the amount of a transfer grows from 100 TL to 1000 TL on the way, and the system does not answer for an hour. Which principle does each event break, and which defence helps?
+  adimlar:
+    - Someone unauthorized read the customer list; confidentiality is broken. Encryption and access control, which limits who can read what, help.
+    - The transfer amount changed on the way and nobody noticed; integrity is broken. An integrity code or a digital signature catches the change.
+    - The system did not answer when needed; availability is broken. A backup server and a traffic limit carry the load.
+  cevap: The leak breaks confidentiality, the changed amount breaks integrity and the down system breaks availability. Defences are chosen by principle too; encryption does not stop the amount from changing and a backup server does not stop the leak. In the experiment you can choose the attack and the defences yourself.
+sorular:
+  - soru: An attacker reads an unencrypted email but does not change it. Which principle is broken?
+    secenekler:
+      - Confidentiality
+      - Integrity
+      - Availability
+      - None, because the email did not change
+    dogru: 0
+    aciklama: The information reached someone unauthorized; this breaks confidentiality. The email did not change, so integrity stays intact.
+  - soru: The record travels encrypted but has no integrity code. What happens if the attacker flips one of the encrypted bytes?
+    secenekler:
+      - Encryption catches the change and the record is rejected
+      - The dose arrives changed and the change is not noticed
+      - The record arrives unchanged
+      - The attacker reads the patient name
+    dogru: 1
+    aciklama: Encryption only stops reading. In today's stream ciphers a flipped encrypted byte changes the same place in the plain text; an attacker who knows where the dose sits can change it without reading it. Since nothing checks whether the record is right, the change is not caught.
+  - soru: A website stops answering under millions of fake requests a second. Which principle is broken?
+    secenekler:
+      - Confidentiality
+      - Integrity
+      - Availability
+      - Authentication
+    dogru: 2
+    aciklama: No information was read or changed, but the site cannot be used when needed. This is a loss of availability.
+  - soru: Which defence protects integrity?
+    secenekler:
+      - Encryption
+      - An integrity code, MAC
+      - A backup server
+      - A faster line
+    dogru: 1
+    aciklama: The integrity code is computed with a secret key and travels with the record. If the record changes, the code does not match and the receiver rejects the record.
+kaynaklar:
+  - eser: Stallings and Brown, Computer Security Principles and Practice, 4th edition
+    bolum: '1.1'
+    baslik: Computer Security Concepts
+  - eser: RFC 4949
+    baslik: Internet Security Glossary, Version 2
+cihazlar:
+  ilkeler:
+    ad: Three principles
+    rol: The confidentiality, integrity and availability cards. After the record reaches the doctor each card shows its state; broken if the attack succeeded, protected if a defence stopped it. In the experiment you can change the attack and the defences here.
+  doktor:
+    ad: Doctor
+    rol: The authorized person asking for the record. The last line of the box shows what arrived; the right dose, a changed dose, a rejected record or no reply.
+  saldirgan:
+    ad: Attacker
+    rol: The unauthorized person in the middle of the line. It listens on the line, changes the record or floods the server with fake requests; the box says what it sees and what it does.
+  sunucu:
+    ad: Server
+    rol: The hospital server holding the patient record. Under a flood of fake requests it cannot reply; with the backup server on, the load is shared.
+  onlemler:
+    ad: Defences
+    rol: Encryption protects confidentiality, the integrity code protects integrity and the backup server protects availability. The ones that are on show green.
+adimlar:
+  kurulum:
+    baslik: Patient record
+    metin: The doctor asks the hospital server for Ayşe Y.'s record; the record says the drug dose is 5 mg. The record comes over the network. The three principles of information security classify what can happen to it; confidentiality, integrity and availability.
+  dinleme:
+    baslik: Eavesdropping
+    metin: The attacker listens on the line. The record travels unencrypted, so it reads the patient name and the 5 mg dose. The doctor still gets the right record, but the information reached someone unauthorized; confidentiality is broken.
+  degistirme:
+    baslik: Tampering
+    metin: This time the attacker catches the record on the way and changes the dose from 5 mg to 8 mg. The doctor gets a record saying 8 mg and does not notice the change; integrity is broken. The attacker in the middle also read the unencrypted record, so confidentiality is broken too.
+  engelleme:
+    baslik: Flooding
+    metin: The attacker sends the server thousands of fake requests a second. The server cannot keep up and the doctor gets no reply. The record was neither read nor changed, but it did not arrive when needed; availability is broken.
+  sifreleme:
+    baslik: Encryption
+    metin: The first defence is encryption. The record is encrypted with a protocol such as TLS and the listening attacker sees only meaningless bytes. Confidentiality is protected.
+  butunluk-kodu:
+    baslik: Integrity code
+    metin: Encryption alone does not stop changes; when the attacker flips an encrypted byte, the same place in the plain text changes, and the dose can be made 8 mg without being read. So the sender adds an integrity code, a MAC, computed with a secret key. When the attacker flips a byte the code does not match and the doctor rejects the record. TLS adds this code together with encryption.
+  yedek:
+    baslik: Backup server
+    metin: Against the fake requests a backup server that shares the load comes in, and the doctor's request is answered. Availability is protected. Each principle has its own defence; encryption does not keep the server up and a backup server does not hide the record.
+---

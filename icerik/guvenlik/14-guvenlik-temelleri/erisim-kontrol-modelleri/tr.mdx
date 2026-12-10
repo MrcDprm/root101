@@ -1,0 +1,97 @@
+---
+baslik: Erişim kontrol modelleri
+terim: Erişim kontrol modeli
+karsilik: Kimin hangi kaynağa ne yapabileceğine karar verme yolu
+tanim: Kimliği doğrulanmış bir kişinin bir kaynağa ne yapabileceğine erişim kontrolü karar verir. İsteğe bağlı modelde, DAC'te, kaynağın sahibi karar verir. Zorunlu modelde, MAC'te, sistemin gizlilik etiketleri ve kişilerin seviyeleri karar verir. Rol tabanlı modelde, RBAC'te, haklar rollere verilir. Nitelik tabanlı modelde, ABAC'te, kural kişinin, kaynağın ve ortamın niteliklerine bakar.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir hastanede doktorlar yalnız kendi servislerindeki hastaların kaydını ve yalnız nöbetteyken açabilmeli. Bu kuralı hangi model en doğrudan yazar?
+  adimlar:
+    - DAC'te her kaydın erişim listesini sahibi tutar. Yüzlerce doktor ve hasta için liste tutmak zordur ve liste nöbet saatini bilmez.
+    - MAC'te seviye ve etiket vardır, ama servis ve saat yoktur.
+    - RBAC'te doktor rolü bütün kayıtlarda aynı hakkı taşır. Servis ve nöbet için her servise ve vardiyaya ayrı rol gerekir; rol sayısı hızla büyür.
+    - ABAC'te kural tek cümledir; doktorun servisi kaydın servisiyle aynıysa ve doktor nöbetteyse okuma izni var.
+  cevap: ABAC. Kural kişinin servisine, kaydın servisine ve saate bakar. Gerçek sistemlerin çoğu RBAC ile başlar, ince koşulları ABAC kurallarıyla ekler. Deneyde modeli ve modelin ayarını kendin değiştirebilirsin.
+sorular:
+  - soru: Linux'ta bir dosyanın sahibi chmod ile dosyayı herkese okunur yaptı. Bu hangi modeldir?
+    secenekler:
+      - DAC
+      - MAC
+      - RBAC
+      - ABAC
+    dogru: 0
+    aciklama: Hakları dosyanın sahibi kendisi dağıttı; bu isteğe bağlı erişimdir.
+  - soru: Seviyesi gizli olan bir kişi çok gizli etiketli dosyayı okumak istiyor. Zorunlu model ne der?
+    secenekler:
+      - Okur, çünkü dosyanın sahibidir
+      - Okuyamaz, seviyesi etiketin altında
+      - Okur ama yazamaz
+      - Sahibi izin verirse okur
+    dogru: 1
+    aciklama: Okumak için seviye en az etiket kadar olmalıdır. Zorunlu modelde sahibin izni kuralı değiştirmez.
+  - soru: Zorunlu modelde seviyesi çok gizli olan bir kişi gizli etiketli dosyaya neden yazamaz?
+    secenekler:
+      - Çok gizli bilgi daha düşük etiketli dosyaya sızabilir
+      - Dosya kilitlidir
+      - Sahibi izin vermedi
+      - Rolü yetmez
+    dogru: 0
+    aciklama: Aşağı yazma, yüksek seviyedeki bilginin düşük etiketli bir dosyaya geçmesine yol açar. Bu yüzden yazma yalnız aynı seviyede izinlidir.
+  - soru: Bir çalışan muhasebeden satışa geçti. Rol tabanlı modelde ne yapılır?
+    secenekler:
+      - Bütün dosyaların erişim listesi tek tek güncellenir
+      - Kişinin rolü değiştirilir
+      - Dosyaların etiketleri değiştirilir
+      - Hiçbir şey; haklar kişide kalır
+    dogru: 1
+    aciklama: Haklar role bağlıdır. Kişinin rolü satışçı yapılınca muhasebe hakları gider, satış hakları gelir.
+kaynaklar:
+  - eser: NIST SP 800-162
+    baslik: Guide to Attribute Based Access Control Definition and Considerations
+  - eser: Sandhu, Coyne, Feinstein, Youman, IEEE Computer 1996
+    baslik: Role-Based Access Control Models
+  - eser: Bell, LaPadula, MITRE MTR-2997 1976
+    baslik: Secure Computer System, Unified Exposition and Multics Interpretation
+cihazlar:
+  model:
+    ad: Model düğmeleri
+    rol: Dört erişim kontrol modeli. Seçili model koyu görünür; kural kutusu ve kişilerin kararları o modele göre değişir. Deneyde modeli buradan seçebilirsin.
+  dosya:
+    ad: Maaş tablosu
+    rol: Erişilmek istenen kaynak. Sahibi Ali, gizlilik etiketi gizli. DAC sahibe, MAC etikete bakar.
+  kural:
+    ad: Kural
+    rol: Seçili modelin kuralı. DAC'te erişim listesi, MAC'te okuma ve yazma kuralı ve seviye merdiveni, RBAC'te rollerin hakları, ABAC'te koşullar ile saat ve yer.
+  ali:
+    ad: Ali
+    rol: Muhasebede muhasebeci, seviyesi gizli ve dosyanın sahibi.
+  ece:
+    ad: Ece
+    rol: Muhasebede stajyer, seviyesi hizmete özel. Deneyde muhasebeci rolüne geçebilir.
+  can:
+    ad: Can
+    rol: Satışta satışçı, seviyesi gizli. Seviyesi Ali'ninkiyle aynı, ama departmanı farklı.
+adimlar:
+  kurulum:
+    baslik: Aynı dosya, üç kişi
+    metin: Bir şirketin maaş tablosunu üç kişi açmak istiyor; muhasebeci Ali, stajyer Ece ve satıştan Can. Kimliklerinin doğrulandığını varsayalım. Kimin okuyup kimin yazacağına dört model farklı yoldan karar verir.
+  dac:
+    baslik: İsteğe bağlı erişim
+    metin: DAC'te dosyanın sahibi Ali bir erişim listesi tutar. Kendisine okuma ve yazma, Ece'ye okuma vermiş. Can listede yok ve dosyayı açamaz. Windows ve Linux dosya izinleri bu modeldir.
+  dac-paylasim:
+    baslik: Sahibi paylaşır
+    metin: Ali dosyayı satıştaki Can ile de paylaşıyor ve Can artık okuyabiliyor. DAC'te bunu kimse engellemez; sahibi isterse gizli bir dosyayı herkese açabilir. Bu modelin zayıf yanı budur.
+  mac:
+    baslik: Zorunlu erişim
+    metin: MAC'te dosyanın etiketi gizli. Okumak için seviye en az gizli olmalı; Ali ve Can okur, hizmete özel seviyedeki Ece okuyamaz. Yazmak için seviye etiketle aynı olmalı; aşağı yazma yasağı bilginin aşağı sızmasını, yukarı yazma yasağı da Ece gibi düşük seviyedeki birinin okuyamadığı belgeyi bozmasını önler. Kuralı sistem koyar, sahibi bile değiştiremez. Seviye departmana bakmaz; satıştaki Can da okur.
+  rbac:
+    baslik: Rol tabanlı erişim
+    metin: RBAC'te haklar rollere verilir. Muhasebeci okur ve yazar, stajyer yalnız okur, satışçının bu dosyada hakkı yok. Ali muhasebeci, Ece stajyer, Can satışçı. Ece muhasebeci olunca listeyle uğraşılmaz, yalnız rolü değişir.
+  abac:
+    baslik: Nitelik tabanlı erişim
+    metin: ABAC'te kural niteliklere bakar. Okumak için muhasebe departmanı ve mesai saati, yazmak için ayrıca ofiste olmak ve stajyer olmamak gerekir. Şu an mesai içi ve herkes ofiste; Ali okur ve yazar, Ece okur, Can'ın departmanı tutmaz.
+  abac-baglam:
+    baslik: Ortam değişir
+    metin: Aynı kişiler bu kez evden bağlanıyor. Okuma koşulları tutuyor, ama yazma ofis istiyor; Ali artık yazamaz. ABAC'te ortam da kuralın parçasıdır. Gerçek sistemler çoğu zaman RBAC ile başlar ve böyle ince koşulları ABAC kurallarıyla ekler.
+---

@@ -1,0 +1,92 @@
+---
+baslik: Tehdit, zafiyet ve risk
+terim: Risk
+karsilik: Bir tehdidin bir zafiyetten girip varlığa zarar verme olasılığı ile bu zararın büyüklüğünün çarpımı
+tanim: Varlık korunmak istenen şeydir. Tehdit varlığa zarar verebilecek olay ya da kişidir, zafiyet tehdidin içeri girdiği zayıflıktır. İkisi birleşince risk doğar; risk olasılık çarpı etkidir ve risk matrisinde gösterilir. Önlemler olasılığı ya da etkiyi düşürür, geriye kalan risk kabul eşiğiyle karşılaştırılır.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: Bir hastanenin randevu sisteminde hizmet engelleme saldırısının olasılığı 3, etkisi 4 olarak puanlanıyor ve kabul eşiği 6. Trafik sınırı olasılığı 1 azaltır, yedek sunucu etkiyi 2 azaltır. Hangi önlem ya da önlemler gerekir?
+  adimlar:
+    - Önlemsiz risk 3 çarpı 4, 12; bant yüksek ve eşik 6 aşılıyor.
+    - Yalnız trafik sınırıyla olasılık 2 olur; 2 çarpı 4, 8, yine eşiği aşar.
+    - Yalnız yedek sunucuyla etki 2 olur; 3 çarpı 2, 6, eşiği aşmaz.
+    - İkisi birlikte; 2 çarpı 2, 4, düşük banda iner.
+  cevap: Yedek sunucu tek başına kalan riski 6'ya indirir ve eşik aşılmaz; trafik sınırı tek başına yetmez. İkisi birlikte kalan riski 4'e indirir. Deneyde olasılığı, etkiyi, önlemi ve eşiği kendin değiştirebilirsin.
+sorular:
+  - soru: Bir web uygulamasında SQL injection açığı bulundu. Bu açık hangisidir?
+    secenekler:
+      - Tehdit
+      - Zafiyet
+      - Risk
+      - Varlık
+    dogru: 1
+    aciklama: Açık, bir saldırganın içeri girebileceği zayıflıktır; yani zafiyettir. Saldırgan tehdittir, ikisinin birleşmesi risktir.
+  - soru: Olasılığı 3, etkisi 4 olan bir riskin puanı ve bandı nedir?
+    secenekler:
+      - 7, orta
+      - 12, orta
+      - 12, yüksek
+      - 16, kritik
+    dogru: 2
+    aciklama: Risk olasılık çarpı etkidir, 3 çarpı 4, 12. 10 ile 16 arası yüksek banttır.
+  - soru: İki adımlı doğrulama oltalama riskinde neyi düşürür?
+    secenekler:
+      - Etkiyi
+      - Olasılığı
+      - Varlığın değerini
+      - Kabul eşiğini
+    dogru: 1
+    aciklama: Parola çalınsa da ikinci adım olmadan giriş yapılamaz, yani saldırının başarı olasılığı düşer. Başarılı bir girişin vereceği zarar aynı kalır.
+  - soru: Kalan risk kabul eşiğini aşıyor. Hangisi bir risk işleme seçeneği değildir?
+    secenekler:
+      - Daha çok önlemle azaltmak
+      - Sigortayla aktarmak
+      - Riskli işten vazgeçmek
+      - Riski kayda geçirmeden yok saymak
+    dogru: 3
+    aciklama: Risk azaltılır, aktarılır, riskli işten kaçınılır ya da yönetim bilerek kabul eder. Kayda geçirmeden yok saymak bir karar değildir.
+kaynaklar:
+  - eser: NIST SP 800-30 Rev. 1
+    baslik: Guide for Conducting Risk Assessments
+  - eser: ISO/IEC 27005:2022
+    baslik: Guidance on managing information security risks
+cihazlar:
+  fidye:
+    ad: Fidye yazılımı senaryosu
+    rol: Tehdit fidye yazılımı, zafiyet yamasız sunucu, önlem yama ve çevrimdışı yedek. Sağ üstteki sayı risk puanıdır; önlem açıkken önlemsiz puan ve kalan risk yan yana yazar. Deneyde olasılığı, etkiyi ve önlemi buradan değiştirebilirsin.
+  oltalama:
+    ad: Oltalama senaryosu
+    rol: Tehdit oltalama e-postası, zafiyet yalnız parolayla giriş, önlem iki adımlı doğrulama. Önlem olasılığı düşürür, etkiyi değiştirmez.
+  sel:
+    ad: Sel senaryosu
+    rol: Tehdit sel, zafiyet verinin bodrumdaki tek kopyası, önlem başka şehirde yedek. Önlem olasılığı değiştirmez, etkiyi düşürür.
+  matris:
+    ad: Risk matrisi
+    rol: Yatay eksen etki, dikey eksen olasılık; hücredeki sayı ikisinin çarpımı, renk bandı. Numaralı noktalar senaryolardır; önlemden sonra nokta kalan risk hücresine kayar. Karar adımında kabul eşiğinin altındaki hücreler kesikli çerçevelidir.
+  esik:
+    ad: Kabul eşiği
+    rol: Şirketin bilerek taşımaya razı olduğu en yüksek risk puanı. Kalan risk bu sayıyı aşmıyorsa kabul edilir, aşıyorsa azaltılır, aktarılır ya da riskli işten vazgeçilir.
+adimlar:
+  kurulum:
+    baslik: Varlık
+    metin: Korunacak varlık bir şirketin müşteri veritabanı. Güvenlikte her karar bir varlığı korumak için verilir. Bu varlığa ne olabileceğini üç kavramla anlatırız; tehdit, zafiyet ve risk.
+  tehdit:
+    baslik: Tehdit
+    metin: Tehdit varlığa zarar verebilecek olay ya da kişidir. Burada üç tehdit var; fidye yazılımı, oltalama e-postası ve sel. Tehdit tek başına zarar vermez, içeri girebileceği bir yol ister.
+  zafiyet:
+    baslik: Zafiyet
+    metin: Zafiyet tehdidin içeri girdiği zayıflıktır. Fidye yazılımı yamasız sunucudan, oltalamayla çalınan parola yalnız parolayla açılan girişten girer; sel bodrumdaki tek kopyayı bulur. Tehdit ve zafiyet birleşince risk doğar.
+  risk:
+    baslik: Risk
+    metin: Risk olasılık çarpı etkidir; ikisi de 1 ile 5 arasında puanlanır. Fidye yazılımının olasılığı 4, etkisi 5; risk 4 çarpı 5, 20. Bu puan matrisin kritik bölgesine düşer.
+  matris:
+    baslik: Risk matrisi
+    metin: Üç senaryo matriste. Oltalama olasılık 4 ve etki 4 ile 16, yüksek. Sel olasılık 2 ve etki 5 ile 10, yüksek. Matris hangi riskin önce ele alınacağını gösterir; sağ üst köşe en acil olanıdır.
+  onlem:
+    baslik: Önlemler
+    metin: Önlemler olasılığı ya da etkiyi düşürür. Yama ve çevrimdışı yedek fidye yazılımında olasılığı 2'ye, etkiyi 3'e indirir; kalan risk 6. İki adımlı doğrulama oltalamada olasılığı 1'e indirir, kalan risk 4. Başka şehirdeki yedek selde etkiyi 2'ye indirir, kalan risk 4.
+  karar:
+    baslik: Karar
+    metin: Şirketin kabul eşiği 6. Üç kalan risk de eşiği aşmıyor ve bilerek kabul edilir. Eşiği aşan bir risk daha çok önlemle azaltılır, sigortayla aktarılır ya da riskli işten vazgeçilir. Sıfır risk yoktur; amaç kalan riski bilerek taşımaktır.
+---

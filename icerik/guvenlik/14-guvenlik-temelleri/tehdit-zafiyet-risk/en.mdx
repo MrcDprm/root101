@@ -1,0 +1,92 @@
+---
+baslik: Threat, vulnerability and risk
+terim: Risk
+karsilik: The likelihood that a threat gets in through a vulnerability and harms an asset, times the size of that harm
+tanim: An asset is what we want to protect. A threat is an event or a person that can harm the asset, a vulnerability is the weakness the threat gets in through. Together they create risk; risk is likelihood times impact and is shown on a risk matrix. Controls lower the likelihood or the impact, and the residual risk is compared with the acceptance limit.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: A denial of service attack on a hospital's appointment system is rated likelihood 3 and impact 4, and the acceptance limit is 6. A traffic limit lowers the likelihood by 1, a backup server lowers the impact by 2. Which control or controls are needed?
+  adimlar:
+    - Without controls the risk is 3 times 4, 12; the band is high and the limit of 6 is exceeded.
+    - With only the traffic limit the likelihood becomes 2; 2 times 4, 8, still over the limit.
+    - With only the backup server the impact becomes 2; 3 times 2, 6, not over the limit.
+    - With both; 2 times 2, 4, down to the low band.
+  cevap: The backup server alone brings the residual risk down to 6 and the limit is not exceeded; the traffic limit alone is not enough. Together they bring the residual risk down to 4. In the experiment you can change the likelihood, the impact, the control and the limit yourself.
+sorular:
+  - soru: An SQL injection flaw is found in a web application. Which of these is the flaw?
+    secenekler:
+      - Threat
+      - Vulnerability
+      - Risk
+      - Asset
+    dogru: 1
+    aciklama: The flaw is a weakness an attacker can get in through, so it is a vulnerability. The attacker is the threat, and the two together are the risk.
+  - soru: What are the score and the band of a risk with likelihood 3 and impact 4?
+    secenekler:
+      - 7, medium
+      - 12, medium
+      - 12, high
+      - 16, critical
+    dogru: 2
+    aciklama: Risk is likelihood times impact, 3 times 4, 12. From 10 to 16 is the high band.
+  - soru: What does two-step verification lower in the phishing risk?
+    secenekler:
+      - The impact
+      - The likelihood
+      - The value of the asset
+      - The acceptance limit
+    dogru: 1
+    aciklama: Even if the password is stolen, logging in needs the second step, so the attack is less likely to succeed. The harm of a successful login stays the same.
+  - soru: The residual risk is over the acceptance limit. Which of these is not a risk treatment option?
+    secenekler:
+      - Reduce it with more controls
+      - Transfer it with insurance
+      - Give up the risky activity
+      - Ignore it without recording it
+    dogru: 3
+    aciklama: A risk is reduced, transferred, avoided by giving up the activity or accepted knowingly by management. Ignoring it without recording it is not a decision.
+kaynaklar:
+  - eser: NIST SP 800-30 Rev. 1
+    baslik: Guide for Conducting Risk Assessments
+  - eser: ISO/IEC 27005:2022
+    baslik: Guidance on managing information security risks
+cihazlar:
+  fidye:
+    ad: Ransomware scenario
+    rol: The threat is ransomware, the vulnerability an unpatched server, the control patching and offline backup. The number at the top right is the risk score; with the control on, the score without the control and the residual risk are written side by side. In the experiment you can change the likelihood, the impact and the control here.
+  oltalama:
+    ad: Phishing scenario
+    rol: The threat is a phishing email, the vulnerability a password-only login, the control two-step verification. The control lowers the likelihood and leaves the impact.
+  sel:
+    ad: Flood scenario
+    rol: The threat is a flood, the vulnerability the single copy of the data in the basement, the control a backup in another city. The control leaves the likelihood and lowers the impact.
+  matris:
+    ad: Risk matrix
+    rol: The horizontal axis is impact, the vertical axis likelihood; the number in a cell is their product and the color its band. The numbered dots are the scenarios; after a control a dot slides to its residual risk cell. In the decision step the cells within the acceptance limit have a dashed frame.
+  esik:
+    ad: Acceptance limit
+    rol: The highest risk score the company is willing to carry knowingly. A residual risk not over this number is accepted; otherwise it is reduced, transferred or the risky activity is given up.
+adimlar:
+  kurulum:
+    baslik: Asset
+    metin: The asset to protect is a company's customer database. In security every decision is made to protect an asset. We describe what can happen to it with three ideas; threat, vulnerability and risk.
+  tehdit:
+    baslik: Threat
+    metin: A threat is an event or a person that can harm the asset. Here there are three threats; ransomware, a phishing email and a flood. A threat alone does no harm, it needs a way in.
+  zafiyet:
+    baslik: Vulnerability
+    metin: A vulnerability is the weakness a threat gets in through. Ransomware gets in through an unpatched server, a password stolen by phishing through a password-only login; a flood finds the single copy in the basement. Threat and vulnerability together create risk.
+  risk:
+    baslik: Risk
+    metin: Risk is likelihood times impact; both are scored from 1 to 5. Ransomware has likelihood 4 and impact 5; the risk is 4 times 5, 20. This score falls in the critical area of the matrix.
+  matris:
+    baslik: Risk matrix
+    metin: The three scenarios are on the matrix. Phishing with likelihood 4 and impact 4 is 16, high. The flood with likelihood 2 and impact 5 is 10, high. The matrix shows which risk to handle first; the top right corner is the most urgent.
+  onlem:
+    baslik: Controls
+    metin: Controls lower the likelihood or the impact. Patching and offline backup bring the ransomware likelihood down to 2 and the impact to 3; residual risk 6. Two-step verification brings the phishing likelihood down to 1, residual risk 4. A backup in another city brings the flood impact down to 2, residual risk 4.
+  karar:
+    baslik: Decision
+    metin: The company's acceptance limit is 6. None of the three residual risks is over the limit and they are accepted knowingly. A risk over the limit is reduced with more controls, transferred with insurance or avoided by giving up the risky activity. There is no zero risk; the aim is to carry the residual risk knowingly.
+---

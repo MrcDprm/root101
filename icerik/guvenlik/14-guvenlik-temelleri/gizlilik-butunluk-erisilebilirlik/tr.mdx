@@ -1,0 +1,92 @@
+---
+baslik: Gizlilik, bütünlük, erişilebilirlik
+terim: Gizlilik, bütünlük, erişilebilirlik
+karsilik: Bilgi güvenliğinin üç temel ilkesi
+tanim: Gizlilik bilginin yalnız yetkili kişilerce okunmasıdır. Bütünlük bilginin yetkisiz biçimde değişmemesi, değiştiyse bunun fark edilmesidir. Erişilebilirlik bilginin yetkili kişiye gerektiği anda ulaşmasıdır. Her saldırı bu ilkelerden en az birini bozar ve her ilkenin kendi önlemi vardır.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Bir bankanın havale sisteminde üç olay oluyor. Bir çalışanın müşteri listesi sızıyor, bir havalenin tutarı yolda 100 TL'den 1000 TL'ye çıkıyor ve sistem bir saat boyunca yanıt vermiyor. Her olay hangi ilkeyi bozar ve hangi önlem işe yarar?
+  adimlar:
+    - Müşteri listesini yetkisiz biri okudu; gizlilik bozuldu. Şifreleme ve kimin neyi okuyabileceğini sınırlayan erişim kontrolü işe yarar.
+    - Havale tutarı yolda değişti ve fark edilmedi; bütünlük bozuldu. Bütünlük kodu ya da dijital imza değişikliği yakalar.
+    - Sistem gerektiği anda yanıt vermedi; erişilebilirlik bozuldu. Yedek sunucu ve trafik sınırı yükü taşır.
+  cevap: Sızıntı gizliliği, değişen tutar bütünlüğü, çöken sistem erişilebilirliği bozar. Önlemler de ilkeye göre seçilir; şifreleme tutarın değişmesini engellemez, yedek sunucu sızıntıyı durdurmaz. Deneyde saldırıyı ve önlemleri kendin seçebilirsin.
+sorular:
+  - soru: Bir saldırgan şifresiz giden bir e-postayı okuyor ama değiştirmiyor. Hangi ilke bozulur?
+    secenekler:
+      - Gizlilik
+      - Bütünlük
+      - Erişilebilirlik
+      - Hiçbiri, çünkü e-posta değişmedi
+    dogru: 0
+    aciklama: Bilgi yetkisiz birinin eline geçti; bu gizliliği bozar. E-posta değişmediği için bütünlük sağlam kalır.
+  - soru: Kayıt şifreli gidiyor ama bütünlük kodu yok. Saldırgan şifreli baytlardan birini çevirirse ne olur?
+    secenekler:
+      - Şifreleme değişikliği yakalar ve kayıt reddedilir
+      - Doz değişmiş olarak ulaşır ve değişiklik fark edilmez
+      - Kayıt değişmeden ulaşır
+      - Saldırgan hastanın adını okur
+    dogru: 1
+    aciklama: Şifreleme yalnız okunmayı engeller. Bugünkü akış şifrelerinde şifreli bir bayt çevrilince açık metinde aynı yer değişir; saldırgan dozun yerini biliyorsa onu okumadan değiştirebilir. Kaydın doğruluğunu kontrol eden bir şey olmadığı için değişiklik yakalanmaz.
+  - soru: Bir web sitesi saniyede milyonlarca sahte istekle yanıt veremez hale geliyor. Hangi ilke bozulur?
+    secenekler:
+      - Gizlilik
+      - Bütünlük
+      - Erişilebilirlik
+      - Kimlik doğrulama
+    dogru: 2
+    aciklama: Hiçbir bilgi okunmadı ya da değişmedi, ama site gerektiği anda kullanılamıyor. Bu erişilebilirliğin bozulmasıdır.
+  - soru: Hangi önlem bütünlüğü korur?
+    secenekler:
+      - Şifreleme
+      - Bütünlük kodu, MAC
+      - Yedek sunucu
+      - Daha hızlı bir hat
+    dogru: 1
+    aciklama: Bütünlük kodu gizli bir anahtarla hesaplanır ve kayıtla birlikte gider. Kayıt değişirse kod tutmaz, alıcı kaydı reddeder.
+kaynaklar:
+  - eser: Stallings ve Brown, Computer Security Principles and Practice, 4. baskı
+    bolum: '1.1'
+    baslik: Computer Security Concepts
+  - eser: RFC 4949
+    baslik: Internet Security Glossary, Version 2
+cihazlar:
+  ilkeler:
+    ad: Üç ilke
+    rol: Gizlilik, bütünlük ve erişilebilirlik kartları. Kayıt doktora vardıktan sonra her kart durumunu gösterir; saldırı başardıysa bozuldu, önlem durdurduysa korundu yazar. Deneyde saldırıyı ve önlemleri buradan değiştirebilirsin.
+  doktor:
+    ad: Doktor
+    rol: Kaydı isteyen yetkili kişi. Kutunun son satırı eline geçeni gösterir; doğru doz, değişmiş doz, reddedilen kayıt ya da gelmeyen yanıt.
+  saldirgan:
+    ad: Saldırgan
+    rol: Hattın ortasındaki yetkisiz kişi. Hattı dinler, kaydı değiştirir ya da sunucuya sahte istekler yağdırır; kutuda ne gördüğü ve ne yaptığı yazar.
+  sunucu:
+    ad: Sunucu
+    rol: Hasta kaydını tutan hastane sunucusu. Sahte istek seli altında yanıt veremez; yedek sunucu açıksa yük paylaşılır.
+  onlemler:
+    ad: Önlemler
+    rol: Şifreleme gizliliği, bütünlük kodu bütünlüğü, yedek sunucu erişilebilirliği korur. Açık olanlar yeşil görünür.
+adimlar:
+  kurulum:
+    baslik: Hasta kaydı
+    metin: Doktor, Ayşe Y.'nin kaydını hastanenin sunucusundan istiyor; kayıtta ilaç dozu 5 mg yazıyor. Kayıt ağdan geçerek gelir. Bilgi güvenliğinin üç ilkesi bu kayda olabilecekleri sınıflar; gizlilik, bütünlük ve erişilebilirlik.
+  dinleme:
+    baslik: Dinleme
+    metin: Saldırgan hattı dinliyor. Kayıt şifresiz gittiği için hastanın adını ve 5 mg dozunu okur. Doktor kaydı yine doğru alır, ama bilgi yetkisiz birinin eline geçti; gizlilik bozuldu.
+  degistirme:
+    baslik: Değiştirme
+    metin: Bu kez saldırgan kaydı yolda yakalar ve dozu 5 mg yerine 8 mg yapar. Doktor 8 mg yazan kaydı alır ve değişikliği fark etmez; bütünlük bozuldu. Araya giren saldırgan şifresiz kaydı okuduğu için gizlilik de bozuldu.
+  engelleme:
+    baslik: Engelleme
+    metin: Saldırgan sunucuya saniyede binlerce sahte istek gönderir. Sunucu yetişemez ve doktorun isteğine yanıt gelmez. Kayıt ne okundu ne değişti, ama gerektiği anda ulaşmadı; erişilebilirlik bozuldu.
+  sifreleme:
+    baslik: Şifreleme
+    metin: İlk önlem şifreleme. Kayıt TLS gibi bir protokolle şifrelenir ve dinleyen saldırgan yalnız anlamsız baytlar görür. Gizlilik korundu.
+  butunluk-kodu:
+    baslik: Bütünlük kodu
+    metin: Şifreleme tek başına değiştirmeyi engellemez; saldırgan şifreli bir baytı çevirince açık metinde aynı yer değişir ve doz okunmadan 8 mg yapılabilir. Bu yüzden gönderen kaydın yanına gizli bir anahtarla hesaplanan bir bütünlük kodu, MAC, ekler. Saldırgan bir baytı çevirince kod tutmaz ve doktor kaydı reddeder. TLS bu kodu şifrelemeyle birlikte ekler.
+  yedek:
+    baslik: Yedek sunucu
+    metin: Sahte isteklere karşı yükü paylaşan bir yedek sunucu devreye girer ve doktorun isteğine yanıt gelir. Erişilebilirlik korundu. Her ilkenin kendi önlemi var; şifreleme sunucuyu ayakta tutmaz, yedek sunucu kaydı gizlemez.
+---
