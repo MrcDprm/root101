@@ -3570,3 +3570,52 @@ test.describe('Parola saklama', () => {
     await expect(page.locator('.aciklama p')).toContainText("Deniz'in parolası mavi-kedi-tren-elma.");
   });
 });
+test.describe('Güvenlik standartları', () => {
+  test('yedi adım: planla, uygula, olay, kontrol et, önlem al ve belge; standartlar tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'guvenlik-standartlari');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(4300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/guvenlik-standartlari-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Kayıt yok');
+      if (i === 1) await expect(scene).toContainText('Seçilmedi');
+      if (i === 3) await expect(scene).toContainText('Kayıp dizüstü');
+      if (i === 4) await expect(scene).toContainText('Eksik');
+      if (i === 5) await expect(scene).toContainText('Eklendi');
+      if (i === 6) await expect(scene).toContainText('ISO 27001, 3 yıl');
+    }
+    await openTab(page, 'Başlıca standartlar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Başlıca standartlar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(2)).toContainText('Yönet');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kontroller"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Ek A kontrolleri');
+    await noViolations(page);
+  });
+
+  test('deney: fidye yazılımına farkındalık eklenince olay azalır, asıl kontrol yedeklemedir', async ({ page }) => {
+    await openTopic(page, 'guvenlik-standartlari');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await page.locator('.sahne [data-id="kayit"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Olay', exact: true }).getByRole('radio', { name: 'Fidye yazılımı', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(3);
+    await expect(card).toContainText('Bu kontrol bu olayın zararını etkilemez.');
+    await page.getByRole('radiogroup', { name: 'Eklenen kontrol' }).getByRole('radio', { name: '6.3 Farkındalık', exact: true }).click();
+    await expect(card).toContainText('Bu kontrol bu olayın zararını azaltır.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await expect(page.locator('.aciklama p')).toContainText('6.3 Farkındalık zararı yalnızca sınırlar.');
+    await expect(page.locator('.aciklama p')).toContainText('Bu olayın zararını asıl önleyen kontrol 8.13 Yedekleme');
+    await page.waitForTimeout(4300);
+    await expect(page.locator('.sahne')).toContainText('Azaltır');
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('Fidye yazılımı ortak klasördeki dosyaları şifreler.');
+  });
+});

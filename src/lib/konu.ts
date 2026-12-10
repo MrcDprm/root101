@@ -285,6 +285,14 @@ export interface ParolaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// PUKÖ döngüsü ve ISO 27001 Ek A kontrolleriyle güvenlik standartlarını anlatan konu; adımlar ve deney
+// src/lib/standart.ts benzetiminden gelir.
+export interface StandartTopic extends BaseTopic {
+  readonly kind: 'standart';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -317,6 +325,7 @@ export type NetworkTopic =
   | RiskTopic
   | KimlikTopic
   | ErisimTopic
-  | ParolaTopic;
+  | ParolaTopic
+  | StandartTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -1,0 +1,88 @@
+---
+baslik: Security standards and ISO 27001
+terim: ISO/IEC 27001
+karsilik: The international standard for the requirements of an information security management system
+tanim: ISO/IEC 27001 asks an organization to secure its information with a working management system rather than with scattered measures. The system is called an ISMS and is described with the PDCA cycle; Plan, Do, Check, Act. Annex A of the 2022 edition holds 93 controls in four themes. The organization picks the ones that fit its risks and writes down why it leaves out the rest. The standard says what to do; the organization picks how, and ISO/IEC 27002 gives guidance for that. Other frameworks exist too, such as NIST CSF and PCI DSS. In Türkiye personal data is protected by the KVKK, law 6698; that is a law, not a standard.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A company applies 78 of the 93 controls in Annex A. How many controls does its Statement of Applicability list, and what is written for those left out? If the 8.24 Cryptography control is added after a lost laptop, what are the numbers?
+  adimlar:
+    - The Statement of Applicability lists all of Annex A; there is one row for every control, applied or not, so 93 rows.
+    - The number of controls not applied is 93 minus 78, which is 15. A justification for leaving out each one is written.
+    - If an auditor finds an exclusion with no justification, it is recorded as a nonconformity.
+    - When 8.24 is added in the Act step, applied controls rise to 79 and those left out drop to 14. The statement and the risk register are updated.
+  cevap: The statement always lists 93 controls. First there are 78 applied and 15 justified exclusions; after the incident there are 79 and 14. In the experiment you can pick an incident and the control to add and see the result yourself.
+sorular:
+  - soru: In the PDCA cycle, in which step is the incident record reviewed and the missing control found?
+    secenekler:
+      - Plan
+      - Do
+      - Check
+      - Act
+    dogru: 2
+    aciklama: In the Check step incidents, measurements, internal audits and the management review are examined. The gap found is fixed in the Act step.
+  - soru: Ransomware encrypted the files in a shared folder. Which control brings the files back?
+    secenekler:
+      - 5.15 Access control
+      - 6.3 Awareness
+      - 8.13 Backup
+      - 7.2 Physical entry
+    dogru: 2
+    aciklama: A backup lets the encrypted files be restored. Awareness training reduces infections but does not bring back an encrypted file.
+  - soru: Which is true for an ISO 27001 certificate?
+    secenekler:
+      - It is obtained once and never expires
+      - It is valid for 3 years, with a surveillance audit every year
+      - It must be renewed every month
+      - It is only given to public bodies
+    dogru: 1
+    aciklama: The certification body issues a 3-year certificate. There is a surveillance audit every year in between, and recertification is needed at the end of the third year.
+  - soru: What is the difference between ISO/IEC 27001 and ISO/IEC 27002?
+    secenekler:
+      - 27001 sets the requirements and is certified; 27002 is guidance on how to apply the controls
+      - 27002 is the newer edition and replaced 27001
+      - 27001 is only for banks
+      - They are the same document under two names
+    dogru: 0
+    aciklama: The auditor audits against the requirements of 27001. 27002 gives the purpose and implementation guidance for each control.
+kaynaklar:
+  - eser: ISO/IEC 27001:2022
+    baslik: Information security management systems, Requirements
+  - eser: ISO/IEC 27002:2022
+    baslik: Information security controls
+  - eser: NIST CSWP 29
+    baslik: The NIST Cybersecurity Framework 2.0
+cihazlar:
+  dongu:
+    ad: PDCA cycle
+    rol: The four steps of the information security management system; Plan, Do, Check, Act. The active step is dark and the blue marker moves around the cycle. Clause 6 of the standard maps to planning, clause 8 to operation, clause 9 to performance evaluation and clause 10 to improvement.
+  kontroller:
+    ad: Annex A controls
+    rol: Annex A has 93 controls in four themes; six of them are in the scene. The color on the left of a row shows its theme. In the lesson the tag says whether the control was chosen; at the end of the experiment it says the control's effect on the harm of the chosen incident; it prevents, reduces or has no effect.
+  kayit:
+    ad: Incident record
+    rol: The record of the incident, the missing control, the action taken and the result. In the experiment you can change the incident and the control to add here.
+adimlar:
+  kurulum:
+    baslik: A company, a standard
+    metin: An online shop wants to protect customer data and prove it to its customers. ISO/IEC 27001 asks for a management system for this and runs it with a four-step cycle. Annex A holds 93 controls in four themes; the company does not have to apply all of them.
+  planla:
+    baslik: Plan
+    metin: The company assesses its risks and chooses controls. Access control, awareness training, physical entry, secure authentication and backup are chosen. Laptops are judged low risk, so 8.24 Cryptography is not chosen. The choices and reasons are written into the Statement of Applicability.
+  uygula:
+    baslik: Do
+    metin: The chosen controls are put to work. Rights are given by role, sign-in asks for a second step, staff are trained, the server room opens with a card, and backups run every night.
+  olay:
+    baslik: Incident
+    metin: An employee leaves a laptop holding customer data in a taxi. The disk is not encrypted. The incident is recorded.
+  kontrol:
+    baslik: Check
+    metin: The incident record is reviewed. The unencrypted disk shows that the risk assessment in the Plan step was wrong; 8.24 Cryptography is missing. The internal audit and the management review are also part of this step.
+  onlem:
+    baslik: Act
+    metin: As a corrective action, disk encryption is turned on for every laptop. 8.24 is added to the statement, the risk register is updated and the cycle returns to the Plan step.
+  belge:
+    baslik: Audit and certificate
+    metin: An outside certification body audits the company. The auditor reviews the records; finding and fixing the incident shows the system works. The certificate is valid for 3 years, with a surveillance audit every year.
+---
