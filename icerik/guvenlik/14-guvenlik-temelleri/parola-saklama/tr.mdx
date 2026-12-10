@@ -1,0 +1,88 @@
+---
+baslik: Parola saklama
+terim: Parola saklama
+karsilik: Sunucunun parolayı doğrulamak için sakladığı değerin seçimi
+tanim: Sunucu parolayı düz metin olarak saklamaz; ondan tek yönlü bir değer üretir ve girişte aynı değeri yeniden hesaplayıp karşılaştırır. Her kullanıcıya rastgele bir tuz verilir, böylece aynı parolalar farklı görünür ve hazır tablolar işe yaramaz. Hash bilerek yavaş seçilir ki sızıntıdan sonra her tahmin saldırgana pahalıya gelsin. Bugün önerilen yavaş hash'ler Argon2id, scrypt, bcrypt ve PBKDF2'dir.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir site parolaları 600.000 turluk PBKDF2 ile saklıyor ve veritabanı sızıyor. Bir kullanıcının parolası rastgele 8 küçük harf. Saldırgan bir ekran kartıyla SHA-256'da saniyede yaklaşık 2 çarpı 10 üzeri 10, bu PBKDF2'de 10 üzeri 4 tahmin yapıyor. Parola ne kadar dayanır, yöntem SHA-256 olsaydı ne olurdu?
+  adimlar:
+    - Olası parola sayısı 26 üzeri 8, yaklaşık 2 çarpı 10 üzeri 11. Saldırgan ortalamada bunların yarısını, yaklaşık 10 üzeri 11 tanesini dener.
+    - SHA-256 ile 10 üzeri 11 bölü 2 çarpı 10 üzeri 10, yaklaşık 5 saniye.
+    - PBKDF2 ile 10 üzeri 11 bölü 10 üzeri 4, 10 üzeri 7 saniye, yaklaşık 116 gün.
+    - Saldırgan 100 ekran kartı kullanırsa süre yüze bölünür ve yaklaşık 1 güne iner.
+  cevap: Yavaş hash süreyi saniyelerden aylara çıkarır, ama kısa bir parolayı tek başına kurtarmaz. Uzun ve rastgele bir parola, örneğin rastgele dört kelime, aynı yavaş hash ile binlerce yıl ister. Deneyde saklama yolunu ve Deniz'in parolasını kendin değiştirebilirsin.
+sorular:
+  - soru: Tuzsuz SHA-256 kullanan sızmış bir veritabanında iki kullanıcının değeri aynı. Saldırgan ne anlar?
+    secenekler:
+      - İki kullanıcı aynı kişidir
+      - İki kullanıcının parolası aynıdır
+      - İki parola da güçlüdür
+      - Hiçbir şey anlamaz
+    dogru: 1
+    aciklama: Tuz yoksa aynı parola her zaman aynı hash'i verir. Birini kıran ötekini de kırmış olur.
+  - soru: Tuz neyi engeller?
+    secenekler:
+      - Zayıf parolaların kırılmasını
+      - Hazır tabloları ve aynı parolaların aynı görünmesini
+      - Veritabanının sızmasını
+      - Kullanıcının parolasını unutmasını
+    dogru: 1
+    aciklama: Tuz her kullanıcı için ayrıdır; saldırgan önceden hesaplanmış tabloyu kullanamaz ve her kişi için ayrı uğraşır. Zayıf bir parola yine hızlıca bulunur.
+  - soru: Sunucu 600.000 turluk PBKDF2 kullanıyor ve bir kullanıcının parolası 123456. Ne olur?
+    secenekler:
+      - Parola binlerce yıl dayanır
+      - Parola yine anında bulunur
+      - Saldırgan hash'i geri çevirmek zorunda kalır
+      - Sunucu bu parolayı saklayamaz
+    dogru: 1
+    aciklama: Saldırgan en yaygın parolaları ilk dener. Her tahmin pahalı olsa da ilk tahminde bulunan parola kurtulmaz.
+  - soru: Bir geliştirici parolaları AES ile şifreleyip anahtarı aynı sunucuda saklıyor. Sorun nedir?
+    secenekler:
+      - AES yavaş bir algoritmadır
+      - Anahtar da sızarsa bütün parolalar geri açılır
+      - Şifreli parolalar daha çok yer kaplar
+      - Sorun yoktur, bu doğru yoldur
+    dogru: 1
+    aciklama: Şifreleme geri açılabilir. Parola doğrulamak için parolayı geri açmaya gerek yoktur; tek yönlü ve yavaş bir hash yeterlidir.
+kaynaklar:
+  - eser: OWASP Cheat Sheet Series
+    baslik: Password Storage Cheat Sheet
+  - eser: NIST SP 800-63B-4
+    baslik: Digital Identity Guidelines, Authentication and Authenticator Management
+  - eser: RFC 8018
+    baslik: PKCS 5, Password-Based Cryptography Specification Version 2.1
+cihazlar:
+  yontem:
+    ad: Saklama yolu düğmeleri
+    rol: Dört saklama yolu; düz metin, SHA-256 hash, tuzlu hash ve 600.000 turluk PBKDF2. Seçili yol koyu görünür. Deneyde yolu buradan seçebilirsin.
+  veritabani:
+    ad: Sunucunun veritabanı
+    rol: Her kullanıcının saklanan değeri. Değerler tarayıcında Web Crypto ile gerçekten hesaplanır. Aynı değeri saklayan satırlar sarıyla vurgulanır. Tuzlu yollarda değer tuz ve hash'ten oluşur, aralarında dolar işareti vardır.
+  saldirgan:
+    ad: Saldırgan
+    rol: Sızan veritabanının kopyasını alan kişi. Seçili yola göre hızı ve her parolayı yaklaşık ne kadar sürede bulduğu yazar. Kırmızı, bir yıldan kısa sürede düşen paroladır. Süreler tek güçlü ekran kartı için kaba tahminlerdir.
+  parola:
+    ad: Deniz'in parolası
+    rol: Deniz'in seçtiği parola ve saldırganın onu bulmak için yapacağı tahmini deneme sayısı. Çubuk bu sayının büyüklüğünü gösterir. Deneyde Deniz'in parolasını buradan değiştirebilirsin.
+adimlar:
+  kurulum:
+    baslik: Kayıt
+    metin: Ayşe, Mehmet, Zeynep ve Deniz bir siteye üye oldu. Ayşe ile Mehmet aynı parolayı, 123456'yı seçti. Sunucu girişte parolayı doğrulamak için bir şey saklamalı. Veritabanı bir gün sızabilir; asıl soru, sızınca saldırganın ne kadar uğraşacağıdır.
+  duz:
+    baslik: Düz metin
+    metin: Sunucu parolaları olduğu gibi saklıyor. Veritabanı sızınca saldırgan bütün parolaları okur. Çoğu kişi aynı parolayı başka sitelerde de kullandığı için zarar bu siteyle sınırlı kalmaz.
+  hash:
+    baslik: Hash
+    metin: Sunucu artık her parolanın SHA-256 hash'ini saklıyor. Hash tek yönlüdür, geri çevrilemez. Ama aynı parola aynı hash'i verir; Ayşe ile Mehmet'in satırları aynı. Saldırgan yaygın parolaların hash'lerini önceden hesaplamış bir tabloda arar ve dört parolayı da anında bulur.
+  tuz:
+    baslik: Tuz
+    metin: Her kullanıcıya rastgele bir tuz verilir ve tuz parolayla birlikte hash'lenir. Ayşe ile Mehmet'in değerleri artık farklı ve hazır tablo işe yaramaz. Ama SHA-256 hızlıdır; saldırgan bir ekran kartıyla saniyede yaklaşık 20 milyar tahmin dener ve bu dört parolayı yine bir saniyeden kısa sürede bulur.
+  yavas:
+    baslik: Yavaş hash
+    metin: Sunucu PBKDF2 kullanır; tuzla birlikte hash 600.000 tur tekrarlanır. Saldırganın hızı saniyede yaklaşık 10 bin tahmine düşer. 123456 yine anında bulunur, çünkü listenin başındadır. Zeynep'in parolası saniyeler, Deniz'in Istanbul2024! parolası saatler içinde düşer.
+  guclu:
+    baslik: Güçlü parola
+    metin: Deniz parolasını rastgele dört kelimeye çeviriyor; mavi-kedi-tren-elma. 7.776 kelimelik bir listeden seçilen dört kelime yaklaşık 3,7 çarpı 10 üzeri 15 olasılık verir. Yavaş hash ile bunu taramak binlerce yıl sürer. İyi saklama ile güçlü parola birlikte gerekir; biri ötekinin yerini tutmaz.
+---

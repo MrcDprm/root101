@@ -277,6 +277,14 @@ export interface ErisimTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sızan bir veritabanında dört saklama yoluyla parola saklamayı anlatan konu; adımlar ve deney
+// src/lib/parola.ts benzetiminden gelir; değerler Web Crypto ile hesaplanır.
+export interface ParolaTopic extends BaseTopic {
+  readonly kind: 'parola';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -308,6 +316,7 @@ export type NetworkTopic =
   | UcluTopic
   | RiskTopic
   | KimlikTopic
-  | ErisimTopic;
+  | ErisimTopic
+  | ParolaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

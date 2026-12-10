@@ -3518,3 +3518,55 @@ test.describe('Erişim kontrol modelleri', () => {
     await expect(page.locator('.aciklama p')).toContainText('Ece stajyerlikten muhasebeci rolüne geçti.');
   });
 });
+test.describe('Parola saklama', () => {
+  test('altı adım: düz metin, hash, tuz, yavaş hash ve güçlü parola; değerler hesaplanır, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'parola-saklama');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(4300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/parola-saklama-${i + 1}.png` });
+      if (i === 1) await expect(scene).toContainText('galatasaray1905');
+      if (i === 2) {
+        // 123456'nın SHA-256'sı tarayıcıda Web Crypto ile hesaplanır.
+        await expect(scene).toContainText('8d969eef6eca');
+        await expect(scene).toContainText('Tabloda');
+      }
+      if (i === 4) {
+        await expect(scene).toContainText('600000$', { timeout: 15_000 });
+        await expect(scene).toContainText('Saatler');
+      }
+      if (i === 5) await expect(scene).toContainText('Binlerce yıl');
+    }
+    await openTab(page, 'Saklama yolları');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Saklama yolları' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(3)).toContainText('Saniyede 10 bin');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="veritabani"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Sunucunun veritabanı');
+    await noViolations(page);
+  });
+
+  test('deney: tuzlu hash dört kelimeyi günlerde, yavaş hash binlerce yılda kırar', async ({ page }) => {
+    await openTopic(page, 'parola-saklama');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(4).click();
+    await page.locator('.sahne [data-id="parola"]').press('Enter');
+    await page.getByRole('radiogroup', { name: "Deniz'in parolası" }).getByRole('radio', { name: 'mavi-kedi-tren-elma', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Dört parolanın 3 tanesi bir yıl içinde düşer.');
+    await page.getByRole('radiogroup', { name: 'Saklama yolu' }).getByRole('radio', { name: 'Tuzlu hash', exact: true }).click();
+    await expect(card).toContainText('Dört parolanın 4 tanesi bir yıl içinde düşer.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await expect(page.locator('.aciklama p')).toContainText("Deniz'in parolası günler içinde kırılır.");
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText("Deniz'in parolası mavi-kedi-tren-elma.");
+  });
+});
