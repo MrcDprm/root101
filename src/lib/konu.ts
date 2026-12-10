@@ -253,6 +253,14 @@ export interface UcluTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bir varlık, üç tehdit ve zafiyet senaryosu ve risk matrisiyle tehdit, zafiyet ve riski anlatan konu; adımlar ve deney
+// src/lib/risk.ts benzetiminden gelir.
+export interface RiskTopic extends BaseTopic {
+  readonly kind: 'risk';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -281,6 +289,7 @@ export type NetworkTopic =
   | ModulasyonTopic
   | IletimModTopic
   | KapasiteTopic
-  | UcluTopic;
+  | UcluTopic
+  | RiskTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

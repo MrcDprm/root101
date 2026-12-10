@@ -3347,3 +3347,59 @@ test.describe('Gizlilik, bütünlük, erişilebilirlik', () => {
     await expect(page.locator('.aciklama p')).toContainText('Gizlilik korundu: şifreleme kaydı okunmaz yaptı.');
   });
 });
+
+test.describe('Tehdit, zafiyet ve risk', () => {
+  test('yedi adım: tehdit, zafiyet, risk, matris, önlemler ve karar; bant tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'tehdit-zafiyet-risk');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(3900);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tehdit-zafiyet-risk-${i + 1}.png` });
+      if (i === 2) await expect(scene).toContainText('Zafiyet: Yamasız sunucu');
+      if (i === 3) await expect(scene).toContainText('Risk = olasılık × etki');
+      if (i === 5) {
+        await expect(scene).toContainText('20 → 6');
+        await expect(scene).toContainText('Önlem: İki adımlı doğrulama');
+      }
+      if (i === 6) await expect(scene).toContainText('Eşik 6: 3 kabul, 0 azalt');
+    }
+    await openTab(page, 'Risk bantları');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Risk bantları' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(2)).toContainText('Yüksek');
+    await expect(rows.nth(2)).toContainText('10-16');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="matris"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Risk matrisi');
+    await noViolations(page);
+  });
+
+  test('deney: oltalamada önlem kapanınca risk eşiği aşar; olasılık ve eşik değişince karar değişir', async ({ page }) => {
+    await openTopic(page, 'tehdit-zafiyet-risk');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(6).click();
+    await page.locator('.sahne [data-id="oltalama"]').press('Enter');
+    await page.getByRole('checkbox', { name: 'İki adımlı doğrulama', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(3);
+    await expect(card).toContainText('Oltalama: risk 16, kalan risk 16, azaltılmalı.');
+    await expect(scene).toContainText('Eşik 6: 2 kabul, 1 azalt');
+    await page.getByRole('radiogroup', { name: 'Olasılık' }).getByRole('radio', { name: '2', exact: true }).click();
+    await expect(card).toContainText('Oltalama: risk 8, kalan risk 8, azaltılmalı.');
+    await page.getByRole('radiogroup', { name: 'Kabul eşiği' }).getByRole('radio', { name: '9', exact: true }).click();
+    await expect(card).toContainText('Oltalama: risk 8, kalan risk 8, kabul edilir.');
+    await expect(scene).toContainText('Eşik 9: 3 kabul, 0 azalt');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('2. Oltalama: olasılık 2, etki 4; risk 8, orta.');
+    await bar.nth(2).click();
+    await expect(page.locator('.aciklama p')).toContainText('Üç senaryo da eşiği aşmadı');
+  });
+});
