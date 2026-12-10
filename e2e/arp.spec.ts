@@ -3403,3 +3403,63 @@ test.describe('Tehdit, zafiyet ve risk', () => {
     await expect(page.locator('.aciklama p')).toContainText('Üç senaryo da eşiği aşmadı');
   });
 });
+
+test.describe('Kimlik doğrulama ve yetkilendirme', () => {
+  test('yedi adım: parola, çalınan parola, ikinci adım, yetki ve girişsiz istek; rol tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'kimlik-dogrulama');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(4300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kimlik-dogrulama-${i + 1}.png` });
+      if (i === 2) {
+        await expect(scene).toContainText('Parola: çalıntı');
+        await expect(scene).toContainText('Oturum açıldı');
+      }
+      if (i === 4) {
+        await expect(scene).toContainText('Geçmedi');
+        await expect(scene).toContainText('Reddedildi');
+        await expect(scene).toContainText('Çerez yok');
+      }
+      if (i === 5) await expect(scene).toContainText('403 Yasak');
+      if (i === 6) await expect(scene).toContainText('401 Giriş gerekli');
+    }
+    await openTab(page, 'Roller ve izinler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Roller ve izinler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1)).toContainText('Editör');
+    await expect(rows.nth(1).locator('td')).toHaveText(['Var', 'Var', 'Yok']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="cerez"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Oturum çerezi');
+    await noViolations(page);
+  });
+
+  test('deney: ikinci adım kapanınca saldırgan girer; yönetici rolüyle kullanıcı siler', async ({ page }) => {
+    await openTopic(page, 'kimlik-dogrulama');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(4).click();
+    await page.locator('.sahne [data-id="giris"]').press('Enter');
+    await page.getByRole('checkbox', { name: 'Telefondaki kod', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Giriş: oturum açıldı. Raporu oku: 200 İzin verildi.');
+    await expect(scene).toContainText('Oturum açıldı');
+    await page.getByRole('radiogroup', { name: 'Hesabın rolü' }).getByRole('radio', { name: 'Yönetici', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'İstenen işlem' }).getByRole('radio', { name: 'Kullanıcı sil', exact: true }).click();
+    await expect(card).toContainText('Giriş: oturum açıldı. Kullanıcı sil: 200 İzin verildi.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(4300);
+    await expect(scene).toContainText('200 İzin verildi');
+    await expect(page.locator('.aciklama p')).toContainText('işlemi aslında saldırgan yapmıştır');
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('İkinci adım kapalı; sunucu yalnız parolaya bakar.');
+  });
+});

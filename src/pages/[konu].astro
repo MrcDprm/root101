@@ -28,6 +28,7 @@ import ModulasyonOynatici from '@/components/oynatici/ModulasyonOynatici.tsx';
 import IletimModOynatici from '@/components/oynatici/IletimModOynatici.tsx';
 import KapasiteOynatici from '@/components/oynatici/KapasiteOynatici.tsx';
 import UcluOynatici from '@/components/oynatici/UcluOynatici.tsx';
+import KimlikOynatici from '@/components/oynatici/KimlikOynatici.tsx';
 import RiskOynatici from '@/components/oynatici/RiskOynatici.tsx';
 import { fill, ui } from '@/i18n/ui.ts';
 import Temel from '@/layouts/Temel.astro';
@@ -253,6 +254,8 @@ const extras = {
         <UcluOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'risk' ? (
         <RiskOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'kimlik' ? (
+        <KimlikOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

@@ -1,0 +1,89 @@
+---
+baslik: Kimlik doğrulama ve yetkilendirme
+terim: Kimlik doğrulama, yetkilendirme
+karsilik: Sen kimsin ve ne yapabilirsin sorularının cevabı
+tanim: Kimlik doğrulama bir kişinin iddia ettiği kişi olduğunu kanıtlamasıdır; bildiği bir şeyle, sahip olduğu bir şeyle ya da kendisi olan bir şeyle yapılır. Giriş geçince sunucu bir oturum çerezi verir ve sonraki her istek bu çerezle gelir. Yetkilendirme kimliği belli olan hesabın neyi yapabileceğine karar vermektir; kimlik yoksa uygulama 401, kimlik var ama izin yoksa 403 döner.
+zorluk: kolay
+sure: 9
+cozumluSoru:
+  soru: Bir okulun not sisteminde öğretmen rolü not girer, öğrenci rolü yalnız notları okur. Öğrenci Can'ın parolası çalınıyor ve sistemde ikinci adım yok. Saldırgan Can'ın hesabıyla bir notu değiştirmek istiyor. Ne olur, hangi kontrol neyi durdurur?
+  adimlar:
+    - Parola doğru olduğu için kimlik doğrulama geçer; sunucu saldırganı Can sanar ve ona oturum çerezi verir.
+    - Saldırgan not değiştirmeyi ister. Can'ın rolü öğrenci, bu rolün not değiştirme izni yok; uygulama 403 döner.
+    - Saldırgan yine de Can'ın görebildiği notları okuyabilir; gizlilik bozulur.
+    - İkinci adım açık olsaydı kod Can'ın telefonuna giderdi ve saldırgan hiç giremezdi.
+  cevap: Yetkilendirme not değiştirmeyi durdurur ama okumayı durdurmaz; girişi ancak ikinci adım durdurur. İki kontrol farklı sorulara cevap verir ve ikisi birlikte gerekir. Deneyde kişiyi, ikinci adımı, rolü ve işlemi kendin değiştirebilirsin.
+sorular:
+  - soru: Bir banka uygulaması girişte parola ve parmak izi istiyor. Bunlar hangi faktörlerdir?
+    secenekler:
+      - İkisi de bildiğin şey
+      - Bildiğin şey ve kendin olan şey
+      - Sahip olduğun şey ve kendin olan şey
+      - İkisi de sahip olduğun şey
+    dogru: 1
+    aciklama: Parola bildiğin, parmak izi kendin olan bir şeydir. Farklı türden iki faktör olduğu için bu giriş iki faktörlüdür.
+  - soru: Parolayla birlikte bir güvenlik sorusu da soran giriş neden iki faktörlü sayılmaz?
+    secenekler:
+      - Güvenlik sorusu çok kolaydır
+      - İkisi de bildiğin şeydir ve aynı yolla çalınabilir
+      - Güvenlik sorusu şifrelenmez
+      - Sunucu cevabı saklamaz
+    dogru: 1
+    aciklama: Faktör sayısı türlere göre sayılır. Parola ve güvenlik sorusu ikisi de bildiğin şeydir; oltalama sayfası ikisini birden alabilir.
+  - soru: Giriş yapmış ve rolü okuyucu olan bir hesap bir kullanıcıyı silmek istiyor. Uygulama ne döner?
+    secenekler:
+      - '200'
+      - '401'
+      - '403'
+      - '404'
+    dogru: 2
+    aciklama: Kimlik bellidir ama okuyucu rolünün silme izni yoktur; bu 403'tür. 401 kimliğin hiç doğrulanmadığı durumdur.
+  - soru: Saldırgan Ayşe'nin oturum çerezini ele geçirdi. Ne olur?
+    secenekler:
+      - Parola gerektiği için hiçbir şey yapamaz
+      - İkinci adım onu durdurur
+      - Ayşe'nin rolüyle istek yapabilir
+      - Uygulama her istekte 401 döner
+    dogru: 2
+    aciklama: Çerez girişin sonucudur; onu taşıyan kişi parola ve kod adımlarını atlar. Bu yüzden çerez HttpOnly ve Secure olarak verilir ve süresi kısa tutulur.
+kaynaklar:
+  - eser: NIST SP 800-63B
+    baslik: Digital Identity Guidelines, Authentication and Lifecycle Management
+  - eser: RFC 9110
+    baslik: HTTP Semantics, 15.5.2 401 Unauthorized ve 15.5.4 403 Forbidden
+cihazlar:
+  kisi:
+    ad: Kişi
+    rol: Ayşe'nin hesabına girmeye çalışan kişi. Ayşe doğru parolayı bilir ve telefonu yanındadır; saldırgan Ayşe'nin çalınmış parolasını bilir ama telefonu yoktur; tahminci parolayı bilmez. Hesabın rolü hesaba aittir, hesaba kim girerse o rolle iş yapar.
+  giris:
+    ad: Giriş sunucusu
+    rol: Kimlik doğrulamayı yapar. Önce parolayı kayıtla karşılaştırır, ikinci adım açıksa telefona bir kod gönderir ve onu da ister. İki adım da geçerse oturum açar.
+  cerez:
+    ad: Oturum çerezi
+    rol: Giriş geçince sunucunun verdiği tahmin edilemez bir kimlik. Tarayıcı onu her istekle gönderir, uygulama parolayı yeniden sormadan hesabı tanır. Çerezi ele geçiren kişi girişi atlar; bu yüzden HttpOnly ve Secure olarak verilir, süresi kısa tutulur.
+  uygulama:
+    ad: Raporlar uygulaması
+    rol: Yetkilendirmeyi yapar. Her istekte çerezden hesabı ve rolünü bulur, rol o işleme izinliyse 200 döner ve işi yapar. İzin yoksa 403, çerez yoksa 401 döner.
+adimlar:
+  kurulum:
+    baslik: İki soru
+    metin: Ayşe raporlar uygulamasını kullanmak istiyor. Önce giriş sunucusu sen kimsin diye sorar; buna kimlik doğrulama denir. Sonra uygulama her istekte ne yapabilirsin diye sorar; buna yetkilendirme denir.
+  parola:
+    baslik: Parola
+    metin: Ayşe kullanıcı adını ve parolasını gönderir. Sunucu parolayı kayıtla karşılaştırır, tutuyor. Parola bildiğin bir şeydir ve burada tek faktördür. Giriş geçince sunucu Ayşe'ye bir oturum çerezi verir.
+  calinti:
+    baslik: Çalınan parola
+    metin: Saldırgan Ayşe'nin parolasını bir oltalama sayfasıyla çalmış. Aynı parolayı gönderir ve sunucu farkı anlayamaz; parola doğrudur. Saldırgan Ayşe'nin oturum çerezini alır. Tek faktörlü giriş, o faktörü ele geçiren herkese açıktır.
+  ikinci-adim:
+    baslik: İkinci adım
+    metin: Şimdi ikinci adım açık. Parola geçince sunucu Ayşe'nin telefonuna bir kod gönderir ve onu ister. Telefon sahip olduğun bir şeydir; parmak izi gibi kendin olan bir şey de olabilirdi. Ayşe kodu girer ve oturum açılır.
+  engel:
+    baslik: Saldırgan durur
+    metin: Saldırgan çalıntı parolayla yine gelir. Parola adımı geçer, ama kod Ayşe'nin telefonuna gider ve saldırganın elinde telefon yoktur. Giriş reddedilir. Farklı türden iki faktör, birini çalan saldırganı durdurur.
+  yetki:
+    baslik: Yetkilendirme
+    metin: Ayşe giriş yaptı ve bir kullanıcıyı silmek istiyor. Uygulama çerezden hesabı ve rolünü bulur; rol editör. Editör raporu okur ve düzenler, ama kullanıcı silemez. Uygulama 403 döner; kimlik bellidir ama yetki yoktur.
+  oturumsuz:
+    baslik: Girişsiz istek
+    metin: Tahminci parolayı bilmediği için giriş yapamadı, yine de raporu okumak ister. Elinde oturum çerezi yoktur ve uygulama 401 döner. 401 kimliğin doğrulanmadığını, 403 kimlik belli ama yetkinin olmadığını söyler.
+---

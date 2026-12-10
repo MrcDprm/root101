@@ -261,6 +261,14 @@ export interface RiskTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bir hesaba giriş ve uygulamaya istekle kimlik doğrulama ve yetkilendirmeyi anlatan konu; adımlar ve deney
+// src/lib/kimlik.ts benzetiminden gelir.
+export interface KimlikTopic extends BaseTopic {
+  readonly kind: 'kimlik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -290,6 +298,7 @@ export type NetworkTopic =
   | IletimModTopic
   | KapasiteTopic
   | UcluTopic
-  | RiskTopic;
+  | RiskTopic
+  | KimlikTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
