@@ -1,0 +1,97 @@
+---
+baslik: Access control models
+terim: Access control model
+karsilik: The way of deciding who may do what to which resource
+tanim: Access control decides what an authenticated person may do to a resource. In the discretionary model, DAC, the owner of the resource decides. In the mandatory model, MAC, the secrecy labels of the system and the levels of people decide. In the role-based model, RBAC, rights are given to roles. In the attribute-based model, ABAC, the rule looks at attributes of the person, the resource and the context.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: In a hospital, doctors should open only the records of patients in their own ward, and only while on duty. Which model writes this rule most directly?
+  adimlar:
+    - In DAC the owner keeps the access list of each record. Keeping lists for hundreds of doctors and patients is hard, and a list does not know duty hours.
+    - In MAC there are levels and labels, but no ward and no time.
+    - In RBAC the doctor role carries the same right on every record. Ward and duty need a separate role for every ward and shift; the number of roles grows fast.
+    - In ABAC the rule is one sentence; if the doctor's ward equals the record's ward and the doctor is on duty, reading is allowed.
+  cevap: ABAC. The rule looks at the person's ward, the record's ward and the time. Most real systems start with RBAC and add fine conditions like this with ABAC rules. In the experiment you can change the model and its setting yourself.
+sorular:
+  - soru: On Linux the owner of a file made it readable by everyone with chmod. Which model is this?
+    secenekler:
+      - DAC
+      - MAC
+      - RBAC
+      - ABAC
+    dogru: 0
+    aciklama: The owner of the file handed out the rights; this is discretionary access.
+  - soru: A person with the secret level wants to read a file labelled top secret. What does the mandatory model say?
+    secenekler:
+      - Reads, because they own the file
+      - Cannot read, the level is below the label
+      - Reads but cannot write
+      - Reads if the owner allows
+    dogru: 1
+    aciklama: Reading needs a level at least as high as the label. In the mandatory model the owner's permission does not change the rule.
+  - soru: In the mandatory model, why can a person with the top secret level not write to a file labelled secret?
+    secenekler:
+      - Top secret information could leak into a lower labelled file
+      - The file is locked
+      - The owner did not allow it
+      - The role is not enough
+    dogru: 0
+    aciklama: Writing down would move higher level information into a lower labelled file. So writing is allowed only at the same level.
+  - soru: An employee moves from accounting to sales. What is done in the role-based model?
+    secenekler:
+      - The access list of every file is updated one by one
+      - The person's role is changed
+      - The labels of the files are changed
+      - Nothing; the rights stay with the person
+    dogru: 1
+    aciklama: Rights are tied to roles. Once the person's role becomes salesperson, the accounting rights go and the sales rights come.
+kaynaklar:
+  - eser: NIST SP 800-162
+    baslik: Guide to Attribute Based Access Control Definition and Considerations
+  - eser: Sandhu, Coyne, Feinstein, Youman, IEEE Computer 1996
+    baslik: Role-Based Access Control Models
+  - eser: Bell, LaPadula, MITRE MTR-2997 1976
+    baslik: Secure Computer System, Unified Exposition and Multics Interpretation
+cihazlar:
+  model:
+    ad: Model buttons
+    rol: The four access control models. The chosen model is dark; the rule box and the decisions of the people follow it. In the experiment you can choose the model here.
+  dosya:
+    ad: Payroll sheet
+    rol: The resource being accessed. Its owner is Ali and its secrecy label is secret. DAC looks at the owner, MAC at the label.
+  kural:
+    ad: Rule
+    rol: The rule of the chosen model. The access list in DAC, the read and write rule and the level ladder in MAC, the rights of the roles in RBAC, the conditions with the time and place in ABAC.
+  ali:
+    ad: Ali
+    rol: An accountant in accounting, with the secret level, and the owner of the file.
+  ece:
+    ad: Ece
+    rol: An intern in accounting, with the restricted level. In the experiment Ece can move to the accountant role.
+  can:
+    ad: Can
+    rol: A salesperson in sales, with the secret level. The same level as Ali, but a different department.
+adimlar:
+  kurulum:
+    baslik: One file, three people
+    metin: Three people want to open a company's payroll sheet; Ali the accountant, Ece the intern and Can from sales. Assume their identities are verified. Four models decide in different ways who reads and who writes.
+  dac:
+    baslik: Discretionary access
+    metin: In DAC Ali, the owner of the file, keeps an access list. It gives Ali read and write and Ece read. Can is not on the list and cannot open the file. Windows and Linux file permissions follow this model.
+  dac-paylasim:
+    baslik: The owner shares
+    metin: Ali also shares the file with Can from sales, and Can can now read it. In DAC nobody stops this; the owner can open a secret file to anyone. This is the weak side of the model.
+  mac:
+    baslik: Mandatory access
+    metin: In MAC the label of the file is secret. Reading needs a level of at least secret; Ali and Can read, Ece with the restricted level cannot. Writing needs the same level as the label; the ban on writing down stops information leaking down, and the ban on writing up stops someone at a lower level, like Ece, from spoiling a document they cannot read. The system sets the rule and even the owner cannot change it. The level ignores the department; Can from sales reads too.
+  rbac:
+    baslik: Role-based access
+    metin: In RBAC rights go to roles. An accountant reads and writes, an intern only reads, a salesperson has no right on this file. Ali is an accountant, Ece an intern, Can a salesperson. When Ece becomes an accountant, no list is touched; only the role changes.
+  abac:
+    baslik: Attribute-based access
+    metin: In ABAC the rule looks at attributes. Reading needs the accounting department and working hours, writing also needs being in the office and not being an intern. It is working hours and everyone is in the office; Ali reads and writes, Ece reads, Can's department does not match.
+  abac-baglam:
+    baslik: The context changes
+    metin: The same people now connect from home. The read conditions hold, but writing needs the office; Ali can no longer write. In ABAC the context is part of the rule too. Real systems often start with RBAC and add fine conditions like this with ABAC rules.
+---

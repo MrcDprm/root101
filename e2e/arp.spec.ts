@@ -3463,3 +3463,58 @@ test.describe('Kimlik doğrulama ve yetkilendirme', () => {
     await expect(page.locator('.aciklama p')).toContainText('İkinci adım kapalı; sunucu yalnız parolaya bakar.');
   });
 });
+
+test.describe('Erişim kontrol modelleri', () => {
+  test('yedi adım: DAC, paylaşım, MAC, RBAC, ABAC ve ortam; karşılaştırma tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'erisim-kontrol-modelleri');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(4300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/erisim-kontrol-modelleri-${i + 1}.png` });
+      if (i === 1) await expect(scene).toContainText('Can: yok');
+      if (i === 2) await expect(scene).toContainText('Can: oku');
+      if (i === 3) {
+        await expect(scene).toContainText('Zorunlu erişim');
+        await expect(scene).toContainText('Ali, Can');
+      }
+      if (i === 4) await expect(scene).toContainText('Satışçı: yok');
+      if (i === 6) await expect(scene).toContainText('Yer: ev');
+    }
+    await openTab(page, 'Modellerin karşılaştırması');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Modellerin karşılaştırması' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(1)).toContainText('SELinux');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kural"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kural');
+    await noViolations(page);
+  });
+
+  test('deney: MAC etiketini değiştirince okuyan değişir; RBAC terfisi Ece’ye yazma verir', async ({ page }) => {
+    await openTopic(page, 'erisim-kontrol-modelleri');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(3).click();
+    await page.locator('.sahne [data-id="dosya"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Dosyanın etiketi' }).getByRole('radio', { name: 'Çok gizli', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Bu modelde 0 kişi okur, 0 kişi yazar.');
+    await expect(scene).toContainText('Etiket: Çok gizli');
+    await page.getByRole('radiogroup', { name: 'Model' }).getByRole('radio', { name: 'RBAC', exact: true }).click();
+    await expect(card).toContainText('Bu modelde 2 kişi okur, 1 kişi yazar.');
+    await page.getByRole('checkbox', { name: 'Muhasebeci olur', exact: true }).click();
+    await expect(card).toContainText('Bu modelde 2 kişi okur, 2 kişi yazar.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await page.waitForTimeout(4300);
+    await expect(page.locator('.aciklama p')).toContainText('Ece okur, yazar; muhasebeci rolü okuma ve yazma hakkı taşır.');
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('Ece stajyerlikten muhasebeci rolüne geçti.');
+  });
+});

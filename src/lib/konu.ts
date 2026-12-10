@@ -269,6 +269,14 @@ export interface KimlikTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Aynı dosya ve üç kişiyle DAC, MAC, RBAC ve ABAC modellerini anlatan konu; adımlar ve deney
+// src/lib/erisim.ts benzetiminden gelir.
+export interface ErisimTopic extends BaseTopic {
+  readonly kind: 'erisim';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -299,6 +307,7 @@ export type NetworkTopic =
   | KapasiteTopic
   | UcluTopic
   | RiskTopic
-  | KimlikTopic;
+  | KimlikTopic
+  | ErisimTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
