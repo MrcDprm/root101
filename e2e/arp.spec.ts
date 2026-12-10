@@ -3290,3 +3290,60 @@ test.describe('Kanal kapasitesi', () => {
     await expect(page.locator('.aciklama p')).toContainText('Nyquist hızı 240 Mbit/s bu sınırı aşar. Seviyeler karışır, hız en çok 133 Mbit/s olur.');
   });
 });
+
+test.describe('Gizlilik, bütünlük, erişilebilirlik', () => {
+  test('yedi adım: üç saldırı önlemsiz, sonra şifreleme, bütünlük kodu ve yedek sunucu; tablo dolu, parça seçilir', async ({ page }, info) => {
+    // Her adımda kayıt saatle yol alır; süre varsayılan sınırı aşar.
+    test.setTimeout(60_000);
+    await openTopic(page, 'gizlilik-butunluk-erisilebilirlik');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(4200);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/gizlilik-butunluk-erisilebilirlik-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Doktor doğru kaydı aldı.');
+      if (i === 1) await expect(scene).toContainText('Okudu: Doz 5 mg');
+      if (i === 2) await expect(scene).toContainText('Doktor 8 mg yazan kaydı aldı, fark etmedi.');
+      if (i === 3) await expect(scene).toContainText('Yanıt veremiyor');
+      if (i === 4) await expect(scene).toContainText('Okudu: 7f3a 91c0');
+      if (i === 5) await expect(scene).toContainText('Kod tutmadı, doktor kaydı reddetti.');
+      if (i === 6) await expect(scene).toContainText('Yedek devrede');
+    }
+    await expect(page.locator('.aciklama p')).toContainText('Erişilebilirlik korundu');
+    await openTab(page, 'Saldırılar ve önlemler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Saldırılar ve önlemler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1)).toContainText('Değiştirme');
+    await expect(rows.nth(1)).toContainText('Bütünlük kodu');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="saldirgan"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Saldırgan');
+    await noViolations(page);
+  });
+
+  test('deney: şifreli ama kodsuz kayıt değişince doz fark edilmeden değişir; bütünlük kodu açılınca değişiklik yakalanır', async ({ page }) => {
+    await openTopic(page, 'gizlilik-butunluk-erisilebilirlik');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="saldirgan"]').press('Enter');
+    await page.getByRole('radio', { name: 'Değiştirme', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await page.getByRole('checkbox', { name: 'Şifreleme', exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Şifreleme', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await expect(card).toContainText('Gizlilik korundu, bütünlük bozuldu, erişilebilirlik sağlam.');
+    await noViolations(page);
+    await page.getByRole('checkbox', { name: 'Bütünlük kodu', exact: true }).click();
+    await expect(card).toContainText('Gizlilik korundu, bütünlük korundu, erişilebilirlik sağlam.');
+    await page.getByRole('checkbox', { name: 'Bütünlük kodu', exact: true }).click();
+    await card.locator('.kapat').click();
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('Şifre çözülünce doz 8 mg çıkar');
+    await bar.nth(1).click();
+    await expect(page.locator('.aciklama p')).toContainText('Bütünlük bozuldu: kayıt yolda değişti ve bu fark edilmedi.');
+    await expect(page.locator('.aciklama p')).toContainText('Gizlilik korundu: şifreleme kaydı okunmaz yaptı.');
+  });
+});

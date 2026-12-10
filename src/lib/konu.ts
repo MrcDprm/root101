@@ -245,6 +245,14 @@ export interface KapasiteTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Doktor, sunucu ve aradaki saldırganla gizlilik, bütünlük ve erişilebilirliği anlatan konu; adımlar ve deney
+// src/lib/uclu.ts benzetiminden gelir.
+export interface UcluTopic extends BaseTopic {
+  readonly kind: 'uclu';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -272,6 +280,7 @@ export type NetworkTopic =
   | SenkronTopic
   | ModulasyonTopic
   | IletimModTopic
-  | KapasiteTopic;
+  | KapasiteTopic
+  | UcluTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -53,7 +53,8 @@ import http from './ag/07-uygulama/http/konu.ts';
 import email from './ag/07-uygulama/e-posta/konu.ts';
 import socketProgramming from './ag/07-uygulama/soket/konu.ts';
 import congestionControl from './ag/06-tasima/tikaniklik-kontrolu/konu.ts';
+import securityTriad from './guvenlik/14-guvenlik-temelleri/gizlilik-butunluk-erisilebilirlik/konu.ts';
 import type { NetworkTopic } from '@/lib/konu.ts';
 
 // Sitedeki bütün konular. Yeni konu buraya eklenir.
-export const topics: readonly NetworkTopic[] = [communicationModel, analogDigital, bandwidthDelay, networkTypes, topologies, clientServer, switching, delayTypes, internetArchitecture, transmissionMedia, serialParallel, synchronousAsynchronous, osi, tcpIp, encapsulation, lineCoding, modulation, transmissionModes, channelCapacity, framing, parityChecksum, crc, hamming, flowErrorControl, macEthernet, csmaCd, hubSwitch, macTable, arp, vlan, spanningTree, csmaCa, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, bgp, icmpTraceroute, ipv6Address, ipv6Header, ipv6Transition, portMultiplexing, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming];
+export const topics: readonly NetworkTopic[] = [communicationModel, analogDigital, bandwidthDelay, networkTypes, topologies, clientServer, switching, delayTypes, internetArchitecture, transmissionMedia, serialParallel, synchronousAsynchronous, osi, tcpIp, encapsulation, lineCoding, modulation, transmissionModes, channelCapacity, framing, parityChecksum, crc, hamming, flowErrorControl, macEthernet, csmaCd, hubSwitch, macTable, arp, vlan, spanningTree, csmaCa, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, bgp, icmpTraceroute, ipv6Address, ipv6Header, ipv6Transition, portMultiplexing, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming, securityTriad];
