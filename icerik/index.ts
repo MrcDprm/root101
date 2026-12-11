@@ -65,7 +65,12 @@ import interrupts from './isletim/08-isletim-sistemine-giris/kesmeler/konu.ts';
 import systemCalls from './isletim/08-isletim-sistemine-giris/sistem-cagrilari/konu.ts';
 import kernelArchitectures from './isletim/08-isletim-sistemine-giris/cekirdek-mimarileri/konu.ts';
 import bootProcess from './isletim/08-isletim-sistemine-giris/onyukleme/konu.ts';
+import penetrationTest from './sizma/21-sizma-testi-kesif/sizma-testi-nedir/konu.ts';
+import scopeRules from './sizma/21-sizma-testi-kesif/kapsam-izin/konu.ts';
+import testMethodology from './sizma/21-sizma-testi-kesif/metodolojiler/konu.ts';
+import passiveRecon from './sizma/21-sizma-testi-kesif/pasif-kesif/konu.ts';
+import dnsEnumeration from './sizma/21-sizma-testi-kesif/dns-kesfi/konu.ts';
 import type { NetworkTopic } from '@/lib/konu.ts';
 
 // Sitedeki bütün konular. Yeni konu buraya eklenir.
-export const topics: readonly NetworkTopic[] = [communicationModel, analogDigital, bandwidthDelay, networkTypes, topologies, clientServer, switching, delayTypes, internetArchitecture, transmissionMedia, serialParallel, synchronousAsynchronous, osi, tcpIp, encapsulation, lineCoding, modulation, transmissionModes, channelCapacity, framing, parityChecksum, crc, hamming, flowErrorControl, macEthernet, csmaCd, hubSwitch, macTable, arp, vlan, spanningTree, csmaCa, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, bgp, icmpTraceroute, ipv6Address, ipv6Header, ipv6Transition, portMultiplexing, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming, securityTriad, riskAssessment, authentication, accessControl, passwordStorage, securityStandards, osJobs, kernelMode, interrupts, systemCalls, kernelArchitectures, bootProcess];
+export const topics: readonly NetworkTopic[] = [communicationModel, analogDigital, bandwidthDelay, networkTypes, topologies, clientServer, switching, delayTypes, internetArchitecture, transmissionMedia, serialParallel, synchronousAsynchronous, osi, tcpIp, encapsulation, lineCoding, modulation, transmissionModes, channelCapacity, framing, parityChecksum, crc, hamming, flowErrorControl, macEthernet, csmaCd, hubSwitch, macTable, arp, vlan, spanningTree, csmaCa, ipv4Address, cidr, subnetting, routingTable, dhcp, nat, ipHeader, distanceVector, linkState, bgp, icmpTraceroute, ipv6Address, ipv6Header, ipv6Transition, portMultiplexing, udp, tcpConnection, reliableDelivery, flowControl, congestionControl, http, email, socketProgramming, securityTriad, riskAssessment, authentication, accessControl, passwordStorage, securityStandards, osJobs, kernelMode, interrupts, systemCalls, kernelArchitectures, bootProcess, penetrationTest, scopeRules, testMethodology, passiveRecon, dnsEnumeration];

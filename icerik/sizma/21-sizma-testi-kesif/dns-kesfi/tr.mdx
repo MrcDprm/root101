@@ -1,0 +1,83 @@
+---
+baslik: DNS keşfi
+terim: DNS keşfi
+karsilik: DNS enumeration
+tanim: DNS keşfi, bir alan adının altındaki adları ve adreslerini bulmaktır. Üç yol vardır. Bölge aktarımı, AXFR, ad sunucusundan bölgenin tamamını ister; sunucu bunu yalnız kendi yedek sunucusuna açmalıdır. Sözlükle deneme sık kullanılan adları tek tek sorar ve sözlükte olmayanı bulamaz. Sertifika kayıtları ise pasiftir; ad sunucusuna hiç sorgu gitmez ama yalnız sertifikası olan adlar görünür. Bölgede joker kayıt varsa olmayan adlar da cevap döndürür ve sahte sonuç çıkar.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: Bölgede yedi ad var; www, mail, vpn, portal, test, intranet ve yedek-db. Sözlükte www, mail, vpn, portal, test ve dev var; sertifika kayıtlarında www, vpn, portal ve test görünüyor. AXFR kapalı, joker kayıt yok. İki yöntem kaçar ad bulur ve ad sunucusuna kaçar sorgu gönderir?
+  adimlar:
+    - Sözlükteki altı adın her biri bir sorgudur; 6 sorgu gider.
+    - Bunlardan www, mail, vpn, portal ve test bölgede var, adres döner; 5 ad. Sözlükteki dev bölgede yok, NXDOMAIN döner.
+    - Sertifika kayıtları pasiftir; ad sunucusuna 0 sorgu gider ve 4 ad bulunur. Bölgedeki mail için sertifika alınmadığından görünmez.
+    - Bölgedeki intranet ve yedek-db ne sözlükte ne sertifika kayıtlarında var; iki yöntem de onları kaçırır.
+  cevap: Sözlük 6 sorguyla 5 ad bulur, sertifika kayıtları hiç sorgu göndermeden 4 ad bulur. İkisi de intranet ve yedek-db'yi kaçırır. Deneyde yöntemi ve ad sunucusunun ayarını kendin değiştirip sonucu karşılaştırabilirsin.
+sorular:
+  - soru: Herkese açık bir bölge aktarımı neden tehlikelidir?
+    secenekler:
+      - Ad sunucusunu yavaşlattığı için
+      - Tek sorguda bölgenin tamamını verir; iç ağ adresleri ve unutulmuş sunucular dahil
+      - Sertifikaları geçersiz kıldığı için
+      - Yalnız www adını verdiği için
+    dogru: 1
+    aciklama: AXFR yedek ad sunucusunun bölgeyi kopyalaması içindir. Herkese açıksa sözlükte olmayan intranet ve yedek-db gibi adlar da gelir ve iç ağ adresi dışarıya sızar.
+  - soru: Sözlükle denemede bölgedeki bir ad neden bulunamaz?
+    secenekler:
+      - Ad sunucusu sözlükle gelen sorguları reddeder
+      - Ad sözlükte yoktur; sözlük yalnız içindeki adları sorar
+      - Sorgular şifreli olduğu için
+      - Ad bir IP adresine çözülmediği için
+    dogru: 1
+    aciklama: Sözlük ne kadar büyük olursa o kadar çok ad bulunur, ama yedek-db gibi şirkete özel adlar çoğu sözlükte yoktur.
+  - soru: Bölgede joker kayıt varken sözlükteki dev adı 203.0.113.99 döndürüyor. Bu ne anlama gelir?
+    secenekler:
+      - Bölgede dev adlı bir sunucu vardır
+      - Ad sunucusu bozuktur
+      - Sonuç sahte olabilir; joker kayıt olmayan her adı aynı adrese çözer
+      - Bölge aktarımı açıktır
+    dogru: 2
+    aciklama: Joker kayıt *.ornek.example bölgede olmayan her ada cevap verir. Önce rastgele bir ad sorulur; o da bir adres döndürüyorsa, sözlükte aynı adresi döndüren adlar sahte olabilir. Gerçek adlar kendi adreslerini döndürür.
+  - soru: Ad sunucusuna hiç sorgu göndermeyen yöntem hangisidir?
+    secenekler:
+      - Bölge aktarımı
+      - Sözlükle deneme
+      - Ters DNS sorgusu
+      - Sertifika kayıtları
+    dogru: 3
+    aciklama: Sertifika kayıtları üçüncü tarafların sunucularındadır. Bölge aktarımı reddedilse bile sorgu ad sunucusuna ulaşır; sorgu kaydı açıksa orada görünür.
+kaynaklar:
+  - eser: RFC 5936
+    baslik: DNS Zone Transfer Protocol, AXFR
+  - eser: RFC 4592
+    baslik: The Role of Wildcards in the Domain Name System
+  - eser: OWASP Web Security Testing Guide
+    bolum: WSTG-INFO-04
+    baslik: Enumerate Applications on Webserver
+cihazlar:
+  sorgular:
+    ad: Sorgular ve cevaplar
+    rol: Test edenin sorduğu her şey ve gelen cevap. AXFR bölgenin tamamını ister, A sorgusu tek bir adın adresini, CT sorgusu sertifika kayıtlarını. NXDOMAIN adın olmadığını, REFUSED aktarımın reddedildiğini söyler.
+  bolge:
+    ad: Bölge
+    rol: Bölgedeki yedi ad, ornek.example altında. Bulunan ad yeşil dolar; test bitince bulunamayanlar kesik çizilir. Üstteki sayaç ad sunucusuna giden sorguları sayar.
+  sonuc:
+    ad: Sonuç
+    rol: Bulunan ad sayısı, joker kaydın ürettiği sahte sonuçlar, varsa iç adres sızıntısı ve ad sunucusuna giden sorgu sayısı.
+adimlar:
+  kurulum:
+    baslik: Bölge ve yöntemler
+    metin: Hedef bölge ornek.example; içinde yedi ad var, biri iç ağ adresi. Test eden kişi bunları bölge aktarımı, sözlükle deneme ya da sertifika kayıtlarıyla arayacak. Sonucu ad sunucusunun ayarı değiştirir.
+  axfr-acik:
+    baslik: Açık bölge aktarımı
+    metin: Ad sunucusu aktarımı herkese açık bırakmış. Tek sorguda 12 kayıt gelir ve yedi adın yedisi bulunur. Aralarında intranet var; iç ağ adresi 10.0.0.5 dışarıya sızar.
+  axfr-kapali:
+    baslik: Kapalı bölge aktarımı
+    metin: Aynı sorgu, ama ad sunucusu aktarımı yalnız kendi yedeğine açmış. Cevap REFUSED; hiçbir ad gelmez. Sorgu yine de ad sunucusuna ulaşmıştır; sorgu kaydı açıksa orada görünür.
+  sozluk:
+    baslik: Sözlükle deneme
+    metin: Sözlükteki altı ad tek tek sorulur. Beşi bölgede var ve adres döner; dev için NXDOMAIN gelir. Sözlükte olmayan intranet ve yedek-db kaçar. Ad sunucusuna 6 sorgu gider.
+  joker:
+    baslik: Joker kayıt
+    metin: Aynı sözlük, ama bölgede joker kayıt var. Sözlükteki dev de 203.0.113.99 döndürür; bu sahte bir sonuçtur. Önce rastgele bir ad sormak joker kaydı ortaya çıkarır.
+---

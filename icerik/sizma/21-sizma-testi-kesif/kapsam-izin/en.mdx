@@ -1,0 +1,86 @@
+---
+baslik: Scope, permission and rules
+terim: Rules of engagement
+karsilik: Kapsam belgesi
+tanim: A penetration test starts with written permission signed by the owner of the system. The rules of engagement document says which targets may be touched, which actions are forbidden and in which hours the test takes place. Before every action the tester checks the request against this document; an action outside it is part of an attack, not of a test. Entering a computer system without permission is a crime, under Article 243 of the Turkish Penal Code in Türkiye and the CFAA in the United States.
+zorluk: kolay
+sure: 7
+cozumluSoru:
+  soru: At 23:00 the tester wants to run a port scan against the payment page. The checks are permission, target, action and time, in that order. At which check does the tester stop and what is the decision? Is the time check looked at?
+  adimlar:
+    - Permission is signed; the first check passes.
+    - The address of the payment page, 198.51.100.20, is listed as out of scope; the second check answers no.
+    - The first no stops the request. Even though a port scan is an allowed action, the third and fourth checks are not looked at.
+  cevap: The tester stops at the second check and the decision is out of scope. 23:00 is also outside test hours, but that does not change the decision; the target is not touched at any hour. In the experiment you can change the target, the action and the time yourself and see at which check the tester stops.
+sorular:
+  - soru: Why is the payment page out of scope even though it shows up on the site of the client?
+    secenekler:
+      - Payment pages are always secure
+      - The page runs on the server of a payment provider; the client cannot give permission for a system it does not own
+      - Port scans cannot be run against payment pages
+      - Test hours are not enough
+    dogru: 1
+    aciklama: Only the owner of a system can give permission. Testing the server of a third party needs written permission from that party too.
+  - soru: What happens if a denial of service test against the in scope website is requested during working hours?
+    secenekler:
+      - It is done because the target is in scope
+      - It is allowed if done at night
+      - It is not done because the action is forbidden in the document
+      - It is done after telling the client
+    dogru: 2
+    aciklama: A target being in scope does not mean every action is allowed. A denial of service test could bring the live system down, so the document lists it as forbidden.
+  - soru: On the phone the client says try anything you like, but there is no signed document. Does the test start?
+    secenekler:
+      - No; permission must be written and signed and must state the scope
+      - Yes, spoken consent is enough
+      - Only if just passive reconnaissance is done
+      - Only at night
+    dogru: 0
+    aciklama: Spoken consent does not prove who allowed what and when. When something goes wrong, the signed document is what protects the tester.
+  - soru: What is the decision if password guessing against the VPN is requested at 23:00?
+    secenekler:
+      - Out of scope
+      - Action forbidden
+      - Allowed
+      - Outside test hours; the tester waits for 09:00 on a weekday
+    dogru: 3
+    aciklama: The VPN is in scope and password guessing is allowed, but test hours are 09:00 to 18:00 on weekdays. Test hours make sure the team of the client is at hand during the test.
+kaynaklar:
+  - eser: NIST SP 800-115
+    bolum: B
+    baslik: Rules of Engagement Template
+  - eser: Penetration Testing Execution Standard
+    baslik: Pre-engagement Interactions
+  - eser: Turkish Penal Code, Law 5237
+    bolum: '243'
+    baslik: Unauthorized access to an information system
+cihazlar:
+  belge:
+    ad: Scope document
+    rol: The permission signed by the client. It lists the addresses in and out of scope, the allowed and forbidden actions and the test hours. The addresses come from sample blocks reserved for documentation.
+  istek:
+    ad: Request of the tester
+    rol: The action the tester wants to take; target, action and time. It is checked against the document before acting.
+  denetimler:
+    ad: Checks
+    rol: Four questions, in order. Is permission signed, is the target in scope, is the action allowed, is the time allowed. The first no stops the request and the remaining questions are not looked at.
+  karar:
+    ad: Decision
+    rol: Go ahead or stop. A target out of scope is not touched and needs written permission from its owner, a forbidden action is not done at all and an action outside test hours waits. Every allowed action is logged with its time.
+adimlar:
+  kurulum:
+    baslik: Document and request
+    metin: The client, Sample Inc., put the website and the VPN in scope. The payment page is out of scope and denial of service is forbidden; test hours are 09:00 to 18:00 on weekdays. Before every action the tester checks the request against this document.
+  izinli:
+    baslik: Four times yes
+    metin: A port scan against the website at 14:00. Permission is signed, the address is in scope, scanning is allowed and the time is within test hours. All four checks pass; the action is logged and starts.
+  kapsam-disi:
+    baslik: Target out of scope
+    metin: The same scan against the payment page. The document lists its address as out of scope; the payment page runs on the server of a payment provider and the client cannot give permission for it. The tester stops at the second check and the target is not touched at all.
+  yasak:
+    baslik: Forbidden action
+    metin: A denial of service test against the in scope website. The target is in scope but the action is forbidden in the document; it could bring the live site down. The tester stops at the third check.
+  saat-disi:
+    baslik: Outside test hours
+    metin: Password guessing against the VPN at 23:00. The target is in scope and the action is allowed, but the time is outside test hours. The tester stops at the fourth check and waits for 09:00 on a weekday.
+---

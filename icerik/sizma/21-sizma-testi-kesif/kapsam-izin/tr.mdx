@@ -1,0 +1,86 @@
+---
+baslik: Kapsam, izin ve kurallar
+terim: Kapsam belgesi
+karsilik: Rules of engagement
+tanim: Sızma testi, sistemin sahibinin imzaladığı yazılı bir izinle başlar. Kapsam belgesi hangi hedeflere dokunulabileceğini, hangi eylemlerin yasak olduğunu ve testin hangi saatlerde yapılacağını yazar. Test eden kişi her eylemden önce isteğini bu belgeye karşı denetler; belgenin dışına çıkan bir eylem testin değil saldırının parçasıdır. İzinsiz bir bilişim sistemine girmek Türkiye'de TCK 243, Amerika'da CFAA kapsamında suçtur.
+zorluk: kolay
+sure: 7
+cozumluSoru:
+  soru: Test eden kişi saat 23.00'te ödeme sayfasına port tarama yapmak istiyor. Denetimler sırayla izin, hedef, eylem ve saattir. Kaçıncı denetimde durulur ve karar nedir? Saat denetimine bakılır mı?
+  adimlar:
+    - İzin imzalıdır; birinci denetim geçer.
+    - Ödeme sayfasının adresi 198.51.100.20 belgede kapsam dışı yazılıdır; ikinci denetimde hayır cevabı çıkar.
+    - İlk hayır cevabında durulur. Port tarama izinli bir eylem olsa da üçüncü ve dördüncü denetime bakılmaz.
+  cevap: İkinci denetimde durulur ve karar kapsam dışıdır. Saat 23.00 de test saatlerinin dışındadır ama bu karar değişmez; hedefe hangi saatte olursa olsun dokunulmaz. Deneyde hedefi, eylemi ve saati kendin değiştirip hangi denetimde durulduğunu görebilirsin.
+sorular:
+  - soru: Ödeme sayfası müşterinin sitesinde görünse de neden kapsam dışıdır?
+    secenekler:
+      - Ödeme sayfaları her zaman güvenlidir
+      - Sayfa bir ödeme kuruluşunun sunucusunda çalışır; müşteri sahibi olmadığı bir sistem için izin veremez
+      - Port tarama ödeme sayfalarına yapılamaz
+      - Test saatleri yetmez
+    dogru: 1
+    aciklama: İzni yalnız sistemin sahibi verebilir. Üçüncü bir tarafın sunucusunu test etmek için o tarafın da yazılı izni gerekir.
+  - soru: Kapsamdaki web sitesine mesai saatinde hizmet engelleme testi istenirse ne olur?
+    secenekler:
+      - Hedef kapsamda olduğu için yapılır
+      - Gece yapılırsa izinli olur
+      - Eylem belgede yasak olduğu için yapılmaz
+      - Müşteriye haber verip yapılır
+    dogru: 2
+    aciklama: Hedefin kapsamda olması her eylemin izinli olduğu anlamına gelmez. Hizmet engelleme canlı sistemi durdurabileceği için belgede yasak yazılıdır.
+  - soru: Müşteri telefonda istediğin her şeyi dene diyor ama imzalı bir belge yok. Test başlar mı?
+    secenekler:
+      - Başlamaz; izin yazılı ve imzalı olmalı, kapsamı da yazmalıdır
+      - Başlar, sözlü onay yeterlidir
+      - Yalnız pasif keşif yapılırsa başlar
+      - Yalnız gece başlar
+    dogru: 0
+    aciklama: Sözlü onay kimin, neye ve ne zaman izin verdiğini kanıtlamaz. Bir sorun çıktığında test eden kişiyi koruyan şey imzalı belgedir.
+  - soru: Saat 23.00'te VPN'e parola denemesi istenirse karar nedir?
+    secenekler:
+      - Kapsam dışı
+      - Eylem yasak
+      - İzinli
+      - Test saati dışında; hafta içi 09.00 beklenir
+    dogru: 3
+    aciklama: VPN kapsamda ve parola denemesi izinli, ama test saatleri hafta içi 09.00 ile 18.00 arasıdır. Test saatleri müşterinin ekibinin test sırasında hazır olmasını sağlar.
+kaynaklar:
+  - eser: NIST SP 800-115
+    bolum: B
+    baslik: Rules of Engagement Template
+  - eser: Penetration Testing Execution Standard
+    baslik: Pre-engagement Interactions
+  - eser: 5237 sayılı Türk Ceza Kanunu
+    bolum: '243'
+    baslik: Bilişim sistemine girme
+cihazlar:
+  belge:
+    ad: Kapsam belgesi
+    rol: Müşterinin imzaladığı izin. Kapsamdaki ve kapsam dışındaki adresleri, izinli ve yasak eylemleri, test saatlerini yazar. Adresler belgeleme için ayrılmış örnek bloklardandır.
+  istek:
+    ad: Test edenin isteği
+    rol: Yapılmak istenen eylem; hedef, eylem ve saat. Eyleme geçmeden önce belgeye karşı denetlenir.
+  denetimler:
+    ad: Denetimler
+    rol: Dört soru, sırayla. İzin imzalı mı, hedef kapsamda mı, eylem izinli mi, saat uygun mu. İlk hayır cevabında durulur ve kalan sorulara bakılmaz.
+  karar:
+    ad: Karar
+    rol: Devam edilir ya da durulur. Kapsam dışı bir hedefe dokunulmaz, o sistemin sahibinin yazılı izni gerekir; yasak bir eylem hiç yapılmaz, test saati dışındaki eylem için beklenir. Her izinli eylem saatiyle kayda geçirilir.
+adimlar:
+  kurulum:
+    baslik: Belge ve istek
+    metin: Müşteri, Örnek A.Ş., web sitesini ve VPN'i kapsama aldı. Ödeme sayfası kapsam dışı, hizmet engelleme yasak; test saatleri hafta içi 09.00 ile 18.00. Test eden kişi her eylemden önce isteğini bu belgeye karşı denetler.
+  izinli:
+    baslik: Dört kez evet
+    metin: Saat 14.00'te web sitesine port tarama. İzin imzalı, adres kapsamda, tarama izinli ve saat test saatleri içinde. Dört denetim de geçer; eylem kayda geçirilir ve başlar.
+  kapsam-disi:
+    baslik: Kapsam dışı hedef
+    metin: Aynı tarama ödeme sayfasına. Adres belgede kapsam dışı yazılıdır; ödeme sayfası bir ödeme kuruluşunun sunucusunda çalışır ve müşteri onun için izin veremez. İkinci denetimde durulur, hedefe hiç dokunulmaz.
+  yasak:
+    baslik: Yasak eylem
+    metin: Kapsamdaki web sitesine hizmet engelleme testi. Hedef kapsamda ama eylem belgede yasaktır; canlı siteyi durdurabilir. Üçüncü denetimde durulur.
+  saat-disi:
+    baslik: Test saati dışında
+    metin: Saat 23.00'te VPN'e parola denemesi. Hedef kapsamda, eylem izinli, ama saat test saatlerinin dışındadır. Dördüncü denetimde durulur ve hafta içi 09.00 beklenir.
+---

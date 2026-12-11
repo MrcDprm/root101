@@ -3969,3 +3969,283 @@ test.describe('Önyükleme', () => {
     await expect(page.locator('.aciklama p')).toContainText('giriş ekranı gelir');
   });
 });
+
+test.describe('Sızma testi nedir', () => {
+  test('beş adım: tarama, kara, gri ve beyaz kutu; sonuç tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'sizma-testi-nedir');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sizma-testi-nedir-${i + 1}.png` });
+      if (i === 1) {
+        await expect(scene).toContainText('Yanlış alarm');
+        await expect(scene).toContainText('Raporda yanlış alarm: 1');
+      }
+      if (i === 2) await expect(scene).toContainText('Bulunamayan zafiyet: 2');
+      if (i === 3) {
+        await expect(scene).toContainText('25 / 32 saat');
+        await expect(scene).toContainText('Kanıtlanan: 3');
+      }
+      if (i === 4) await expect(scene).toContainText('Kanıtlanan: 4');
+    }
+    await openTab(page, 'Kutu türleri ve sonuçlar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Kutu türleri ve sonuçlar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1).locator('td')).toHaveText(['Kanıtlanan 0, olası 3, 3 saat', 'Kanıtlanan 3, olası 0, 25 saat']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="portal"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Çalışan portalı');
+    await noViolations(page);
+  });
+
+  test('deney: beyaz kutu dört zafiyeti 24 saatte kanıtlar; kimlik bilgili tarama SQL injection belirtisini bulur', async ({ page }) => {
+    await openTopic(page, 'sizma-testi-nedir');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(2).click();
+    await page.locator('.sahne [data-id="portal"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Verilen bilgi' }).getByRole('radio', { name: 'Beyaz kutu', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Kanıtlanan 4, olası 0, yanlış alarm 0; süre 24 saat.');
+    await page.getByRole('radiogroup', { name: 'Test türü' }).getByRole('radio', { name: 'Zafiyet taraması', exact: true }).click();
+    await expect(card).toContainText('Kanıtlanan 0, olası 3, yanlış alarm 1; süre 3 saat.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(scene).toContainText('Raporda yanlış alarm: 1');
+    await expect(page.locator('.aciklama p')).toContainText('SQL injection belirtisini bulur');
+  });
+});
+
+test.describe('Kapsam, izin ve kurallar', () => {
+  test('beş adım: izinli, kapsam dışı, yasak ve saat dışı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'kapsam-izin');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(5300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kapsam-izin-${i + 1}.png` });
+      if (i === 1) await expect(scene).toContainText('Devam edilir');
+      if (i === 2) {
+        await expect(scene).toContainText('Ödeme kuruluşu izin vermeli');
+        await expect(scene).toContainText('Bakılmaz');
+      }
+      if (i === 3) await expect(scene).toContainText('Bu eylem yapılmaz');
+      if (i === 4) await expect(scene).toContainText('Test saati beklenir');
+    }
+    await openTab(page, 'Hedef ve eylem, saat 14.00');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Hedef ve eylem, saat 14.00' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['izinli', 'izinli', 'eylem yasak']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['hedef kapsam dışı', 'hedef kapsam dışı', 'hedef kapsam dışı']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="belge"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kapsam belgesi');
+    await noViolations(page);
+  });
+
+  test('deney: ödeme sayfası gece de kapsam dışıdır; VPN gece parola denemesi saat dışıdır', async ({ page }) => {
+    await openTopic(page, 'kapsam-izin');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="karar"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Hedef' }).getByRole('radio', { name: 'Ödeme sayfası', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await page.getByRole('radiogroup', { name: 'Saat' }).getByRole('radio', { name: '23.00, gece', exact: true }).click();
+    await expect(card).toContainText('Karar: hedef kapsam dışı.');
+    await page.getByRole('radiogroup', { name: 'Hedef' }).getByRole('radio', { name: 'VPN', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Eylem' }).getByRole('radio', { name: 'Parola denemesi', exact: true }).click();
+    await expect(card).toContainText('Karar: test saati dışında.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(5300);
+    await expect(page.locator('.sahne')).toContainText('Test saati beklenir');
+    await expect(page.locator('.aciklama p')).toContainText('Hafta içi 09.00 beklenir');
+  });
+});
+
+test.describe('Metodolojiler, PTES ve OWASP', () => {
+  test('beş adım: tam, liste yok, bilgi toplama ve sömürü sonrası atlanır; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(70_000);
+    await openTopic(page, 'metodolojiler');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(7300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/metodolojiler-${i + 1}.png` });
+      if (i === 1) await expect(scene).toContainText('5 bulgu, en ağırı Kritik');
+      if (i === 2) {
+        await expect(scene).toContainText('Kaçtı, listede yoktu');
+        await expect(scene).toContainText('3 bulgu, en ağırı Kritik');
+      }
+      if (i === 3) await expect(scene).toContainText('1 bulgu, en ağırı Düşük');
+      if (i === 4) await expect(scene).toContainText('5 bulgu, en ağırı Yüksek');
+    }
+    await openTab(page, 'Atlanan aşama ve rapor');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Atlanan aşama ve rapor' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.nth(0).locator('td')).toHaveText(['5 bulgu, Kritik', '3 bulgu, Kritik']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['1 bulgu, Düşük', '0 bulgu, yok']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="wstg"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('OWASP WSTG testleri');
+    await noViolations(page);
+  });
+
+  test('deney: ön görüşme atlanınca test başlamaz; raporlama atlanınca rapor yazılmaz', async ({ page }) => {
+    await openTopic(page, 'metodolojiler');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="rapor"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Atlanan aşama' }).getByRole('radio', { name: 'Ön görüşme', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Raporda 0 bulgu; en ağırı yok.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(scene).toContainText('İzin yok, test başlamadı');
+    await expect(page.locator('.aciklama p')).toContainText('Test başlamaz');
+    await page.locator('.sahne [data-id="rapor"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Atlanan aşama' }).getByRole('radio', { name: 'Raporlama', exact: true }).click();
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(scene).toContainText('Rapor yazılmadı');
+    await expect(scene).toContainText('Rapor yok, Kritik');
+  });
+});
+
+test.describe('Pasif keşif', () => {
+  test('beş adım: iki pasif kaynak iz bırakmaz, port tarama uyarı verir, joker sertifika gizler; tablo dolu', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'pasif-kesif');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(5300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/pasif-kesif-${i + 1}.png` });
+      if (i === 1) {
+        await expect(scene).toContainText('test.ornek.example, unutulmuş bir sunucu');
+        await expect(scene).toContainText('Yeni satır yok');
+      }
+      if (i === 2) await expect(scene).toContainText('E-posta biçimi ad.soyad@ornek.example');
+      if (i === 3) {
+        await expect(scene).toContainText('1000 satır');
+        await expect(scene).toContainText('Saldırı tespit: port tarama');
+      }
+      if (i === 4) await expect(scene).toContainText('Joker sertifika: yalnız *.ornek.example görünür');
+    }
+    await openTab(page, 'Kaynaklar ve iz');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Kaynaklar ve iz' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(7);
+    await expect(rows.nth(4).locator('td')).toHaveText(['Bilgi 1, 0 satır', 'Bilgi 1, 0 satır']);
+    await expect(rows.nth(6).locator('td')).toHaveText(['Bilgi 1, 1000 satır', 'Bilgi 1, 1000 satır']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="hedef"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hedef ve kayıtları');
+    await noViolations(page);
+  });
+
+  test('deney: siteyi ziyaret kayda 3 satır yazar; önlemli RDAP iletişimi gizler', async ({ page }) => {
+    await openTopic(page, 'pasif-kesif');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="defter"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Kaynak' }).getByRole('radio', { name: 'Siteyi ziyaret', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Bilgi 1; hedefin kaydında 3 satır.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(5300);
+    await expect(scene).toContainText('192.0.2.66 GET /robots.txt');
+    await expect(page.locator('.aciklama p')).toContainText('3 satır düşer');
+    await page.locator('.sahne [data-id="defter"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Kaynak' }).getByRole('radio', { name: 'RDAP', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Şirketin önlemi' }).getByRole('radio', { name: 'İz küçültülmüş', exact: true }).click();
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(5300);
+    await expect(scene).toContainText('İletişim bilgisi gizli');
+    await expect(scene).toContainText('Yeni satır yok');
+  });
+});
+
+test.describe('DNS keşfi', () => {
+  test('beş adım: açık ve kapalı aktarım, sözlük ve joker; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'dns-kesfi');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dns-kesfi-${i + 1}.png` });
+      if (i === 1) {
+        await expect(scene).toContainText('12 kayıt');
+        await expect(scene).toContainText('İç adres sızdı');
+      }
+      if (i === 2) await expect(scene).toContainText('Aktarım reddedildi');
+      if (i === 3) {
+        await expect(scene).toContainText('NXDOMAIN');
+        await expect(scene).toContainText('Bulunan 5 / 7');
+      }
+      if (i === 4) {
+        await expect(scene).toContainText('203.0.113.99 joker');
+        await expect(scene).toContainText('Sahte 1');
+      }
+    }
+    await openTab(page, 'Yöntem ve ad sunucusu');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yöntem ve ad sunucusu' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['0 ad, 0 sahte, 1 sorgu', '7 ad, 0 sahte, 1 sorgu', '0 ad, 0 sahte, 1 sorgu']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['4 ad, 0 sahte, 0 sorgu', '4 ad, 0 sahte, 0 sorgu', '4 ad, 0 sahte, 0 sorgu']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="bolge"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Bölge');
+    await noViolations(page);
+  });
+
+  test('deney: sertifika kayıtları ad sunucusuna sorgu göndermez', async ({ page }) => {
+    await openTopic(page, 'dns-kesfi');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="sonuc"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Yöntem' }).getByRole('radio', { name: 'Sertifika kayıtları', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Bulunan 4 ad, sahte 0; ad sunucusuna 0 sorgu.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.sahne')).toContainText('ns1 sorgu yok');
+    await expect(page.locator('.aciklama p')).toContainText('Ad sunucusuna hiç sorgu gitmez.');
+  });
+});

@@ -1,0 +1,88 @@
+---
+baslik: What a penetration test is
+terim: Penetration test
+karsilik: Sızma testi
+tanim: A penetration test is an assessment done with the written permission of the owner of a system that imitates the methods of a real attacker. The goal is to find vulnerabilities, prove that they can be exploited and report them with fixes. Unlike a vulnerability scan, every finding is tried and proven by hand; a scan is fast but cannot see logic flaws and can produce false alarms. Depending on what the tester is given, the test is called black, gray or white box.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: In a gray box test reconnaissance takes 6 hours. The findings take 4, 6, 1, 8 and 10 hours in the order they are tried. If the test lasts 32 hours, which finding cannot make it into the report? What changes in a white box test where reconnaissance drops to 2 hours and the SQL injection to 3 hours?
+  adimlar:
+    - The first four blocks are 6 + 4 + 6 + 1 = 17 hours.
+    - With the payslip IDOR the total becomes 17 + 8 = 25 hours.
+    - The SQL injection needs 10 hours; 25 + 10 = 35 hours exceeds 32. The remaining 7 hours are not enough and this flaw is not in the report.
+    - In the white box test the total is 2 + 4 + 6 + 1 + 8 + 3 = 24 hours; all four flaws are proven and 8 hours are left over.
+  cevap: In the gray box test the SQL injection does not make it into the report. In the white box test the code can be read, so it is found too. In the experiment you can change the type of test and what is given yourself and compare the results.
+sorular:
+  - soru: What is the main difference between a vulnerability scan and a penetration test?
+    secenekler:
+      - A scan is slower
+      - A scan does not prove its findings; in a penetration test every finding is tried and proven
+      - A scan needs no permission
+      - A penetration test is done only on websites
+    dogru: 1
+    aciklama: A scanner looks for known versions and signatures; what it finds is a possibility. In a penetration test a finding is shown to be real by exploiting it, and false alarms are ruled out.
+  - soru: What is the tester given in a white box test?
+    secenekler:
+      - Only the name of the company
+      - Only a staff account
+      - An account, the network diagram and the source code
+      - The admin passwords of the servers
+    dogru: 2
+    aciklama: In a white box test the tester knows the system from the inside. Since the code can be read, some flaws are found by review instead of by trial, in much less time.
+  - soru: Why can a scanner not find the payslip IDOR?
+    secenekler:
+      - Because the portal is too slow
+      - An IDOR is a logic flaw; that one employee should not open the payslip of another is only clear when the business rule is known
+      - An IDOR exists only in white box tests
+      - Scanners can never get into portals
+    dogru: 1
+    aciklama: The server answers the request without an error; to see that the answer belongs to someone else, one has to know who may see which record. The scanner does not know that.
+  - soru: What is a false alarm in a vulnerability report?
+    secenekler:
+      - A finding that shows as a vulnerability in the report but does not really exist
+      - An alarm that goes off during the test
+      - A vulnerability that was not found
+      - A proven vulnerability of low severity
+    dogru: 0
+    aciklama: For example the OpenSSH version number looks old, but the distribution has backported the security fix to that version. The scanner looks at the number and calls it a vulnerability; the tester tries it and rules it out.
+kaynaklar:
+  - eser: NIST SP 800-115
+    bolum: '5.2'
+    baslik: Penetration Testing
+  - eser: Georgia Weidman, Penetration Testing, A Hands-On Introduction to Hacking
+    bolum: '0'
+    baslik: Penetration Testing Primer
+cihazlar:
+  sure:
+    ad: Test time
+    rol: The four days, 32 hours, of the test. The blocks show reconnaissance or the scan and the findings tried, in order; the color is the asset the finding is in. Once the time is up no new finding is tried.
+  web:
+    ad: Website
+    rol: The public site of the company. It runs an old plugin; since its version has a known vulnerability, the scanner finds it too.
+  vpn:
+    ad: VPN
+    rol: The door staff use to connect from outside. The old VPN version is a real vulnerability. The OpenSSH version number on the same machine looks old but is patched; this is a false alarm.
+  portal:
+    ad: Staff portal
+    rol: An internal application reached only with a staff account. The payslip page has an IDOR; changing the number in the address opens the payslip of another employee. The report page has an SQL injection. In a black box test there is no account, so its box is dashed.
+  rapor:
+    ad: Report
+    rol: The output of the test. It counts the proven flaws, the possible findings of a scan and the false alarms left in the report. A flaw that was not found is not in the report; the scene counts it only for comparison.
+adimlar:
+  kurulum:
+    baslik: Company and time
+    metin: A sample company asks for a four day test of 32 hours. The website, the VPN and the staff portal hold four real flaws and one false alarm. The scene shows them from the start; the tester does not know them.
+  tarama:
+    baslik: Vulnerability scan
+    metin: First an automated scan. In 2 hours it finds known versions; the old plugin, the old VPN version and OpenSSH. It proves none of them and the OpenSSH finding is a false alarm. The scanner cannot get into the portal, so the IDOR and the SQL injection stay hidden.
+  kara:
+    baslik: Black box
+    metin: Only the name of the company is given and reconnaissance takes 16 hours. The old plugin and the VPN version are tried and proven, and OpenSSH is ruled out in an hour. Without an account the portal stays out of reach; the test ends after 27 hours and two flaws are missed.
+  gri:
+    baslik: Gray box
+    metin: A staff account and the network diagram cut reconnaissance to 6 hours. The portal is reached and the payslip IDOR is proven. The SQL injection needs 10 hours but only 7 are left; this flaw is not in the report.
+  beyaz:
+    baslik: White box
+    metin: The source code is given too. Reconnaissance takes 2 hours and the SQL injection is found in the code in 3 hours. All four flaws are proven in 24 hours.
+---

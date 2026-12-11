@@ -341,6 +341,46 @@ export interface OnyuklemeTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Zafiyet taramasını ve kara, gri, beyaz kutu sızma testini karşılaştıran konu; adımlar ve deney
+// src/lib/sizma.ts benzetiminden gelir.
+export interface SizmaTopic extends BaseTopic {
+  readonly kind: 'sizma';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// İsteği kapsam belgesine karşı izin, hedef, eylem ve saatle denetleyen konu; adımlar ve deney
+// src/lib/kapsam.ts benzetiminden gelir.
+export interface KapsamTopic extends BaseTopic {
+  readonly kind: 'kapsam';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// PTES aşamalarını ve OWASP WSTG testlerini, atlanan aşamanın kaçırdığı bulgularla gösteren konu; adımlar ve deney
+// src/lib/metodoloji.ts benzetiminden gelir.
+export interface MetodolojiTopic extends BaseTopic {
+  readonly kind: 'metodoloji';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Pasif ve aktif keşfi, hedefin kaydına düşen izle karşılaştıran konu; adımlar ve deney
+// src/lib/pasif.ts benzetiminden gelir.
+export interface PasifTopic extends BaseTopic {
+  readonly kind: 'pasif';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Bölge aktarımı, sözlükle deneme ve sertifika kayıtlarıyla DNS keşfini karşılaştıran konu; adımlar ve deney
+// src/lib/dnskesif.ts benzetiminden gelir.
+export interface DnsKesifTopic extends BaseTopic {
+  readonly kind: 'dnskesif';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -380,6 +420,11 @@ export type NetworkTopic =
   | KesmeTopic
   | CagriTopic
   | MimariTopic
-  | OnyuklemeTopic;
+  | OnyuklemeTopic
+  | SizmaTopic
+  | KapsamTopic
+  | MetodolojiTopic
+  | PasifTopic
+  | DnsKesifTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

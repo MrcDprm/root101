@@ -1,0 +1,85 @@
+---
+baslik: Passive reconnaissance
+terim: Passive reconnaissance
+karsilik: Pasif keşif
+tanim: Passive reconnaissance is gathering information from public sources without sending a single request to the target. Certificate logs give subdomains, RDAP the owner of the domain and the IP block, job postings the technologies in use, a search engine and the web archive published documents and old pages. These sources are third parties; no trace is left in the logs of the target. In active reconnaissance the request goes to the target itself and lands in its logs, sometimes in its intrusion detection system too.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: The company has reduced its footprint; a wildcard certificate, hidden contact details, generic postings and cleaned documents. The tester first looks at RDAP, then at the web archive. How many facts go into the notebook and how many lines land in the log of the target?
+  adimlar:
+    - With the guard RDAP hides the contact details, but the name servers and the IP block still show; 2 facts.
+    - The web archive keeps a page published in the past; the guard does not erase it. The /yonetim link on the old page is found; 1 fact.
+    - Both sources are third parties. The requests never reach the servers of ornek.example.
+  cevap: 3 facts go into the notebook and no line lands in the log of the target. In the experiment you can change the source and the guard yourself and see which source leaves a trace.
+sorular:
+  - soru: What sets passive reconnaissance apart from active reconnaissance?
+    secenekler:
+      - Passive reconnaissance gives less information
+      - In passive reconnaissance the request goes to third parties, not to the target; no trace is left in the logs of the target
+      - Passive reconnaissance needs no permission, active does
+      - Passive reconnaissance is done only at night
+    dogru: 1
+    aciklama: Certificate logs, RDAP, search engines and archives are servers of others. Even opening the site is a request to the server of the target and lands in its access log.
+  - soru: Why do certificate logs reveal subdomains?
+    secenekler:
+      - The certificate authority writes every certificate to a public log and the certificate holds the domain names
+      - Because the DNS server shares its records
+      - Because search engines index certificates
+      - Because the company publishes the list itself
+    dogru: 0
+    aciklama: Certificate Transparency logs exist to catch wrongly issued certificates. A side effect is that internal names such as portal.ornek.example become public too.
+  - soru: What does a wildcard certificate hide?
+    secenekler:
+      - The address of the site
+      - The encryption
+      - The names of the subdomains; only *.ornek.example shows in the log
+      - The IP address of the server
+    dogru: 2
+    aciklama: One certificate covers every subdomain and no name is written to the log one by one. The names can still be found in other ways, for example by DNS reconnaissance.
+  - soru: The company removed an old page from its site. Why is the page still found in passive reconnaissance?
+    secenekler:
+      - Removing never works
+      - The search engine is always up to date
+      - The page stays in the cache and shows on the site
+      - The web archive keeps a past copy of the page; the guard of the company does not affect the archive
+    dogru: 3
+    aciklama: Anything published can be permanent. This is why reducing the footprint has to be thought of before publishing.
+kaynaklar:
+  - eser: Penetration Testing Execution Standard
+    baslik: Intelligence Gathering
+  - eser: RFC 6962
+    baslik: Certificate Transparency
+  - eser: OWASP Web Security Testing Guide
+    bolum: WSTG-INFO-01
+    baslik: Conduct Search Engine Discovery Reconnaissance for Information Leakage
+cihazlar:
+  test-eden:
+    ad: Tester
+    rol: The person doing the reconnaissance, at 192.0.2.66. Below it the kind of request is written; passive or active.
+  kaynak:
+    ad: Third party source
+    rol: A passive request goes here; certificate logs, RDAP, job postings, a search engine or the web archive. In active reconnaissance there is no third party in between and the box is dashed.
+  hedef:
+    ad: Target and its logs
+    rol: The web server of the company, 203.0.113.10. A site visit writes lines to the access log of the web server; the connection attempts of a port scan land in the firewall log instead and alert the intrusion detection system. In passive reconnaissance the logs stay empty.
+  defter:
+    ad: Recon notebook
+    rol: The facts gathered. If the guard of the company hid a fact, a red note says so at the bottom.
+adimlar:
+  kurulum:
+    baslik: Target and sources
+    metin: The target is ornek.example. The tester first looks at what can be learned without touching the target. Top right is the third party source, in the middle the server of the target and its logs, at the bottom the recon notebook.
+  ct:
+    baslik: Certificate logs
+    metin: Certificate logs list every certificate issued for ornek.example. They reveal portal, vpn and a forgotten test server. The request went to a third party; no line lands in the log of the target.
+  arama:
+    baslik: Search engine
+    metin: The search engine has indexed a PDF published on the site. It holds the names and titles of 12 staff and the format of their e-mail addresses. This is used for phishing and password guessing. The log of the target is still empty.
+  tarama:
+    baslik: Port scan, active
+    metin: The requests of a port scan go straight to the target. Open ports 22, 443 and 8080 are found, but 1000 connection attempts land in the log of the target and the intrusion detection system raises an alert.
+  onlem:
+    baslik: A guarded company
+    metin: The same certificate query, but the company uses a wildcard certificate. Only *.ornek.example shows in the log; the subdomains cannot be found from this source.
+---
