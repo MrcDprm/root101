@@ -357,6 +357,14 @@ export interface KapsamTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// PTES aşamalarını ve OWASP WSTG testlerini, atlanan aşamanın kaçırdığı bulgularla gösteren konu; adımlar ve deney
+// src/lib/metodoloji.ts benzetiminden gelir.
+export interface MetodolojiTopic extends BaseTopic {
+  readonly kind: 'metodoloji';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -398,6 +406,7 @@ export type NetworkTopic =
   | MimariTopic
   | OnyuklemeTopic
   | SizmaTopic
-  | KapsamTopic;
+  | KapsamTopic
+  | MetodolojiTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

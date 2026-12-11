@@ -4076,3 +4076,60 @@ test.describe('Kapsam, izin ve kurallar', () => {
     await expect(page.locator('.aciklama p')).toContainText('Hafta içi 09.00 beklenir');
   });
 });
+
+test.describe('Metodolojiler, PTES ve OWASP', () => {
+  test('beş adım: tam, liste yok, bilgi toplama ve sömürü sonrası atlanır; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(70_000);
+    await openTopic(page, 'metodolojiler');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(7300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/metodolojiler-${i + 1}.png` });
+      if (i === 1) await expect(scene).toContainText('5 bulgu, en ağırı Kritik');
+      if (i === 2) {
+        await expect(scene).toContainText('Kaçtı, listede yoktu');
+        await expect(scene).toContainText('3 bulgu, en ağırı Kritik');
+      }
+      if (i === 3) await expect(scene).toContainText('1 bulgu, en ağırı Düşük');
+      if (i === 4) await expect(scene).toContainText('5 bulgu, en ağırı Yüksek');
+    }
+    await openTab(page, 'Atlanan aşama ve rapor');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Atlanan aşama ve rapor' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.nth(0).locator('td')).toHaveText(['5 bulgu, Kritik', '3 bulgu, Kritik']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['1 bulgu, Düşük', '0 bulgu, yok']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="wstg"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('OWASP WSTG testleri');
+    await noViolations(page);
+  });
+
+  test('deney: ön görüşme atlanınca test başlamaz; raporlama atlanınca rapor yazılmaz', async ({ page }) => {
+    await openTopic(page, 'metodolojiler');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="rapor"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Atlanan aşama' }).getByRole('radio', { name: 'Ön görüşme', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Raporda 0 bulgu; en ağırı yok.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(scene).toContainText('İzin yok, test başlamadı');
+    await expect(page.locator('.aciklama p')).toContainText('Test başlamaz');
+    await page.locator('.sahne [data-id="rapor"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Atlanan aşama' }).getByRole('radio', { name: 'Raporlama', exact: true }).click();
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(scene).toContainText('Rapor yazılmadı');
+    await expect(scene).toContainText('Rapor yok, Kritik');
+  });
+});

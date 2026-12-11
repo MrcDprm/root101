@@ -1,0 +1,84 @@
+---
+baslik: Methodologies, PTES and OWASP
+terim: Penetration testing methodology
+karsilik: Sızma testi metodolojisi
+tanim: A methodology is a shared framework that says in which order and with which tests a penetration test is done. PTES splits the test into seven phases; pre-engagement, intelligence gathering, threat modeling, vulnerability analysis, exploitation, post exploitation and reporting. OWASP WSTG is a list of tests to try against a web application, and each test has an id such as INPV-05. A methodology makes the tester try what would not come to mind and makes the results of two tests comparable.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: In a test threat modeling is skipped and no checklist is used. There are five findings; the server version, account lockout, cookie flags, the payslip IDOR and an SQL injection. Which findings are missed, how many remain in the report and what is the worst?
+  adimlar:
+    - Without a list two routine but needed tests are forgotten; account lockout and cookie flags are missed.
+    - Without threat modeling nobody knows who may see which payslip; the IDOR is not tried.
+    - Intelligence gathering is done, so the server version is seen and the portal is found; the SQL injection is found and proven.
+    - Post exploitation is done, so it is shown that the SQL injection reaches every staff record; the finding is rated Critical.
+  cevap: Three findings are missed. The server version and the SQL injection remain in the report, two findings; the worst is Critical. In the experiment you can change the skipped phase and the list yourself and see how the report changes.
+sorular:
+  - soru: What is the difference between PTES and OWASP WSTG?
+    secenekler:
+      - They are two names for the same thing
+      - PTES is only for web applications
+      - PTES orders the phases of a test; WSTG is a list of tests to try against a web application
+      - WSTG only describes the format of the report
+    dogru: 2
+    aciklama: PTES gives the flow of a penetration test from start to end. WSTG lists, one by one with ids, what to try against a web application during the vulnerability analysis and exploitation phases.
+  - soru: Skipping which phase means the test never starts?
+    secenekler:
+      - Pre-engagement
+      - Threat modeling
+      - Post exploitation
+      - Reporting
+    dogru: 0
+    aciklama: Pre-engagement sets the scope and gets the permission signed. Without permission it is an attack, not a test.
+  - soru: Which tests does someone working without a checklist forget most?
+    secenekler:
+      - Well known tests such as SQL injection
+      - Routine but needed tests such as account lockout and cookie flags
+      - The server version
+      - None, an experienced tester forgets nothing
+    dogru: 1
+    aciklama: Testers drift toward interesting flaws. A list brings up the boring tests every time, so the tests of two different people cover the same ground.
+  - soru: Why does the post exploitation phase change the severity in the report?
+    secenekler:
+      - Because it makes the report longer
+      - It shows how far a flaw reaches; once it is proven that the SQL injection reaches every staff record, the finding becomes Critical
+      - Because it finds new flaws
+      - Because the client picks the severity
+    dogru: 1
+    aciklama: The severity of a flaw depends on its impact, not only on its existence. If the impact is not shown, the finding is rated lower than it is and slips back in the order of fixes.
+kaynaklar:
+  - eser: Penetration Testing Execution Standard
+    baslik: PTES Technical Guidelines
+  - eser: OWASP Web Security Testing Guide
+    bolum: WSTG-INPV-05
+    baslik: Testing for SQL Injection
+  - eser: OWASP Web Security Testing Guide
+    bolum: WSTG-ATHZ-04
+    baslik: Testing for Insecure Direct Object References
+cihazlar:
+  ptes:
+    ad: PTES phases
+    rol: The seven phases of the test, in order. The circle of a finished phase fills and the running phase is orange. A skipped phase is dashed and its work is not done either.
+  wstg:
+    ad: OWASP WSTG tests
+    rol: Five web tests and their ids; INFO information gathering, ATHN authentication, SESS session management, ATHZ authorization, INPV input validation. Under each row the status and severity of the finding are written, or why it was missed.
+  rapor:
+    ad: Report to the client
+    rol: The only output of the test that reaches the client. It shows the number of findings in the report and the worst one. If reporting is skipped, everything found stays with the tester.
+adimlar:
+  kurulum:
+    baslik: Seven phases, five tests
+    metin: The website and the staff portal of the same company will be tested. On the left are the seven phases of PTES, on the right five WSTG tests. Each finding is found in one phase; the server version during intelligence gathering, the others during vulnerability analysis.
+  tam:
+    baslik: Full methodology
+    metin: All seven phases are done and the five tests on the WSTG list are tried. The report holds 5 findings; post exploitation showed that the SQL injection reaches every staff record, so the worst is Critical.
+  serbest:
+    baslik: Without a list
+    metin: The phases are the same but there is no checklist. The tester drifts toward interesting flaws; nobody thinks of account lockout and cookie flags. 3 findings remain in the report.
+  bilgi:
+    baslik: Skipping intelligence gathering
+    metin: Intelligence gathering is skipped. The server version is not seen and the address of the portal is never found; the three flaws on the portal are not tested. Only 1 finding remains in the report and the worst is Low.
+  sonrasi:
+    baslik: Skipping post exploitation
+    metin: The report again holds 5 findings, but it is not shown how far the SQL injection reaches. The finding is rated High instead of Critical; the client puts it in the same place as the IDOR.
+---

@@ -1,0 +1,84 @@
+---
+baslik: Metodolojiler, PTES ve OWASP
+terim: Sızma testi metodolojisi
+karsilik: Penetration testing methodology
+tanim: Metodoloji, bir sızma testinin hangi sırayla ve hangi testlerle yapılacağını yazan ortak bir çerçevedir. PTES testi yedi aşamaya böler; ön görüşme, bilgi toplama, tehdit modelleme, zafiyet analizi, sömürü, sömürü sonrası ve raporlama. OWASP WSTG ise bir web uygulamasında denenecek testlerin listesidir ve her testin INPV-05 gibi bir kimliği vardır. Metodoloji test edenin aklına gelmeyeni de denemesini sağlar ve iki testin sonucunu karşılaştırılabilir kılar.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: Bir testte tehdit modelleme atlanıyor ve kontrol listesi kullanılmıyor. Beş bulgu var; sunucu sürümü, hesap kilitleme, çerez bayrakları, bordrodaki IDOR ve SQL injection. Hangi bulgular kaçar, raporda kaç bulgu kalır ve en ağırı nedir?
+  adimlar:
+    - Liste olmadığı için sıradan ama gerekli iki test unutulur; hesap kilitleme ve çerez bayrakları kaçar.
+    - Tehdit modelleme olmadan kimin hangi bordroyu görebileceği bilinmez; IDOR denenmez.
+    - Bilgi toplama yapıldığı için sunucu sürümü görülür ve portal bulunur; SQL injection bulunur ve kanıtlanır.
+    - Sömürü sonrası yapıldığı için SQL injection ile bütün çalışan kayıtlarına ulaşılabildiği gösterilir; bulgu Kritik yazılır.
+  cevap: Üç bulgu kaçar. Raporda sunucu sürümü ve SQL injection kalır, 2 bulgu; en ağırı Kritik. Deneyde atlanan aşamayı ve listeyi kendin değiştirip raporun nasıl değiştiğini görebilirsin.
+sorular:
+  - soru: PTES ile OWASP WSTG arasındaki fark nedir?
+    secenekler:
+      - İkisi de aynı şeyin farklı adıdır
+      - PTES yalnız web uygulamaları içindir
+      - PTES testin aşamalarını sıralar; WSTG bir web uygulamasında denenecek testlerin listesidir
+      - WSTG yalnız raporun biçimini anlatır
+    dogru: 2
+    aciklama: PTES bir sızma testinin baştan sona akışını verir. WSTG ise zafiyet analizi ve sömürü aşamalarında bir web uygulamasında neyin deneneceğini kimlikleriyle tek tek yazar.
+  - soru: Hangi aşama atlanırsa test hiç başlamaz?
+    secenekler:
+      - Ön görüşme
+      - Tehdit modelleme
+      - Sömürü sonrası
+      - Raporlama
+    dogru: 0
+    aciklama: Ön görüşmede kapsam belirlenir ve izin imzalanır. İzin olmadan yapılan şey test değil saldırıdır.
+  - soru: Kontrol listesi olmadan çalışan biri en çok hangi testleri unutur?
+    secenekler:
+      - SQL injection gibi bilinen testleri
+      - Hesap kilitleme ve çerez bayrakları gibi sıradan ama gerekli testleri
+      - Sunucu sürümünü
+      - Hiçbirini, deneyimli biri hiçbir şeyi unutmaz
+    dogru: 1
+    aciklama: Test eden kişi ilginç zafiyetlere yönelir. Liste sıkıcı testleri de her seferinde hatırlatır; bu yüzden iki farklı kişinin testi aynı kapsamı kapar.
+  - soru: Sömürü sonrası aşaması rapordaki ağırlığı neden değiştirir?
+    secenekler:
+      - Raporu uzattığı için
+      - Zafiyetle nereye kadar gidilebildiğini gösterir; SQL injection ile bütün çalışan kayıtlarına ulaşıldığı kanıtlanınca bulgu Kritik olur
+      - Yeni zafiyet bulduğu için
+      - Ağırlığı müşteri seçtiği için
+    dogru: 1
+    aciklama: Bir zafiyetin ağırlığı yalnız varlığına değil etkisine de bağlıdır. Etki gösterilmezse bulgu olduğundan hafif yazılır ve düzeltme sırası geriye kayar.
+kaynaklar:
+  - eser: Penetration Testing Execution Standard
+    baslik: PTES Technical Guidelines
+  - eser: OWASP Web Security Testing Guide
+    bolum: WSTG-INPV-05
+    baslik: Testing for SQL Injection
+  - eser: OWASP Web Security Testing Guide
+    bolum: WSTG-ATHZ-04
+    baslik: Testing for Insecure Direct Object References
+cihazlar:
+  ptes:
+    ad: PTES aşamaları
+    rol: Testin yedi aşaması, sırayla. Biten aşamanın dairesi dolar, süren aşama turuncudur. Atlanan aşama kesik çizilir ve onun işi de yapılmaz.
+  wstg:
+    ad: OWASP WSTG testleri
+    rol: Beş web testi ve kimlikleri; INFO bilgi toplama, ATHN kimlik doğrulama, SESS oturum, ATHZ yetkilendirme, INPV girdi doğrulama. Her satırın altında bulgunun durumu ve ağırlığı ya da neden kaçtığı yazar.
+  rapor:
+    ad: Müşteriye giden rapor
+    rol: Testin müşteriye ulaşan tek çıktısı. Rapordaki bulgu sayısını ve en ağır bulguyu gösterir. Raporlama atlanırsa bulunan her şey test edende kalır.
+adimlar:
+  kurulum:
+    baslik: Yedi aşama, beş test
+    metin: Aynı şirketin web sitesi ve çalışan portalı test edilecek. Solda PTES'in yedi aşaması, sağda beş WSTG testi var. Her bulgu bir aşamada bulunur; sunucu sürümü bilgi toplamada, diğerleri zafiyet analizinde.
+  tam:
+    baslik: Tam metodoloji
+    metin: Yedi aşamanın hepsi yapılır ve WSTG listesindeki beş test denenir. Raporda 5 bulgu var; sömürü sonrasında SQL injection ile bütün çalışan kayıtlarına ulaşıldığı gösterildiği için en ağırı Kritik.
+  serbest:
+    baslik: Liste olmadan
+    metin: Aşamalar aynı ama kontrol listesi yok. Test eden kişi ilginç zafiyetlere yönelir; hesap kilitleme ve çerez bayrakları kimsenin aklına gelmez. Raporda 3 bulgu kalır.
+  bilgi:
+    baslik: Bilgi toplama atlanırsa
+    metin: Bilgi toplama atlanır. Sunucu sürümü görülmez ve portalın adresi hiç bulunmaz; portaldaki üç zafiyet test edilmez. Raporda yalnız 1 bulgu kalır ve en ağırı Düşük.
+  sonrasi:
+    baslik: Sömürü sonrası atlanırsa
+    metin: Raporda yine 5 bulgu var, ama SQL injection ile nereye kadar gidilebildiği gösterilmez. Bulgu Kritik yerine Yüksek yazılır; müşteri onu IDOR ile aynı sıraya koyar.
+---
