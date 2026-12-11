@@ -1,0 +1,85 @@
+---
+baslik: Kernel architectures
+terim: Monolithic kernel, microkernel
+karsilik: Monolitik çekirdek, mikroçekirdek
+tanim: The architecture of a kernel is about which space the parts of the operating system run in. In a monolithic kernel the file system, the network stack and the drivers run in kernel space like one program and call each other directly; Linux works this way. In a microkernel they are separate processes in user space and talk through messages that pass through the kernel; MINIX 3 and seL4 work this way. Windows and macOS use hybrid kernels that mix the two, but their file systems and most drivers still live in kernel space.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: A file read makes 2 mode switches in a monolithic kernel and 8 in a microkernel. Where does the difference come from, and why does a microkernel accept the cost?
+  adimlar:
+    - In a monolithic kernel the application enters the kernel once with a system call and leaves once. The file system and the disk driver are in the same space, so there is no switch between them.
+    - In a microkernel the file system and the driver are separate processes. There are four messages, from the application to the file system, from the file system to the driver and back.
+    - Each message enters the kernel and leaves in the target process; four messages make eight switches.
+    - In return the driver has its own address space. If it crashes, only that process dies; the kernel reports it and the restart server restarts it.
+  cevap: The difference comes from messages passing through the kernel. A microkernel gives up speed and gains isolation; a buggy driver does not bring the system down. In the experiment you can change the architecture and the event yourself and compare the numbers.
+sorular:
+  - soru: What happens if a driver in a monolithic kernel writes to an invalid address?
+    secenekler:
+      - Only that driver stops
+      - The whole system is affected; the kernel may panic
+      - Nothing happens
+      - The application restarts
+    dogru: 1
+    aciklama: The driver runs in the same address space as the kernel and in ring 0. Its fault is a fault of the kernel and can corrupt any kernel data.
+  - soru: What is the cost of a microkernel?
+    secenekler:
+      - Drivers that use more memory
+      - More mode switches, since every request passes through the kernel as a message
+      - Drivers cannot be written
+      - Less security
+    dogru: 1
+    aciklama: Every conversation between the parts is a message through the kernel. Mode switches and message copies take time.
+  - soru: Which architecture is Linux?
+    secenekler:
+      - Microkernel
+      - Monolithic; it can load drivers as modules while running
+      - Kernelless
+      - A system that runs only in user space
+    dogru: 1
+    aciklama: Linux is monolithic. Modules are loaded later, but once loaded they run in kernel space with the same power as the rest of the kernel.
+  - soru: How does a microkernel system go on when the disk driver crashes?
+    secenekler:
+      - The computer reboots
+      - The driver is a separate process, so a server in user space restarts it
+      - The disk turns off
+      - The application takes the place of the driver
+    dogru: 1
+    aciklama: The kernel reports the crash. On MINIX 3 the restart server in user space, the reincarnation server, starts a new driver in place of the crashed one and the waiting request goes to it.
+kaynaklar:
+  - eser: Tanenbaum and Bos, Modern Operating Systems, 4th edition
+    bolum: '1.7'
+    baslik: Operating System Structure
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '2.8'
+    baslik: Operating-System Structure
+cihazlar:
+  kullanici:
+    ad: User space
+    rol: The space of processes running in ring 3. In a microkernel the file system, the network stack and the drivers are separate processes here too; if one crashes it cannot touch the others.
+  cekirdek:
+    ad: Kernel space
+    rol: The space of code running in ring 0. Everything running here shares one address space and can reach all memory. In a monolithic kernel all the services are here.
+  oz:
+    ad: Kernel core
+    rol: The part that stays in the kernel in every architecture; the scheduler and memory management. In a microkernel it also carries the messages between processes and, when a driver crashes, reports it to the restart server.
+  surucu:
+    ad: Disk driver
+    rol: The code that manages the disk. In a monolithic kernel it is part of the kernel; in a microkernel it is a separate process. When this driver has a bug, the difference between the two architectures shows.
+adimlar:
+  kurulum:
+    baslik: The same parts
+    metin: An operating system has the application, the file system, the network stack, the drivers and the core of the kernel. Architectures differ in which space these parts run. A monolithic kernel is shown here.
+  monolitik:
+    baslik: Monolithic kernel
+    metin: To read a file the application enters the kernel with a system call. The file system calls the disk driver directly as a function and the result comes back the same way. There are no messages and 2 mode switches in total. Linux works this way.
+  mikro:
+    baslik: Microkernel
+    metin: The same read, this time on a microkernel. The file system and the driver are separate processes in user space and talk with 4 messages. Each message passes through the kernel, so there are 8 mode switches in total.
+  cokme-monolitik:
+    baslik: Crash, monolithic
+    metin: The disk driver has a bug and writes to an invalid address. Since the driver is in kernel space, the fault is a fault of the kernel itself and can corrupt any data of the kernel. On Linux it usually ends in an oops; at worst the kernel panics and the whole system halts. The simulation shows that case.
+  cokme-mikro:
+    baslik: Crash, microkernel
+    metin: On a microkernel the same bug only kills the driver process. The kernel reports it to the restart server in user space, which restarts the driver; the waiting request goes to the new driver and the file is read. The cost is 10 mode switches.
+---

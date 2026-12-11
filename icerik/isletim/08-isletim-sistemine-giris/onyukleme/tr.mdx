@@ -1,0 +1,100 @@
+---
+baslik: Önyükleme
+terim: Önyükleme
+karsilik: Boot process
+tanim: Önyükleme, güç düğmesine basıldığı andan giriş ekranına kadar geçen zincirdir. İşlemci önce anakarttaki yazılımı, bugün UEFI'yi çalıştırır. UEFI donanımı sınar ve diskteki önyükleyiciyi çalıştırır; önyükleyici çekirdeği belleğe alır, çekirdek de ilk kullanıcı sürecini başlatır. Her aşama bir sonrakini yükleyip ona devreder. Güvenli Önyükleme açıksa UEFI önyükleyicinin, önyükleyici de çekirdeğin imzasını denetler.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir saldırgan diskteki GRUB dosyasını kendi koduyla değiştiriyor. Güvenli Önyükleme kapalıyken ve açıkken ne olur ve bu saldırı neden işletim sistemi açıldıktan sonra fark edilmesi zor bir saldırıdır?
+  adimlar:
+    - UEFI açılışta EFI bölümündeki önyükleyiciyi bulup çalıştırır.
+    - Güvenli Önyükleme kapalıysa UEFI imzaya bakmaz; değiştirilmiş önyükleyici çalışır ve çekirdeği yüklerken onu değiştirebilir.
+    - Saldırganın kodu çekirdekten önce çalıştığı için çekirdeğin bütün denetimleri ondan sonra kurulur; virüs tarayıcı bile değiştirilmiş çekirdeğin gösterdiğini görür.
+    - Güvenli Önyükleme açıksa UEFI önyükleyicinin imzasını, kayıtlı anahtarlarla denetler. Değiştirilmiş dosyanın imzası tutmaz ve çalıştırılmaz.
+  cevap: Kapalıyken sistem olağan görünerek açılır ama saldırgan çekirdekten önce çalışmıştır. Açıkken açılış imza hatasıyla durur. Deneyde Güvenli Önyüklemeyi ve önyükleyiciyi kendin değiştirip dört sonucu da görebilirsin.
+sorular:
+  - soru: Güç verilince işlemcinin çalıştırdığı ilk kod hangisidir?
+    secenekler:
+      - Çekirdek
+      - Anakarttaki yazılım, yani UEFI
+      - systemd
+      - GRUB
+    dogru: 1
+    aciklama: İşlemci anakarttaki flaş bellekte duran yazılımın ilk komutundan başlar. Diskteki hiçbir şey henüz okunmamıştır.
+  - soru: Linux'ta PID 1 olan süreç hangisidir?
+    secenekler:
+      - Çekirdek
+      - GRUB
+      - init, bugün çoğunlukla systemd
+      - Giriş ekranı
+    dogru: 2
+    aciklama: Çekirdek ilk kullanıcı sürecini başlatır ve bu süreç 1 numarayı alır. Öteki bütün süreçler onun soyundan gelir.
+  - soru: Güvenli Önyükleme açıkken değiştirilmiş bir önyükleyiciye ne olur?
+    secenekler:
+      - Çalışır ama yavaşlar
+      - İmzası tutmadığı için çalıştırılmaz ve açılış durur
+      - Kendini otomatik onarır
+      - Çekirdek onu sonradan siler
+    dogru: 1
+    aciklama: UEFI önyükleyiciyi çalıştırmadan önce imzasını kayıtlı anahtarlarla denetler. Bir bayt bile değişse imza tutmaz.
+  - soru: initramfs ne işe yarar?
+    secenekler:
+      - Giriş ekranını çizer
+      - Çekirdeğin gerçek kök dosya sistemini bağlayabilmesi için gereken sürücüleri ve araçları geçici olarak sağlar
+      - BIOS ayarlarını saklar
+      - Parolaları tutar
+    dogru: 1
+    aciklama: Kök dosya sistemi şifreli ya da özel bir diskte olabilir. initramfs belleğe açılan küçük bir dosya sistemidir; onu bağlayacak araçları taşır.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '2.9.2'
+    baslik: System Boot
+  - eser: UEFI Specification
+    bolum: '32'
+    baslik: Secure Boot and Driver Signing
+cihazlar:
+  uefi:
+    ad: UEFI
+    rol: Anakarttaki yazılım. Güç verilince ilk o çalışır, donanımı sınar ve tanır, sonra EFI bölümündeki önyükleyiciyi bulup çalıştırır. Güvenli Önyükleme açıksa önce önyükleyicinin imzasını denetler.
+  onyukleyici:
+    ad: Önyükleyici
+    rol: Linux'ta çoğunlukla GRUB. grub.cfg dosyasındaki girdiyi seçer, çekirdeği ve initramfs'i belleğe alır ve çekirdeğe devreder. Güvenli Önyükleme açıksa çekirdeğin imzasını denetler.
+  cekirdek:
+    ad: Çekirdek
+    rol: vmlinuz dosyasıdır. Belleği, kesmeleri ve aygıtları kurar, initramfs yardımıyla kök dosya sistemini bağlar ve ilk kullanıcı sürecini başlatır.
+  init:
+    ad: init
+    rol: Çekirdeğin başlattığı ilk kullanıcı süreci, PID 1. Bugün çoğunlukla systemd'dir. Servisleri sırayla açar ve en son giriş ekranını başlatır.
+  guvenli:
+    ad: Güvenli Önyükleme
+    rol: UEFI'nin bir özelliği. Açıkken UEFI önyükleyiciyi, önyükleyici de çekirdeği çalıştırmadan önce imzasını kayıtlı anahtarlarla denetler; imzası tutmayan kod çalışmaz. Denetim çekirdekte biter; initramfs ve systemd bu zincirin dışındadır. Gerçek bilgisayarlarda UEFI önce Microsoft'un imzaladığı küçük bir ara yükleyiciyi, shim'i denetler; shim de dağıtımın imzaladığı GRUB'u denetler. Kapalıyken denetim yapılmaz.
+adimlar:
+  kurulum:
+    baslik: Zincir
+    metin: Bilgisayar kapalı. Açılış altı aşamalı bir zincirdir; her aşama bir sonrakini yükler ve ona devreder. Güvenli Önyükleme açık ve diskte UEFI'nin güvendiği bir anahtarla imzalanmış önyükleyici var.
+  guc:
+    baslik: Güç
+    metin: Güç düğmesine basılır. İşlemci sabit bir adresten, reset vektöründen başlar; orada anakarttaki yazılımın ilk komutu vardır.
+  uefi:
+    baslik: UEFI
+    metin: UEFI belleği ve aygıtları sınar; buna POST denir. Sonra EFI bölümündeki önyükleyiciyi bulur. Güvenli Önyükleme açık olduğu için önce imzasını denetler; imza geçerlidir.
+  onyukleyici:
+    baslik: Önyükleyici
+    metin: GRUB çalışır, grub.cfg'deki ilk girdiyi seçer. Çekirdeğin imzasını denetler, sonra çekirdeği ve initramfs'i belleğe alıp çekirdeğe devreder.
+  cekirdek:
+    baslik: Çekirdek
+    metin: Çekirdek belleği, kesmeleri ve aygıtları kurar. initramfs içindeki araçlarla gerçek kök dosya sistemini bağlar.
+  init:
+    baslik: init
+    metin: Çekirdek ilk kullanıcı sürecini başlatır; systemd PID 1 olur. Servisleri sırayla açar. Bundan sonraki her süreç onun soyundan gelir.
+  giris:
+    baslik: Giriş
+    metin: systemd giriş ekranını başlatır. Zincirin bütün aşamaları bitti ve sistem kullanıma hazır.
+  imza:
+    baslik: İmza geçersiz
+    metin: Bir saldırgan diskteki önyükleyiciyi değiştirmiş. Güvenli Önyükleme açık; UEFI imzayı denetler ve tutmadığını görür. Önyükleyici çalıştırılmaz ve açılış durur.
+  kapali:
+    baslik: Güvenli Önyükleme kapalı
+    metin: Aynı değiştirilmiş önyükleyici, bu kez Güvenli Önyükleme kapalı. İmzaya bakılmaz ve önyükleyici çalışır. Ekranda her şey olağan görünür ama saldırganın kodu çekirdekten önce çalışmıştır.
+---

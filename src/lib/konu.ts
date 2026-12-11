@@ -293,6 +293,54 @@ export interface StandartTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Uygulamaların donanıma işletim sistemi üzerinden ulaştığını anlatan konu; adımlar ve deney src/lib/isletim.ts
+// benzetiminden gelir.
+export interface IsletimTopic extends BaseTopic {
+  readonly kind: 'isletim';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// İşlemcinin çekirdek ve kullanıcı kipini halkalar üzerinde anlatan konu; adımlar ve deney src/lib/kip.ts
+// benzetiminden gelir.
+export interface KipTopic extends BaseTopic {
+  readonly kind: 'kip';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Aygıtların kesmelerini ve yoklamayı anlatan konu; adımlar ve deney src/lib/kesme.ts
+// benzetiminden gelir.
+export interface KesmeTopic extends BaseTopic {
+  readonly kind: 'kesme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Programın çekirdekten sistem çağrısıyla iş istemesini anlatan konu; adımlar ve deney src/lib/cagri.ts
+// benzetiminden gelir.
+export interface CagriTopic extends BaseTopic {
+  readonly kind: 'cagri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Monolitik çekirdek ile mikroçekirdeği karşılaştıran konu; adımlar ve deney src/lib/mimari.ts
+// benzetiminden gelir.
+export interface MimariTopic extends BaseTopic {
+  readonly kind: 'mimari';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Güç düğmesinden giriş ekranına açılış zincirini ve Güvenli Önyüklemeyi anlatan konu; adımlar ve deney
+// src/lib/onyukleme.ts benzetiminden gelir.
+export interface OnyuklemeTopic extends BaseTopic {
+  readonly kind: 'onyukleme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -326,6 +374,12 @@ export type NetworkTopic =
   | KimlikTopic
   | ErisimTopic
   | ParolaTopic
-  | StandartTopic;
+  | StandartTopic
+  | IsletimTopic
+  | KipTopic
+  | KesmeTopic
+  | CagriTopic
+  | MimariTopic
+  | OnyuklemeTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

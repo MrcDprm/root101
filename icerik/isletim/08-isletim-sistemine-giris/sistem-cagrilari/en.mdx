@@ -1,0 +1,101 @@
+---
+baslik: System calls
+terim: System call
+karsilik: Sistem çağrısı
+tanim: A system call is how a program asks the kernel to do work. Opening a file, writing to the screen, receiving data from the network or starting a new process is the job of the kernel. The program puts the number of the call and its arguments in registers and runs the syscall instruction. The CPU switches to kernel mode, the kernel checks the request, does the work and returns the result to the program in a register again.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A program run by a regular user tries to open /etc/shadow and open returns -1. What did the kernel do, and where does the program learn the reason for the error?
+  adimlar:
+    - The open function of glibc uses the openat system call; libc puts 257 in rax and runs syscall.
+    - The kernel runs sys_openat from row 257 of the table.
+    - The function first checks that the file exists, then whether uid 1000 has read access. The file can be read only by root.
+    - With no access, the function puts the negative error code, -13, in rax and returns with sysret.
+    - libc sees the value is negative, sets errno to 13, which is EACCES, and returns -1 to the program.
+  cevap: The kernel did not open the file and returned a permission error. The program learns the reason from errno, here EACCES. In the experiment you can change the call and the user yourself and see the other error codes.
+sorular:
+  - soru: In which register does the number of a system call go to the kernel?
+    secenekler:
+      - rdi
+      - rax
+      - rsp
+      - rip
+    dogru: 1
+    aciklama: On Linux x86-64 the number is in rax; the arguments go in rdi, rsi and rdx. The kernel puts the result in rax as well.
+  - soru: open returned -1 and errno is EACCES. What does that mean?
+    secenekler:
+      - The file does not exist
+      - The program has no permission to open the file
+      - The descriptor is closed
+      - The disk is full
+    dogru: 1
+    aciklama: EACCES is a permission error. A missing file would return ENOENT and a closed descriptor EBADF.
+  - soru: Why can a program not jump straight into a kernel function?
+    secenekler:
+      - Kernel functions live on the disk
+      - Kernel memory is closed in user mode; the kernel is entered only through syscall, at the entry point the kernel chose
+      - Jumping is slow
+      - The compiler does not allow it
+    dogru: 1
+    aciklama: syscall changes the mode but always takes the CPU to the same entry point. The kernel checks the call there; the program cannot skip the checks.
+  - soru: Which of these can a program do without a system call?
+    secenekler:
+      - Reading a file
+      - Adding two numbers
+      - Writing to the screen
+      - Receiving a packet from the network
+    dogru: 1
+    aciklama: Adding is an ordinary instruction the CPU runs in user mode. Files, the screen and the network are device work and are asked of the kernel.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '2.3'
+    baslik: System Calls
+  - eser: Michael Kerrisk, The Linux Programming Interface
+    bolum: '3.1'
+    baslik: System Calls
+cihazlar:
+  program:
+    ad: Program
+    rol: Runs in user mode. For work such as a file, the screen or the network it calls a function in libc, and libc turns it into a system call. It learns the result from the return value and, on an error, from errno.
+  yazmaclar:
+    ad: Registers
+    rol: The carrier between the program and the kernel. rax takes the number of the call and brings the result back; rdi, rsi and rdx carry the arguments.
+  tanitici:
+    ad: Open descriptors
+    rol: The numbers of the files the process has opened. 0 is input, 1 output and 2 error output. A newly opened file gets the first free number; if a number that is not open is used, the kernel returns EBADF.
+  tablo:
+    ad: System call table
+    rol: Lives inside the kernel and points to a function for every number. On Linux x86-64 read is 0, write 1, getpid 39 and openat 257.
+  islev:
+    ad: Kernel function
+    rol: The function that carries out the call. It first checks the arguments and the permissions; if one fails it returns a negative error code without doing the work.
+adimlar:
+  kurulum:
+    baslik: The request
+    metin: The program wants to write merhaba to the terminal. Writing to the screen is device work and the kernel manages the devices. The program cannot do it itself and asks the kernel with a system call.
+  cagri:
+    baslik: libc call
+    metin: The program calls the write function in libc. It wants to write the 7 bytes of the word merhaba to descriptor 1, the terminal. This is an ordinary function call and the CPU is still in user mode.
+  yazmaclar:
+    baslik: Registers
+    metin: libc puts 1, the number of write, in rax. The arguments go in rdi, rsi and rdx in turn; the descriptor, the address of the text and the length 7.
+  gecis:
+    baslik: syscall
+    metin: libc runs the syscall instruction. The CPU switches to kernel mode and jumps to the entry point the kernel set at boot. The program cannot choose where it goes.
+  tablo:
+    baslik: Table
+    metin: The kernel looks at the number in rax and runs sys_write from row 1 of the system call table.
+  denetim:
+    baslik: Checks and work
+    metin: sys_write checks that the descriptor is open and that the buffer is in the own memory of the program. Both hold; the 7 bytes are written to the terminal and 7 is put in rax.
+  donus:
+    baslik: sysret
+    metin: sysret returns to user mode. The program gets 7 from write; that is the number of bytes written.
+  hata:
+    baslik: Permission error
+    metin: This time the program wants to open /etc/shadow. The open function of glibc uses openat, call number 257. The file exists but a regular user has no read access. The kernel puts -13 in rax; libc sets errno to EACCES and returns -1 to the program.
+  root:
+    baslik: root
+    metin: root makes the same call. The permission check passes for root; the kernel opens the file and returns 3 to the program as the new descriptor. The call is the same; the identity of the caller decides the result.
+---

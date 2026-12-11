@@ -1,0 +1,97 @@
+---
+baslik: Interrupts
+terim: Interrupt
+karsilik: Kesme
+tanim: An interrupt is a signal a device sends to tell the CPU about an event. The CPU finishes the current instruction, saves where the program was on the stack and runs the handler assigned to this interrupt in the interrupt vector table. When the handler is done, the program resumes where it was. The alternative is polling; the CPU asks the device at regular intervals whether there is an event.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A student writes a loop that polls the keyboard every millisecond. The person presses five keys a second. How many polls a second are wasted and how does an interrupt avoid the waste?
+  adimlar:
+    - The loop asks 1000 times a second; there are 5 key presses a second.
+    - 5 of the 1000 polls find a key and 995 are wasted.
+    - With an interrupt the CPU never asks; when a key is pressed the keyboard controller sends a signal on line IRQ 1.
+    - The CPU runs the handler in row 33 of the interrupt vector table only at that moment.
+  cevap: 995 polls a second are wasted. With interrupts the CPU works only when there is an event and gives the rest of its time to programs. In the experiment you can change the device and the method yourself and compare the numbers.
+sorular:
+  - soru: When an interrupt arrives, where does the CPU save the point where the program was?
+    secenekler:
+      - On the disk
+      - On the stack
+      - In the interrupt vector table
+      - In the buffer of the device
+    dogru: 1
+    aciklama: The CPU pushes the stack address of the program, the flags, the code segment and the return address on the kernel stack. iretq loads them back and the program resumes where it was.
+  - soru: How does the CPU find which handler to run?
+    secenekler:
+      - It searches the disk by the name of the device
+      - It looks up the number of the interrupt in the interrupt vector table
+      - It asks the running program
+      - It tries every handler in turn
+    dogru: 1
+    aciklama: Every interrupt has a vector number. That row of the table holds the address of the handler.
+  - soru: What would happen if the timer interrupt were turned off?
+    secenekler:
+      - The clock would run backwards
+      - The operating system could not take the CPU back from a program
+      - The keyboard would stop working
+      - The disk would read faster
+    dogru: 1
+    aciklama: The timer interrupt gives the kernel the floor at regular intervals; that is how it stops a program whose time is up and picks another. Without it a program would keep the CPU until it gave it up by itself.
+  - soru: When can polling be better than interrupts?
+    secenekler:
+      - When events are very rare
+      - When events are very frequent, for example under very heavy network traffic
+      - Never
+      - Only for the keyboard
+    dogru: 1
+    aciklama: If events come very often, saving and returning for each one floods the CPU. That is why Linux polls the card for a while under heavy network traffic.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '1.2.1'
+    baslik: Interrupts
+  - eser: Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 3A
+    bolum: '6.12'
+    baslik: Exception and Interrupt Handling
+cihazlar:
+  aygitlar:
+    ad: Devices
+    rol: The keyboard, the network card, the disk and the timer. Each is wired to the CPU by an interrupt line and sends a signal on that line when an event happens. The lines are numbered and called IRQs.
+  islemci:
+    ad: CPU
+    rol: After every instruction it checks whether an interrupt is pending. If one is, it finishes the current instruction, saves where the program was and jumps to the handler. The dot on the line is the interrupt signal.
+  tablo:
+    ad: Interrupt vector table
+    rol: Holds the address of a handler for every interrupt number. The kernel fills it in at boot; on x86 it is called the IDT. In the classic 8259 layout IRQ n becomes vector 32 + n.
+  yigin:
+    ad: Stack
+    rol: If an interrupt arrives while the program is in user mode, the CPU switches to the kernel stack and pushes the stack segment of the program, its stack address, the flags, the code segment and the return address here, in that order. The return address, pushed last, is on top. When the handler is done, iretq takes these five values back and the program resumes where it was.
+  isleyici:
+    ad: Interrupt handler
+    rol: A short piece of kernel code assigned to this interrupt. It takes the data from the device, wakes the waiting process and reports the end of the interrupt.
+adimlar:
+  kurulum:
+    baslik: Program and devices
+    metin: A program is running. The keyboard, the network card, the disk and the timer may report an event at any moment. The CPU can learn about it in two ways; polling and interrupts.
+  yoklama:
+    baslik: Polling
+    metin: Every millisecond the CPU asks the keyboard whether a key was pressed. Five keys are pressed a second; 995 of a thousand polls are wasted and the program cannot run meanwhile.
+  kesme:
+    baslik: Interrupt request
+    metin: This time the CPU does not ask. When a key is pressed the keyboard sends a signal on line IRQ 1. The CPU finishes the current instruction and accepts the interrupt.
+  kaydet:
+    baslik: Saving the place
+    metin: Since the program is in user mode, the CPU switches to the kernel stack. There it saves the stack segment and stack address of the program, the flags, the code segment and the return address, in that order. That way the program can resume where it was, with its own stack, when the interrupt is over.
+  tablo:
+    baslik: Vector table
+    metin: In the classic 8259 layout IRQ 1 is vector 33. The CPU looks at row 33 of the interrupt vector table and takes the address of the keyboard handler written there.
+  isleyici:
+    baslik: Handler
+    metin: The CPU jumps to the handler. The handler reads the code of the pressed key from the keyboard controller and reports the end of the interrupt.
+  donus:
+    baslik: Return
+    metin: iretq loads the five values back from the stack and the stack is empty again. The program resumes from the instruction where it stopped as if nothing had happened.
+  zamanlayici:
+    baslik: Timer
+    metin: On Linux the timer sends an interrupt on line IRQ 0 250 times a second. The handler moves the clock on and has another program picked in place of one whose time is up. Programs share the CPU thanks to this interrupt.
+---

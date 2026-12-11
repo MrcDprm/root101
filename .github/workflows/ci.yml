@@ -34,7 +34,8 @@ jobs:
   e2e:
     name: e2e testleri
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Her konu iki görünümde adım adım oynatılır; 620 test yaklaşık 32 dakika sürer.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

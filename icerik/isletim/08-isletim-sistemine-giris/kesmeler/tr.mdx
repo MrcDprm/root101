@@ -1,0 +1,97 @@
+---
+baslik: Kesmeler
+terim: Kesme
+karsilik: Interrupt
+tanim: Kesme, bir aygıtın işlemciye bir olayı bildirmek için gönderdiği sinyaldir. İşlemci o anki komutu bitirir, programın nerede kaldığını yığına kaydeder ve kesme vektör tablosunda bu kesmeye ayrılmış işleyiciyi çalıştırır. İşleyici bitince program kaldığı yerden sürer. Kesmenin alternatifi yoklamadır; işlemci aygıta belli aralıklarla olay var mı diye sorar.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir öğrenci klavyeyi milisaniyede bir yoklayan bir döngü yazıyor. Kişi saniyede beş tuşa basıyor. Saniyede kaç soru boşa gider ve kesme bu israfı nasıl önler?
+  adimlar:
+    - Döngü saniyede 1000 kez sorar; tuş basılan anlar saniyede 5 tanedir.
+    - 1000 sorudan 5'i bir tuş bulur, 995'i boşa gider.
+    - Kesmede işlemci hiç sormaz; tuş basılınca klavye denetleyicisi IRQ 1 hattından sinyal gönderir.
+    - İşlemci kesme vektör tablosunun 33 numaralı satırındaki işleyiciyi yalnız o anda çalıştırır.
+  cevap: Saniyede 995 soru boşa gider. Kesmede işlemci yalnız olay olduğunda çalışır ve kalan zamanı programlara verir. Deneyde aygıtı ve yolu kendin değiştirip sayıları karşılaştırabilirsin.
+sorular:
+  - soru: Kesme gelince işlemci programın kaldığı yeri nereye kaydeder?
+    secenekler:
+      - Diske
+      - Yığına
+      - Kesme vektör tablosuna
+      - Aygıtın tamponuna
+    dogru: 1
+    aciklama: İşlemci çekirdek yığınına programın yığın adresini, bayrakları, kod kesimini ve dönüş adresini koyar. iretq bunları geri yükler ve program kaldığı yerden sürer.
+  - soru: İşlemci hangi işleyiciyi çalıştıracağını nasıl bulur?
+    secenekler:
+      - Aygıtın adına göre diski arar
+      - Kesme vektör tablosunda kesmenin numarasına bakar
+      - Çalışan programa sorar
+      - Her işleyiciyi sırayla dener
+    dogru: 1
+    aciklama: Her kesmenin bir vektör numarası vardır. Tablonun o satırı işleyicinin adresini tutar.
+  - soru: Zamanlayıcı kesmesi kapalı olsaydı ne olurdu?
+    secenekler:
+      - Saat geri giderdi
+      - İşletim sistemi işlemciyi bir programdan geri alamazdı
+      - Klavye çalışmazdı
+      - Disk daha hızlı okurdu
+    dogru: 1
+    aciklama: Zamanlayıcı kesmesi çekirdeğe düzenli aralıklarla söz hakkı verir; süresi dolan programı durdurup başkasını seçen budur. Kesme olmasa program işlemciyi kendisi bırakana kadar elinde tutardı.
+  - soru: Yoklama hangi durumda kesmeden daha iyi olabilir?
+    secenekler:
+      - Olaylar çok seyrek olduğunda
+      - Olaylar çok sık olduğunda, örneğin çok yoğun ağ trafiğinde
+      - Hiçbir durumda
+      - Yalnız klavyede
+    dogru: 1
+    aciklama: Olaylar çok sık gelirse her olay için kaydetme ve dönüş yapmak işlemciyi boğar. Linux bu yüzden yoğun ağ trafiğinde kartı bir süre yoklar.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '1.2.1'
+    baslik: Interrupts
+  - eser: Intel 64 and IA-32 Architectures Software Developer's Manual, Cilt 3A
+    bolum: '6.12'
+    baslik: Exception and Interrupt Handling
+cihazlar:
+  aygitlar:
+    ad: Aygıtlar
+    rol: Klavye, ağ kartı, disk ve zamanlayıcı. Her biri işlemciye bir kesme hattıyla bağlıdır ve olay olunca o hattan sinyal gönderir. Hatların numarası IRQ diye anılır.
+  islemci:
+    ad: İşlemci
+    rol: Her komuttan sonra bekleyen bir kesme var mı diye bakar. Varsa o anki komutu bitirir, programın yerini kaydeder ve işleyiciye atlar. Çizgideki nokta kesme sinyalidir.
+  tablo:
+    ad: Kesme vektör tablosu
+    rol: Her kesme numarası için bir işleyicinin adresini tutar. Çekirdek bu tabloyu açılışta doldurur; x86 bu tabloya IDT der. Klasik 8259 düzeninde IRQ n, vektör 32 + n olur.
+  yigin:
+    ad: Yığın
+    rol: Program kullanıcı kipindeyken kesme gelirse işlemci çekirdek yığınına geçer ve sırayla programın yığın kesimini, yığın adresini, bayrakları, kod kesimini ve dönüş adresini buraya koyar. En son konan dönüş adresi en üsttedir. İşleyici bitince iretq bu beş değeri geri alır ve program kaldığı yerden sürer.
+  isleyici:
+    ad: Kesme işleyicisi
+    rol: Çekirdeğin bu kesmeye ayırdığı kısa koddur. Aygıttaki veriyi alır, bekleyen süreci uyandırır ve kesmenin bittiğini bildirir.
+adimlar:
+  kurulum:
+    baslik: Program ve aygıtlar
+    metin: Bir program çalışıyor. Klavye, ağ kartı, disk ve zamanlayıcı her an bir olay bildirebilir. İşlemcinin bunu öğrenmesinin iki yolu vardır; yoklama ve kesme.
+  yoklama:
+    baslik: Yoklama
+    metin: İşlemci klavyeye milisaniyede bir tuş var mı diye sorar. Saniyede beş tuşa basılır; bin sorudan 995'i boşa gider ve bu sırada program çalışamaz.
+  kesme:
+    baslik: Kesme isteği
+    metin: Bu kez işlemci sormaz. Tuşa basılınca klavye IRQ 1 hattından sinyal gönderir. İşlemci o anki komutu bitirir ve kesmeyi kabul eder.
+  kaydet:
+    baslik: Yeri kaydetme
+    metin: Program kullanıcı kipinde olduğu için işlemci çekirdek yığınına geçer. Oraya sırayla programın yığın kesimini ve yığın adresini, bayrakları, kod kesimini ve dönüş adresini kaydeder. Program böylece kesme bitince kaldığı yerden ve kendi yığınıyla sürebilir.
+  tablo:
+    baslik: Vektör tablosu
+    metin: IRQ 1, klasik 8259 düzeninde 33 numaralı vektördür. İşlemci kesme vektör tablosunun 33. satırına bakar ve orada yazan klavye işleyicisinin adresini alır.
+  isleyici:
+    baslik: İşleyici
+    metin: İşlemci işleyiciye atlar. İşleyici basılan tuşun kodunu klavye denetleyicisinden okur ve kesmenin bittiğini bildirir.
+  donus:
+    baslik: Dönüş
+    metin: iretq yığındaki beş değeri geri yükler ve yığın boşalır. Program hiçbir şey olmamış gibi kaldığı komuttan sürer.
+  zamanlayici:
+    baslik: Zamanlayıcı
+    metin: Zamanlayıcı Linux'ta saniyede 250 kez IRQ 0 hattından kesme gönderir. İşleyici saati ilerletir ve süresi dolan programın yerine başkasını seçtirir. Programlar işlemciyi bu kesme sayesinde paylaşır.
+---
