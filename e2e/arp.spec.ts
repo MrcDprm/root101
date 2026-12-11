@@ -4194,3 +4194,58 @@ test.describe('Pasif keşif', () => {
     await expect(scene).toContainText('Yeni satır yok');
   });
 });
+
+test.describe('DNS keşfi', () => {
+  test('beş adım: açık ve kapalı aktarım, sözlük ve joker; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'dns-kesfi');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dns-kesfi-${i + 1}.png` });
+      if (i === 1) {
+        await expect(scene).toContainText('12 kayıt');
+        await expect(scene).toContainText('İç adres sızdı');
+      }
+      if (i === 2) await expect(scene).toContainText('Aktarım reddedildi');
+      if (i === 3) {
+        await expect(scene).toContainText('NXDOMAIN');
+        await expect(scene).toContainText('Bulunan 5 / 7');
+      }
+      if (i === 4) {
+        await expect(scene).toContainText('203.0.113.99 joker');
+        await expect(scene).toContainText('Sahte 1');
+      }
+    }
+    await openTab(page, 'Yöntem ve ad sunucusu');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yöntem ve ad sunucusu' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['0 ad, 0 sahte, 1 sorgu', '7 ad, 0 sahte, 1 sorgu', '0 ad, 0 sahte, 1 sorgu']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['4 ad, 0 sahte, 0 sorgu', '4 ad, 0 sahte, 0 sorgu', '4 ad, 0 sahte, 0 sorgu']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="bolge"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Bölge');
+    await noViolations(page);
+  });
+
+  test('deney: sertifika kayıtları ad sunucusuna sorgu göndermez', async ({ page }) => {
+    await openTopic(page, 'dns-kesfi');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="sonuc"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Yöntem' }).getByRole('radio', { name: 'Sertifika kayıtları', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Bulunan 4 ad, sahte 0; ad sunucusuna 0 sorgu.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.sahne')).toContainText('ns1 sorgu yok');
+    await expect(page.locator('.aciklama p')).toContainText('Ad sunucusuna hiç sorgu gitmez.');
+  });
+});

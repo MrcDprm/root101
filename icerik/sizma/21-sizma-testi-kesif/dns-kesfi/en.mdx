@@ -1,0 +1,83 @@
+---
+baslik: DNS reconnaissance
+terim: DNS enumeration
+karsilik: DNS keşfi
+tanim: DNS enumeration is finding the names under a domain and their addresses. There are three ways. A zone transfer, AXFR, asks the name server for the whole zone; the server should allow this only to its own secondary server. Wordlist guessing asks for common names one by one and cannot find what is not on the list. Certificate logs are passive; no query goes to the name server, but only names with a certificate show. If the zone has a wildcard record, names that do not exist return an answer too and fake results appear.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: The zone has seven names; www, mail, vpn, portal, test, intranet and yedek-db. The wordlist holds www, mail, vpn, portal, test and dev; the certificate logs show www, vpn, portal and test. AXFR is closed and there is no wildcard record. How many names does each of the two methods find and how many queries does each send to the name server?
+  adimlar:
+    - Each of the six names in the wordlist is one query; 6 queries go out.
+    - Of these, www, mail, vpn, portal and test are in the zone and return an address; 5 names. The name dev is not in the zone and returns NXDOMAIN.
+    - Certificate logs are passive; 0 queries go to the name server and 4 names are found. The name mail has no certificate, so it does not show.
+    - The names intranet and yedek-db are neither in the wordlist nor in the certificate logs; both methods miss them.
+  cevap: The wordlist finds 5 names with 6 queries, the certificate logs find 4 names without sending any query. Both miss intranet and yedek-db. In the experiment you can change the method and the setting of the name server yourself and compare the results.
+sorular:
+  - soru: Why is a zone transfer open to everyone dangerous?
+    secenekler:
+      - Because it slows the name server down
+      - It gives the whole zone in one query, internal addresses and forgotten servers included
+      - Because it makes certificates invalid
+      - Because it only gives the name www
+    dogru: 1
+    aciklama: AXFR is meant for the secondary name server to copy the zone. If it is open, names that are on no wordlist, such as intranet and yedek-db, come along too and the internal address leaks out.
+  - soru: Why can a name in the zone not be found by wordlist guessing?
+    secenekler:
+      - The name server refuses queries that come from a wordlist
+      - The name is not on the wordlist; the wordlist only asks for the names in it
+      - Because the queries are encrypted
+      - Because the name does not resolve to an IP address
+    dogru: 1
+    aciklama: The bigger the wordlist, the more names are found, but names specific to a company, such as yedek-db, are on few wordlists.
+  - soru: With a wildcard record in the zone, the name dev from the wordlist returns 203.0.113.99. What does this mean?
+    secenekler:
+      - There is a server called dev
+      - The name server is broken
+      - The result may be fake; the wildcard record resolves every missing name to the same address
+      - The zone transfer is open
+    dogru: 2
+    aciklama: The wildcard record *.ornek.example answers for every name that is not in the zone. A random name is asked first; if it returns an address too, wordlist names that return that same address may be fake. Real names return their own addresses.
+  - soru: Which method sends no query at all to the name server?
+    secenekler:
+      - Zone transfer
+      - Wordlist guessing
+      - Reverse DNS lookup
+      - Certificate logs
+    dogru: 3
+    aciklama: Certificate logs sit on the servers of third parties. Even a refused zone transfer reaches the name server; if query logging is on, it shows there.
+kaynaklar:
+  - eser: RFC 5936
+    baslik: DNS Zone Transfer Protocol, AXFR
+  - eser: RFC 4592
+    baslik: The Role of Wildcards in the Domain Name System
+  - eser: OWASP Web Security Testing Guide
+    bolum: WSTG-INFO-04
+    baslik: Enumerate Applications on Webserver
+cihazlar:
+  sorgular:
+    ad: Queries and answers
+    rol: Everything the tester asks and the answer that comes back. AXFR asks for the whole zone, an A query for the address of one name, a CT query for certificate logs. NXDOMAIN says the name does not exist, REFUSED that the transfer was refused.
+  bolge:
+    ad: Zone
+    rol: The seven names in the zone ornek.example. A found name fills green; when the test ends the missed ones are dashed. The counter on top counts the queries sent to the name server.
+  sonuc:
+    ad: Result
+    rol: The number of names found, fake results produced by the wildcard record, an internal address leak if any and the number of queries sent to the name server.
+adimlar:
+  kurulum:
+    baslik: Zone and methods
+    metin: The zone ornek.example holds seven names, one of them an internal address. The tester will look for them by zone transfer, wordlist guessing or certificate logs. The setting of the name server changes the result.
+  axfr-acik:
+    baslik: Open zone transfer
+    metin: The name server has left transfers open to everyone. One query brings 12 records and all seven names are found. Among them is intranet; the internal address 10.0.0.5 leaks out.
+  axfr-kapali:
+    baslik: Closed zone transfer
+    metin: The same query, but the name server allows transfers only to its own secondary. The answer is REFUSED; no name comes back. The query still reached the name server; if query logging is on, it shows there.
+  sozluk:
+    baslik: Wordlist guessing
+    metin: The six names in the wordlist are asked one by one. Five are in the zone and return an address; dev gets NXDOMAIN. The names intranet and yedek-db are not on the list, so they are missed. 6 queries go to the name server.
+  joker:
+    baslik: Wildcard record
+    metin: The same wordlist, but the zone has a wildcard record. The name dev returns 203.0.113.99 too; this is a fake result. Asking for a random name first reveals the wildcard record.
+---

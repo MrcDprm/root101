@@ -373,6 +373,14 @@ export interface PasifTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bölge aktarımı, sözlükle deneme ve sertifika kayıtlarıyla DNS keşfini karşılaştıran konu; adımlar ve deney
+// src/lib/dnskesif.ts benzetiminden gelir.
+export interface DnsKesifTopic extends BaseTopic {
+  readonly kind: 'dnskesif';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -416,6 +424,7 @@ export type NetworkTopic =
   | SizmaTopic
   | KapsamTopic
   | MetodolojiTopic
-  | PasifTopic;
+  | PasifTopic
+  | DnsKesifTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
