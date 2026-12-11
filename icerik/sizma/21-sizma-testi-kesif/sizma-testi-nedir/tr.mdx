@@ -1,0 +1,88 @@
+---
+baslik: Sızma testi nedir
+terim: Sızma testi
+karsilik: Penetration test
+tanim: Sızma testi, sistemin sahibinin yazılı izniyle yapılan ve gerçek bir saldırganın yöntemlerini taklit eden bir denetimdir. Amaç zafiyetleri bulmak, sömürülebildiklerini kanıtlamak ve düzeltme önerileriyle raporlamaktır. Zafiyet taramasından farkı her bulgunun elle denenip kanıtlanmasıdır; tarama hızlıdır ama mantık hatalarını göremez ve yanlış alarm üretebilir. Test edene verilen bilgiye göre teste kara, gri ya da beyaz kutu denir.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Gri kutu bir testte keşif 6 saat sürüyor. Bulguların süreleri denendikleri sırayla 4, 6, 1, 8 ve 10 saat. Testin süresi 32 saatse hangi bulgu rapora giremez? Beyaz kutuda keşif 2 saate, SQL injection 3 saate inerse ne değişir?
+  adimlar:
+    - İlk dört blok 6 + 4 + 6 + 1 = 17 saattir.
+    - Bordrodaki IDOR ile toplam 17 + 8 = 25 saat olur.
+    - SQL injection 10 saat ister; 25 + 10 = 35 saat 32 saati aşar. Kalan 7 saat yetmez ve bu zafiyet raporda yer almaz.
+    - Beyaz kutuda toplam 2 + 4 + 6 + 1 + 8 + 3 = 24 saattir; dört zafiyetin dördü kanıtlanır ve 8 saat artar.
+  cevap: Gri kutuda SQL injection rapora giremez. Beyaz kutuda kod okunabildiği için o da bulunur. Deneyde test türünü ve verilen bilgiyi kendin değiştirip sonuçları karşılaştırabilirsin.
+sorular:
+  - soru: Zafiyet taramasını sızma testinden ayıran temel fark nedir?
+    secenekler:
+      - Tarama daha yavaştır
+      - Tarama bulgularını kanıtlamaz; sızma testinde her bulgu denenir ve kanıtlanır
+      - Tarama için izin gerekmez
+      - Sızma testi yalnız web sitelerine yapılır
+    dogru: 1
+    aciklama: Tarayıcı bilinen sürümleri ve imzaları arar; bulduğu şey bir olasılıktır. Sızma testinde bulgu sömürülerek gerçek olduğu gösterilir, yanlış alarm da elenir.
+  - soru: Beyaz kutu testte test edene ne verilir?
+    secenekler:
+      - Yalnız şirketin adı
+      - Yalnız bir çalışan hesabı
+      - Hesap, ağ çizimi ve kaynak kod
+      - Sunuculardaki yönetici parolaları
+    dogru: 2
+    aciklama: Beyaz kutuda test eden kişi sistemi içeriden bilir. Kod okunabildiği için bazı zafiyetler denemeyle değil incelemeyle çok daha kısa sürede bulunur.
+  - soru: Tarayıcı bordrodaki IDOR'u neden bulamaz?
+    secenekler:
+      - Portal çok yavaş olduğu için
+      - IDOR bir mantık hatasıdır; bir çalışanın başkasının bordrosunu açmasının yanlış olduğu ancak iş kuralı bilinerek anlaşılır
+      - IDOR yalnız beyaz kutuda vardır
+      - Tarayıcılar portallara hiç giremez
+    dogru: 1
+    aciklama: Sunucu isteğe hatasız cevap verir; cevabın başka birine ait olduğunu anlamak için kimin hangi kaydı görebileceğini bilmek gerekir. Tarayıcı bunu bilmez.
+  - soru: Zafiyet raporundaki yanlış alarm nedir?
+    secenekler:
+      - Raporda zafiyet olarak görünen ama gerçekte olmayan bulgu
+      - Test sırasında çalan alarm
+      - Bulunamayan bir zafiyet
+      - Kanıtlanmış ama düşük önemli bir zafiyet
+    dogru: 0
+    aciklama: Örneğin OpenSSH'nin sürüm numarası eski görünür ama dağıtım güvenlik yamasını o sürüme geri taşımıştır. Tarayıcı numaraya bakıp zafiyet der; test eden kişi dener ve eler.
+kaynaklar:
+  - eser: NIST SP 800-115
+    bolum: '5.2'
+    baslik: Penetration Testing
+  - eser: Georgia Weidman, Penetration Testing, A Hands-On Introduction to Hacking
+    bolum: '0'
+    baslik: Penetration Testing Primer
+cihazlar:
+  sure:
+    ad: Test süresi
+    rol: Testin dört günü, 32 saati. Bloklar sırayla keşfi ya da taramayı ve denenen bulguları gösterir; rengi bulgunun bulunduğu varlıktır. Süre bitince yeni bulgu denenmez.
+  web:
+    ad: Web sitesi
+    rol: Şirketin dışarıya açık sitesi. İçinde eski bir eklenti var; sürümü bilinen bir zafiyete sahip olduğu için tarayıcı da onu bulur.
+  vpn:
+    ad: VPN
+    rol: Çalışanların dışarıdan bağlandığı kapı. Eski VPN sürümü gerçek bir zafiyettir. Aynı makinedeki OpenSSH'nin sürüm numarası eski görünür ama yamalıdır; bu bir yanlış alarmdır.
+  portal:
+    ad: Çalışan portalı
+    rol: Yalnız çalışan hesabıyla girilen iç uygulama. Bordro sayfasında IDOR var; adresteki numara değiştirilince başka çalışanın bordrosu açılır. Rapor sayfasında SQL injection var. Kara kutuda hesap olmadığı için kutusu kesik çizgilidir.
+  rapor:
+    ad: Rapor
+    rol: Testin çıktısı. Kanıtlanan zafiyetleri, taramada olası bulguları ve raporda kalan yanlış alarmları sayar. Bulunamayan zafiyet raporda yoktur; sahnede yalnız karşılaştırma için sayılır.
+adimlar:
+  kurulum:
+    baslik: Şirket ve süre
+    metin: Örnek bir şirket dört günlük, 32 saatlik bir test istiyor. Web sitesi, VPN ve çalışan portalında dört gerçek zafiyet ve bir yanlış alarm var. Sahne bunları baştan gösterir; test eden kişi bilmez.
+  tarama:
+    baslik: Zafiyet taraması
+    metin: Önce otomatik bir tarama. 2 saatte bilinen sürümleri bulur; eski eklenti, eski VPN sürümü ve OpenSSH. Hiçbirini kanıtlamaz ve OpenSSH bulgusu yanlış alarmdır. Tarayıcı portala giremediği için IDOR ve SQL injection görünmez.
+  kara:
+    baslik: Kara kutu
+    metin: Yalnız şirketin adı verilir ve keşif 16 saat sürer. Eski eklenti ve VPN sürümü denenip kanıtlanır, OpenSSH bir saatte elenir. Hesap olmadığı için portal dışarıda kalır; test 27 saatte biter ve iki zafiyet bulunamaz.
+  gri:
+    baslik: Gri kutu
+    metin: Çalışan hesabı ve ağ çizimi keşfi 6 saate indirir. Portala girilir ve bordrodaki IDOR kanıtlanır. SQL injection için 10 saat gerekir ama 7 saat kalmıştır; bu zafiyet raporda yoktur.
+  beyaz:
+    baslik: Beyaz kutu
+    metin: Kaynak kod da verilir. Keşif 2 saat sürer ve SQL injection kodda 3 saatte bulunur. Dört zafiyetin dördü 24 saatte kanıtlanır.
+---

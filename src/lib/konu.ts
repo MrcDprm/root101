@@ -341,6 +341,14 @@ export interface OnyuklemeTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Zafiyet taramasını ve kara, gri, beyaz kutu sızma testini karşılaştıran konu; adımlar ve deney
+// src/lib/sizma.ts benzetiminden gelir.
+export interface SizmaTopic extends BaseTopic {
+  readonly kind: 'sizma';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -380,6 +388,7 @@ export type NetworkTopic =
   | KesmeTopic
   | CagriTopic
   | MimariTopic
-  | OnyuklemeTopic;
+  | OnyuklemeTopic
+  | SizmaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

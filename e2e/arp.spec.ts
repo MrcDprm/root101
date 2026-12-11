@@ -3969,3 +3969,57 @@ test.describe('Önyükleme', () => {
     await expect(page.locator('.aciklama p')).toContainText('giriş ekranı gelir');
   });
 });
+
+test.describe('Sızma testi nedir', () => {
+  test('beş adım: tarama, kara, gri ve beyaz kutu; sonuç tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'sizma-testi-nedir');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sizma-testi-nedir-${i + 1}.png` });
+      if (i === 1) {
+        await expect(scene).toContainText('Yanlış alarm');
+        await expect(scene).toContainText('Raporda yanlış alarm: 1');
+      }
+      if (i === 2) await expect(scene).toContainText('Bulunamayan zafiyet: 2');
+      if (i === 3) {
+        await expect(scene).toContainText('25 / 32 saat');
+        await expect(scene).toContainText('Kanıtlanan: 3');
+      }
+      if (i === 4) await expect(scene).toContainText('Kanıtlanan: 4');
+    }
+    await openTab(page, 'Kutu türleri ve sonuçlar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Kutu türleri ve sonuçlar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1).locator('td')).toHaveText(['Kanıtlanan 0, olası 3, 3 saat', 'Kanıtlanan 3, olası 0, 25 saat']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="portal"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Çalışan portalı');
+    await noViolations(page);
+  });
+
+  test('deney: beyaz kutu dört zafiyeti 24 saatte kanıtlar; kimlik bilgili tarama SQL injection belirtisini bulur', async ({ page }) => {
+    await openTopic(page, 'sizma-testi-nedir');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(2).click();
+    await page.locator('.sahne [data-id="portal"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Verilen bilgi' }).getByRole('radio', { name: 'Beyaz kutu', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Kanıtlanan 4, olası 0, yanlış alarm 0; süre 24 saat.');
+    await page.getByRole('radiogroup', { name: 'Test türü' }).getByRole('radio', { name: 'Zafiyet taraması', exact: true }).click();
+    await expect(card).toContainText('Kanıtlanan 0, olası 3, yanlış alarm 1; süre 3 saat.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(scene).toContainText('Raporda yanlış alarm: 1');
+    await expect(page.locator('.aciklama p')).toContainText('SQL injection belirtisini bulur');
+  });
+});
