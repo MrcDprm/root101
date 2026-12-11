@@ -1,0 +1,101 @@
+---
+baslik: Sistem çağrıları
+terim: Sistem çağrısı
+karsilik: System call
+tanim: Sistem çağrısı, bir programın çekirdekten iş istemesinin yoludur. Dosya açmak, ekrana yazmak, ağdan veri almak ya da yeni süreç başlatmak çekirdeğin işidir. Program çağrının numarasını ve argümanlarını yazmaçlara koyar ve syscall komutunu çalıştırır. İşlemci çekirdek kipine geçer, çekirdek isteği denetler, işi yapar ve sonucu yine bir yazmaçla programa döner.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Sıradan bir kullanıcının çalıştırdığı program /etc/shadow dosyasını açmaya çalışıyor ve open -1 dönüyor. Çekirdek ne yaptı, program hatanın nedenini nereden öğrenir?
+  adimlar:
+    - glibc'nin open işlevi openat sistem çağrısını kullanır; libc rax'a 257 koyar ve syscall çalıştırır.
+    - Çekirdek tablonun 257 numaralı satırındaki sys_openat işlevini çalıştırır.
+    - İşlev önce dosyanın var olduğunu, sonra uid 1000 için okuma izni olup olmadığını denetler. Dosya yalnız root'a okunur.
+    - İzin olmadığı için işlev rax'a eksi hata kodunu, -13'ü koyar ve sysret ile dönülür.
+    - libc değerin eksi olduğunu görür, errno'yu 13 yani EACCES yapar ve programa -1 döner.
+  cevap: Çekirdek dosyayı açmadı ve izin hatası döndü. Program hatanın nedenini errno'dan, burada EACCES'ten öğrenir. Deneyde çağrıyı ve kullanıcıyı kendin değiştirip öteki hata kodlarını görebilirsin.
+sorular:
+  - soru: Sistem çağrısının numarası çekirdeğe hangi yazmaçta gider?
+    secenekler:
+      - rdi
+      - rax
+      - rsp
+      - rip
+    dogru: 1
+    aciklama: Linux x86-64'te numara rax'tadır; argümanlar rdi, rsi ve rdx ile gider. Çekirdek sonucu da rax'a koyar.
+  - soru: open -1 döndü ve errno EACCES. Bu ne anlama gelir?
+    secenekler:
+      - Dosya yok
+      - Programın dosyayı açma izni yok
+      - Tanıtıcı kapalı
+      - Disk dolu
+    dogru: 1
+    aciklama: EACCES izin hatasıdır. Dosya olmasaydı ENOENT, kapalı bir tanıtıcı kullanılsaydı EBADF dönerdi.
+  - soru: Program çekirdeğin bir işlevine neden doğrudan atlayamaz?
+    secenekler:
+      - Çekirdek işlevleri diskte durur
+      - Kullanıcı kipinde çekirdek belleği kapalıdır; çekirdeğe yalnız syscall ile, çekirdeğin belirlediği giriş noktasından girilir
+      - Atlamak yavaştır
+      - Derleyici izin vermez
+    dogru: 1
+    aciklama: syscall kipi değiştirir ama işlemciyi her zaman aynı giriş noktasına götürür. Çekirdek orada çağrıyı denetler; program denetimi atlayamaz.
+  - soru: Bir program hangisini sistem çağrısı yapmadan yapabilir?
+    secenekler:
+      - Dosya okumak
+      - İki sayıyı toplamak
+      - Ekrana yazmak
+      - Ağdan paket almak
+    dogru: 1
+    aciklama: Toplama işlemcinin kullanıcı kipinde yapabildiği sıradan bir komuttur. Dosya, ekran ve ağ aygıt işidir ve çekirdekten istenir.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '2.3'
+    baslik: System Calls
+  - eser: Michael Kerrisk, The Linux Programming Interface
+    bolum: '3.1'
+    baslik: System Calls
+cihazlar:
+  program:
+    ad: Program
+    rol: Kullanıcı kipinde çalışır. Dosya, ekran ya da ağ gibi bir iş için libc'deki bir işlevi çağırır; libc bunu sistem çağrısına çevirir. Sonucu dönen değerden, hata varsa errno'dan öğrenir.
+  yazmaclar:
+    ad: Yazmaçlar
+    rol: Program ile çekirdek arasındaki taşıyıcıdır. rax çağrının numarasını götürür ve sonucu geri getirir; rdi, rsi ve rdx argümanları taşır.
+  tanitici:
+    ad: Açık tanıtıcılar
+    rol: Sürecin açtığı dosyaların numaralarıdır. 0 girdi, 1 çıktı, 2 hata çıktısıdır. Yeni açılan dosya ilk boş numarayı alır; açık olmayan bir numara kullanılırsa çekirdek EBADF döner.
+  tablo:
+    ad: Sistem çağrısı tablosu
+    rol: Çekirdeğin içindedir ve her numara için bir işlevi gösterir. Linux x86-64'te read 0, write 1, getpid 39, openat 257 numaradır.
+  islev:
+    ad: Çekirdek işlevi
+    rol: Çağrıyı yapan işlevdir. Önce argümanları ve izinleri denetler; biri tutmazsa işi yapmadan eksi bir hata koduyla döner.
+adimlar:
+  kurulum:
+    baslik: Programın isteği
+    metin: Program terminale merhaba yazmak istiyor. Ekrana yazmak bir aygıt işidir ve aygıtları çekirdek yönetir. Program bunu kendisi yapamaz, çekirdekten sistem çağrısıyla ister.
+  cagri:
+    baslik: libc çağrısı
+    metin: Program libc'deki write işlevini çağırır. 1 numaralı tanıtıcıya, yani terminale, merhaba sözcüğünün 7 baytını yazmak ister. Bu sıradan bir işlev çağrısıdır ve işlemci hala kullanıcı kipindedir.
+  yazmaclar:
+    baslik: Yazmaçlar
+    metin: libc write çağrısının numarası olan 1'i rax'a koyar. Argümanlar sırayla rdi, rsi ve rdx'e gider; tanıtıcı, metnin adresi ve 7 uzunluğu.
+  gecis:
+    baslik: syscall
+    metin: libc syscall komutunu çalıştırır. İşlemci çekirdek kipine geçer ve çekirdeğin açılışta belirlediği giriş noktasına atlar. Program nereye gideceğini seçemez.
+  tablo:
+    baslik: Tablo
+    metin: Çekirdek rax'taki numaraya bakar ve sistem çağrısı tablosunun 1 numaralı satırındaki sys_write işlevini çalıştırır.
+  denetim:
+    baslik: Denetim ve iş
+    metin: sys_write tanıtıcının açık olduğunu ve tamponun programın kendi belleğinde olduğunu denetler. İkisi de tutar; 7 bayt terminale yazılır ve rax'a 7 konur.
+  donus:
+    baslik: sysret
+    metin: sysret kullanıcı kipine döner. Program write çağrısından 7 değerini alır; bu yazılan bayt sayısıdır.
+  hata:
+    baslik: İzin hatası
+    metin: Program bu kez /etc/shadow dosyasını açmak ister. glibc'nin open işlevi 257 numaralı openat çağrısını kullanır. Dosya vardır ama sıradan kullanıcının okuma izni yoktur. Çekirdek rax'a -13 koyar; libc errno'yu EACCES yapar ve programa -1 döner.
+  root:
+    baslik: root
+    metin: Aynı çağrıyı root yapar. İzin denetimi root için geçer; çekirdek dosyayı açar ve programa yeni tanıtıcı olarak 3 döner. Çağrı aynıdır, sonucu çağıranın kimliği belirler.
+---

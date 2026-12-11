@@ -317,6 +317,14 @@ export interface KesmeTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Programın çekirdekten sistem çağrısıyla iş istemesini anlatan konu; adımlar ve deney src/lib/cagri.ts
+// benzetiminden gelir.
+export interface CagriTopic extends BaseTopic {
+  readonly kind: 'cagri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -353,6 +361,7 @@ export type NetworkTopic =
   | StandartTopic
   | IsletimTopic
   | KipTopic
-  | KesmeTopic;
+  | KesmeTopic
+  | CagriTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

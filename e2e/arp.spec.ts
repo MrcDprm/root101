@@ -3798,3 +3798,63 @@ test.describe('Kesmeler', () => {
     await expect(page.locator('.aciklama p')).toContainText('kesme gerekir');
   });
 });
+
+test.describe('Sistem çağrıları', () => {
+  test('dokuz adım: write çağrısı altı parçada, sonra izin hatası ve root; çağrı tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'sistem-cagrilari');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(9);
+    for (let i = 0; i < 9; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(5300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sistem-cagrilari-${i + 1}.png` });
+      if (i === 2) await expect(scene).toContainText('rdx 7');
+      if (i === 4) await expect(scene).toContainText('sys_write()');
+      if (i === 5) await expect(scene).toContainText('Tampon geçerli: evet');
+      if (i === 6) await expect(scene).toContainText('Dönen değer: 7');
+      if (i === 7) {
+        await expect(scene).toContainText('Okuma izni: yok');
+        await expect(scene).toContainText('errno: EACCES');
+        await expect(scene.locator('[data-fd="3"]')).toHaveCount(0);
+      }
+      if (i === 8) {
+        await expect(scene).toContainText('Dönen değer: 3');
+        await expect(scene.locator('[data-fd="3"]')).toContainText('shadow');
+      }
+    }
+    await openTab(page, 'Çağrılar ve sonuçları');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Çağrılar ve sonuçları' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(5);
+    await expect(rows.nth(2).locator('td')).toHaveText(['openat, 257', '-1, EACCES', '3']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="tablo"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Sistem çağrısı tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: kapalı tanıtıcıya yazmak EBADF döner; getpid denetimsiz numarayı döner', async ({ page }) => {
+    await openTopic(page, 'sistem-cagrilari');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(2).click();
+    await page.locator('.sahne [data-id="program"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Çağrı' }).getByRole('radio', { name: 'write, kapalı tanıtıcı', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('write, numara 1: -1, EBADF.');
+    await page.waitForTimeout(5300);
+    await expect(scene).toContainText('Tanıtıcı açık: hayır');
+    await expect(scene).toContainText('errno: EBADF');
+    await page.getByRole('radiogroup', { name: 'Çağrı' }).getByRole('radio', { name: 'getpid', exact: true }).click();
+    await expect(card).toContainText('getpid, numara 39: 4242.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(5300);
+    await expect(scene).toContainText('Denetim gerekmez');
+    await expect(page.locator('.aciklama p')).toContainText('program 4242 değerini alır');
+  });
+});
