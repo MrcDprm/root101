@@ -3740,3 +3740,61 @@ test.describe('Çekirdek ve kullanıcı kipi', () => {
     await expect(page.locator('.aciklama p')).toContainText("işlemci halka 3'te");
   });
 });
+
+test.describe('Kesmeler', () => {
+  test('sekiz adım: yoklama, kesmenin beş evresi ve zamanlayıcı; aygıt tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(75_000);
+    await openTopic(page, 'kesmeler');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(8);
+    for (let i = 0; i < 8; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(4800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kesmeler-${i + 1}.png` });
+      if (i === 1) await expect(scene).toContainText('Boşa giden soru: 995');
+      if (i === 3) {
+        await expect(scene).toContainText('RFLAGS 0x246');
+        await expect(scene).not.toContainText('klavye_isleyici()');
+      }
+      if (i === 5) await expect(scene).toContainText('Tuş kodu okundu');
+      if (i === 6) {
+        await expect(scene).toContainText('Program kaldığı yerden sürer');
+        await expect(scene).not.toContainText('RFLAGS');
+      }
+      if (i === 7) await expect(scene).toContainText('Saat ilerledi');
+    }
+    await openTab(page, 'Aygıtlar ve kesmeleri');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Aygıtlar ve kesmeleri' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0).locator('td')).toHaveText(['1', '33', '5', '995']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="tablo"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kesme vektör tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: diskin kesmesi 46. satıra gider; zamanlayıcıyı yoklamak 750 soruyu boşa harcar', async ({ page }) => {
+    await openTopic(page, 'kesmeler');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(2).click();
+    await page.locator('.sahne [data-id="aygitlar"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Aygıt' }).getByRole('radio', { name: 'Disk', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('IRQ 14, vektör 46: disk_isleyici.');
+    await page.waitForTimeout(4800);
+    await expect(scene).toContainText('Blok hazır, süreç uyandı');
+    await page.getByRole('radiogroup', { name: 'Aygıt' }).getByRole('radio', { name: 'Zamanlayıcı', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Bildirme yolu' }).getByRole('radio', { name: 'Yoklama', exact: true }).click();
+    await expect(card).toContainText('Saniyede 750 soru boşa gider.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(4800);
+    await expect(scene).toContainText('Boşa giden soru: 750');
+    await expect(page.locator('.aciklama p')).toContainText('kesme gerekir');
+  });
+});

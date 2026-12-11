@@ -309,6 +309,14 @@ export interface KipTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Aygıtların kesmelerini ve yoklamayı anlatan konu; adımlar ve deney src/lib/kesme.ts
+// benzetiminden gelir.
+export interface KesmeTopic extends BaseTopic {
+  readonly kind: 'kesme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -344,6 +352,7 @@ export type NetworkTopic =
   | ParolaTopic
   | StandartTopic
   | IsletimTopic
-  | KipTopic;
+  | KipTopic
+  | KesmeTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
