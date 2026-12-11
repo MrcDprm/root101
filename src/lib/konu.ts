@@ -301,6 +301,14 @@ export interface IsletimTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// İşlemcinin çekirdek ve kullanıcı kipini halkalar üzerinde anlatan konu; adımlar ve deney src/lib/kip.ts
+// benzetiminden gelir.
+export interface KipTopic extends BaseTopic {
+  readonly kind: 'kip';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -335,6 +343,7 @@ export type NetworkTopic =
   | ErisimTopic
   | ParolaTopic
   | StandartTopic
-  | IsletimTopic;
+  | IsletimTopic
+  | KipTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

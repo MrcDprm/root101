@@ -3677,3 +3677,66 @@ test.describe('İşletim sistemi ne yapar', () => {
     await expect(page.locator('.aciklama p')).toContainText('donanımın üstünde işletim sistemi var');
   });
 });
+
+test.describe('Çekirdek ve kullanıcı kipi', () => {
+  test('altı adım: sıradan komut, ayrıcalıklı komut, çekirdek belleği, sistem çağrısı ve çekirdekte; komut tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'cekirdek-kullanici-kipi');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(4800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cekirdek-kullanici-kipi-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Kip: kullanıcı, halka 3');
+      if (i === 2) {
+        await expect(scene).toContainText('Tuzak: genel koruma hatası');
+        await expect(scene).toContainText('Süreç: sonlandırıldı, SIGSEGV');
+      }
+      if (i === 3) await expect(scene).toContainText('Tuzak: sayfa hatası');
+      if (i === 4) {
+        await expect(scene).toContainText("sysret ile halka 3'e döndü");
+        await expect(scene).toContainText('Süreç: çalışıyor');
+      }
+      if (i === 5) {
+        await expect(scene).toContainText('Kip: çekirdek, halka 0');
+        await expect(scene).toContainText('Çalıştı');
+      }
+    }
+    await openTab(page, 'Komutlar ve kipler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Komutlar ve kipler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.nth(3).locator('td')).toHaveText(['Genel koruma hatası', 'Çalışır']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="halkalar"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Ayrıcalık halkaları');
+    await noViolations(page);
+  });
+
+  test('deney: aynı komutu çekirdek çalıştırınca çalışır; uygulamanın sistem çağrısı geri döner', async ({ page }) => {
+    await openTopic(page, 'cekirdek-kullanici-kipi');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(2).click();
+    await page.locator('.sahne [data-id="islemci"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Çalıştıran' }).getByRole('radio', { name: 'Çekirdek', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Kesmeleri kapat: Çalışır.');
+    await page.waitForTimeout(4800);
+    await expect(scene).toContainText('Çalıştı');
+    await page.getByRole('radiogroup', { name: 'Komut' }).getByRole('radio', { name: 'Sistem çağrısı', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Çalıştıran' }).getByRole('radio', { name: 'Uygulama', exact: true }).click();
+    await expect(card).toContainText('Sistem çağrısı: Çekirdeğe geçer.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(4800);
+    await expect(scene).toContainText("sysret ile halka 3'e döndü");
+    await expect(page.locator('.aciklama p')).toContainText("sysret ile halka 3'e döner");
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText("işlemci halka 3'te");
+  });
+});

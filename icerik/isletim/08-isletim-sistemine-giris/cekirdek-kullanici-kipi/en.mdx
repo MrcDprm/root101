@@ -1,0 +1,86 @@
+---
+baslik: Kernel and user mode
+terim: Kernel mode, user mode
+karsilik: The privileged and unprivileged running modes of the CPU
+tanim: The CPU runs in two modes. In kernel mode it runs every instruction and reaches all memory; in user mode privileged instructions and the memory of the kernel are closed. On x86 CPUs the modes are called rings; the kernel runs in ring 0 and apps in ring 3. When a program in user mode tries to do something privileged, the CPU enters the kernel with a trap. The proper way for an app to reach the kernel is a system call.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: A C program written by a student runs the cli instruction through inline assembly, and the program closes saying Segmentation fault. Why does it get this error although it wrote nothing to its own memory, and why does the same instruction run in the kernel?
+  adimlar:
+    - The program is an app, and the CPU runs it in ring 3, that is user mode.
+    - cli turns off interrupts; it is a privileged instruction and is not allowed in ring 3.
+    - The CPU does not run the instruction and enters the kernel with a trap called a general protection fault.
+    - The kernel passes the error to the program as the SIGSEGV signal; the program does not catch the signal and closes, and the shell prints Segmentation fault.
+    - Kernel code runs in ring 0, so the same cli runs there; the kernel turns off interrupts like this for short tasks.
+  cevap: The error comes from the mode, not from the memory. The instruction is the same but the mode of the CPU is different. In the experiment you can change the instruction and who runs it and look at the result yourself.
+sorular:
+  - soru: An app tries to read an address in the memory of the operating system. What happens?
+    secenekler:
+      - The address is read but the value comes back as zero
+      - The CPU enters the kernel with a page fault and the process is ended
+      - The app switches to kernel mode on its own
+      - The computer restarts
+    dogru: 1
+    aciklama: The pages of kernel space are open to kernel mode only. An access from ring 3 causes a page fault, and the kernel ends the process with SIGSEGV.
+  - soru: What is the right way for an app to enter the kernel to read a file?
+    secenekler:
+      - Changing the mode bit itself
+      - Writing to kernel memory directly
+      - Making a system call
+      - Turning off interrupts
+    dogru: 2
+    aciklama: The syscall instruction changes the mode but takes the CPU only to the entry point set by the kernel. The app cannot choose what the kernel will run.
+  - soru: Which of the four rings of x86 do operating systems use today?
+    secenekler:
+      - All four
+      - Only ring 0 and ring 3
+      - Only ring 1 and ring 2
+      - Only ring 0
+    dogru: 1
+    aciklama: Linux and Windows run the kernel in ring 0 and apps in ring 3. Rings 1 and 2 are not used.
+  - soru: Why are privileged instructions closed in user mode?
+    secenekler:
+      - To make programs faster
+      - To stop an app from turning off interrupts to take over the CPU, or from driving devices directly
+      - To save memory
+      - To make the work of the compiler easier
+    dogru: 1
+    aciklama: An app that could turn off interrupts would silence the timer and never give up the CPU; an app writing to a device directly could damage the data of the others.
+kaynaklar:
+  - eser: Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 3A
+    bolum: '5.5'
+    baslik: Privilege Levels
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '1.4.2'
+    baslik: Dual-Mode and Multimode Operation
+cihazlar:
+  halkalar:
+    ad: Privilege rings
+    rol: An x86 CPU has four privilege levels. The kernel runs in ring 0 at the center and apps in ring 3 on the outside; 1 and 2 are not used today. The dot is the current ring of the CPU, and it moves inward through a trap, a hardware interrupt or a system call.
+  islemci:
+    ad: CPU
+    rol: Before each instruction it checks its own mode. If a privileged instruction comes from ring 3, it does not run it and enters the kernel with a trap. The mode bit can be changed only in kernel mode.
+  bellek:
+    ad: Memory
+    rol: The address space of each process is split in two. User space is the data of the process itself; kernel space is the same in every process and its pages are open to kernel mode only. In ring 3, kernel space is locked.
+adimlar:
+  kurulum:
+    baslik: Two modes
+    metin: The CPU has a mode bit. On x86 it is a privilege level called a ring. The kernel runs in ring 0 and apps in ring 3. Memory is split in two as well; user space and kernel space.
+  kullanici:
+    baslik: An ordinary instruction
+    metin: The app adds two numbers. Adding needs no privilege, and the CPU runs it in ring 3. Almost all instructions of apps are like this.
+  ayricalikli:
+    baslik: A privileged instruction
+    metin: The app tries to turn off interrupts with cli. This is a privileged instruction and the CPU is in ring 3. The CPU does not run it and enters the kernel with a general protection fault. The kernel ends the process with SIGSEGV.
+  bellek:
+    baslik: Memory of the kernel
+    metin: The app tries to read an address in kernel space. That page is open to kernel mode only. This time the CPU enters the kernel with a page fault, and the process is ended again.
+  cagri:
+    baslik: The proper way
+    metin: The app runs the syscall instruction. The mode switches to kernel and the CPU goes to the entry point set by the kernel; the app cannot choose where it goes. The kernel does the work and returns to ring 3 with sysret. The process keeps running.
+  cekirdekte:
+    baslik: In the kernel
+    metin: This time the kernel runs the same cli instruction. The CPU is in ring 0 and the instruction runs. The instruction is the same; what changed is the mode of the CPU.
+---

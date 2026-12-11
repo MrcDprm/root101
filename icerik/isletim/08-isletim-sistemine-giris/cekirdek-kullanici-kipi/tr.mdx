@@ -1,0 +1,86 @@
+---
+baslik: Çekirdek ve kullanıcı kipi
+terim: Çekirdek kipi, kullanıcı kipi
+karsilik: İşlemcinin ayrıcalıklı ve ayrıcalıksız çalışma kipleri
+tanim: İşlemci iki kipte çalışır. Çekirdek kipinde her komutu çalıştırır ve her belleğe erişir; kullanıcı kipinde ayrıcalıklı komutlar ve çekirdeğin belleği kapalıdır. x86 işlemcilerde kipler halka diye anılır; çekirdek halka 0'da, uygulamalar halka 3'te çalışır. Kullanıcı kipindeki bir program ayrıcalıklı bir iş yapmaya kalkarsa işlemci bir tuzakla çekirdeğe geçer. Uygulamanın çekirdeğe meşru yolu sistem çağrısıdır.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: Bir öğrencinin yazdığı C programı cli komutunu satır içi assembly ile çalıştırıyor ve program Segmentation fault diyerek kapanıyor. Program kendi belleğine yazmadığı halde neden bu hatayı alır ve aynı komut çekirdekte neden çalışır?
+  adimlar:
+    - Program bir uygulamadır ve işlemci onu halka 3'te, yani kullanıcı kipinde çalıştırır.
+    - cli kesmeleri kapatır; bu ayrıcalıklı bir komuttur ve halka 3'te izinli değildir.
+    - İşlemci komutu çalıştırmaz, genel koruma hatası adlı tuzakla çekirdeğe geçer.
+    - Çekirdek hatayı programa SIGSEGV sinyali olarak iletir; sinyali yakalamayan program kapanır ve kabuk Segmentation fault yazar.
+    - Çekirdek kodu halka 0'da çalıştığı için aynı cli komutu orada çalışır; çekirdek kısa süreli işlerde kesmeleri böyle kapatır.
+  cevap: Hata belleğin kendisinden değil, kipten gelir. Komut aynıdır ama işlemcinin kipi farklıdır. Deneyde komutu ve çalıştıranı kendin değiştirip sonuca bakabilirsin.
+sorular:
+  - soru: Bir uygulama işletim sisteminin belleğindeki bir adresi okumaya çalışıyor. Ne olur?
+    secenekler:
+      - Adres okunur ama değeri sıfır gelir
+      - İşlemci sayfa hatası tuzağıyla çekirdeğe geçer ve süreç sonlandırılır
+      - Uygulama otomatik olarak çekirdek kipine geçer
+      - Bilgisayar yeniden başlar
+    dogru: 1
+    aciklama: Çekirdek alanının sayfaları yalnız çekirdek kipine açıktır. Halka 3'teki erişim sayfa hatası doğurur ve çekirdek süreci SIGSEGV ile sonlandırır.
+  - soru: Uygulamanın dosya okumak için çekirdeğe geçmesinin doğru yolu hangisidir?
+    secenekler:
+      - Kip bitini kendisi değiştirmek
+      - Çekirdek belleğine doğrudan yazmak
+      - Sistem çağrısı yapmak
+      - Kesmeleri kapatmak
+    dogru: 2
+    aciklama: syscall komutu kipi değiştirir ama işlemciyi yalnız çekirdeğin belirlediği giriş noktasına götürür. Uygulama çekirdeğin neyi çalıştıracağını seçemez.
+  - soru: Bugünkü işletim sistemleri x86'nın dört halkasından hangilerini kullanır?
+    secenekler:
+      - Dördünü de
+      - Yalnız halka 0 ve halka 3
+      - Yalnız halka 1 ve halka 2
+      - Yalnız halka 0
+    dogru: 1
+    aciklama: Linux ve Windows çekirdeği halka 0'da, uygulamaları halka 3'te çalıştırır. Halka 1 ve 2 kullanılmaz.
+  - soru: Ayrıcalıklı komutların kullanıcı kipinde kapalı olmasının amacı nedir?
+    secenekler:
+      - Programları hızlandırmak
+      - Bir uygulamanın kesmeleri kapatıp işlemciyi ele geçirmesini ya da aygıtları doğrudan yönetmesini önlemek
+      - Bellekten tasarruf etmek
+      - Derleyicinin işini kolaylaştırmak
+    dogru: 1
+    aciklama: Kesmeleri kapatabilen bir uygulama zamanlayıcıyı susturup işlemciyi bırakmazdı; aygıta doğrudan yazan bir uygulama diğerlerinin verisini bozabilirdi.
+kaynaklar:
+  - eser: Intel 64 and IA-32 Architectures Software Developer's Manual, Cilt 3A
+    bolum: '5.5'
+    baslik: Privilege Levels
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '1.4.2'
+    baslik: Dual-Mode and Multimode Operation
+cihazlar:
+  halkalar:
+    ad: Ayrıcalık halkaları
+    rol: x86 işlemcide dört ayrıcalık düzeyi vardır. Çekirdek en içteki halka 0'da, uygulamalar en dıştaki halka 3'te çalışır; 1 ve 2 bugün kullanılmaz. Nokta işlemcinin o anki halkasıdır ve içeri tuzakla, donanım kesmesiyle ya da sistem çağrısıyla geçer.
+  islemci:
+    ad: İşlemci
+    rol: Her komuttan önce kendi kipine bakar. Ayrıcalıklı bir komut halka 3'ten gelirse onu çalıştırmaz, tuzakla çekirdeğe geçer. Kip biti yalnız çekirdek kipinde değiştirilebilir.
+  bellek:
+    ad: Bellek
+    rol: Her sürecin adres alanı ikiye ayrılır. Kullanıcı alanı sürecin kendi verisidir; çekirdek alanı her süreçte aynıdır ve sayfaları yalnız çekirdek kipine açıktır. Halka 3'teyken çekirdek alanı kilitlidir.
+adimlar:
+  kurulum:
+    baslik: İki kip
+    metin: İşlemcinin bir kip biti vardır. x86'da bu, halka denen ayrıcalık düzeyidir. Çekirdek halka 0'da, uygulamalar halka 3'te çalışır. Bellek de ikiye ayrılır; kullanıcı alanı ve çekirdek alanı.
+  kullanici:
+    baslik: Sıradan komut
+    metin: Uygulama iki sayıyı toplar. Toplama ayrıcalık istemez ve işlemci onu halka 3'te çalıştırır. Uygulamaların komutlarının neredeyse tamamı böyledir.
+  ayricalikli:
+    baslik: Ayrıcalıklı komut
+    metin: Uygulama cli ile kesmeleri kapatmaya çalışır. Bu ayrıcalıklı bir komuttur ve işlemci halka 3'tedir. İşlemci komutu çalıştırmaz, genel koruma hatası tuzağıyla çekirdeğe geçer. Çekirdek süreci SIGSEGV ile sonlandırır.
+  bellek:
+    baslik: Çekirdeğin belleği
+    metin: Uygulama çekirdek alanındaki bir adresi okumaya çalışır. O sayfa yalnız çekirdek kipine açıktır. İşlemci bu kez sayfa hatası tuzağıyla çekirdeğe geçer ve süreç yine sonlandırılır.
+  cagri:
+    baslik: Meşru yol
+    metin: Uygulama syscall komutunu çalıştırır. Kip çekirdeğe döner ve işlemci çekirdeğin belirlediği giriş noktasına gider; uygulama nereye gideceğini seçemez. Çekirdek işi yapar ve sysret ile halka 3'e döner. Süreç çalışmaya devam eder.
+  cekirdekte:
+    baslik: Çekirdekte
+    metin: Aynı cli komutunu bu kez çekirdek çalıştırır. İşlemci halka 0'dadır ve komut çalışır. Komut aynıdır; değişen işlemcinin kipidir.
+---
