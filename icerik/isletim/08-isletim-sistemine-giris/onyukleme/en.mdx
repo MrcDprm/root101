@@ -1,0 +1,100 @@
+---
+baslik: Boot process
+terim: Boot process
+karsilik: Önyükleme
+tanim: Booting is the chain from the moment the power button is pressed to the login prompt. The CPU first runs the firmware on the motherboard, today UEFI. UEFI tests the hardware and runs the bootloader on the disk; the bootloader loads the kernel into memory and the kernel starts the first user process. Each stage loads the next one and hands over to it. With Secure Boot on, UEFI checks the signature of the bootloader and the bootloader checks the signature of the kernel.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: An attacker replaces the GRUB file on the disk with their own code. What happens with Secure Boot off and on, and why is this attack hard to notice once the operating system is up?
+  adimlar:
+    - At boot UEFI finds the bootloader in the EFI partition and runs it.
+    - With Secure Boot off, UEFI does not look at the signature; the tampered bootloader runs and can change the kernel while loading it.
+    - Since the code of the attacker runs before the kernel, every check of the kernel is set up after it; even a virus scanner sees what the changed kernel shows it.
+    - With Secure Boot on, UEFI checks the signature of the bootloader against the enrolled keys. The signature of the changed file does not match and it is not run.
+  cevap: With it off the system boots looking normal, but the attacker ran before the kernel. With it on the boot stops with a signature error. In the experiment you can change Secure Boot and the bootloader yourself and see all four results.
+sorular:
+  - soru: Which code does the CPU run first when power comes on?
+    secenekler:
+      - The kernel
+      - The firmware on the motherboard, that is UEFI
+      - systemd
+      - GRUB
+    dogru: 1
+    aciklama: The CPU starts at the first instruction of the firmware stored in flash memory on the motherboard. Nothing on the disk has been read yet.
+  - soru: Which process is PID 1 on Linux?
+    secenekler:
+      - The kernel
+      - GRUB
+      - init, today mostly systemd
+      - The login prompt
+    dogru: 2
+    aciklama: The kernel starts the first user process and it gets number 1. Every other process descends from it.
+  - soru: What happens to a tampered bootloader when Secure Boot is on?
+    secenekler:
+      - It runs but slower
+      - Its signature does not match, so it is not run and the boot stops
+      - It repairs itself
+      - The kernel deletes it later
+    dogru: 1
+    aciklama: UEFI checks the signature of the bootloader against the enrolled keys before running it. If even one byte changes, the signature fails.
+  - soru: What is the initramfs for?
+    secenekler:
+      - It draws the login prompt
+      - It temporarily provides the drivers and tools the kernel needs to mount the real root file system
+      - It stores the BIOS settings
+      - It holds passwords
+    dogru: 1
+    aciklama: The root file system may be encrypted or on a special disk. The initramfs is a small file system unpacked into memory; it carries the tools to mount it.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '2.9.2'
+    baslik: System Boot
+  - eser: UEFI Specification
+    bolum: '32'
+    baslik: Secure Boot and Driver Signing
+cihazlar:
+  uefi:
+    ad: UEFI
+    rol: The firmware on the motherboard. It runs first when power comes on, tests and discovers the hardware, then finds the bootloader in the EFI partition and runs it. With Secure Boot on it first checks the signature of the bootloader.
+  onyukleyici:
+    ad: Bootloader
+    rol: On Linux usually GRUB. It picks the entry in grub.cfg, loads the kernel and the initramfs into memory and hands over to the kernel. With Secure Boot on it checks the signature of the kernel.
+  cekirdek:
+    ad: Kernel
+    rol: The vmlinuz file. It sets up memory, interrupts and devices, mounts the root file system with the help of the initramfs and starts the first user process.
+  init:
+    ad: init
+    rol: The first user process the kernel starts, PID 1. Today it is mostly systemd. It starts the services in order and finally the login prompt.
+  guvenli:
+    ad: Secure Boot
+    rol: A feature of UEFI. When on, UEFI checks the signature of the bootloader and the bootloader checks the signature of the kernel against enrolled keys before running them; code whose signature fails does not run. The checks end at the kernel; the initramfs and systemd are outside this chain. On real PCs UEFI first checks shim, a small loader signed by Microsoft, and shim checks the GRUB signed by the distribution. When off, nothing is checked.
+adimlar:
+  kurulum:
+    baslik: The chain
+    metin: The computer is off. Booting is a chain of six stages; each stage loads the next one and hands over to it. Secure Boot is on and the disk holds a bootloader signed with a key UEFI trusts.
+  guc:
+    baslik: Power
+    metin: The power button is pressed. The CPU starts at a fixed address, the reset vector, where the first instruction of the firmware on the motherboard lives.
+  uefi:
+    baslik: UEFI
+    metin: UEFI tests memory and devices; this is called POST. Then it finds the bootloader in the EFI partition. Since Secure Boot is on, it first checks the signature, and the signature is valid.
+  onyukleyici:
+    baslik: Bootloader
+    metin: GRUB runs and picks the first entry in grub.cfg. It checks the signature of the kernel, then loads the kernel and the initramfs into memory and hands over to the kernel.
+  cekirdek:
+    baslik: Kernel
+    metin: The kernel sets up memory, interrupts and devices. With the tools in the initramfs it mounts the real root file system.
+  init:
+    baslik: init
+    metin: The kernel starts the first user process; systemd becomes PID 1. It starts the services in order. Every later process descends from it.
+  giris:
+    baslik: Login
+    metin: systemd starts the login prompt. Every stage of the chain is done and the system is ready to use.
+  imza:
+    baslik: Bad signature
+    metin: An attacker has changed the bootloader on the disk. Secure Boot is on; UEFI checks the signature and sees it does not match. The bootloader is not run and the boot stops.
+  kapali:
+    baslik: Secure Boot off
+    metin: The same tampered bootloader, this time with Secure Boot off. The signature is not looked at and the bootloader runs. Everything looks normal on the screen, but the code of the attacker ran before the kernel.
+---

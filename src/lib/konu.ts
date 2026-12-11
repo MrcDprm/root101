@@ -333,6 +333,14 @@ export interface MimariTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Güç düğmesinden giriş ekranına açılış zincirini ve Güvenli Önyüklemeyi anlatan konu; adımlar ve deney
+// src/lib/onyukleme.ts benzetiminden gelir.
+export interface OnyuklemeTopic extends BaseTopic {
+  readonly kind: 'onyukleme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -371,6 +379,7 @@ export type NetworkTopic =
   | KipTopic
   | KesmeTopic
   | CagriTopic
-  | MimariTopic;
+  | MimariTopic
+  | OnyuklemeTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -3912,3 +3912,60 @@ test.describe('Çekirdek mimarileri', () => {
     await expect(page.locator('.aciklama p')).toContainText('toplam 8 kip geçişi olur');
   });
 });
+
+test.describe('Önyükleme', () => {
+  test('dokuz adım: altı aşama, imza hatası ve Güvenli Önyükleme kapalı; sonuç tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'onyukleme');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(9);
+    for (let i = 0; i < 9; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(5300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/onyukleme-${i + 1}.png` });
+      if (i === 2) await expect(scene).toContainText('GRUB: imza geçerli');
+      if (i === 5) await expect(scene).toContainText('systemd PID 1 olarak başladı');
+      if (i === 7) {
+        await expect(scene).toContainText('Güvenli Önyükleme ihlali');
+        await expect(scene).not.toContainText('Çekirdek ve initramfs yüklendi');
+      }
+      if (i === 8) {
+        await expect(scene).toContainText('Değiştirilmiş');
+        await expect(scene).toContainText('giriş:');
+      }
+    }
+    await openTab(page, 'Önyükleme sonuçları');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Önyükleme sonuçları' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1).locator('td')).toHaveText(['açılış durdu, imza geçersiz', 'sistem açıldı ama ele geçirildi']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="guvenli"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Güvenli Önyükleme');
+    await noViolations(page);
+  });
+
+  test('deney: önyükleyici yoksa UEFI aşamasında durur; Güvenli Önyükleme kapalıyken imzalı önyükleyici denetlenmeden açılır', async ({ page }) => {
+    await openTopic(page, 'onyukleme');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(2).click();
+    await page.locator('.sahne [data-id="guvenli"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Önyükleyici' }).getByRole('radio', { name: 'Yok', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: önyüklenebilir aygıt yok.');
+    await page.waitForTimeout(5300);
+    await expect(scene).toContainText('Önyüklenebilir aygıt yok');
+    await page.getByRole('radiogroup', { name: 'Önyükleyici' }).getByRole('radio', { name: 'İmzalı', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Güvenli Önyükleme' }).getByRole('radio', { name: 'Kapalı', exact: true }).click();
+    await expect(card).toContainText('Sonuç: sistem açıldı.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(5300);
+    await expect(scene).toContainText('GRUB: denetlenmedi');
+    await expect(page.locator('.aciklama p')).toContainText('giriş ekranı gelir');
+  });
+});
