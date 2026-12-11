@@ -3858,3 +3858,57 @@ test.describe('Sistem çağrıları', () => {
     await expect(page.locator('.aciklama p')).toContainText('program 4242 değerini alır');
   });
 });
+
+test.describe('Çekirdek mimarileri', () => {
+  test('beş adım: iki mimaride okuma ve çökme; karşılaştırma tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'cekirdek-mimarileri');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(5800);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cekirdek-mimarileri-${i + 1}.png` });
+      if (i === 1) await expect(scene).toContainText('Kip geçişi: 2');
+      if (i === 2) {
+        await expect(scene).toContainText('Kip geçişi: 8');
+        await expect(scene).toContainText('Mesaj: 4');
+      }
+      if (i === 3) await expect(scene).toContainText('Çekirdek paniği, sistem durdu');
+      if (i === 4) {
+        await expect(scene).toContainText('Yeniden başladı');
+        await expect(scene).toContainText('Dosya okundu, sistem sürüyor');
+      }
+    }
+    await openTab(page, 'İki mimarinin karşılaştırması');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'İki mimarinin karşılaştırması' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(2).locator('td')).toHaveText(['1 geçiş, sistem durdu', '10 geçiş, sürücü yeniden başladı']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="surucu"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Disk sürücüsü');
+    await noViolations(page);
+  });
+
+  test('deney: mikroçekirdekte paket göndermek 8 geçiş; monolitikte 2', async ({ page }) => {
+    await openTopic(page, 'cekirdek-mimarileri');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="oz"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Olay' }).getByRole('radio', { name: 'Paket gönder', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('2 kip geçişi, 0 mesaj; gönderildi.');
+    await page.getByRole('radiogroup', { name: 'Mimari' }).getByRole('radio', { name: 'Mikroçekirdek', exact: true }).click();
+    await expect(card).toContainText('8 kip geçişi, 4 mesaj; gönderildi.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(5800);
+    await expect(scene).toContainText('Paket gönderildi');
+    await expect(page.locator('.aciklama p')).toContainText('toplam 8 kip geçişi olur');
+  });
+});

@@ -1,0 +1,85 @@
+---
+baslik: Çekirdek mimarileri
+terim: Monolitik çekirdek, mikroçekirdek
+karsilik: Monolithic kernel, microkernel
+tanim: Çekirdek mimarisi, işletim sisteminin parçalarının hangi alanda çalıştığıdır. Monolitik çekirdekte dosya sistemi, ağ yığını ve sürücüler çekirdek alanında tek bir program gibi çalışır ve birbirini doğrudan çağırır; Linux böyledir. Mikroçekirdekte bunlar kullanıcı alanında ayrı süreçlerdir ve çekirdekten geçen mesajlarla konuşur; MINIX 3 ve seL4 böyledir. Windows ve macOS ikisini karıştıran hibrit çekirdekler kullanır ama dosya sistemleri ve çoğu sürücüsü yine çekirdek alanındadır.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: Bir dosya okuma isteği monolitik çekirdekte 2, mikroçekirdekte 8 kip geçişi yapıyor. Fark nereden geliyor ve mikroçekirdek bu bedele neden katlanır?
+  adimlar:
+    - Monolitik çekirdekte uygulama sistem çağrısıyla bir kez çekirdeğe girer ve bir kez çıkar. Dosya sistemi ile disk sürücüsü aynı alanda olduğu için aralarında geçiş yoktur.
+    - Mikroçekirdekte dosya sistemi ve sürücü ayrı süreçlerdir. Uygulamadan dosya sistemine, dosya sisteminden sürücüye ve geri dönen dört mesaj vardır.
+    - Her mesaj çekirdeğe girer ve hedef süreçte çıkar; dört mesaj sekiz geçiş eder.
+    - Karşılığında sürücü kendi adres alanındadır. Çökerse yalnız o süreç ölür; çekirdek bunu bildirir ve yeniden başlatma sunucusu onu yeniden başlatır.
+  cevap: Fark mesajların çekirdekten geçmesinden gelir. Mikroçekirdek hızdan verip yalıtım kazanır; hatalı bir sürücü sistemi düşürmez. Deneyde mimariyi ve olayı kendin değiştirip sayıları karşılaştırabilirsin.
+sorular:
+  - soru: Monolitik çekirdekte bir sürücü geçersiz bir adrese yazarsa ne olur?
+    secenekler:
+      - Yalnız o sürücü kapanır
+      - Bütün sistem etkilenir; çekirdek paniğe düşebilir
+      - Hiçbir şey olmaz
+      - Uygulama yeniden başlar
+    dogru: 1
+    aciklama: Sürücü çekirdekle aynı adres alanında ve halka 0'da çalışır. Hatası çekirdeğin hatasıdır ve çekirdeğin herhangi bir verisini bozabilir.
+  - soru: Mikroçekirdeğin bedeli nedir?
+    secenekler:
+      - Daha çok bellek kullanan sürücüler
+      - Her istek mesaj olarak çekirdekten geçtiği için daha çok kip geçişi
+      - Sürücü yazılamaması
+      - Güvenliğin azalması
+    dogru: 1
+    aciklama: Parçalar arasındaki her konuşma çekirdekten geçen bir mesajdır. Kip geçişleri ve mesaj kopyaları zaman alır.
+  - soru: Linux hangi mimaridedir?
+    secenekler:
+      - Mikroçekirdek
+      - Monolitik; sürücüleri modül olarak çalışırken yükleyebilir
+      - Çekirdeksiz
+      - Yalnız kullanıcı alanında çalışan bir sistem
+    dogru: 1
+    aciklama: Linux monolitiktir. Modüller sonradan yüklenir ama yüklenince çekirdek alanında, çekirdeğin geri kalanıyla aynı yetkiyle çalışır.
+  - soru: Mikroçekirdekte disk sürücüsü çökünce sistem nasıl devam eder?
+    secenekler:
+      - Bilgisayar yeniden açılır
+      - Sürücü ayrı bir süreç olduğu için kullanıcı alanındaki bir sunucu onu yeniden başlatır
+      - Disk kapanır
+      - Uygulama sürücünün yerine geçer
+    dogru: 1
+    aciklama: Çekirdek çöküşü bildirir. MINIX 3'te kullanıcı alanındaki yeniden başlatma sunucusu, reincarnation server, çöken sürücünün yerine yenisini başlatır ve bekleyen istek ona gider.
+kaynaklar:
+  - eser: Tanenbaum ve Bos, Modern Operating Systems, 4. baskı
+    bolum: '1.7'
+    baslik: Operating System Structure
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '2.8'
+    baslik: Operating-System Structure
+cihazlar:
+  kullanici:
+    ad: Kullanıcı alanı
+    rol: Halka 3'te çalışan süreçlerin alanı. Mikroçekirdekte dosya sistemi, ağ yığını ve sürücüler de burada ayrı süreçlerdir; biri çökerse ötekilere dokunamaz.
+  cekirdek:
+    ad: Çekirdek alanı
+    rol: Halka 0'da çalışan kodun alanı. Burada çalışan her şey aynı adres alanını paylaşır ve her belleğe erişir. Monolitik çekirdekte bütün servisler buradadır.
+  oz:
+    ad: Çekirdeğin özü
+    rol: Her mimaride çekirdekte kalan kısım; zamanlayıcı ve bellek yönetimi. Mikroçekirdekte süreçler arası mesajları da taşır ve bir sürücü çökünce bunu yeniden başlatma sunucusuna bildirir.
+  surucu:
+    ad: Disk sürücüsü
+    rol: Diski yöneten kod. Monolitik çekirdekte çekirdeğin bir parçasıdır; mikroçekirdekte ayrı bir süreçtir. Deneyde bu sürücü hatalı olunca iki mimarinin farkı görünür.
+adimlar:
+  kurulum:
+    baslik: Aynı parçalar
+    metin: Bir işletim sisteminde uygulama, dosya sistemi, ağ yığını, sürücüler ve çekirdeğin özü vardır. Mimariler bu parçaların hangi alanda çalıştığıyla ayrılır. Burada monolitik çekirdek görünüyor.
+  monolitik:
+    baslik: Monolitik çekirdek
+    metin: Uygulama dosya okumak için sistem çağrısıyla çekirdeğe girer. Dosya sistemi disk sürücüsünü doğrudan işlev olarak çağırır, sonuç aynı yoldan döner. Mesaj yoktur ve toplam 2 kip geçişi olur. Linux böyle çalışır.
+  mikro:
+    baslik: Mikroçekirdek
+    metin: Aynı okuma bu kez mikroçekirdekte. Dosya sistemi ve sürücü kullanıcı alanında ayrı süreçlerdir ve 4 mesajla konuşur. Her mesaj çekirdekten geçtiği için toplam 8 kip geçişi olur.
+  cokme-monolitik:
+    baslik: Monolitikte çökme
+    metin: Disk sürücüsünde bir hata var ve sürücü geçersiz bir adrese yazıyor. Sürücü çekirdek alanında olduğu için hata çekirdeğin kendi hatasıdır ve çekirdeğin herhangi bir verisini bozabilir. Linux'ta çoğunlukla bir oops çıkar; en kötü durumda çekirdek paniğe düşer ve bütün sistem durur. Benzetim bu durumu gösterir.
+  cokme-mikro:
+    baslik: Mikroçekirdekte çökme
+    metin: Aynı hata mikroçekirdekte yalnız sürücü sürecini öldürür. Çekirdek bunu kullanıcı alanındaki yeniden başlatma sunucusuna bildirir, sunucu sürücüyü yeniden başlatır; bekleyen istek yeni sürücüye gider ve dosya okunur. Bedeli 10 kip geçişidir.
+---

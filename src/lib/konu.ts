@@ -325,6 +325,14 @@ export interface CagriTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Monolitik çekirdek ile mikroçekirdeği karşılaştıran konu; adımlar ve deney src/lib/mimari.ts
+// benzetiminden gelir.
+export interface MimariTopic extends BaseTopic {
+  readonly kind: 'mimari';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -362,6 +370,7 @@ export type NetworkTopic =
   | IsletimTopic
   | KipTopic
   | KesmeTopic
-  | CagriTopic;
+  | CagriTopic
+  | MimariTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
