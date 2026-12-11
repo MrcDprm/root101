@@ -1,0 +1,85 @@
+---
+baslik: Pasif keşif
+terim: Pasif keşif
+karsilik: Passive reconnaissance
+tanim: Pasif keşif, hedefe hiç istek göndermeden herkese açık kaynaklardan bilgi toplamaktır. Sertifika kayıtları alt alan adlarını, RDAP alan adının ve IP bloğunun sahibini, iş ilanları kullanılan teknolojileri, arama motoru ve web arşivi yayınlanmış belgeleri ve eski sayfaları verir. Bu kaynaklar üçüncü taraflardır; hedefin kayıtlarında iz kalmaz. Aktif keşifte ise istek hedefin kendisine gider ve hedefin kayıtlarına, bazen de saldırı tespit sistemine düşer.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Şirket dış izini küçültmüş; joker sertifika, gizli iletişim bilgisi, genel ilanlar ve temizlenmiş belgeler. Test eden önce RDAP'a, sonra web arşivine bakıyor. Deftere kaç bilgi girer ve hedefin kaydına kaç satır düşer?
+  adimlar:
+    - RDAP önlemle iletişim bilgisini gizler, ama ad sunucuları ve IP bloğu yine görünür; 2 bilgi.
+    - Web arşivi geçmişte yayınlanmış sayfayı saklar; önlem onu silmez. Eski sayfadaki /yonetim bağlantısı bulunur; 1 bilgi.
+    - İki kaynak da üçüncü taraftır. İstekler ornek.example sunucularına hiç uğramaz.
+  cevap: Deftere 3 bilgi girer ve hedefin kaydına hiç satır düşmez. Deneyde kaynağı ve önlemi kendin değiştirip hangi kaynağın iz bıraktığını görebilirsin.
+sorular:
+  - soru: Pasif keşfi aktif keşiften ayıran nedir?
+    secenekler:
+      - Pasif keşif daha az bilgi verir
+      - Pasif keşifte istek hedefe değil üçüncü taraflara gider; hedefin kayıtlarında iz kalmaz
+      - Pasif keşif için izin gerekmez, aktif için gerekir
+      - Pasif keşif yalnız gece yapılır
+    dogru: 1
+    aciklama: Sertifika kayıtları, RDAP, arama motoru ve arşiv başkalarının sunucularıdır. Siteyi açmak bile hedefin sunucusuna bir istektir ve erişim kaydına düşer.
+  - soru: Sertifika kayıtları neden alt alan adlarını ortaya çıkarır?
+    secenekler:
+      - Sertifika veren kuruluş her sertifikayı herkese açık bir kayda yazar ve sertifikada alan adları durur
+      - DNS sunucusu kayıtları paylaştığı için
+      - Arama motorları sertifikaları dizinlediği için
+      - Şirket listeyi kendisi yayınladığı için
+    dogru: 0
+    aciklama: Certificate Transparency kayıtları yanlış verilmiş sertifikaları yakalamak için vardır. Yan etkisi, portal.ornek.example gibi iç adların da herkese açık olmasıdır.
+  - soru: Joker sertifika neyi gizler?
+    secenekler:
+      - Sitenin adresini
+      - Şifrelemeyi
+      - Alt alan adlarının adlarını; kayıtta yalnız *.ornek.example görünür
+      - Sunucunun IP adresini
+    dogru: 2
+    aciklama: Tek bir sertifika bütün alt alan adlarını kapsar ve kayda tek tek ad yazılmaz. Adlar başka yollarla, örneğin DNS keşfiyle, yine bulunabilir.
+  - soru: Şirket eski bir sayfayı sitesinden kaldırdı. Pasif keşifte bu sayfa neden yine bulunur?
+    secenekler:
+      - Kaldırma işlemi hiç çalışmaz
+      - Arama motoru her zaman günceldir
+      - Sayfa önbellekte kalır ve sitede görünür
+      - Web arşivi sayfanın geçmişteki kopyasını saklar; şirketin önlemi arşivi etkilemez
+    dogru: 3
+    aciklama: Yayınlanan her şey kalıcı olabilir. Bu yüzden iz küçültme yayınlamadan önce düşünülmelidir.
+kaynaklar:
+  - eser: Penetration Testing Execution Standard
+    baslik: Intelligence Gathering
+  - eser: RFC 6962
+    baslik: Certificate Transparency
+  - eser: OWASP Web Security Testing Guide
+    bolum: WSTG-INFO-01
+    baslik: Conduct Search Engine Discovery Reconnaissance for Information Leakage
+cihazlar:
+  test-eden:
+    ad: Test eden
+    rol: Keşfi yapan kişi, adresi 192.0.2.66. Altında isteğin türü yazar; pasif ya da aktif.
+  kaynak:
+    ad: Üçüncü taraf kaynak
+    rol: Pasif istek buraya gider; sertifika kayıtları, RDAP, iş ilanları, arama motoru ya da web arşivi. Aktif keşifte arada üçüncü taraf yoktur ve kutu kesik çizilir.
+  hedef:
+    ad: Hedef ve kayıtları
+    rol: Şirketin web sunucusu, 203.0.113.10. Siteyi ziyaret web sunucusunun erişim kaydına satır yazar; port taramanın bağlantı denemeleri ise güvenlik duvarının kaydına düşer ve saldırı tespit sistemini uyarır. Pasif keşifte kayıtlar boş kalır.
+  defter:
+    ad: Keşif defteri
+    rol: Toplanan bilgiler. Şirketin önlemi bir bilgiyi gizlediyse en altta kırmızı bir notla yazar.
+adimlar:
+  kurulum:
+    baslik: Hedef ve kaynaklar
+    metin: Hedef ornek.example. Test eden kişi önce hedefe dokunmadan ne öğrenebileceğine bakar. Sağ üstte üçüncü taraf kaynak, ortada hedefin sunucusu ve kayıtları, altta keşif defteri var.
+  ct:
+    baslik: Sertifika kayıtları
+    metin: Sertifika kayıtları ornek.example için verilmiş her sertifikayı yazar. Bulunanlar portal, vpn ve unutulmuş bir test sunucusu. İstek üçüncü tarafa gitti; hedefin kaydına hiçbir satır düşmez.
+  arama:
+    baslik: Arama motoru
+    metin: Arama motoru sitede yayınlanmış bir PDF'i dizinlemiş. İçinde 12 çalışanın adı ve unvanı, e-posta adreslerinin biçimi var. Bu bilgi oltalama ve parola denemesi için kullanılır. Hedefin kaydı yine boş.
+  tarama:
+    baslik: Port tarama, aktif
+    metin: Port tarama istekleri doğrudan hedefe gider. Açık portlar 22, 443 ve 8080 bulunur, ama hedefin kaydına 1000 bağlantı denemesi düşer ve saldırı tespit sistemi uyarı verir.
+  onlem:
+    baslik: Önlemli şirket
+    metin: Aynı sertifika sorgusu, ama şirket joker sertifika kullanıyor. Kayıtta yalnız *.ornek.example görünür; alt alan adları bu kaynaktan bulunamaz.
+---

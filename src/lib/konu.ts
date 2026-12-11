@@ -365,6 +365,14 @@ export interface MetodolojiTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Pasif ve aktif keşfi, hedefin kaydına düşen izle karşılaştıran konu; adımlar ve deney
+// src/lib/pasif.ts benzetiminden gelir.
+export interface PasifTopic extends BaseTopic {
+  readonly kind: 'pasif';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -407,6 +415,7 @@ export type NetworkTopic =
   | OnyuklemeTopic
   | SizmaTopic
   | KapsamTopic
-  | MetodolojiTopic;
+  | MetodolojiTopic
+  | PasifTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
