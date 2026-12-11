@@ -349,6 +349,14 @@ export interface SizmaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// İsteği kapsam belgesine karşı izin, hedef, eylem ve saatle denetleyen konu; adımlar ve deney
+// src/lib/kapsam.ts benzetiminden gelir.
+export interface KapsamTopic extends BaseTopic {
+  readonly kind: 'kapsam';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -389,6 +397,7 @@ export type NetworkTopic =
   | CagriTopic
   | MimariTopic
   | OnyuklemeTopic
-  | SizmaTopic;
+  | SizmaTopic
+  | KapsamTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

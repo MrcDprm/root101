@@ -4023,3 +4023,56 @@ test.describe('Sızma testi nedir', () => {
     await expect(page.locator('.aciklama p')).toContainText('SQL injection belirtisini bulur');
   });
 });
+
+test.describe('Kapsam, izin ve kurallar', () => {
+  test('beş adım: izinli, kapsam dışı, yasak ve saat dışı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'kapsam-izin');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(5300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kapsam-izin-${i + 1}.png` });
+      if (i === 1) await expect(scene).toContainText('Devam edilir');
+      if (i === 2) {
+        await expect(scene).toContainText('Ödeme kuruluşu izin vermeli');
+        await expect(scene).toContainText('Bakılmaz');
+      }
+      if (i === 3) await expect(scene).toContainText('Bu eylem yapılmaz');
+      if (i === 4) await expect(scene).toContainText('Test saati beklenir');
+    }
+    await openTab(page, 'Hedef ve eylem, saat 14.00');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Hedef ve eylem, saat 14.00' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['izinli', 'izinli', 'eylem yasak']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['hedef kapsam dışı', 'hedef kapsam dışı', 'hedef kapsam dışı']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="belge"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kapsam belgesi');
+    await noViolations(page);
+  });
+
+  test('deney: ödeme sayfası gece de kapsam dışıdır; VPN gece parola denemesi saat dışıdır', async ({ page }) => {
+    await openTopic(page, 'kapsam-izin');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="karar"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Hedef' }).getByRole('radio', { name: 'Ödeme sayfası', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await page.getByRole('radiogroup', { name: 'Saat' }).getByRole('radio', { name: '23.00, gece', exact: true }).click();
+    await expect(card).toContainText('Karar: hedef kapsam dışı.');
+    await page.getByRole('radiogroup', { name: 'Hedef' }).getByRole('radio', { name: 'VPN', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Eylem' }).getByRole('radio', { name: 'Parola denemesi', exact: true }).click();
+    await expect(card).toContainText('Karar: test saati dışında.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(5300);
+    await expect(page.locator('.sahne')).toContainText('Test saati beklenir');
+    await expect(page.locator('.aciklama p')).toContainText('Hafta içi 09.00 beklenir');
+  });
+});
