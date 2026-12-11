@@ -1,0 +1,88 @@
+---
+baslik: İşletim sistemi ne yapar
+terim: İşletim sistemi
+karsilik: Uygulamalarla donanım arasında duran ve ikisini yöneten yazılım
+tanim: İşletim sistemi bilgisayarın donanımını yöneten ve uygulamalara ortak hizmetler sunan yazılımdır. Üç temel işi vardır; donanımı soyutlar, işlemci ve bellek gibi kaynakları uygulamalar arasında paylaştırır ve uygulamaları birbirinden korur. Bir uygulama dosya kaydetmek ya da ses çalmak istediğinde donanıma doğrudan değil, işletim sistemine başvurur.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: Bir öğrenci laboratuvarda üç program açıyor. Derleyici uzun bir derleme yapıyor, tarayıcıda video oynuyor, bir oyun da kaydını diske yazıyor. Tek çekirdekli işlemcide üçü nasıl aynı anda çalışıyor gibi görünür, oyun derleyicinin belleğini neden okuyamaz?
+  adimlar:
+    - Zamanlayıcı işlemciyi birkaç milisaniyelik dilimlere böler. Dilimler sırayla derleyiciye, tarayıcıya ve oyuna verilir.
+    - Dilimler çok kısa olduğu için kullanıcı üç programın aynı anda çalıştığını görür; aslında işlemci her an tek programı çalıştırır.
+    - Bellek yönetimi her programa ayrı bir bölge verir. Oyun derleyicinin bölgesindeki bir adresi okumak isteyince işletim sistemi isteği durdurur.
+    - Oyunun kaydı dosya sistemi üzerinden diske yazılır; oyun hangi disk bloğuna yazıldığını bilmez.
+  cevap: Paylaşımı zamanlayıcı, korumayı bellek yönetimi, diske yazmayı dosya sistemi yapar. Üçü de işletim sisteminin parçasıdır. Deneyde işletim sistemini kapatıp aynı istekleri kendin deneyebilirsin.
+sorular:
+  - soru: Bir uygulama notlar.txt dosyasını kaydederken diskin hangi bloklarına yazılacağını neden bilmez?
+    secenekler:
+      - Disk blokları gizlidir ve kimse bilmez
+      - Dosya sistemi dosya adını bloklara çevirir; uygulama yalnız adı verir
+      - Uygulama blokları rastgele seçer
+      - Disk dosyayı kendi kendine kaydeder
+    dogru: 1
+    aciklama: Bu, işletim sisteminin soyutlama işidir. Uygulama dosya adıyla çalışır, bloklarla dosya sistemi ilgilenir; böylece aynı uygulama her diskte çalışır.
+  - soru: İşletim sistemi olmayan bir bilgisayarda uzun bir hesap yapan program ne yapar?
+    secenekler:
+      - Hesabı daha yavaş yapar
+      - İşlemciyi alır ve hesap bitene kadar bırakmaz; diğer programlar bekler
+      - İşlemciyi diğer programlarla eşit paylaşır
+      - Hesabı hiç yapamaz
+    dogru: 1
+    aciklama: İşlemciyi programdan geri alan, zamanlayıcı kesmesiyle çalışan işletim sistemidir. O yoksa işlemci program kendisi bırakana kadar onda kalır.
+  - soru: Hangisi işletim sisteminin bir işi değildir?
+    secenekler:
+      - Belleği uygulamalar arasında bölmek
+      - Aygıtları sürücülerle yönetmek
+      - Bir web sayfasının tasarımını yapmak
+      - Uygulamaları birbirinden korumak
+    dogru: 2
+    aciklama: Sayfa tasarımı tarayıcının ve sayfayı yazanın işidir. İşletim sistemi donanımı yönetir, kaynakları paylaştırır ve uygulamaları korur.
+  - soru: Tarayıcı, müzik çaların belleğini okumak istiyor. İşletim sistemi ne yapar?
+    secenekler:
+      - Okumaya izin verir
+      - Müzik çaları kapatır
+      - İsteği durdurur; her uygulama yalnız kendi bölgesine erişir
+      - Belleği ikiye böler
+    dogru: 2
+    aciklama: Bellek koruması bir uygulamanın hatasının ya da kötü amaçlı kodunun başka uygulamalara geçmesini önler.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '1.1'
+    baslik: What Operating Systems Do
+  - eser: Tanenbaum ve Bos, Modern Operating Systems, 4. baskı
+    bolum: '1.1'
+    baslik: What Is an Operating System?
+cihazlar:
+  uygulama:
+    ad: Uygulamalar
+    rol: Tarayıcı, müzik çalar ve editör. Her biri kendi işini yapar ve donanıma ihtiyaç duyunca işletim sistemine bir istek gönderir. Kullanıcı kipinde çalışırlar, donanıma doğrudan dokunamazlar.
+  isletim:
+    ad: İşletim sistemi
+    rol: Uygulamalarla donanım arasındaki yazılım. Zamanlayıcı işlemciyi paylaştırır, bellek yönetimi belleği bölgelere ayırır ve korur, dosya sistemi dosyaları disk bloklarına çevirir, sürücüler aygıtların komutlarını bilir. Bu parçalar çekirdekte çalışır.
+  donanim:
+    ad: Donanım
+    rol: İşlemci komutları çalıştırır, RAM çalışan programların verisini tutar, disk dosyaları kalıcı olarak saklar, ses kartı sayısal sesi hoparlöre verir.
+adimlar:
+  kurulum:
+    baslik: Üç katman
+    metin: Bilgisayarda üç uygulama çalışıyor. Altta donanım var; işlemci, RAM, disk ve ses kartı. Aralarında işletim sistemi durur ve uygulamaların her isteği ondan geçer.
+  soyutlama:
+    baslik: Donanımı soyutlar
+    metin: Editör notlar.txt dosyasını kaydetmek ister. İstek dosya sistemine gider; dosya sistemi dosya adını diskteki bloklara çevirir ve yazar. Editör hangi bloğa yazıldığını bilmez, bilmesine de gerek yoktur.
+  aygit:
+    baslik: Sürücüler
+    metin: Müzik çalar bir şarkı çalmak ister. Ses kartının sürücüsü sesi kartın anladığı komutlarla gönderir. Ses kartı değişirse müzik çalar değişmez; yalnız sürücü değişir.
+  paylasim:
+    baslik: Kaynakları paylaştırır
+    metin: Tarayıcı uzun bir hesap için işlemci ister. Zamanlayıcı işlemciyi birkaç milisaniyelik dilimlere böler ve sırayla her uygulamaya verir. İşlemci her an tek uygulamayı çalıştırır ama hepsi aynı anda çalışıyor gibi görünür.
+  koruma:
+    baslik: Uygulamaları korur
+    metin: Tarayıcı müzik çaların belleğini okumak ister. Bellek yönetimi her uygulamaya ayrı bir bölge vermiştir ve isteği durdurur. Bir uygulamadaki hata ya da kötü amaçlı kod diğerlerine geçemez.
+  isletimsiz:
+    baslik: İşletim sistemi olmasaydı
+    metin: Aynı istek şimdi işletim sistemi olmadan gider. Arada onu durduracak kimse yoktur ve müzik çaların belleği okunur. Her uygulama donanımın ayrıntısını da kendisi bilmek zorunda kalır.
+  tekel:
+    baslik: İşlemci tek uygulamada
+    metin: İşletim sistemi yokken tarayıcı işlemciyi alır ve hesap bitene kadar bırakmaz. Müzik durur, editör donar. İşlemciyi programdan geri alan, zamanlayıcı kesmesiyle çalışan işletim sistemidir.
+---

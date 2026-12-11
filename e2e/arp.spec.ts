@@ -3619,3 +3619,61 @@ test.describe('Güvenlik standartları', () => {
     await expect(page.locator('.aciklama p')).toContainText('Fidye yazılımı ortak klasördeki dosyaları şifreler.');
   });
 });
+
+test.describe('İşletim sistemi ne yapar', () => {
+  test('yedi adım: soyutlama, sürücü, paylaşım, koruma ve işletim sistemi olmadan; iş tablosu dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'isletim-sistemi-nedir');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(4300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/isletim-sistemi-nedir-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Uygulamalar donanıma işletim sistemi üzerinden ulaşır.');
+      if (i === 1) await expect(scene).toContainText('notlar.txt kaydet');
+      if (i === 3) await expect(scene).toContainText('Sonuç: Paylaşıldı');
+      if (i === 4) await expect(scene).toContainText('Sonuç: Engellendi');
+      if (i === 5) {
+        await expect(scene).toContainText('İşletim sistemi yok');
+        await expect(scene).toContainText('Sonuç: Bellek okundu');
+      }
+      if (i === 6) await expect(scene).toContainText('Sonuç: İşlemci tek uygulamada');
+    }
+    await openTab(page, 'İşletim sisteminin işleri');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'İşletim sisteminin işleri' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(2)).toContainText('Uygulamaları birbirinden korur');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="isletim"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İşletim sistemi');
+    await noViolations(page);
+  });
+
+  test('deney: işletim sistemi kapanınca kayıt doğrudan yapılır; ses isteği sürücüden geçer', async ({ page }) => {
+    await openTopic(page, 'isletim-sistemi-nedir');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    const scene = page.locator('.sahne');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="isletim"]').press('Enter');
+    await page.getByRole('checkbox', { name: 'Var', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('notlar.txt kaydet: Doğrudan yapıldı.');
+    await page.waitForTimeout(4300);
+    await expect(scene).toContainText('Sonuç: Doğrudan yapıldı');
+    await page.getByRole('checkbox', { name: 'Var', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'İstek' }).getByRole('radio', { name: 'şarkıyı çal', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'İsteyen uygulama' }).getByRole('radio', { name: 'Müzik çalar', exact: true }).click();
+    await expect(card).toContainText('şarkıyı çal: Yapıldı.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(4300);
+    await expect(page.locator('.aciklama p')).toContainText('Ses kartının sürücüsü');
+    await bar.nth(0).click();
+    await expect(page.locator('.aciklama p')).toContainText('donanımın üstünde işletim sistemi var');
+  });
+});

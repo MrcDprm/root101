@@ -1,0 +1,88 @@
+---
+baslik: What an operating system does
+terim: Operating system
+karsilik: The software that sits between apps and hardware and manages both
+tanim: An operating system is the software that manages the hardware of a computer and offers common services to apps. It has three main jobs; it hides the details of the hardware, shares resources such as the CPU and memory among apps, and keeps apps apart from each other. When an app wants to save a file or play a sound, it asks the operating system instead of touching the hardware.
+zorluk: kolay
+sure: 8
+cozumluSoru:
+  soru: A student opens three programs in a lab. A compiler runs a long build, a video plays in the browser, and a game writes its save file to disk. How do the three seem to run at once on a single core CPU, and why can the game not read the memory of the compiler?
+  adimlar:
+    - The scheduler cuts the CPU into slices of a few milliseconds. The slices go in turn to the compiler, the browser and the game.
+    - The slices are so short that the user sees the three programs running at once; in fact the CPU runs one program at any moment.
+    - Memory management gives each program its own region. When the game wants to read an address in the region of the compiler, the operating system stops the request.
+    - The save file of the game is written to disk through the file system; the game does not know which disk block was used.
+  cevap: The scheduler does the sharing, memory management the protection and the file system the writing to disk. All three are parts of the operating system. In the experiment you can switch the operating system off and try the same requests yourself.
+sorular:
+  - soru: Why does an app saving notes.txt not know which blocks of the disk will be written?
+    secenekler:
+      - The disk blocks are secret and nobody knows them
+      - The file system turns the file name into blocks; the app only gives the name
+      - The app picks the blocks at random
+      - The disk saves the file by itself
+    dogru: 1
+    aciklama: This is the hiding job of the operating system. The app works with a file name and the file system deals with the blocks, so the same app works on every disk.
+  - soru: On a computer with no operating system, what does a program doing a long calculation do?
+    secenekler:
+      - It does the calculation more slowly
+      - It takes the CPU and keeps it until the calculation ends; the other programs wait
+      - It shares the CPU equally with the other programs
+      - It cannot do the calculation at all
+    dogru: 1
+    aciklama: The operating system, driven by the timer interrupt, is what takes the CPU back from a program. Without it the CPU stays with the program until the program gives it up.
+  - soru: Which is not a job of the operating system?
+    secenekler:
+      - Dividing memory among apps
+      - Managing devices through drivers
+      - Designing a web page
+      - Keeping apps apart from each other
+    dogru: 2
+    aciklama: Designing a page is the job of the browser and of whoever writes the page. The operating system manages the hardware, shares resources and protects apps.
+  - soru: The browser wants to read the memory of the music player. What does the operating system do?
+    secenekler:
+      - It allows the read
+      - It closes the music player
+      - It stops the request; each app reaches only its own region
+      - It splits the memory in two
+    dogru: 2
+    aciklama: Memory protection stops a bug or malicious code in one app from spreading to other apps.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '1.1'
+    baslik: What Operating Systems Do
+  - eser: Tanenbaum and Bos, Modern Operating Systems, 4th edition
+    bolum: '1.1'
+    baslik: What Is an Operating System?
+cihazlar:
+  uygulama:
+    ad: Apps
+    rol: The browser, the music player and the editor. Each does its own work and sends a request to the operating system when it needs the hardware. They run in user mode and cannot touch the hardware directly.
+  isletim:
+    ad: Operating system
+    rol: The software between apps and hardware. The scheduler shares the CPU, memory management divides memory into regions and protects them, the file system turns files into disk blocks, and drivers know the commands of the devices. These parts run in the kernel.
+  donanim:
+    ad: Hardware
+    rol: The CPU runs instructions, RAM holds the data of running programs, the disk keeps files for good, and the sound card turns digital sound into output for the speaker.
+adimlar:
+  kurulum:
+    baslik: Three layers
+    metin: Three apps are running on the computer. The hardware is at the bottom; the CPU, RAM, the disk and the sound card. The operating system sits between them and every request of the apps goes through it.
+  soyutlama:
+    baslik: Hides the hardware
+    metin: The editor wants to save notes.txt. The request goes to the file system, which turns the file name into blocks on the disk and writes them. The editor does not know which block was written, and it does not need to.
+  aygit:
+    baslik: Drivers
+    metin: The music player wants to play a song. The driver of the sound card sends the sound with the commands the card understands. If the sound card changes, the music player stays the same; only the driver changes.
+  paylasim:
+    baslik: Shares resources
+    metin: The browser asks for the CPU for a long calculation. The scheduler cuts the CPU into slices of a few milliseconds and gives them to each app in turn. The CPU runs one app at any moment, but they all seem to run at once.
+  koruma:
+    baslik: Keeps apps apart
+    metin: The browser wants to read the memory of the music player. Memory management has given each app its own region and stops the request. A bug or malicious code in one app cannot spread to the others.
+  isletimsiz:
+    baslik: Without an operating system
+    metin: The same request now goes without an operating system. Nothing stands in the way and the memory of the music player is read. Each app also has to know the details of the hardware itself.
+  tekel:
+    baslik: The CPU stays with one app
+    metin: With no operating system, the browser takes the CPU and keeps it until the calculation ends. The music stops and the editor freezes. The operating system, driven by the timer interrupt, is what takes the CPU back from a program.
+---

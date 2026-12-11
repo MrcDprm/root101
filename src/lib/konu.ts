@@ -293,6 +293,14 @@ export interface StandartTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Uygulamaların donanıma işletim sistemi üzerinden ulaştığını anlatan konu; adımlar ve deney src/lib/isletim.ts
+// benzetiminden gelir.
+export interface IsletimTopic extends BaseTopic {
+  readonly kind: 'isletim';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -326,6 +334,7 @@ export type NetworkTopic =
   | KimlikTopic
   | ErisimTopic
   | ParolaTopic
-  | StandartTopic;
+  | StandartTopic
+  | IsletimTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
