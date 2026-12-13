@@ -1,0 +1,79 @@
+---
+baslik: İşletim sistemi tespiti
+terim: İşletim sistemi tespiti
+karsilik: OS fingerprinting
+tanim: İşletim sistemi tespiti, hedefte hangi işletim sisteminin çalıştığını ağdan gelen paketlerin özelliklerinden çıkarmaktır. En basit ipucu TTL değeridir; Linux paketlerine 64, Windows 128, ağ cihazları 255 yazar ve her yönlendirici bu değeri bir azaltır. Yönetici ilk değeri değiştirebildiği için tek başına TTL yanıltabilir. Aktif parmak izi hedefe özel sondalar gönderir ve birçok özelliği birlikte karşılaştırır; doğrudur ama gürültülüdür. Pasif parmak izi hiç paket göndermez, yalnız konuşan hedefleri görür.
+zorluk: orta
+sure: 8
+cozumluSoru:
+  soru: Bir hedeften gelen ping cevabının TTL değeri 122, başka bir hedeften gelenin 58. Hangi işletim sistemleri tahmin edilir ve hedefler kaç atlama uzaktadır? Yönetici ilk değeri değiştirmişse ne olur?
+  adimlar:
+    - Gelen değer yukarıya, en yakın varsayılan ilk değere tamamlanır; 122 için 128, 58 için 64.
+    - İlk değeri 128 olan Windows, 64 olan Linux tahmin edilir.
+    - Atlama sayısı ilk değerden gelen değer çıkarılarak bulunur; 128 eksi 122 ve 64 eksi 58, ikisi de 6 atlama.
+    - Linux sunucunun yöneticisi ilk değeri 128 yaptıysa onun cevabı da 122 ile gelir ve sunucu Windows sanılır.
+  cevap: TTL 122 Windows, TTL 58 Linux tahmin edilir; iki hedef de 6 atlama uzaktadır. İlk değer değiştirilirse yalnız TTL değerine bakan tahmin yanılır; aktif ve pasif parmak izi başka özelliklere de baktığı için doğru kalır. Deneyde yöntemi ve TTL ayarını kendin değiştirip sonucu karşılaştırabilirsin.
+sorular:
+  - soru: Bir hedeften gelen paketin TTL değeri 249. En olası ilk değer ve atlama sayısı nedir?
+    secenekler:
+      - 64 ve 185 atlama
+      - 128 ve 121 atlama
+      - 255 ve 6 atlama; büyük olasılıkla bir ağ cihazı
+      - 249 ve 0 atlama
+    dogru: 2
+    aciklama: Gelen değer yukarıya, en yakın varsayılan ilk değere tamamlanır. İnternette yollar genellikle 30 atlamadan kısadır; 185 ya da 121 atlama gerçekçi değildir.
+  - soru: Yalnız TTL değerine bakan tahmin hangi durumda yanılır?
+    secenekler:
+      - Hedef çok uzaktaysa
+      - Yönetici ilk TTL değerini değiştirdiyse
+      - Hedef Windows çalıştırıyorsa
+      - Ping cevabı geç gelirse
+    dogru: 1
+    aciklama: Linux'ta ilk TTL değeri bir sistem ayarıyla değiştirilebilir. 128'e çekilen Linux sunucu Windows gibi görünür; tek bir özelliğe bakan yöntem kolayca yanılır.
+  - soru: Aktif parmak izinin bedeli nedir?
+    secenekler:
+      - Hiçbir hedefi tanıyamaz
+      - Hedefe çok sayıda olağan dışı sonda gider; saldırı tespit sistemi bunu fark edebilir
+      - Yalnız ağ cihazlarında çalışır
+      - Hedefin TTL ayarını değiştirir
+    dogru: 1
+    aciklama: Aktif yöntem doğruluk için birçok özel paket gönderir. Bu paketler olağan trafiğe benzemez ve tespit kurallarına takılabilir.
+  - soru: Pasif parmak izi yönlendiriciyi neden göremedi?
+    secenekler:
+      - Yönlendiricinin TTL değeri çok yüksek olduğu için
+      - Yönlendirici izleme süresince trafik göndermedi; pasif yöntem yalnız konuşan hedefleri görür
+      - Pasif yöntem yalnız Windows tanır
+      - Yönlendirici paketleri şifrelediği için
+    dogru: 1
+    aciklama: Pasif yöntem hiç paket göndermez ve yalnız ağda gördüğü trafiği inceler. Sessiz kalan bir hedef hakkında bilgi toplayamaz.
+kaynaklar:
+  - eser: Lyon, Nmap Network Scanning
+    bolum: '8'
+    baslik: Remote OS Detection
+  - eser: RFC 791
+    bolum: '3.1'
+    baslik: Internet Protocol, Internet Header Format
+cihazlar:
+  hedefler:
+    ad: Hedefler
+    rol: Web sunucusu, dosya sunucusu ve yönlendirici. Her satırda yöntemin baktığı kanıt, tahmin ve tahminin gerçekle karşılaştırması yazar. Doğru tahmin yeşil, yanlış kırmızı, görülmeyen hedef kesik çizilir.
+  sonuc:
+    ad: Sonuç
+    rol: Doğru ve yanlış tahmin sayısı, hedeflere gönderilen paket ve olağan dışı sondaların doğurabileceği saldırı tespit uyarısı.
+adimlar:
+  kurulum:
+    baslik: Üç hedef
+    metin: Test edenle hedefler arasında yönlendiriciler var; web ve dosya sunucusu 6, yönlendirici 1 atlama uzakta. Her işletim sistemi giden paketlere kendi ilk TTL değerini yazar ve her yönlendirici bu değeri bir azaltır.
+  ttl:
+    baslik: TTL tahmini
+    metin: Web sunucusundan TTL 58 gelir, 64'e tamamlanır ve Linux tahmin edilir. Dosya sunucusundan 122 gelir ve Windows tahmin edilir. Yönlendiriciden 254 gelir ve ağ cihazı tahmin edilir. 3 pingle üç tahminin üçü de doğru.
+  ttl-degisti:
+    baslik: TTL değişti
+    metin: Web sunucusunun yöneticisi ilk TTL değerini 128 yapmış. Ping cevabı 122 ile gelir ve web sunucusu Windows sanılır; tahmin yanlış. Tek bir özelliğe bakan yöntem kolayca yanılır.
+  aktif:
+    baslik: Aktif parmak izi
+    metin: Her hedefe 16 özel sonda gider, toplam 48 paket. Cevapların TTL, pencere boyu ve TCP seçenekleri gibi birçok özelliği birlikte karşılaştırılır ve web sunucusu yine Linux çıkar. Bedeli gürültüdür; olağan dışı sondalar saldırı tespit sistemine takılabilir.
+  pasif:
+    baslik: Pasif parmak izi
+    metin: Hiç paket gönderilmez, ağdaki trafik izlenir. Web ve dosya sunucusu konuştuğu için doğru tanınır. Yönlendirici izleme süresince trafik göndermez ve görülmez; 2 hedef tanınır.
+---

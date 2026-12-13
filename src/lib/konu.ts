@@ -397,6 +397,14 @@ export interface ServisSurumTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Hedeflerin işletim sistemini TTL tahmini, aktif ve pasif parmak iziyle bulan konu; adımlar ve deney
+// src/lib/istespit.ts benzetiminden gelir.
+export interface IsTespitTopic extends BaseTopic {
+  readonly kind: 'istespit';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -443,6 +451,7 @@ export type NetworkTopic =
   | PasifTopic
   | DnsKesifTopic
   | PortTaramaTopic
-  | ServisSurumTopic;
+  | ServisSurumTopic
+  | IsTespitTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

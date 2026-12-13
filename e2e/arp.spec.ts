@@ -4348,3 +4348,54 @@ test.describe('Servis ve sürüm tespiti', () => {
     await expect(page.locator('.aciklama p')).toContainText('Ayarla gizlenen sürümler: vsftpd ve nginx');
   });
 });
+
+test.describe('İşletim sistemi tespiti', () => {
+  test('beş adım: TTL, değişen TTL, aktif ve pasif parmak izi; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'isletim-sistemi-tespiti');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/isletim-sistemi-tespiti-${i + 1}.png` });
+      if (i === 1) await expect(scene).toContainText('Doğru tahmin 3 / 3');
+      if (i === 2) await expect(scene).toContainText('Yanlış tahmin 1');
+      if (i === 3) {
+        await expect(scene).toContainText('Gönderilen paket 48');
+        await expect(scene).toContainText('Saldırı tespit uyarısı');
+      }
+      if (i === 4) {
+        await expect(scene).toContainText('Paket gönderilmedi');
+        await expect(scene).toContainText('Görülmedi');
+      }
+    }
+    await openTab(page, 'Yöntem ve TTL ayarı');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yöntem ve TTL ayarı' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td').first()).toHaveText('Doğru 3, yanlış 0, paket 3');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="hedefler"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hedefler');
+    await noViolations(page);
+  });
+
+  test('deney: pasif izleme paket göndermez, susan yönlendiriciyi göremez', async ({ page }) => {
+    await openTopic(page, 'isletim-sistemi-tespiti');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="hedefler"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Yöntem' }).getByRole('radio', { name: 'Pasif', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Web sunucusunun ilk TTL değeri' }).getByRole('radio', { name: 'Değiştirilmiş 128', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Doğru tahmin 2, yanlış 0, görülmeyen 1; gönderilen paket 0.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('Yönlendirici izleme süresince trafik göndermez');
+  });
+});

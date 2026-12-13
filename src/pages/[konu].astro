@@ -28,6 +28,7 @@ import ModulasyonOynatici from '@/components/oynatici/ModulasyonOynatici.tsx';
 import IletimModOynatici from '@/components/oynatici/IletimModOynatici.tsx';
 import KapasiteOynatici from '@/components/oynatici/KapasiteOynatici.tsx';
 import UcluOynatici from '@/components/oynatici/UcluOynatici.tsx';
+import IsTespitOynatici from '@/components/oynatici/IsTespitOynatici.tsx';
 import ServisSurumOynatici from '@/components/oynatici/ServisSurumOynatici.tsx';
 import PortTaramaOynatici from '@/components/oynatici/PortTaramaOynatici.tsx';
 import DnsKesifOynatici from '@/components/oynatici/DnsKesifOynatici.tsx';
@@ -304,6 +305,8 @@ const extras = {
         <PortTaramaOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'servissurum' ? (
         <ServisSurumOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'istespit' ? (
+        <IsTespitOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load
