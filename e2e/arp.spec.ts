@@ -4452,3 +4452,60 @@ test.describe('Zafiyet tarama', () => {
     await expect(page.locator('.sahne')).toContainText('Çalışıyor');
   });
 });
+
+test.describe('CVE ve CVSS', () => {
+  test('beş adım: uzaktan, giriş, yerel ve Log4Shell; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'cve-cvss');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cve-cvss-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Hesaptan sonra');
+      if (i === 1) {
+        await expect(scene).toContainText('9,8');
+        await expect(scene).toContainText('Kritik');
+      }
+      if (i === 2) await expect(scene).toContainText('8,8');
+      if (i === 3) await expect(scene).toContainText('7,8');
+      if (i === 4) {
+        await expect(scene).toContainText('CVE-2021-44228');
+        await expect(scene).toContainText('10,0');
+      }
+    }
+    await openTab(page, 'Örnek zafiyetler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Örnek zafiyetler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.nth(0).locator('td')).toHaveText(['9,8, Kritik', 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H']);
+    await expect(rows.nth(3).locator('th')).toContainText('CVE-2021-44228');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="puan"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Temel puan');
+    await noViolations(page);
+  });
+
+  test('deney: yüksek yetki puanı düşürür, kapsamın değişmesi yükseltir', async ({ page }) => {
+    await openTopic(page, 'cve-cvss');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="somurulebilirlik"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Gereken yetki' }).getByRole('radio', { name: 'Yüksek', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Temel puan 7,2, önem derecesi Yüksek; sömürülebilirlik 1,2, etki 5,9.');
+    await card.locator('.kapat').click();
+    await page.locator('.sahne [data-id="etki"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Kapsam' }).getByRole('radio', { name: 'Değişir', exact: true }).click();
+    await expect(card).toContainText('Temel puan 9,1, önem derecesi Kritik; sömürülebilirlik 2,3, etki 6,0.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('Kapsam değişir');
+    await expect(page.locator('.sahne')).toContainText('Kendi vektörün');
+  });
+});

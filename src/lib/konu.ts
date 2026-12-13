@@ -413,6 +413,14 @@ export interface ZafiyetTaramaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// CVE ve CVSS: sekiz ölçütten CVSS 3.1 temel puanı; ders adımları
+// ve deney src/lib/cvss.ts hesabından gelir.
+export interface CvssTopic extends BaseTopic {
+  readonly kind: 'cvss';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -461,6 +469,7 @@ export type NetworkTopic =
   | PortTaramaTopic
   | ServisSurumTopic
   | IsTespitTopic
-  | ZafiyetTaramaTopic;
+  | ZafiyetTaramaTopic
+  | CvssTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
