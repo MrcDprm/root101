@@ -389,6 +389,14 @@ export interface PortTaramaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Açık portlardaki servisi ve sürümü port tablosu, karşılama satırı ve sondalarla bulan konu; adımlar ve deney
+// src/lib/servissurum.ts benzetiminden gelir.
+export interface ServisSurumTopic extends BaseTopic {
+  readonly kind: 'servissurum';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -434,6 +442,7 @@ export type NetworkTopic =
   | MetodolojiTopic
   | PasifTopic
   | DnsKesifTopic
-  | PortTaramaTopic;
+  | PortTaramaTopic
+  | ServisSurumTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

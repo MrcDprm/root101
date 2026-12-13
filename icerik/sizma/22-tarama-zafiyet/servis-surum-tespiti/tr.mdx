@@ -1,0 +1,84 @@
+---
+baslik: Servis ve sürüm tespiti
+terim: Servis ve sürüm tespiti
+karsilik: Service and version detection
+tanim: Servis ve sürüm tespiti, açık bir portta hangi yazılımın hangi sürümle çalıştığını bulmaktır. Port numarası yalnız bir gelenektir; SSH 8080'de de dinleyebilir. Tarayıcı bağlanıp servisin karşılama satırını okur; FTP ve SSH önce kendisi konuşur. HTTP gibi susan bir servise ona uygun bir istek gönderir ve cevabı tanır. Bulunan sürüm, bilinen zafiyetleri aramanın girdisidir. Yönetici bazı sürümleri ayarla gizleyebilir; bu zafiyeti kapatmaz.
+zorluk: orta
+sure: 8
+cozumluSoru:
+  soru: Hedefte dört açık port var; 21, 22, 80 ve 8080. Port 8080'de SSH, 80'de nginx çalışıyor. Karşılama satırı yöntemi hangi portların servisini bulur ve kaç bağlantı açar? Sondalar eklenince ne değişir?
+  adimlar:
+    - Her porta bir bağlantı açılır; 4 bağlantı.
+    - Port 21 FTP karşılamasını, 22 ve 8080 SSH sürüm satırını gönderir; üçünün servisi ve sürümü bulunur.
+    - Port 80 bağlanınca susar; HTTP önce istemcinin isteğini bekler ve servis bulunamaz.
+    - Sondalarda tarayıcı 80'e yeni bir bağlantıyla GET isteği gönderir; Server başlığından nginx 1.18.0 bulunur.
+  cevap: Karşılama satırı 4 bağlantıyla 3 servisi bulur. Sondalar 5 bağlantıyla dört servisin dördünü de bulur. Port tablosu ise 8080'i HTTP vekil sunucusu sanırdı. Deneyde yöntemi ve servislerin ayarını kendin değiştirip sonucu karşılaştırabilirsin.
+sorular:
+  - soru: Port 8080'de SSH çalışıyor. Port tablosuna bakan tahmin neden yanılır?
+    secenekler:
+      - Port tablosu SSH'yi hiç tanımaz
+      - Port numarası yalnız bir gelenektir; bir servis istediği portta dinleyebilir
+      - SSH 8080'de çalışamaz
+      - Port tablosu yalnız UDP portlarını bilir
+    dogru: 1
+    aciklama: Tablo 8080'i HTTP vekil sunucusu diye bilir, ama yönetici SSH'yi oraya taşımış. Servisi bulmanın yolu bağlanıp ne konuştuğuna bakmaktır.
+  - soru: Tarayıcı port 80'e bağlanıyor ama hiçbir şey gelmiyor. Neden?
+    secenekler:
+      - Port kapalıdır
+      - Güvenlik duvarı cevabı düşürür
+      - HTTP'de önce istemci konuşur; servis isteği bekler
+      - Servis çökmüştür
+    dogru: 2
+    aciklama: FTP ve SSH bağlantı kurulunca hemen bir satır gönderir. HTTP sunucusu ise istemcinin isteğini bekler; tarayıcı bir GET isteği gönderince cevap ve Server başlığı gelir.
+  - soru: Yönetici nginx'te server_tokens ayarını off yapıyor. Ne değişir?
+    secenekler:
+      - Server başlığında yalnız nginx yazar ve sürüm görünmez; zafiyet varsa kapanmaz
+      - Sürümdeki bütün zafiyetler kapanır
+      - Port 80 kapanır
+      - Tarayıcı servisin nginx olduğunu da bulamaz
+    dogru: 0
+    aciklama: Sürümü gizlemek bulmayı zorlaştırır ama yazılımı güncellemez. Saldırgan bilinen zafiyetleri sürüm bilmeden de deneyebilir; asıl önlem güncellemedir.
+  - soru: Sızma testinde sürüm tespitinin değeri nedir?
+    secenekler:
+      - Hedefin işletim sistemini değiştirir
+      - Bilinen zafiyetler sürüme bağlıdır; sürüm, zafiyet taramasının girdisidir
+      - Hedefe hiç iz bırakmaz
+      - Servisin parolasını verir
+    dogru: 1
+    aciklama: Bir zafiyet kaydı hangi ürünün hangi sürümlerini etkilediğini yazar. Sürümü bilinen servis bu kayıtlarla karşılaştırılır.
+kaynaklar:
+  - eser: Lyon, Nmap Network Scanning
+    bolum: '7'
+    baslik: Service and Application Version Detection
+  - eser: RFC 4253
+    bolum: '4.2'
+    baslik: The Secure Shell Transport Layer Protocol, Protocol Version Exchange
+  - eser: RFC 9110
+    baslik: HTTP Semantics
+cihazlar:
+  ekran:
+    ad: Tarayıcı ekranı
+    rol: Port tablosundaki tahminler ya da servislerle konuşma. Sağa bakan ok tarayıcının gönderdiğini, sola bakan ok servisten geleni gösterir. Susan servis turuncu yazılır.
+  envanter:
+    ad: Envanter
+    rol: Her açık portun bulunan servisi ve sürümü. Doğru bulunan servis yeşil, yanlış tahmin kırmızı, bulunamayan kesik çizilir. Kart, o portun son satırı ekrana gelince dolar.
+  sonuc:
+    ad: Sonuç
+    rol: Doğru bulunan servis, yanlış tahmin, sürümü bilinen port ve hedefe açılan bağlantı sayısı.
+adimlar:
+  kurulum:
+    baslik: Dört açık port
+    metin: Port taraması 203.0.113.10'da dört açık port buldu; 21, 22, 80 ve 8080. Şimdi her portta hangi servisin ve hangi sürümün çalıştığı aranıyor. Hangi portta ne çalıştığını yalnız yönetici biliyor.
+  port:
+    baslik: Port tablosu
+    metin: Servis adı port numarasından tahmin edilir; hedefe hiç bağlanılmaz. Portlar 21, 22 ve 80 doğru tahmin edilir. Port 8080 HTTP vekil sunucusu sanılır, ama orada SSH çalışıyor. Hiçbir sürüm bilinmez.
+  banner:
+    baslik: Karşılama satırı
+    metin: Tarayıcı her porta bağlanır ve bekler. Port 21 vsFTPd 3.0.3 yazar, 22 ve 8080 OpenSSH 8.9p1 sürüm satırını gönderir. Port 80 susar; HTTP önce istemcinin konuşmasını bekler. Hedefe 4 bağlantı açılır ve 3 servis bulunur.
+  sonda:
+    baslik: Sondalar
+    metin: Susan 80'e yeni bir bağlantıyla GET isteği gider; Server başlığında nginx 1.18.0 yazıyor. Dört servisin dördü ve dördünün sürümü bulunur; hedefe 5 bağlantı açılır.
+  gizli:
+    baslik: Sürüm gizli
+    metin: FTP karşılaması değiştirilmiş, nginx'te server_tokens off yapılmış. Dört servis yine bulunur, ama yalnız 2 portun sürümü bilinir. Gizlemek zafiyeti kapatmaz, yalnız bulmayı zorlaştırır.
+---

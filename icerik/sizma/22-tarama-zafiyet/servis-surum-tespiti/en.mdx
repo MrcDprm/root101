@@ -1,0 +1,84 @@
+---
+baslik: Service and version detection
+terim: Service and version detection
+karsilik: Servis ve sürüm tespiti
+tanim: Service and version detection is finding which software runs on an open port and in which version. A port number is only a convention; SSH can listen on 8080 too. The scanner connects and reads the banner of the service; FTP and SSH speak first. To a service that stays silent, such as HTTP, it sends a request the service understands and recognises the reply. The version found is the input for looking up known vulnerabilities. An administrator can hide some versions with a setting; this does not fix a vulnerability.
+zorluk: orta
+sure: 8
+cozumluSoru:
+  soru: The target has four open ports; 21, 22, 80 and 8080. SSH runs on port 8080 and nginx on 80. Which ports does banner grabbing identify and how many connections does it open? What changes when probes are added?
+  adimlar:
+    - One connection is opened to each port; 4 connections.
+    - Port 21 sends its FTP banner, 22 and 8080 send the SSH version line; the service and version of all three are found.
+    - Port 80 stays silent on connect; HTTP waits for the request of the client and the service is not found.
+    - With probes, the scanner sends a GET request to 80 on a new connection; the Server header shows nginx 1.18.0.
+  cevap: Banner grabbing finds 3 services with 4 connections. Probes find all four of the four services with 5 connections. The port table would have taken 8080 for an HTTP proxy. In the experiment you can change the method and the setting of the services yourself and compare the results.
+sorular:
+  - soru: SSH runs on port 8080. Why does a guess from the port table go wrong?
+    secenekler:
+      - The port table does not know SSH at all
+      - A port number is only a convention; a service can listen on any port
+      - SSH cannot run on 8080
+      - The port table only knows UDP ports
+    dogru: 1
+    aciklama: The table lists 8080 as an HTTP proxy, but the administrator moved SSH there. The way to find the service is to connect and see what it says.
+  - soru: The scanner connects to port 80 but nothing comes back. Why?
+    secenekler:
+      - The port is closed
+      - The firewall drops the reply
+      - In HTTP the client speaks first; the service waits for a request
+      - The service has crashed
+    dogru: 2
+    aciklama: FTP and SSH send a line as soon as the connection is up. An HTTP server waits for the request of the client; when the scanner sends a GET request, the reply and the Server header come back.
+  - soru: The administrator sets server_tokens to off in nginx. What changes?
+    secenekler:
+      - The Server header says only nginx and the version is not shown; a vulnerability, if any, stays open
+      - Every vulnerability of the version is fixed
+      - Port 80 closes
+      - The scanner cannot even find that the service is nginx
+    dogru: 0
+    aciklama: Hiding the version makes finding harder but does not update the software. An attacker can try known vulnerabilities without knowing the version; the real fix is updating.
+  - soru: What is version detection worth in a penetration test?
+    secenekler:
+      - It changes the operating system of the target
+      - Known vulnerabilities depend on the version; the version is the input of vulnerability scanning
+      - It leaves no trace on the target
+      - It gives the password of the service
+    dogru: 1
+    aciklama: A vulnerability record says which versions of which product it affects. A service with a known version is compared with these records.
+kaynaklar:
+  - eser: Lyon, Nmap Network Scanning
+    bolum: '7'
+    baslik: Service and Application Version Detection
+  - eser: RFC 4253
+    bolum: '4.2'
+    baslik: The Secure Shell Transport Layer Protocol, Protocol Version Exchange
+  - eser: RFC 9110
+    baslik: HTTP Semantics
+cihazlar:
+  ekran:
+    ad: Scanner screen
+    rol: The guesses from the port table or the talk with the services. An arrow to the right shows what the scanner sends, an arrow to the left what comes from the service. A silent service is written in orange.
+  envanter:
+    ad: Inventory
+    rol: The service and version found for each open port. A service found right is green, a wrong guess red, one not found dashed. A card fills when the last line of its port reaches the screen.
+  sonuc:
+    ad: Result
+    rol: The number of services found right, wrong guesses, ports with a known version and connections opened to the target.
+adimlar:
+  kurulum:
+    baslik: Four open ports
+    metin: The port scan found four open ports on 203.0.113.10; 21, 22, 80 and 8080. Now the service and version on each port is looked for. Only the administrator knows what runs on which port.
+  port:
+    baslik: Port table
+    metin: The service name is guessed from the port number; no connection is made to the target. Ports 21, 22 and 80 are guessed right. Port 8080 is taken for an HTTP proxy, but SSH runs there. No version is known.
+  banner:
+    baslik: Banner grabbing
+    metin: The scanner connects to each port and waits. Port 21 says vsFTPd 3.0.3, and 22 and 8080 send the OpenSSH 8.9p1 version line. Port 80 stays silent; HTTP waits for the client to speak first. 4 connections are opened to the target and 3 services are found.
+  sonda:
+    baslik: Probes
+    metin: A GET request goes to the silent 80 on a new connection; the Server header says nginx 1.18.0. All four services and all four versions are found; 5 connections are opened to the target.
+  gizli:
+    baslik: Version hidden
+    metin: The FTP banner was changed and server_tokens is off in nginx. All four services are still found, but the version is known on only 2 ports. Hiding does not fix a vulnerability, it only makes it harder to find.
+---

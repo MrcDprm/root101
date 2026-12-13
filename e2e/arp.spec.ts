@@ -4300,3 +4300,51 @@ test.describe('Port tarama', () => {
     await expect(page.locator('.aciklama p')).toContainText('Filtreli: 123; duvar ICMP yönetimsel yasak cevabı döner.');
   });
 });
+
+test.describe('Servis ve sürüm tespiti', () => {
+  test('beş adım: port tablosu, karşılama satırı, sondalar ve gizli sürüm; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'servis-surum-tespiti');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/servis-surum-tespiti-${i + 1}.png` });
+      if (i === 1) {
+        await expect(scene).toContainText('Doğru servis 3 / 4');
+        await expect(scene).toContainText('Hedefe bağlanılmadı');
+      }
+      if (i === 2) await expect(scene).toContainText('Bilinen sürüm 3 / 4');
+      if (i === 3) await expect(scene).toContainText('Bağlantı 5');
+      if (i === 4) await expect(scene).toContainText('Bilinen sürüm 2 / 4');
+    }
+    await openTab(page, 'Yöntem ve servis ayarı');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yöntem ve servis ayarı' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td').first()).toHaveText('Servis 3, sürüm 0, bağlantı 0');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="envanter"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Envanter');
+    await noViolations(page);
+  });
+
+  test('deney: sürüm gizlenince servis bulunur, sürüm bulunmaz', async ({ page }) => {
+    await openTopic(page, 'servis-surum-tespiti');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="ekran"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Yöntem' }).getByRole('radio', { name: 'Sondalar', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Servis ayarı' }).getByRole('radio', { name: 'Sürüm gizli', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Doğru servis 4, yanlış 0, bilinen sürüm 2; hedefe 5 bağlantı.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('Ayarla gizlenen sürümler: vsftpd ve nginx');
+  });
+});
