@@ -4399,3 +4399,56 @@ test.describe('İşletim sistemi tespiti', () => {
     await expect(page.locator('.aciklama p')).toContainText('Yönlendirici izleme süresince trafik göndermez');
   });
 });
+
+test.describe('Zafiyet tarama', () => {
+  test('beş adım: kimliksiz, yanlış alarm, kimlikli ve güvenli kontroller kapalı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'zafiyet-tarama');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/zafiyet-tarama-${i + 1}.png` });
+      if (i === 1) {
+        await expect(scene).toContainText('Doğru bulgu 2');
+        await expect(scene).toContainText('Kaçan zafiyet 2');
+      }
+      if (i === 2) await expect(scene).toContainText('Yanlış alarm 1');
+      if (i === 3) await expect(scene).toContainText('Kimlikli tarama raporu');
+      if (i === 4) {
+        await expect(scene).toContainText('Doğru bulgu 3');
+        await expect(scene).toContainText('Servis çöktü');
+      }
+    }
+    await openTab(page, 'Tarama türü, sunucu ve güvenli kontroller');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Tarama türü, sunucu ve güvenli kontroller' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0).locator('td').first()).toHaveText('Doğru 2, yanlış alarm 0, kaçan 2');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="rapor"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Tarayıcı raporu');
+    await noViolations(page);
+  });
+
+  test('deney: kimlikli tarama yamalı sunucuda yanlış alarm vermez', async ({ page }) => {
+    await openTopic(page, 'zafiyet-tarama');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="sunucu"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Tarama türü' }).getByRole('radio', { name: 'Kimlikli', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Sunucu' }).getByRole('radio', { name: 'Yamalı', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Güvenli kontroller' }).getByRole('radio', { name: 'Kapalı', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Doğru bulgu 1, yanlış alarm 0, kaçan zafiyet 0.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('Doğru bulgu sayısı 1; TLS 1.0.');
+    await expect(page.locator('.sahne')).toContainText('Çalışıyor');
+  });
+});

@@ -405,6 +405,14 @@ export interface IsTespitTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Kimliksiz ve kimlikli zafiyet taramasını yanlış alarm, kaçan zafiyet ve güvenli kontrollerle gösteren konu; adımlar
+// ve deney src/lib/zafiyettarama.ts benzetiminden gelir.
+export interface ZafiyetTaramaTopic extends BaseTopic {
+  readonly kind: 'zafiyettarama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -452,6 +460,7 @@ export type NetworkTopic =
   | DnsKesifTopic
   | PortTaramaTopic
   | ServisSurumTopic
-  | IsTespitTopic;
+  | IsTespitTopic
+  | ZafiyetTaramaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
