@@ -381,6 +381,14 @@ export interface DnsKesifTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bir hedefin portlarını SYN, bağlantı ve UDP taramasıyla yoklayan ve duvarın etkisini gösteren konu; adımlar ve deney
+// src/lib/porttarama.ts benzetiminden gelir.
+export interface PortTaramaTopic extends BaseTopic {
+  readonly kind: 'porttarama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -425,6 +433,7 @@ export type NetworkTopic =
   | KapsamTopic
   | MetodolojiTopic
   | PasifTopic
-  | DnsKesifTopic;
+  | DnsKesifTopic
+  | PortTaramaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

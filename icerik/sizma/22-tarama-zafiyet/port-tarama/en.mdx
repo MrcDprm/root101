@@ -1,0 +1,87 @@
+---
+baslik: Port scanning
+terim: Port scanning
+karsilik: Port tarama
+tanim: Port scanning is finding which ports on a target have a service listening. The scanner sends a probe to each port and works out the state of the port from the reply. In TCP, a SYN/ACK means the port is open and an RST means it is closed; no reply or an ICMP prohibited message means it is filtered; a firewall, a router rule or the host's own firewall blocked the probe, or the packet was lost on the way. A SYN scan leaves the connection half open; a connect scan completes the handshake and ends up in the service log. In UDP, a missing reply does not tell whether the port is open or filtered.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: On the target, services listen on ports 22, 80, 443 and 3306, and nothing runs on 23. The firewall allows only 22, 80 and 443 and drops packets to the other TCP ports. In a SYN scan, what state does each port show and how many timeouts does the scanner wait for?
+  adimlar:
+    - Ports 22, 80 and 443 pass the wall; a service listens on each, so a SYN/ACK comes back and all three show as open.
+    - A service listens on port 3306, but the wall drops the packet; no reply comes and the port shows as filtered.
+    - Nothing runs on port 23, but the packet never reaches the target; no RST comes back, so 23 shows as filtered too.
+    - For each of the two probes without a reply, the scanner waits for a timeout and tries again.
+  cevap: Ports 22, 80 and 443 show as open, 23 and 3306 as filtered; the scanner waits for 2 timeouts. The wall hides 3306 from the internet, but it also hides the difference between the closed 23 and the listening 3306. In the experiment you can change the scan type and the setting of the wall yourself and compare the results.
+sorular:
+  - soru: In a SYN scan, what does the scanner do when an open port answers with a SYN/ACK?
+    secenekler:
+      - It sends an ACK and completes the connection
+      - It sends an RST and cuts the connection
+      - It sends nothing and counts the port as closed
+      - It sends a new SYN to the same port
+    dogru: 1
+    aciklama: A SYN scan is a half-open scan. The connection is never completed, so the service does not accept it and does not write it to its log. The scanner sends raw packets, so it needs administrator rights; a connect scan uses the connect call of the operating system and needs no special rights.
+  - soru: A SYN sent to a TCP port gets an RST back. What state is the port in?
+    secenekler:
+      - Open
+      - Closed; the packet reached the target but no service listens on the port
+      - Filtered
+      - Open or filtered
+    dogru: 1
+    aciklama: The RST comes from the operating system of the target; the packet passed the wall and reached the target. A closed port also shows that the target is up.
+  - soru: In a UDP scan, no reply comes from a port. Why is the state not certain?
+    secenekler:
+      - UDP ports are always closed
+      - The service may have dropped a packet it did not understand, or the wall may have dropped it; from outside both look the same
+      - In UDP a closed port returns an RST
+      - The scanner cannot send UDP packets
+    dogru: 1
+    aciklama: A closed UDP port returns ICMP port unreachable. When no reply comes, Nmap writes the state as open|filtered. If a probe made for the service, such as a DNS query, gets a reply, the port shows as open.
+  - soru: Instead of dropping unallowed packets, the wall rejects them with ICMP administratively prohibited. How does the scan change?
+    secenekler:
+      - The unallowed ports show as open
+      - The unallowed ports still show as filtered, but the scanner waits for no timeout and the scan is shorter
+      - The unallowed ports show as closed
+      - The scan gives no result at all
+    dogru: 1
+    aciklama: The ICMP prohibited message says clearly that the packet hit a wall. Dropping gives no reply; the scanner waits for a timeout on each probe and tries again.
+kaynaklar:
+  - eser: Lyon, Nmap Network Scanning
+    bolum: '5'
+    baslik: Port Scanning Techniques and Algorithms
+  - eser: RFC 9293
+    baslik: Transmission Control Protocol
+  - eser: RFC 1812
+    bolum: '5.2.7.1'
+    baslik: Requirements for IP Version 4 Routers, Destination Unreachable
+cihazlar:
+  tarayici:
+    ad: Scanner
+    rol: The computer of the tester, 192.0.2.66. It sends a probe to each port and writes down the reply. In a SYN scan it cuts the connection with an RST when a SYN/ACK comes; in a connect scan it completes the handshake.
+  duvar:
+    ad: Firewall
+    rol: The wall in front of the target. It lets packets through to the ports it allows; the others it either drops silently or rejects with an ICMP prohibited message. Dark bricks show dropping, light bricks show rejecting.
+  hedef:
+    ad: Target
+    rol: The server at 203.0.113.10 and its ports. An open port is drawn green, a closed one grey, a filtered one orange, and one that is open or filtered with a dashed orange line. The wall blocks a port whose left edge has the colour of a brick.
+  sonuc:
+    ad: Result
+    rol: The number of ports in each state, a database exposed to the internet, the timeouts waited for and the number of completed connections.
+adimlar:
+  kurulum:
+    baslik: Target and ports
+    metin: The scanner is 192.0.2.66, the target 203.0.113.10. The target has five TCP and three UDP ports; services listen on 22, 80, 443 and 3306, and nothing runs on 23. The scan type and the firewall decide how each port looks from outside.
+  syn:
+    baslik: SYN scan
+    metin: No wall. Ports 22, 80, 443 and 3306 return a SYN/ACK; the scanner cuts each with an RST and all four show as open. Port 23 returns an RST and is closed. The database port 3306 shows as open from the internet. The connections are never completed, so they do not reach the service logs.
+  baglanti:
+    baslik: Connect scan
+    metin: Same target, but the scanner completes the handshake. The result does not change; four ports are open and one is closed. The difference is the trace it leaves; 4 connections complete and each service writes its connection to its own log. This scan needs no administrator rights.
+  dusur:
+    baslik: The wall drops
+    metin: The wall allows only 22, 80 and 443 and drops packets to the others. Ports 23 and 3306 give no reply; both show as filtered and the scanner waits for 2 timeouts. The closed 23 and the listening 3306 now look the same from outside.
+  udp:
+    baslik: UDP scan
+    metin: No wall. Port 53 answers the DNS query and is open. Port 123 returns ICMP port unreachable and is closed. OpenVPN on port 1194 silently drops the unsigned packet; no reply comes and the state stays open or filtered.
+---

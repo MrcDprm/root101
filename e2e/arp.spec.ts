@@ -4249,3 +4249,54 @@ test.describe('DNS keşfi', () => {
     await expect(page.locator('.aciklama p')).toContainText('Ad sunucusuna hiç sorgu gitmez.');
   });
 });
+
+test.describe('Port tarama', () => {
+  test('beş adım: SYN, bağlantı, düşüren duvar ve UDP; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'port-tarama');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/port-tarama-${i + 1}.png` });
+      if (i === 1) {
+        await expect(scene).toContainText('Açık 4, kapalı 1');
+        await expect(scene).toContainText('Zaman aşımı yok');
+      }
+      if (i === 2) await expect(scene).toContainText('Tamamlanan bağlantı 4');
+      if (i === 3) {
+        await expect(scene).toContainText('Filtreli 2');
+        await expect(scene).toContainText('Zaman aşımı 2');
+      }
+      if (i === 4) await expect(scene).toContainText('Açık|filtreli 1');
+    }
+    await openTab(page, 'Tarama türü ve duvar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Tarama türü ve duvar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td').first()).toHaveText('Açık 4, kapalı 1, filtreli 0, açık|filtreli 0');
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="duvar"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Güvenlik duvarı');
+    await noViolations(page);
+  });
+
+  test('deney: reddeden duvarda UDP taraması filtreli ve açık|filtreli ayırır', async ({ page }) => {
+    await openTopic(page, 'port-tarama');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="duvar"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Güvenlik duvarı' }).getByRole('radio', { name: 'Reddeder', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Tarama türü' }).getByRole('radio', { name: 'UDP', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Açık 1, kapalı 0, filtreli 1, açık|filtreli 1; zaman aşımı 1, tamamlanan bağlantı 0.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('Filtreli: 123; duvar ICMP yönetimsel yasak cevabı döner.');
+  });
+});
