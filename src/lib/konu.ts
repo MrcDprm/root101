@@ -429,6 +429,14 @@ export interface DnsCozumTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Süreç durumları: süreçler beş durum arasında geçer; adımlar src/lib/surec.ts'teki
+// benzetimden gelir, kişi disk okumasını ve çekirdek sayısını değiştirir.
+export interface SurecTopic extends BaseTopic {
+  readonly kind: 'surec';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -479,6 +487,7 @@ export type NetworkTopic =
   | IsTespitTopic
   | ZafiyetTaramaTopic
   | CvssTopic
-  | DnsCozumTopic;
+  | DnsCozumTopic
+  | SurecTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

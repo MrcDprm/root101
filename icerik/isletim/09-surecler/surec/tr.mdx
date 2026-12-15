@@ -1,0 +1,94 @@
+---
+baslik: Süreç ve süreç durumları
+terim: Süreç
+karsilik: Process
+tanim: Süreç, çalışmakta olan bir programdır. Diskteki program yalnız bir dosyadır; çekirdek onu belleğe yükleyip ona bir kimlik, bir adres alanı ve işlemci zamanı verince süreç olur. Her süreç beş durumdan birindedir; yeni, hazır, çalışıyor, bekliyor ve bitti. Bir çekirdekte aynı anda yalnız bir süreç çalışır, diğerleri sıra bekler ya da bir olayı bekler.
+zorluk: kolay
+sure: 10
+cozumluSoru:
+  soru: Tek çekirdekte A, B ve C süreçleri var. A 20 ms hesap yapıp diskten 60 ms okuyor ve 20 ms daha hesap yapıyor; B 30, C 20 ms hesap yapıyor. Zaman dilimi 20 ms. Hepsi ne zaman biter ve çekirdek ne kadar boş kalır?
+  adimlar:
+    - A 0 ile 20 ms arasında çalışır, sonra diske gider ve 80 ms'ye kadar bekler.
+    - B 20 ile 40 ms arasında çalışır, dilimi dolar ve kuyruğun sonuna döner. C 40 ile 60 ms arasında çalışıp biter.
+    - B kalan 10 ms'yi 60 ile 70 ms arasında çalışıp biter. 70 ile 80 ms arasında hazır süreç yoktur, çekirdek boş kalır.
+    - A 80 ms'de uyanır, 80 ile 100 ms arasında çalışıp biter.
+  cevap: Hepsi 100 ms'de biter; C 60, B 70, A 100 ms'de. Çekirdek 10 ms boş kalır, çünkü o sırada tek iş bekleyen A'dır ve A diski beklemektedir. Deneyde disk okumasını ve çekirdek sayısını kendin değiştirebilirsin.
+sorular:
+  - soru: Çalışan bir süreç diskten okuma isteyince hangi duruma geçer?
+    secenekler:
+      - Hazır
+      - Bekliyor
+      - Bitti
+      - Yeni
+    dogru: 1
+    aciklama: Disk okuması bitene kadar süreç işlemciyi kullanamaz. Bekliyor durumuna geçer ve çekirdek başka bir süreci seçer.
+  - soru: Zaman dilimini dolduran ama işi bitmeyen süreç ne olur?
+    secenekler:
+      - Bekliyor durumuna geçer
+      - Sonlandırılır
+      - Hazır kuyruğunun sonuna döner
+      - Dilimi bitene kadar çalışmayı sürdürür
+    dogru: 2
+    aciklama: Zamanlayıcı kesmesi gelince çekirdek süreci durdurur ve hazır kuyruğunun sonuna koyar. Süreç hiçbir şey beklemediği için hazırdır, yalnız sıra onda değildir.
+  - soru: Tek çekirdekli bir işlemcide aynı anda kaç süreç çalışıyor durumunda olabilir?
+    secenekler:
+      - Bir
+      - İki
+      - Hazır kuyruğundaki süreç sayısı kadar
+      - Sınırsız
+    dogru: 0
+    aciklama: Bir çekirdek aynı anda tek bir komut akışını işler. Süreçler çekirdeği sırayla paylaşır; bu hızlı geçişler hepsinin birlikte çalıştığı izlenimini verir.
+  - soru: Bekliyor durumundaki sürecin disk okuması bitince süreç hangi duruma geçer?
+    secenekler:
+      - Doğrudan çalışıyor durumuna
+      - Hazır durumuna
+      - Yeni durumuna
+      - Bitti durumuna
+    dogru: 1
+    aciklama: Okuma bitince süreç yeniden çalışabilir ama çekirdek başka bir süreçle meşgul olabilir. Bu yüzden süreç önce hazır kuyruğuna girer ve seçilmeyi bekler.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '3.1.2'
+    baslik: Process State
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '4.4'
+    baslik: Process States
+cihazlar:
+  yeni:
+    ad: Yeni
+    rol: Süreç oluşturuluyor. Çekirdek onun için kayıtlarını hazırlar; kabul edince süreç hazır kuyruğuna girer.
+  hazir:
+    ad: Hazır
+    rol: Süreç çalışmaya hazırdır ve çekirdek bekler. Hazır süreçler kuyrukta sıra bekler; boşalan çekirdek kuyruğun başındakini seçer.
+  calisiyor:
+    ad: Çalışıyor
+    rol: Sürecin komutları şu anda bir çekirdekte işleniyor. Her çekirdekte aynı anda yalnız bir süreç bu durumdadır.
+  bekliyor:
+    ad: Bekliyor
+    rol: Süreç disk okuması, ağdan veri ya da bir tuş gibi bir olayı bekler. Bu sürede işlemciyi istemez; olay olunca hazır durumuna geçer.
+  bitti:
+    ad: Bitti
+    rol: Süreç işini bitirip çıktı. Çekirdek belleğini ve açık dosyalarını geri alır, çıkış kodunu ebeveyn süreç okuyana kadar saklar.
+  cizelge:
+    ad: Zaman çizelgesi
+    rol: Her süreç için bir satırdır; her hücre 10 ms'dir. Yeşil hücre sürecin çalıştığını, sarı hazır kuyruğunda beklediğini, mor bir olayı beklediğini gösterir.
+adimlar:
+  kurulum:
+    baslik: Üç yeni süreç
+    metin: A, B ve C süreçleri oluşturuldu ve yeni durumdalar. Tek çekirdek var, zaman dilimi 20 ms. A'nın işinin ortasında bir disk okuması var.
+  kabul:
+    baslik: Kabul ve seçim
+    metin: Çekirdek üç süreci kabul eder ve hazır kuyruğuna A, B, C sırasıyla koyar. Çekirdek boş olduğu için kuyruğun başındaki A seçilir ve çalışmaya başlar.
+  gc:
+    baslik: Disk isteği
+    metin: A 20 ms hesap yaptıktan sonra diskten okuma ister. Okuma bitene kadar işlemciyle yapacağı bir şey yoktur; bekliyor durumuna geçer. Kuyruğun başındaki B seçilir.
+  sure:
+    baslik: Süre doldu
+    metin: B 20 ms'lik zaman dilimini doldurur ama işi bitmemiştir; hazır kuyruğunun sonuna döner. Aynı anda A'nın disk okuması biter ve A hazır kuyruğuna girer. Sıradaki C seçilir.
+  bitis:
+    baslik: Çıkış
+    metin: C 60 ms'de, A 80 ms'de, B 90 ms'de biter. Çekirdek hiç boş kalmaz; A diski beklerken bile çalışmaya hazır başka bir süreç vardır.
+  iki-cekirdek:
+    baslik: İki çekirdek
+    metin: Aynı süreçler bu kez iki çekirdekte çalışıyor. A ve B birlikte başlar ve hepsi 60 ms'de biter. Çekirdekler toplam 30 ms boş kalır; o anlarda hazır süreç yoktur.
+---

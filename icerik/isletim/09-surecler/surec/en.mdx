@@ -1,0 +1,94 @@
+---
+baslik: Process and process states
+terim: Process
+karsilik: Süreç
+tanim: A process is a program in execution. A program on disk is only a file; it becomes a process when the kernel loads it into memory and gives it an identity, an address space and CPU time. Every process is in one of five states; new, ready, running, waiting and terminated. A core runs only one process at a time, the others wait for their turn or for an event.
+zorluk: kolay
+sure: 10
+cozumluSoru:
+  soru: Processes A, B and C share one core. A computes for 20 ms, reads from the disk for 60 ms and computes for 20 ms more; B computes for 30 ms and C for 20 ms. The time slice is 20 ms. When does everything finish and how long is the core idle?
+  adimlar:
+    - A runs from 0 to 20 ms, then goes to the disk and waits until 80 ms.
+    - B runs from 20 to 40 ms, uses up its slice and goes back to the end of the queue. C runs from 40 to 60 ms and finishes.
+    - B runs its remaining 10 ms from 60 to 70 ms and finishes. From 70 to 80 ms no process is ready and the core is idle.
+    - A wakes up at 80 ms, runs from 80 to 100 ms and finishes.
+  cevap: Everything finishes at 100 ms; C at 60, B at 70 and A at 100 ms. The core is idle for 10 ms, because the only work left is A and A is waiting for the disk. In the experiment you can change the disk read and the number of cores yourself.
+sorular:
+  - soru: A running process asks to read from the disk. Which state does it move to?
+    secenekler:
+      - Ready
+      - Waiting
+      - Terminated
+      - New
+    dogru: 1
+    aciklama: Until the disk read is done the process cannot use the CPU. It moves to the waiting state and the kernel picks another process.
+  - soru: What happens to a process that uses up its time slice but has not finished its work?
+    secenekler:
+      - It moves to the waiting state
+      - It is terminated
+      - It goes back to the end of the ready queue
+      - It keeps running until its work is done
+    dogru: 2
+    aciklama: When the timer interrupt arrives the kernel stops the process and puts it at the end of the ready queue. The process is not waiting for anything, so it is ready; it just is not its turn.
+  - soru: On a CPU with one core, how many processes can be in the running state at the same time?
+    secenekler:
+      - One
+      - Two
+      - As many as there are in the ready queue
+      - Any number
+    dogru: 0
+    aciklama: A core executes one stream of instructions at a time. Processes take turns on the core; these fast switches make it look as if they all run together.
+  - soru: A waiting process finishes its disk read. Which state does it move to?
+    secenekler:
+      - Straight to running
+      - Ready
+      - New
+      - Terminated
+    dogru: 1
+    aciklama: Once the read is done the process can run again, but the core may be busy with another process. So the process first joins the ready queue and waits to be picked.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '3.1.2'
+    baslik: Process State
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '4.4'
+    baslik: Process States
+cihazlar:
+  yeni:
+    ad: New
+    rol: The process is being created. The kernel prepares its records; once admitted the process joins the ready queue.
+  hazir:
+    ad: Ready
+    rol: The process is ready to run and waits for a core. Ready processes wait their turn in a queue; a core that becomes free picks the one at the head.
+  calisiyor:
+    ad: Running
+    rol: The instructions of the process are being executed on a core right now. On each core only one process is in this state at a time.
+  bekliyor:
+    ad: Waiting
+    rol: The process waits for an event such as a disk read, data from the network or a key press. Meanwhile it does not ask for the CPU; when the event happens it becomes ready.
+  bitti:
+    ad: Terminated
+    rol: The process finished its work and exited. The kernel takes back its memory and open files and keeps its exit code until the parent process reads it.
+  cizelge:
+    ad: Timeline
+    rol: One row for each process; each cell is 10 ms. A green cell means the process is running, yellow means it waits in the ready queue and purple means it waits for an event.
+adimlar:
+  kurulum:
+    baslik: Three new processes
+    metin: Processes A, B and C were created and are in the new state. There is one core and the time slice is 20 ms. The work of A has a disk read in the middle.
+  kabul:
+    baslik: Admission and dispatch
+    metin: The kernel admits the three processes and puts them into the ready queue in the order A, B, C. The core is free, so A at the head of the queue is dispatched and starts running.
+  gc:
+    baslik: Disk request
+    metin: After computing for 20 ms, A asks to read from the disk. Until the read is done it has nothing to do with the CPU; it moves to the waiting state. B at the head of the queue is dispatched.
+  sure:
+    baslik: Time slice over
+    metin: B uses up its 20 ms time slice but its work is not done; it goes back to the end of the ready queue. At the same moment the disk read of A finishes and A joins the ready queue. C is next and is dispatched.
+  bitis:
+    baslik: Exit
+    metin: C finishes at 60 ms, A at 80 ms and B at 90 ms. The core is never idle; even while A waits for the disk, another process is ready to run.
+  iki-cekirdek:
+    baslik: Two cores
+    metin: This time the same processes run on two cores. A and B start together and everything finishes at 60 ms. The cores are idle for 30 ms in total; at those moments no process is ready.
+---

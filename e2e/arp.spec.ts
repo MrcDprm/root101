@@ -4567,3 +4567,58 @@ test.describe('DNS', () => {
     await expect(page.locator('.sahne')).toContainText('NXDOMAIN');
   });
 });
+
+test.describe('Süreç durumları', () => {
+  test('altı adım: kabul, disk isteği, süre dolması, çıkış ve iki çekirdek; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(75_000);
+    await openTopic(page, 'surec');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/surec-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Süreçler kabul bekliyor');
+      if (i === 2) {
+        await expect(scene).toContainText('G/Ç isteği: A');
+        await expect(scene).toContainText('Seçildi: B');
+      }
+      if (i === 3) {
+        await expect(scene).toContainText('G/Ç bitti: A');
+        await expect(scene).toContainText('Süre doldu: B');
+      }
+      if (i === 4) await expect(scene).toContainText('Bitiş: A 80 ms, B 90 ms, C 60 ms; boş çekirdek 0 ms');
+      if (i === 5) await expect(scene).toContainText('Bitiş: A 60 ms, B 30 ms, C 40 ms; boş çekirdek 30 ms');
+    }
+    await openTab(page, 'Disk okuması ve çekirdek sayısı');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Disk okuması ve çekirdek sayısı' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['90 ms, boş 0 ms', '50 ms, boş 10 ms']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['100 ms, boş 10 ms', '100 ms, boş 110 ms']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="bekliyor"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Bekliyor');
+    await noViolations(page);
+  });
+
+  test('deney: 60 ms disk okuması iki çekirdekte 110 ms boşluk bırakır', async ({ page }) => {
+    await openTopic(page, 'surec');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="hazir"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'A sürecinin disk okuması' }).getByRole('radio', { name: '60 ms', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Hepsi 100 ms sürer; çekirdekler toplam 10 ms boş kalır.');
+    await page.getByRole('radiogroup', { name: 'Çekirdek sayısı' }).getByRole('radio', { name: '2 çekirdek', exact: true }).click();
+    await expect(card).toContainText('Hepsi 100 ms sürer; çekirdekler toplam 110 ms boş kalır.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('toplam 110 ms boş kalır');
+    await expect(page.locator('.sahne')).toContainText('Bitiş: A 100 ms, B 30 ms, C 40 ms');
+  });
+});
