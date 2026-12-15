@@ -4791,3 +4791,55 @@ test.describe('İş parçacıkları', () => {
     await expect(page.locator('.sahne')).toContainText('Süre 80 ms; hızlanma 2');
   });
 });
+
+test.describe('Süreçler arası iletişim', () => {
+  test('beş adım: boru, dolan arabellek, semaforlu ve kilitsiz paylaşılan bellek; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'surecler-arasi-iletisim');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ipc-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Aktarım başlamadı.');
+      if (i === 1) await expect(scene).toContainText('Çekirdeğin kopyaladığı: 8 KiB; Yazıcının beklemesi: 0');
+      if (i === 2) {
+        await expect(scene).toContainText('Çekirdeğin kopyaladığı: 2 MiB; Yazıcının beklemesi: 15');
+        await expect(scene).toContainText('Okuyucu 16 kez okudu; veri tam.');
+      }
+      if (i === 3) await expect(scene).toContainText('Okuyucu sem_wait ile bekledi; veri tam.');
+      if (i === 4) await expect(scene).toContainText('Okuyucu 512 KiB yeni, 512 KiB eski veri aldı.');
+    }
+    await openTab(page, 'Yöntem ve boyut');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yöntem ve boyut' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['kopya 8 KiB, bekleme 0', 'kopya 128 KiB, bekleme 0', 'kopya 2 MiB, bekleme 15']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['kopya 0 KiB, bekleme 0', 'kopya 0 KiB, bekleme 0', 'kopya 0 KiB, bekleme 0']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="cekirdek"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Çekirdek');
+    await noViolations(page);
+  });
+
+  test('deney: boruyla 64 KiB yazıcıyı bekletmez, kilitsiz bellekte eski veri okunur', async ({ page }) => {
+    await openTopic(page, 'surecler-arasi-iletisim');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="veri"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Veri boyutu' }).getByRole('radio', { name: '64 KiB', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Çekirdeğin kopyaladığı 128 KiB; yazıcının beklemesi 0.');
+    await page.getByRole('radiogroup', { name: 'Yöntem' }).getByRole('radio', { name: 'Kilitsiz paylaşılan bellek', exact: true }).click();
+    await expect(card).toContainText('Çekirdeğin kopyaladığı 0 KiB; yazıcının beklemesi 0.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('32 KiB yeni, 32 KiB eski veri alır');
+    await expect(page.locator('.sahne')).toContainText('Okuyucu 32 KiB yeni, 32 KiB eski veri aldı.');
+  });
+});

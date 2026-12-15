@@ -1,0 +1,85 @@
+---
+baslik: Süreçler arası iletişim
+terim: Süreçler arası iletişim
+karsilik: Inter-process communication, IPC
+tanim: Süreçler arası iletişim, belleği ayrı olan süreçlerin birbirine veri göndermesini sağlayan yollardır. Boru gibi mesaj yollarında veri çekirdek üzerinden kopyalanır ve çekirdek sırayı kendisi korur. Paylaşılan bellekte iki süreç aynı bölgeyi görür, veri kopyalanmaz; ama kimin ne zaman okuyup yazacağını semafor gibi araçlarla program kendisi düzenler.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir süreç 256 KiB veriyi boruyla gönderiyor. Boru arabelleği 64 KiB ve okuyucu her seferinde arabellekte ne varsa okuyor. Yazıcı kaç kez bekler ve çekirdek toplam ne kadar veri kopyalar?
+  adimlar:
+    - 256 KiB, 64 KiB'lık arabelleği 256 bölü 64, yani 4 kez doldurur.
+    - Yazıcı her dolu arabellekten sonra okuyucunun boşaltmasını bekler; son parçadan sonra yazacak veri kalmaz. Bekleme sayısı 4 eksi 1, yani 3'tür.
+    - Çekirdek veriyi bir kez yazıcıdan arabelleğe, bir kez arabellekten okuyucuya kopyalar.
+    - Toplam kopya 2 çarpı 256, yani 512 KiB'tır.
+  cevap: Yazıcı 3 kez bekler ve çekirdek 512 KiB kopyalar. Paylaşılan bellekte aynı aktarımda çekirdek hiç veri kopyalamaz. Deneyde yöntemi ve boyutu kendin değiştirebilirsin.
+sorular:
+  - soru: Boruyla 1 MiB veri gönderilirse çekirdek toplam ne kadar veri kopyalar?
+    secenekler:
+      - Hiç kopyalamaz
+      - 1 MiB
+      - 2 MiB
+      - 64 KiB
+    dogru: 2
+    aciklama: Her bayt bir kez yazıcıdan çekirdeğin arabelleğine, bir kez arabellekten okuyucuya kopyalanır.
+  - soru: Boru arabelleği doluyken yazıcı write çağırırsa ne olur?
+    secenekler:
+      - Veri kaybolur
+      - Yazıcı okuyucu arabelleği boşaltana kadar bekler
+      - Çekirdek arabelleği büyütür
+      - Okuyucu sonlandırılır
+    dogru: 1
+    aciklama: Varsayılan olarak write çağrısı bekler ve yazıcı bekliyor durumuna geçer. Okuyucu yer açınca çekirdek yazıcıyı uyandırır.
+  - soru: Paylaşılan bellek borudan neden hızlıdır?
+    secenekler:
+      - Veri sıkıştırıldığı için
+      - Veri çekirdek üzerinden kopyalanmadığı için
+      - Paylaşılan bellek diskte durduğu için
+      - Süreçler aynı PID'i kullandığı için
+    dogru: 1
+    aciklama: Bölge iki sürecin adres alanına eşlenmiştir; yazıcının yazdığını okuyucu doğrudan görür.
+  - soru: Paylaşılan bellekte semafor ne işe yarar?
+    secenekler:
+      - Veriyi şifreler
+      - Okuyucunun yazma bitmeden okumasını önler
+      - Belleği iki katına çıkarır
+      - Süreçleri aynı çekirdeğe bağlar
+    dogru: 1
+    aciklama: Okuyucu sem_wait ile bekler, yazıcı işi bitince sem_post çağırır. Semafor olmazsa okuyucu yarısı yazılmış veriyi görebilir.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '3.4 ile 3.7'
+    baslik: Interprocess Communication; Pipes
+  - eser: Kerrisk, The Linux Programming Interface
+    bolum: '44 ve 53'
+    baslik: Pipes and FIFOs; POSIX Semaphores
+cihazlar:
+  yazici:
+    ad: Yazıcı süreç
+    rol: Veriyi gönderen süreç. Boruda write çağırır ve arabellek dolunca bekler; paylaşılan bellekte veriyi doğrudan ortak bölgeye yazar.
+  cekirdek:
+    ad: Çekirdek
+    rol: Boruda 64 KiB'lık arabelleği tutar ve veriyi iki kez kopyalar. Paylaşılan bellekte veriye dokunmaz, yalnız semaforla bekleyen süreci uyutup uyandırır.
+  okuyucu:
+    ad: Okuyucu süreç
+    rol: Veriyi alan süreç. Boruda read ile, paylaşılan bellekte sem_wait ile veri hazır olana kadar bekler. Kilitsiz kullanımda beklemez.
+  veri:
+    ad: Veri
+    rol: Üstteki çubuk yazılan veriyi, alttaki okuyucunun aldığını gösterir. Yeşil kısım yeni veridir; kırmızı kısım okuyucunun yazıcıdan önce okuduğu eski veridir.
+adimlar:
+  kurulum:
+    baslik: İki süreç
+    metin: Yazıcı süreç 610, okuyucu süreç 611'e 4 KiB veri gönderecek. İki sürecin belleği ayrıdır; biri ötekinin belleğini okuyamaz. İlk yol borudur.
+  boru:
+    baslik: Boru
+    metin: Yazıcı write çağırır, çekirdek veriyi kendi arabelleğine kopyalar. Okuyucu read çağırır, çekirdek veriyi bu kez okuyucunun belleğine kopyalar. 4 KiB için toplam 8 KiB kopya; okuyucu veri gelene kadar bekledi.
+  dolu:
+    baslik: Arabellek dolunca
+    metin: Bu kez 1 MiB. Arabellek 64 KiB olduğu için dolunca yazıcının write çağrısı bekler, okuyucu boşaltınca uyanır. Yazıcı 15 kez bekler, okuyucu 16 kez okur ve çekirdek 2 MiB kopyalar.
+  paylasilan:
+    baslik: Paylaşılan bellek
+    metin: Aynı 1 MiB bu kez iki sürecin adres alanına eşlenmiş ortak bölgeye yazılıyor. Okuyucu sem_wait ile bekler, yazıcı bitince sem_post çağırır. Çekirdek veri kopyalamaz.
+  kilitsiz:
+    baslik: Semafor olmadan
+    metin: Aynı bölge semaforsuz kullanılırsa okuyucu yazıcıyı beklemez. Yazıcı yarıdayken okursa 512 KiB yeni, 512 KiB eski veri alır. Paylaşılan bellek hızlıdır ama sırayı program kendisi korumalıdır.
+---

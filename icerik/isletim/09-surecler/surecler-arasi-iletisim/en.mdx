@@ -1,0 +1,85 @@
+---
+baslik: Inter-process communication
+terim: Inter-process communication, IPC
+karsilik: Süreçler arası iletişim
+tanim: Inter-process communication is the set of ways in which processes with separate memory send data to each other. In message paths such as a pipe the data is copied through the kernel and the kernel keeps the order itself. With shared memory both processes see the same region and no data is copied; but the program has to arrange who reads and writes when, with tools such as a semaphore.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A process sends 256 KiB of data through a pipe. The pipe buffer is 64 KiB and the reader reads whatever is in the buffer each time. How many times does the writer block and how much data does the kernel copy in total?
+  adimlar:
+    - 256 KiB fills the 64 KiB buffer 256 over 64, so 4 times.
+    - After each full buffer the writer waits for the reader to drain it; after the last part nothing is left to write. The writer blocks 4 minus 1, so 3 times.
+    - The kernel copies the data once from the writer into the buffer and once from the buffer to the reader.
+    - The total copy is 2 times 256, so 512 KiB.
+  cevap: The writer blocks 3 times and the kernel copies 512 KiB. With shared memory the kernel copies no data for the same transfer. In the experiment you can change the method and the size yourself.
+sorular:
+  - soru: When 1 MiB is sent through a pipe, how much data does the kernel copy in total?
+    secenekler:
+      - It copies nothing
+      - 1 MiB
+      - 2 MiB
+      - 64 KiB
+    dogru: 2
+    aciklama: Every byte is copied once from the writer into the kernel buffer and once from the buffer to the reader.
+  - soru: What happens when the writer calls write while the pipe buffer is full?
+    secenekler:
+      - The data is lost
+      - The writer waits until the reader drains the buffer
+      - The kernel enlarges the buffer
+      - The reader is terminated
+    dogru: 1
+    aciklama: By default the write call blocks and the writer moves to the blocked state. When the reader frees space, the kernel wakes the writer.
+  - soru: Why is shared memory faster than a pipe?
+    secenekler:
+      - Because the data is compressed
+      - Because the data is not copied through the kernel
+      - Because shared memory lives on disk
+      - Because the processes use the same PID
+    dogru: 1
+    aciklama: The region is mapped into the address space of both processes; the reader sees what the writer writes directly.
+  - soru: What does a semaphore do in shared memory?
+    secenekler:
+      - It encrypts the data
+      - It keeps the reader from reading before the writing is finished
+      - It doubles the memory
+      - It binds the processes to one core
+    dogru: 1
+    aciklama: The reader waits in sem_wait and the writer calls sem_post when it is done. Without the semaphore the reader can see half-written data.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '3.4 to 3.7'
+    baslik: Interprocess Communication; Pipes
+  - eser: Kerrisk, The Linux Programming Interface
+    bolum: '44 and 53'
+    baslik: Pipes and FIFOs; POSIX Semaphores
+cihazlar:
+  yazici:
+    ad: Writer process
+    rol: The process that sends the data. With a pipe it calls write and blocks when the buffer is full; with shared memory it writes the data straight into the shared region.
+  cekirdek:
+    ad: Kernel
+    rol: With a pipe it holds the 64 KiB buffer and copies the data twice. With shared memory it does not touch the data; it only puts the waiting process to sleep and wakes it through the semaphore.
+  okuyucu:
+    ad: Reader process
+    rol: The process that receives the data. It waits until the data is ready, in read with a pipe and in sem_wait with shared memory. Without a lock it does not wait.
+  veri:
+    ad: Data
+    rol: The upper bar shows the data written and the lower bar what the reader received. The green part is new data; the red part is old data the reader read before the writer got there.
+adimlar:
+  kurulum:
+    baslik: Two processes
+    metin: Writer process 610 will send 4 KiB of data to reader process 611. The memory of the two processes is separate; one cannot read the memory of the other. The first way is a pipe.
+  boru:
+    baslik: Pipe
+    metin: The writer calls write and the kernel copies the data into its own buffer. The reader calls read and the kernel copies the data again, this time into the memory of the reader. For 4 KiB that is 8 KiB of copies in total; the reader waited until the data arrived.
+  dolu:
+    baslik: When the buffer is full
+    metin: This time 1 MiB. The buffer is 64 KiB, so when it is full the write call of the writer blocks and wakes when the reader drains it. The writer blocks 15 times, the reader reads 16 times and the kernel copies 2 MiB.
+  paylasilan:
+    baslik: Shared memory
+    metin: The same 1 MiB is now written into a shared region mapped into the address space of both processes. The reader waits in sem_wait and the writer calls sem_post when it is done. The kernel copies no data.
+  kilitsiz:
+    baslik: Without a semaphore
+    metin: If the same region is used without a semaphore, the reader does not wait for the writer. If it reads while the writer is halfway, it gets 512 KiB of new and 512 KiB of old data. Shared memory is fast, but the program has to keep the order itself.
+---

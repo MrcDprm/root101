@@ -461,6 +461,14 @@ export interface ParcacikTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Süreçler arası iletişim: bir süreç ötekine boruyla ve paylaşılan bellekle veri gönderir; adımlar src/lib/ipc.ts'teki
+// benzetimden gelir, kişi yöntemi ve veri boyutunu değiştirir.
+export interface IpcTopic extends BaseTopic {
+  readonly kind: 'ipc';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -515,6 +523,7 @@ export type NetworkTopic =
   | SurecTopic
   | BaglamTopic
   | ForkExecTopic
-  | ParcacikTopic;
+  | ParcacikTopic
+  | IpcTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
