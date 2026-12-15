@@ -4843,3 +4843,59 @@ test.describe('Süreçler arası iletişim', () => {
     await expect(page.locator('.sahne')).toContainText('Okuyucu 32 KiB yeni, 32 KiB eski veri aldı.');
   });
 });
+
+test.describe('Sinyaller', () => {
+  test('beş adım: varsayılan eylem, işleyici, yok sayma ve SIGKILL; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'sinyaller');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sinyaller-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Sinyal henüz gönderilmedi.');
+      if (i === 1) {
+        await expect(scene).toContainText('Kabuk çıkış durumunu görür: 130 = 128 + 2');
+        await expect(scene).toContainText('Dosya 39 yarım kaldı');
+      }
+      if (i === 2) await expect(scene).toContainText('İşleyici bitti; süreç kaldığı yerden sürüyor.');
+      if (i === 3) await expect(scene).toContainText('Süreç sinyali fark etmeden sürüyor.');
+      if (i === 4) {
+        await expect(scene).toContainText('sigaction, SIGKILL: EINVAL');
+        await expect(scene).toContainText('Kabuk çıkış durumunu görür: 137 = 128 + 9');
+      }
+    }
+    await openTab(page, 'Sinyal ve eylem');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Sinyal ve eylem' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['çıkış 130', 'sürer', 'sürer']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['çıkış 143', 'sürer', 'sürer']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['çıkış 137', 'çıkış 137', 'çıkış 137']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="cekirdek"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Çekirdeğin sinyal tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: SIGTERM varsayılan eylemde 143, işleyiciyle süreç sürer', async ({ page }) => {
+    await openTopic(page, 'sinyaller');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="gonderen"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Sinyal' }).getByRole('radio', { name: 'SIGTERM, kill', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: çıkış 143.');
+    await page.getByRole('radiogroup', { name: 'Sürecin seçtiği eylem' }).getByRole('radio', { name: 'İşleyici', exact: true }).click();
+    await expect(card).toContainText('Sonuç: sürer.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('süreci işleyiciye atlatır');
+    await expect(page.locator('.sahne')).toContainText('sigaction, SIGTERM: kabul edildi');
+  });
+});

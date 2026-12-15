@@ -469,6 +469,14 @@ export interface IpcTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sinyaller: dosya kopyalayan sürece SIGINT, SIGTERM ve SIGKILL gönderilir; adımlar src/lib/sinyaller.ts'teki
+// benzetimden gelir, kişi sinyali ve sürecin seçtiği eylemi değiştirir.
+export interface SinyallerTopic extends BaseTopic {
+  readonly kind: 'sinyaller';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -524,6 +532,7 @@ export type NetworkTopic =
   | BaglamTopic
   | ForkExecTopic
   | ParcacikTopic
-  | IpcTopic;
+  | IpcTopic
+  | SinyallerTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

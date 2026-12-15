@@ -1,0 +1,82 @@
+---
+baslik: Signals
+terim: Signal
+karsilik: Sinyal
+tanim: A signal is a small message with which the kernel or another process tells a process about an event. A standard signal is essentially a number and only one of the same signal can be pending at a time; a handler set up with SA_SIGINFO also learns the PID of the sender. The kernel marks the signal as pending for the process and delivers it when the process returns to user mode. For each signal the process can choose the default action, its own handler or ignoring it; this choice cannot be made for SIGKILL and SIGSTOP.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: After a script ends, the command echo $? prints 143 in the shell. Why did the process end, and by which signal?
+  adimlar:
+    - The exit status of a process ended by a signal is 128 plus the signal number in the shell.
+    - 143 minus 128 is 15.
+    - Signal 15 is SIGTERM; the kill command sends it when no option is given.
+    - The default action of SIGTERM is to terminate; since the process ended by the signal, this action was applied in the end.
+  cevap: Most likely the process was terminated by SIGTERM, signal 15, with the default action. A handler can clean up first and then fall back to the default action; if the program returned 143 with exit, the same value is seen too. In the experiment you can change the signal and the action the process chose yourself.
+sorular:
+  - soru: Which signal goes to the foreground process when you press Ctrl+C in a terminal?
+    secenekler:
+      - SIGKILL
+      - SIGINT
+      - SIGTERM
+      - SIGSTOP
+    dogru: 1
+    aciklama: The terminal sends Ctrl+C as SIGINT, signal 2, to the foreground process group.
+  - soru: What happens when a process tries to set up a handler for SIGKILL?
+    secenekler:
+      - The handler is set up and kill -9 no longer stops the process
+      - sigaction returns the error EINVAL
+      - The process terminates at once
+      - The signal is turned into SIGTERM
+    dogru: 1
+    aciklama: SIGKILL and SIGSTOP cannot be caught or ignored. This way an administrator can always stop a process.
+  - soru: When does the kernel deliver a pending signal to a process?
+    secenekler:
+      - The moment it is sent, whatever the process is doing
+      - When the process returns from kernel mode to user mode
+      - When the process terminates
+      - At the next boot
+    dogru: 1
+    aciklama: On return from a system call, an interrupt or the timer, the kernel checks the pending signals and applies the action then.
+  - soru: Which exit status does the shell see when a process is terminated by SIGINT?
+    secenekler:
+      - '0'
+      - '2'
+      - '130'
+      - '137'
+    dogru: 2
+    aciklama: The exit status is 128 plus the signal number; SIGINT is number 2, so it is 130. 137 is seen for a process terminated by SIGKILL.
+kaynaklar:
+  - eser: Kerrisk, The Linux Programming Interface
+    bolum: '20 and 21'
+    baslik: 'Signals: Fundamental Concepts; Signals: Signal Handlers'
+  - eser: Bryant and O'Hallaron, Computer Systems A Programmer's Perspective, 3rd edition
+    bolum: '8.5'
+    baslik: Signals
+cihazlar:
+  gonderen:
+    ad: Sender
+    rol: The side that sends the signal. The terminal sends SIGINT on Ctrl+C; in the shell the kill command sends SIGTERM and kill -9 sends SIGKILL.
+  cekirdek:
+    ad: Kernel signal table
+    rol: For each process the kernel keeps which signals are pending and which action the process chose for each signal. The pending bit of an arriving signal becomes 1 and is cleared on delivery.
+  surec:
+    ad: Process
+    rol: A backup program that copies files. The main loop keeps copying; when a signal arrives, the handler may run or the process may terminate.
+adimlar:
+  kurulum:
+    baslik: A process and a signal
+    metin: Process 4120 is copying files. The user will press Ctrl+C in the terminal; that is SIGINT, signal 2. The process set up no action for this signal.
+  varsayilan:
+    baslik: Default action
+    metin: The kernel marks SIGINT as pending for the process and delivers it when the process returns to user mode. The default action of SIGINT is to terminate; the file being copied is left half done. The shell sees the exit status 130, which is 128 plus 2.
+  isleyici:
+    baslik: Handler
+    metin: This time the process set up a handler for SIGINT with sigaction. On delivery the kernel makes the process jump from the main loop to the handler; the handler saves the state, and when it finishes the process goes on where it was.
+  yoksay:
+    baslik: Ignoring
+    metin: The process chose to ignore SIGTERM and kill 4120 was typed in the shell. The kernel drops the signal the moment it is sent and never marks it as pending; the process keeps copying without noticing anything.
+  kill:
+    baslik: SIGKILL
+    metin: The process also tried to set up a handler for SIGKILL, but sigaction returned EINVAL; this signal cannot be caught. kill -9 4120 terminates the process directly and the shell sees the exit status 137, which is 128 plus 9.
+---

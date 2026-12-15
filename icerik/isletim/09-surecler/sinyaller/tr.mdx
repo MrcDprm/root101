@@ -1,0 +1,82 @@
+---
+baslik: Sinyaller
+terim: Sinyal
+karsilik: Signal
+tanim: Sinyal, çekirdeğin ya da başka bir sürecin bir sürece bir olayı bildirdiği küçük mesajdır. Standart sinyal temelde bir numaradır ve aynı sinyalden aynı anda yalnız biri bekler; SA_SIGINFO ile kurulan işleyici gönderenin PID'ini de öğrenir. Çekirdek sinyali sürecin bekleyen sinyallerine işler ve süreç kullanıcı kipine dönerken teslim eder. Süreç her sinyal için varsayılan eylemi, kendi işleyicisini ya da yok saymayı seçebilir; SIGKILL ve SIGSTOP için bu seçim yapılamaz.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir betik bittikten sonra kabukta echo $? komutu 143 yazdırıyor. Süreç neden ve hangi sinyalle sonlanmıştır?
+  adimlar:
+    - Sinyalle sonlanan bir sürecin çıkış durumu kabukta 128 artı sinyal numarasıdır.
+    - 143 eksi 128, 15 eder.
+    - 15 numaralı sinyal SIGTERM'dir; kill komutu seçenek verilmeden bunu gönderir.
+    - SIGTERM'in varsayılan eylemi sonlandırmaktır; süreç sinyalle sonlandığına göre sonunda bu eylem uygulanmıştır.
+  cevap: Süreç büyük olasılıkla SIGTERM, yani 15 numaralı sinyalle varsayılan eylem uygulanarak sonlanmıştır. Bir işleyici önce temizlik yapıp sonra varsayılan eyleme dönebilir; program exit ile 143 döndürdüyse de aynı değer görülür. Deneyde sinyali ve sürecin seçtiği eylemi kendin değiştirebilirsin.
+sorular:
+  - soru: Terminalde Ctrl+C'ye basınca öndeki sürece hangi sinyal gider?
+    secenekler:
+      - SIGKILL
+      - SIGINT
+      - SIGTERM
+      - SIGSTOP
+    dogru: 1
+    aciklama: Terminal Ctrl+C'yi SIGINT, yani 2 numaralı sinyal olarak öndeki süreç grubuna gönderir.
+  - soru: Bir süreç SIGKILL için işleyici kurmak isterse ne olur?
+    secenekler:
+      - İşleyici kurulur ve kill -9 artık süreci durdurmaz
+      - sigaction EINVAL hatası döndürür
+      - Süreç hemen sonlanır
+      - Sinyal SIGTERM'e çevrilir
+    dogru: 1
+    aciklama: SIGKILL ve SIGSTOP yakalanamaz ve yok sayılamaz. Böylece yönetici her zaman bir süreci durdurabilir.
+  - soru: Çekirdek bekleyen bir sinyali sürece ne zaman teslim eder?
+    secenekler:
+      - Sinyal gönderildiği anda, süreç ne yapıyor olursa olsun
+      - Süreç çekirdek kipinden kullanıcı kipine dönerken
+      - Süreç sonlanınca
+      - Bir sonraki açılışta
+    dogru: 1
+    aciklama: Sistem çağrısından, kesmeden ya da zamanlayıcıdan dönüşte çekirdek bekleyen sinyallere bakar ve eylemi o anda uygular.
+  - soru: Süreç SIGINT ile sonlanırsa kabuk hangi çıkış durumunu görür?
+    secenekler:
+      - '0'
+      - '2'
+      - '130'
+      - '137'
+    dogru: 2
+    aciklama: Çıkış durumu 128 artı sinyal numarasıdır; SIGINT 2 numaralı olduğu için 130 olur. 137 SIGKILL ile sonlanan süreçte görülür.
+kaynaklar:
+  - eser: Kerrisk, The Linux Programming Interface
+    bolum: '20 ve 21'
+    baslik: 'Signals: Fundamental Concepts; Signals: Signal Handlers'
+  - eser: Bryant ve O'Hallaron, Computer Systems A Programmer's Perspective, 3. baskı
+    bolum: '8.5'
+    baslik: Signals
+cihazlar:
+  gonderen:
+    ad: Gönderen
+    rol: Sinyali gönderen taraf. Terminal Ctrl+C ile SIGINT gönderir; kabukta kill komutu SIGTERM, kill -9 ise SIGKILL gönderir.
+  cekirdek:
+    ad: Çekirdeğin sinyal tablosu
+    rol: Çekirdek her süreç için hangi sinyallerin beklediğini ve süreç her sinyal için hangi eylemi seçtiğini tutar. Gelen sinyalin bekleyen biti 1 olur, teslimde sıfırlanır.
+  surec:
+    ad: Süreç
+    rol: Dosya kopyalayan yedekleme programı. Ana döngü kopyalamayı sürdürür; sinyal gelince işleyici çalışabilir ya da süreç sonlanabilir.
+adimlar:
+  kurulum:
+    baslik: Bir süreç ve bir sinyal
+    metin: Süreç 4120 dosya kopyalıyor. Kullanıcı terminalde Ctrl+C'ye basacak; bu SIGINT, yani 2 numaralı sinyaldir. Süreç bu sinyal için bir eylem kurmadı.
+  varsayilan:
+    baslik: Varsayılan eylem
+    metin: Çekirdek SIGINT'i sürecin bekleyen sinyallerine işler ve süreç kullanıcı kipine dönerken teslim eder. SIGINT'in varsayılan eylemi sonlandırmaktır; kopyalanan dosya yarım kalır. Kabuk çıkış durumunu 130, yani 128 artı 2 olarak görür.
+  isleyici:
+    baslik: İşleyici
+    metin: Bu kez süreç sigaction ile SIGINT için bir işleyici kurdu. Teslimde çekirdek süreci ana döngüden işleyiciye atlatır; işleyici durumu kaydeder ve bitince süreç kaldığı yerden devam eder.
+  yoksay:
+    baslik: Yok saymak
+    metin: Süreç SIGTERM'i yok saymayı seçti ve kabuktan kill 4120 yazıldı. Çekirdek sinyali gönderildiği anda atar, bekleyenlere hiç yazmaz; süreç hiçbir şey fark etmeden kopyalamayı sürdürür.
+  kill:
+    baslik: SIGKILL
+    metin: Süreç SIGKILL için de işleyici kurmak istedi ama sigaction EINVAL döndürdü; bu sinyal yakalanamaz. kill -9 4120 süreci doğrudan sonlandırır ve kabuk çıkış durumunu 137, yani 128 artı 9 olarak görür.
+---
