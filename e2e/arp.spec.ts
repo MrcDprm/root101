@@ -4678,3 +4678,64 @@ test.describe('Bağlam değiştirme', () => {
     await expect(page.locator('.sahne')).toContainText('T1 disk okumasını bekliyor.');
   });
 });
+
+test.describe('fork ve exec', () => {
+  test('sekiz adım: fork, exec, wait, exit, toplama, zombi ve yazınca kopyalama; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'fork-exec');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(8);
+    for (let i = 0; i < 8; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(5300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/fork-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Çocuk yok');
+      if (i === 1) {
+        await expect(scene).toContainText('fork dönüşü: 101');
+        await expect(scene).toContainText('Çocuk: bash');
+      }
+      if (i === 2) await expect(scene).toContainText('Çocuk: ls');
+      if (i === 3) await expect(scene).toContainText('Durum: Bekliyor');
+      if (i === 4) {
+        await expect(scene).toContainText('Durum: Zombi');
+        await expect(scene).toContainText('ls 0 koduyla çıktı.');
+      }
+      if (i === 5) {
+        await expect(scene).toContainText('wait dönüşü: 101, kod 0');
+        await expect(scene).toContainText('Kaydı silindi');
+      }
+      if (i === 6) await expect(scene).toContainText('101 zombi olarak tabloda kalıyor.');
+      if (i === 7) await expect(scene).toContainText('Çocuk kabuğun kopyası olarak çalıştı, 0 ile çıktı.');
+    }
+    await openTab(page, 'exec ve wait');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'exec ve wait' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).locator('td')).toHaveText(['1 kopya, silinir', '1 kopya, zombi kalır']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['2 kopya, silinir', '2 kopya, zombi kalır']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="bellek"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Fiziksel bellek');
+    await noViolations(page);
+  });
+
+  test('deney: exec ve wait kapatılınca bir sayfa kopyalanır, çocuk zombi kalır', async ({ page }) => {
+    await openTopic(page, 'fork-exec');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="cocuk"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Çocuk' }).getByRole('radio', { name: 'exec çağırmaz', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Kopyalanan sayfa 2; çocuk sonunda silinir.');
+    await page.getByRole('radiogroup', { name: 'Ebeveyn' }).getByRole('radio', { name: 'wait çağırmaz', exact: true }).click();
+    await expect(card).toContainText('Kopyalanan sayfa 2; çocuk sonunda zombi kalır.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(5300);
+    await expect(page.locator('.aciklama p')).toContainText('zombi olarak kalır');
+    await expect(page.locator('.sahne')).toContainText('101 zombi olarak tabloda kalıyor.');
+  });
+});

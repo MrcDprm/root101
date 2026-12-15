@@ -445,6 +445,14 @@ export interface BaglamTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// fork ve exec: kabuk komutu fork, exec ve wait ile çalıştırır; adımlar src/lib/forkexec.ts'teki
+// aşamalardan gelir, kişi exec ve wait çağrılarını açıp kapatır.
+export interface ForkExecTopic extends BaseTopic {
+  readonly kind: 'forkexec';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -497,6 +505,7 @@ export type NetworkTopic =
   | CvssTopic
   | DnsCozumTopic
   | SurecTopic
-  | BaglamTopic;
+  | BaglamTopic
+  | ForkExecTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -1,0 +1,94 @@
+---
+baslik: fork ve exec
+terim: fork
+karsilik: fork
+tanim: Unix benzeri sistemlerde yeni bir program iki adımda çalışır. fork çağıran sürecin bir kopyasını, çocuğu oluşturur; çocuğa 0, ebeveyne çocuğun PID'i döner. exec çocuğun kodunu, verisini ve yığınını yeni programınkiyle değiştirir, PID aynı kalır. Çocuk çıkınca ebeveyn wait ile çıkış kodunu alır. Kabuk yazdığın her komutu böyle çalıştırır.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Belleği 2000 sayfa olan bir kabuk fork çağırıyor. Çocuk exec çağırmadan önce 3 sayfaya yazıyor. exec'e kadar kaç sayfa kopyalanır? Yazınca kopyala yöntemi olmasaydı kaç sayfa kopyalanırdı?
+  adimlar:
+    - fork sırasında hiçbir sayfa kopyalanmaz. Çekirdek sayfaları iki süreç için de salt okunur işaretler.
+    - Çocuk bir sayfaya yazınca sayfa hatası olur ve çekirdek yalnız o sayfanın bir kopyasını çocuğa verir.
+    - Çocuk 3 sayfaya yazdığı için exec'e kadar 3 sayfa kopyalanır.
+    - Yazınca kopyala olmasaydı fork 2000 sayfanın hepsini kopyalardı; exec de hemen ardından bu kopyaları çöpe atardı.
+  cevap: 3 sayfa kopyalanır; yöntem olmasaydı 2000 sayfa kopyalanırdı. fork'tan hemen sonra exec gelen kabukta kopyaların çoğu boşa giderdi, yazınca kopyala bu işi yazılan sayfalarla sınırlar. Deneyde exec'i kapatıp kopyalanan sayfayı görebilirsin.
+sorular:
+  - soru: fork çocuk sürece ne döndürür?
+    secenekler:
+      - Çocuğun PID'ini
+      - '0'
+      - Ebeveynin PID'ini
+      - Her zaman -1
+    dogru: 1
+    aciklama: İki süreç fork'tan sonra aynı koddan devam eder ve dönüş değerine bakarak ayrılır. Çocuk 0, ebeveyn çocuğun PID'ini görür; -1 yalnız fork başarısız olunca döner.
+  - soru: exec çağrısından sonra hangisi aynı kalır?
+    secenekler:
+      - Programın kodu
+      - Sürecin PID'i
+      - Yığın
+      - Veri bölümü
+    dogru: 1
+    aciklama: exec yeni bir süreç oluşturmaz; var olan sürecin içini yeni programla değiştirir. Bu yüzden PID, ebeveyn ve açık dosyalar aynı kalır.
+  - soru: Zombi süreç nedir?
+    secenekler:
+      - Sonsuz döngüye girmiş süreç
+      - Hiç çalışmamış süreç
+      - Çıkmış ama çıkış kodu ebeveyn tarafından henüz alınmamış süreç
+      - Ebeveyni olmayan süreç
+    dogru: 2
+    aciklama: Çıkan sürecin belleği geri alınır ama süreç tablosundaki kaydı çıkış koduyla birlikte kalır. Ebeveyn wait çağırınca kayıt silinir.
+  - soru: Yazınca kopyala yönteminde bir sayfa ne zaman kopyalanır?
+    secenekler:
+      - Süreçlerden biri o sayfaya yazmaya çalışınca
+      - fork sırasında
+      - exec sırasında
+      - Ebeveyn wait çağırınca
+    dogru: 0
+    aciklama: fork'tan sonra sayfalar salt okunur paylaşılır. Bir süreç yazmaya çalışınca çekirdek yalnız o sayfayı kopyalar ve yazma o kopyada yapılır.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '3.3 ve 10.3'
+    baslik: Operations on Processes; Copy-on-Write
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '5'
+    baslik: 'Interlude: Process API'
+cihazlar:
+  ebeveyn:
+    ad: Ebeveyn süreç
+    rol: Komutu çalıştıran kabuktur, bash. fork'tan çocuğun PID'ini alır, sonra isterse wait ile çocuğun bitmesini bekleyip çıkış kodunu okur.
+  cocuk:
+    ad: Çocuk süreç
+    rol: fork ile oluşan kopyadır; ebeveyni 100 numaralı kabuktur. fork'tan 0 alır, exec ile yeni programı yükler ve işi bitince exit ile çıkar.
+  bellek:
+    ad: Fiziksel bellek
+    rol: Sürecin kod, veri ve yığın sayfaları burada durur. Kesik çizgili sarı sayfalar iki sürecin salt okunur paylaştığı sayfalardır; mavi ebeveynin, mor çocuğun sayfasıdır. Çocuk fork'tan dönerken yığına yazdığı için yığın sayfası hemen kopyalanır.
+  sonuc:
+    ad: Sonuç
+    rol: Çocuğun nasıl çıktığını ve kaydının silinip silinmediğini gösterir. Kayıt ancak ebeveyn wait ile çıkış kodunu alınca silinir.
+adimlar:
+  kurulum:
+    baslik: Kabuk ve komut
+    metin: Kabuk bash çalışıyor, PID 100. Kullanıcı ls yazdı. Kabuk bu programı kendi içinde çalıştırmaz, yeni bir süreç oluşturur.
+  fork:
+    baslik: fork
+    metin: Kabuk fork çağırır ve çekirdek kabuğun bir kopyasını, 101 numaralı çocuğu oluşturur. fork ebeveyne 101, çocuğa 0 döndürür; iki süreç bu değere bakıp ayrılır. Sayfalar hemen kopyalanmaz, salt okunur paylaşılır; çocuk fork'tan dönerken yığına yazdığı için yalnız yığın sayfası kopyalanır.
+  exec:
+    baslik: exec
+    metin: Çocuk exec ile ls programını yükler. PID 101 aynı kalır ama kodu, verisi ve yığını artık ls'in. Kabuğun sayfaları yalnız ebeveynde kalır.
+  bekle:
+    baslik: wait
+    metin: Kabuk wait çağırır ve çocuk bitene kadar bekliyor durumuna geçer. Bu sırada ls dosyaları listeler.
+  cikis:
+    baslik: exit
+    metin: ls işini bitirip 0 koduyla çıkar. Çekirdek belleğini geri alır ama çıkış kodu henüz okunmadığı için kaydı zombi olarak kalır. Kabuk uyanır.
+  topla:
+    baslik: Kaydın silinmesi
+    metin: wait 101 döndürür ve kabuk çıkış kodunu, 0'ı alır. Çocuğun kaydı tablodan silinir ve kabuk sıradaki komutu bekler.
+  zombi:
+    baslik: wait çağrılmazsa
+    metin: Bu kez kabuk wait çağırmıyor. ls çıkınca kaydı zombi olarak tabloda kalır. Kabuk wait çağırana ya da kendisi çıkana kadar bu kayıt silinmez.
+  kopya:
+    baslik: exec çağrılmazsa
+    metin: Bu kez çocuk exec çağırmıyor ve kabuğun kodunu sürdürüyor. Veri sayfasına yazınca çekirdek o sayfayı da kopyalar; artık yığın ve veri ayrı, kod yine ortak.
+---
