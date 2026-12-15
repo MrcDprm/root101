@@ -437,6 +437,14 @@ export interface SurecTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bağlam değiştirme: yazmaçlar PCB'ye kaydedilir ve sıradakinin PCB'sinden yüklenir; adımlar src/lib/baglam.ts'teki
+// aşamalardan gelir, kişi geçişin nedenini ve geçilen görevi değiştirir.
+export interface BaglamTopic extends BaseTopic {
+  readonly kind: 'baglam';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -488,6 +496,7 @@ export type NetworkTopic =
   | ZafiyetTaramaTopic
   | CvssTopic
   | DnsCozumTopic
-  | SurecTopic;
+  | SurecTopic
+  | BaglamTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

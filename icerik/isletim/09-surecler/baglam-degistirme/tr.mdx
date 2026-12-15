@@ -1,0 +1,91 @@
+---
+baslik: Süreç kontrol bloğu ve bağlam değiştirme
+terim: Bağlam değiştirme
+karsilik: Context switch
+tanim: Çekirdek her süreç için bir süreç kontrol bloğu tutar; kısaca PCB. Sürecin kimliği, durumu, açık dosyaları ve süreç çalışmıyorken yazmaçlarının son değerleri buradadır. Bağlam değiştirmede çekirdek çalışan sürecin yazmaçlarını onun PCB'sine kaydeder, sıradaki süreci seçer ve onun PCB'sindeki değerleri yazmaçlara yükler. Böylece her süreç kaldığı yerden sürer.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Zaman dilimi 4 ms ve her bağlam değiştirme 5 mikrosaniye sürüyor. İşlemci zamanının yaklaşık ne kadarı geçişlere gider? Zaman dilimi 0,1 ms olsaydı ne olurdu?
+  adimlar:
+    - Her dilimin sonunda bir geçiş olur; bir döngü 4000 artı 5, yani 4005 mikrosaniyedir.
+    - Geçişin payı 5 bölü 4005, yaklaşık yüzde 0,12'dir.
+    - Dilim 0,1 ms olursa döngü 100 artı 5, yani 105 mikrosaniyedir.
+    - Geçişin payı 5 bölü 105, yaklaşık yüzde 4,8'e çıkar.
+  cevap: 4 ms'lik dilimde yaklaşık yüzde 0,12, 0,1 ms'lik dilimde yaklaşık yüzde 4,8. Dilim kısaldıkça işlemcinin daha büyük bir kısmı kimsenin işine yaramayan geçişlere gider; bu yüzden zaman dilimi geçiş süresinden çok daha uzun seçilir. Geçişten sonra önbelleklerin yeni sürecin verisiyle dolması da ayrıca zaman alır.
+sorular:
+  - soru: Aşağıdakilerden hangisi PCB'de tutulmaz?
+    secenekler:
+      - Program sayacının son değeri
+      - Sürecin durumu
+      - Açık dosyaların listesi
+      - Programın diskteki dosyasının tamamı
+    dogru: 3
+    aciklama: PCB sürecin kaydıdır; kimliğini, durumunu, yazmaçlarını, bellek bilgisini ve açık dosyalarını tutar. Programın kodu bellekte ve diskte durur, PCB yalnız nerede olduğunu bilir.
+  - soru: Bağlam değiştirmeyi ne başlatabilir?
+    secenekler:
+      - Yalnız kullanıcının bir tuşa basması
+      - Zamanlayıcı kesmesi ya da sürecin bir G/Ç isteği
+      - Yalnız disk dolunca
+      - Derleyici
+    dogru: 1
+    aciklama: Zaman dilimi dolunca zamanlayıcı kesmesi çekirdeği çalıştırır. Süreç diskten okumak gibi bir şey isteyip beklemeye geçerse de çekirdek işlemciyi başka bir sürece verir.
+  - soru: Aynı sürecin iki iş parçacığı arasında geçerken CR3 neden değişmez?
+    secenekler:
+      - İş parçacıklarının yazmacı yoktur
+      - İki iş parçacığı aynı adres alanını paylaşır
+      - CR3 hiçbir geçişte değişmez
+      - İş parçacıkları çekirdek kipinde çalışır
+    dogru: 1
+    aciklama: CR3 sayfa tablosunun adresini tutar. Aynı sürecin iş parçacıkları aynı sayfa tablosunu kullandığı için yalnız PC, SP ve diğer yazmaçlar değişir; adres çevirileri geçerli kalır.
+  - soru: Zaman dilimi geçiş süresine yakın kadar kısa seçilirse ne olur?
+    secenekler:
+      - Süreçler daha hızlı biter
+      - İşlemci zamanının büyük kısmı geçişlere gider
+      - Bağlam değiştirme gerekmez
+      - PCB'ler silinir
+    dogru: 1
+    aciklama: Her geçiş, hiçbir sürecin kendi işini yapmadığı bir süredir. Dilim kısaldıkça geçişler sıklaşır ve onların payı büyür.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '3.1.3 ve 3.2.3'
+    baslik: Process Control Block; Context Switch
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '6.3'
+    baslik: Switching Between Processes
+cihazlar:
+  pcb1:
+    ad: Çalışan görevin PCB'si
+    rol: İşlemciyi bırakacak görevin kaydıdır. Geçişte çekirdek yazmaçların değerlerini buraya yazar ve durumu hazır ya da bekliyor yapar. Görev yeniden seçilince bu değerler geri yüklenir.
+  islemci:
+    ad: İşlemci
+    rol: Yazmaçlarında o an çalışan görevin bağlamı vardır. PC sıradaki komutun adresi, SP yığının tepesi, RAX bir ara sonuç, CR3 sayfa tablosunun adresidir. Geçiş boyunca işlemci çekirdek kipinde çekirdek kodunu çalıştırır.
+  pcb2:
+    ad: Sıradaki görevin PCB'si
+    rol: Hazır kuyruğunda bekleyen görevin kaydıdır. İçindeki değerler görevin son kez işlemciden çıktığı andan kalmadır; yüklenince görev tam oradan sürer.
+  zaman:
+    ad: Zaman çubuğu
+    rol: Önce ilk görev çalışır, sonra çekirdek geçişi yapar, en son ikinci görev çalışır. Ortadaki turuncu kısım bağlam değiştirmenin bedelidir; o sürede hiçbir görev kendi işini yapmaz.
+adimlar:
+  kurulum:
+    baslik: İki süreç
+    metin: P1 çalışıyor. P2 başka bir süreç ve hazır kuyruğunda bekliyor. Çekirdek her süreç için bir PCB tutar; P2'nin PCB'sinde onun yazmaçlarının son değerleri durur.
+  tetik:
+    baslik: Zamanlayıcı kesmesi
+    metin: P1'in zaman dilimi dolar. Zamanlayıcı kesmesi gelir, işlemci çekirdek kipine geçer ve çekirdek kodunu çalıştırır.
+  kaydet:
+    baslik: Kaydetme
+    metin: Çekirdek PC, SP, RAX ve CR3 değerlerini sırayla P1'in PCB'sine kaydeder. P1'in durumu hazır olur ve P1 hazır kuyruğuna döner. CR3 aslında kaydedilmez, sayfa tablosunun adresi sürecin kaydında zaten durur; sahne onu düzen için öteki yazmaçlarla birlikte gösterir.
+  sec:
+    baslik: Seçim
+    metin: Planlayıcı hazır kuyruğundan sıradaki görevi, P2'yi seçer.
+  yukle:
+    baslik: Yükleme
+    metin: P2'nin PCB'sindeki değerler sırayla yazmaçlara yüklenir. CR3 de değişir; işlemci artık P2'nin adres alanını kullanır.
+  devam:
+    baslik: Devam
+    metin: İşlemci kullanıcı kipine döner ve P2 kaldığı yerden çalışır. Geçiş boyunca ne P1 ne de P2 iş yaptı; bu süre bağlam değiştirmenin bedelidir.
+  parcacik:
+    baslik: İş parçacıkları arasında
+    metin: Bu kez T1 diskten okuma ister ve beklemeye geçer. Sıradaki görev aynı sürecin T2 iş parçacığıdır. İkisi aynı adres alanını paylaştığı için CR3 değişmez.
+---

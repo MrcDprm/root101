@@ -1,0 +1,91 @@
+---
+baslik: Process control block and context switch
+terim: Context switch
+karsilik: Bağlam değiştirme
+tanim: The kernel keeps a process control block for every process; PCB for short. It holds the identity, the state and the open files of the process and, while the process is not running, the last values of its registers. In a context switch the kernel saves the registers of the running process into its PCB, picks the next process and loads the values from that PCB into the registers. This way every process resumes where it stopped.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: The time slice is 4 ms and every context switch takes 5 microseconds. Roughly what share of CPU time goes to switches? What if the time slice were 0.1 ms?
+  adimlar:
+    - Every slice ends with a switch; one cycle is 4000 plus 5, so 4005 microseconds.
+    - The share of the switch is 5 over 4005, about 0.12 percent.
+    - With a 0.1 ms slice one cycle is 100 plus 5, so 105 microseconds.
+    - The share of the switch grows to 5 over 105, about 4.8 percent.
+  cevap: About 0.12 percent with a 4 ms slice and about 4.8 percent with a 0.1 ms slice. The shorter the slice, the larger the share of the CPU that goes to switches that do nobody any good; this is why the time slice is chosen much longer than a switch. After a switch the caches also take time to fill with the data of the new process.
+sorular:
+  - soru: Which of these is not kept in a PCB?
+    secenekler:
+      - The last value of the program counter
+      - The state of the process
+      - The list of open files
+      - The whole program file on disk
+    dogru: 3
+    aciklama: The PCB is the record of a process; it holds its identity, state, registers, memory information and open files. The program code is in memory and on disk, the PCB only knows where it is.
+  - soru: What can start a context switch?
+    secenekler:
+      - Only the user pressing a key
+      - The timer interrupt or an I/O request of the process
+      - Only a full disk
+      - The compiler
+    dogru: 1
+    aciklama: When the time slice is over, the timer interrupt runs the kernel. If the process asks for something like a disk read and starts waiting, the kernel also gives the CPU to another process.
+  - soru: Why does CR3 not change in a switch between two threads of the same process?
+    secenekler:
+      - Threads have no registers
+      - The two threads share one address space
+      - CR3 never changes in any switch
+      - Threads run in kernel mode
+    dogru: 1
+    aciklama: CR3 holds the address of the page table. Threads of the same process use the same page table, so only PC, SP and the other registers change; the address translations stay valid.
+  - soru: What happens if the time slice is chosen almost as short as a switch?
+    secenekler:
+      - Processes finish faster
+      - A large part of CPU time goes to switches
+      - No context switch is needed
+      - The PCBs are deleted
+    dogru: 1
+    aciklama: Every switch is time in which no process does its own work. The shorter the slice, the more often switches happen and the larger their share.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '3.1.3 and 3.2.3'
+    baslik: Process Control Block; Context Switch
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '6.3'
+    baslik: Switching Between Processes
+cihazlar:
+  pcb1:
+    ad: PCB of the running task
+    rol: The record of the task that is about to give up the CPU. In the switch the kernel writes the register values here and sets the state to ready or waiting. When the task is picked again these values are loaded back.
+  islemci:
+    ad: CPU
+    rol: Its registers hold the context of the task running right now. PC is the address of the next instruction, SP the top of the stack, RAX an intermediate result and CR3 the address of the page table. During the switch the CPU runs kernel code in kernel mode.
+  pcb2:
+    ad: PCB of the next task
+    rol: The record of the task waiting in the ready queue. Its values are from the moment the task last left the CPU; once they are loaded the task resumes exactly there.
+  zaman:
+    ad: Time bar
+    rol: First the first task runs, then the kernel does the switch and finally the second task runs. The orange part in the middle is the cost of the context switch; meanwhile no task does its own work.
+adimlar:
+  kurulum:
+    baslik: Two processes
+    metin: P1 is running. P2 is another process and waits in the ready queue. The kernel keeps a PCB for every process; the PCB of P2 holds the last values of its registers.
+  tetik:
+    baslik: Timer interrupt
+    metin: The time slice of P1 runs out. The timer interrupt arrives, the CPU switches to kernel mode and runs kernel code.
+  kaydet:
+    baslik: Save
+    metin: The kernel saves the PC, SP, RAX and CR3 values one by one into the PCB of P1. The state of P1 becomes ready and P1 goes back to the ready queue. CR3 is not really saved, the address of the page table is already kept in the record of the process; the scene shows it with the other registers to keep things tidy.
+  sec:
+    baslik: Pick
+    metin: The scheduler picks the next task from the ready queue, P2.
+  yukle:
+    baslik: Load
+    metin: The values in the PCB of P2 are loaded into the registers one by one. CR3 changes too; the CPU now uses the address space of P2.
+  devam:
+    baslik: Resume
+    metin: The CPU returns to user mode and P2 runs from where it stopped. During the switch neither P1 nor P2 did any work; this time is the cost of a context switch.
+  parcacik:
+    baslik: Between threads
+    metin: This time T1 asks to read from the disk and starts waiting. The next task is T2, a thread of the same process. Both share one address space, so CR3 does not change.
+---

@@ -4622,3 +4622,59 @@ test.describe('Süreç durumları', () => {
     await expect(page.locator('.sahne')).toContainText('Bitiş: A 100 ms, B 30 ms, C 40 ms');
   });
 });
+
+test.describe('Bağlam değiştirme', () => {
+  test('yedi adım: tetik, kaydetme, seçim, yükleme, devam ve iş parçacıkları; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(75_000);
+    await openTopic(page, 'baglam-degistirme');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(7);
+    for (let i = 0; i < 7; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(5300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/baglam-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Çalışan: P1');
+      if (i === 1) {
+        await expect(scene).toContainText('Çekirdek kipi');
+        await expect(scene).toContainText('IRQ 0 geldi');
+      }
+      if (i === 2) await expect(scene).toContainText('P1 hazır kuyruğuna döndü.');
+      if (i === 4) await expect(scene).toContainText('CR3 değişti; adres alanı artık P2 sürecinin.');
+      if (i === 5) await expect(scene).toContainText('Çalışan: P2');
+      if (i === 6) {
+        await expect(scene).toContainText('T1 disk okumasını bekliyor.');
+        await expect(scene).toContainText('CR3 aynı; iki iş parçacığı aynı adres alanında.');
+      }
+    }
+    await openTab(page, 'Geçişten sonra');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Geçişten sonra' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).locator('td')).toHaveText(['Hazır, CR3 değişir', 'Bekliyor, CR3 değişir']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['Hazır, CR3 aynı kalır', 'Bekliyor, CR3 aynı kalır']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="islemci"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İşlemci');
+    await noViolations(page);
+  });
+
+  test('deney: aynı sürecin iş parçacığına geçişte CR3 aynı kalır', async ({ page }) => {
+    await openTopic(page, 'baglam-degistirme');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="pcb2"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Geçişin nedeni' }).getByRole('radio', { name: 'Diskten okuma', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('P1 geçişten sonra: Bekliyor; CR3 değişir.');
+    await page.getByRole('radiogroup', { name: 'Geçilen görev' }).getByRole('radio', { name: 'Aynı süreçte iş parçacığı', exact: true }).click();
+    await expect(card).toContainText('T1 geçişten sonra: Bekliyor; CR3 aynı kalır.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(5300);
+    await expect(page.locator('.aciklama p')).toContainText('CR3 değişmez');
+    await expect(page.locator('.sahne')).toContainText('T1 disk okumasını bekliyor.');
+  });
+});
