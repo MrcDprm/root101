@@ -4739,3 +4739,55 @@ test.describe('fork ve exec', () => {
     await expect(page.locator('.sahne')).toContainText('101 zombi olarak tabloda kalıyor.');
   });
 });
+
+test.describe('İş parçacıkları', () => {
+  test('beş adım: tek iş parçacığı, dört iş parçacığı ve tek çekirdek; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'is-parcaciklari');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/parcacik-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Süreç, PID 500');
+      if (i === 1) await expect(scene).toContainText('Süre 160 ms; hızlanma 1');
+      if (i === 2) await expect(scene).toContainText('T4');
+      if (i === 3) await expect(scene).toContainText('Süre 40 ms; hızlanma 4');
+      if (i === 4) await expect(scene).toContainText('Süre 160 ms; hızlanma 1');
+    }
+    await openTab(page, 'İş parçacığı ve çekirdek');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'İş parçacığı ve çekirdek' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['160 ms', '160 ms', '160 ms']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['160 ms', '80 ms', '80 ms']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['160 ms', '80 ms', '40 ms']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="ortak"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Ortak bölüm');
+    // İş parçacıklarının alanı fareyle de seçilir.
+    await page.locator('.sahne [data-id="parcaciklar"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İş parçacıkları');
+    await noViolations(page);
+  });
+
+  test('deney: 4 iş parçacığı 2 çekirdekte 80 ms sürer', async ({ page }) => {
+    await openTopic(page, 'is-parcaciklari');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="cekirdekler"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'İş parçacığı sayısı' }).getByRole('radio', { name: '4', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await page.getByRole('radiogroup', { name: 'Çekirdek sayısı' }).getByRole('radio', { name: '2 çekirdek', exact: true }).click();
+    await expect(card).toContainText('Süre 80 ms; hızlanma 2.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('4 iş parçacığı 2 çekirdeği sırayla paylaşır');
+    await expect(page.locator('.sahne')).toContainText('Süre 80 ms; hızlanma 2');
+  });
+});

@@ -1,0 +1,85 @@
+---
+baslik: İş parçacıkları
+terim: İş parçacığı
+karsilik: Thread
+tanim: İş parçacığı, bir sürecin içinde kendi başına planlanan bir komut akışıdır. Aynı sürecin iş parçacıkları kodu, veriyi, öbeği ve açık dosyaları paylaşır; her birinin kendi yığını ve yazmaçları vardır. Çekirdek sayısı yetiyorsa iş parçacıkları aynı anda farklı çekirdeklerde çalışır, yetmiyorsa çekirdekleri sırayla paylaşır.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Resim 4 şeride bölünmüş ve her şeridi işlemek 40 ms sürüyor. Süreç 4 iş parçacığı kullanıyor ama makinede 2 çekirdek var. İş ne kadar sürer ve hızlanma kaçtır?
+  adimlar:
+    - Toplam iş 4 çarpı 40, yani 160 ms'dir.
+    - 2 çekirdekte aynı anda en fazla 2 iş parçacığı çalışabilir.
+    - İş iki çekirdeğe eşit dağılırsa 160 bölü 2, yani 80 ms sürer.
+    - Tek iş parçacığı 160 ms sürdüğü için hızlanma 160 bölü 80, yani 2'dir.
+  cevap: İş 80 ms sürer ve hızlanma 2'dir. İki iş parçacığı daha eklemek çekirdek sayısını artırmaz; fazladan iş parçacıkları yalnız sıra bekler. Deneyde iş parçacığı ve çekirdek sayısını kendin değiştirebilirsin.
+sorular:
+  - soru: Aynı sürecin iş parçacıkları hangisini paylaşmaz?
+    secenekler:
+      - Kodu
+      - Öbekteki veriyi
+      - Yığını
+      - Açık dosyaları
+    dogru: 2
+    aciklama: Her iş parçacığı kendi fonksiyon çağrılarını yürüttüğü için kendi yığınına ve yazmaçlarına sahiptir. Geri kalan her şey süreçte ortaktır.
+  - soru: 2 çekirdekli bir makinede 8 iş parçacığı varsa aynı anda en fazla kaçı çalışır?
+    secenekler:
+      - '8'
+      - '4'
+      - '2'
+      - '1'
+    dogru: 2
+    aciklama: Bir çekirdek aynı anda tek bir iş parçacığını çalıştırır. Kalan altı iş parçacığı hazır kuyruğunda sırasını bekler.
+  - soru: İş parçacığı oluşturmak neden yeni bir süreç oluşturmaktan ucuzdur?
+    secenekler:
+      - İş parçacıkları çekirdek kipinde çalıştığı için
+      - Adres alanı paylaşıldığı için yeni bellek kurulmaz ve kopyalanmaz
+      - İş parçacıklarının PCB'si olmadığı için
+      - İş parçacıkları diske yazmadığı için
+    dogru: 1
+    aciklama: Yeni süreç için çekirdek ayrı bir adres alanı ve sayfa tablosu kurar. Yeni iş parçacığı yalnız bir yığın ve yazmaç kaydı ister.
+  - soru: Bir iş parçacığı öbekteki bir değişkeni değiştirirse ne olur?
+    secenekler:
+      - Değişiklik yalnız o iş parçacığında görünür
+      - Aynı sürecin öteki iş parçacıkları da yeni değeri görür
+      - Çekirdek değişikliği geri alır
+      - Süreç kopyalanır
+    dogru: 1
+    aciklama: Öbek ortaktır; bu sayede iş parçacıkları veriyi kolayca paylaşır. Aynı değişkene aynı anda yazmak ise yarış durumuna yol açar ve eşzamanlama gerektirir.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '4.1 ve 4.2'
+    baslik: Overview; Multicore Programming
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '26'
+    baslik: 'Concurrency: An Introduction'
+cihazlar:
+  ortak:
+    ad: Ortak bölüm
+    rol: Sürecin kodu, veri bölümü, öbek ve açık dosyalar. Bütün iş parçacıkları bunları görür; resim öbekte durduğu için her iş parçacığı kendi şeridine doğrudan erişir.
+  parcaciklar:
+    ad: İş parçacıkları
+    rol: Her iş parçacığının kendi yığını ve PC, SP gibi yazmaçları vardır. Kalın çerçeveli olanlar o anda bir çekirdekte çalışıyor.
+  resim:
+    ad: Resim
+    rol: Dört şeride bölünmüş iştir. Her şerit onu işleyen iş parçacığının rengiyle dolar; bir şerit 40 ms sürer.
+  cekirdekler:
+    ad: Çekirdekler
+    rol: Her satır bir çekirdektir, her hücre 10 ms'dir. Hücrenin rengi o sırada çalışan iş parçacığıdır; boş hücre çekirdeğin boş kaldığını gösterir.
+adimlar:
+  kurulum:
+    baslik: Tek iş parçacığı
+    metin: Bir resim 4 şeride bölündü; her şeridi işlemek 40 ms sürer. Süreç bu işi tek iş parçacığıyla yapacak. Makinede 4 çekirdek var.
+  tek:
+    baslik: Sırayla
+    metin: Tek iş parçacığı şeritleri sırayla işler. İş 160 ms sürer ve dört çekirdekten üçü hiç kullanılmaz; bir iş parçacığı aynı anda yalnız bir çekirdekte çalışabilir.
+  yapi:
+    baslik: Dört iş parçacığı
+    metin: Bu kez süreç 4 iş parçacığı oluşturur. Hepsi aynı kodu, aynı veriyi ve öbekteki aynı resmi görür; her birinin kendi yığını ve yazmaçları vardır. Bellek kopyalanmadığı için bu, yeni süreç kurmaktan çok daha ucuzdur.
+  paralel:
+    baslik: Paralel
+    metin: Her iş parçacığı bir şeridi kendi çekirdeğinde işler. Dördü aynı anda çalışır ve iş 40 ms'de biter; hızlanma 4.
+  tek-cekirdek:
+    baslik: Tek çekirdekte
+    metin: Aynı 4 iş parçacığı bu kez tek çekirdekte. Çekirdeği sırayla paylaşırlar, her biri 20 ms çalışıp sırayı bırakır. İş yine 160 ms sürer; iş parçacıkları eş zamanlı ilerler ama paralel çalışmaz.
+---

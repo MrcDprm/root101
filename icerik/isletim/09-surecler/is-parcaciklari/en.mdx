@@ -1,0 +1,85 @@
+---
+baslik: Threads
+terim: Thread
+karsilik: İş parçacığı
+tanim: A thread is a stream of instructions inside a process that is scheduled on its own. Threads of the same process share the code, the data, the heap and the open files; each has its own stack and registers. If there are enough cores, threads run at the same time on different cores; if not, they take turns on the cores.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: An image is split into 4 stripes and each stripe takes 40 ms to process. The process uses 4 threads but the machine has 2 cores. How long does the work take and what is the speedup?
+  adimlar:
+    - The total work is 4 times 40, so 160 ms.
+    - On 2 cores at most 2 threads can run at the same time.
+    - If the work is split evenly over the two cores it takes 160 over 2, so 80 ms.
+    - One thread takes 160 ms, so the speedup is 160 over 80, which is 2.
+  cevap: The work takes 80 ms and the speedup is 2. Two more threads do not add cores; the extra threads only wait for their turn. In the experiment you can change the number of threads and cores yourself.
+sorular:
+  - soru: Which of these do threads of the same process not share?
+    secenekler:
+      - The code
+      - The data on the heap
+      - The stack
+      - The open files
+    dogru: 2
+    aciklama: Each thread runs its own function calls, so it has its own stack and registers. Everything else is shared in the process.
+  - soru: On a machine with 2 cores and 8 threads, how many threads can run at the same time at most?
+    secenekler:
+      - '8'
+      - '4'
+      - '2'
+      - '1'
+    dogru: 2
+    aciklama: A core runs one thread at a time. The other six threads wait for their turn in the ready queue.
+  - soru: Why is creating a thread cheaper than creating a new process?
+    secenekler:
+      - Because threads run in kernel mode
+      - Because the address space is shared, so no new memory is set up or copied
+      - Because threads have no PCB
+      - Because threads do not write to disk
+    dogru: 1
+    aciklama: For a new process the kernel sets up a separate address space and page table. A new thread needs only a stack and a register record.
+  - soru: What happens when a thread changes a variable on the heap?
+    secenekler:
+      - The change is visible only in that thread
+      - The other threads of the same process see the new value too
+      - The kernel undoes the change
+      - The process is copied
+    dogru: 1
+    aciklama: The heap is shared; this is how threads share data easily. Writing the same variable at the same time, though, leads to a race condition and needs synchronization.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '4.1 and 4.2'
+    baslik: Overview; Multicore Programming
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '26'
+    baslik: 'Concurrency: An Introduction'
+cihazlar:
+  ortak:
+    ad: Shared part
+    rol: The code, the data section, the heap and the open files of the process. All threads see them; the image is on the heap, so each thread reaches its stripe directly.
+  parcaciklar:
+    ad: Threads
+    rol: Each thread has its own stack and registers such as PC and SP. Threads with a thick border are running on a core right now.
+  resim:
+    ad: Image
+    rol: The work, split into four stripes. Each stripe fills with the color of the thread that processes it; a stripe takes 40 ms.
+  cekirdekler:
+    ad: Cores
+    rol: Each row is a core and each cell is 10 ms. The color of a cell is the thread running then; an empty cell means the core was idle.
+adimlar:
+  kurulum:
+    baslik: One thread
+    metin: An image was split into 4 stripes; each stripe takes 40 ms to process. The process will do this work with a single thread. The machine has 4 cores.
+  tek:
+    baslik: One after another
+    metin: The single thread processes the stripes one after another. The work takes 160 ms and three of the four cores are never used; a thread can run on only one core at a time.
+  yapi:
+    baslik: Four threads
+    metin: This time the process creates 4 threads. They all see the same code, the same data and the same image on the heap; each has its own stack and registers. No memory is copied, so this is much cheaper than setting up a new process.
+  paralel:
+    baslik: Parallel
+    metin: Each thread processes one stripe on its own core. All four run at the same time and the work is done in 40 ms; the speedup is 4.
+  tek-cekirdek:
+    baslik: On one core
+    metin: The same 4 threads, this time on one core. They take turns on the core, each runs for 20 ms and gives up its turn. The work again takes 160 ms; the threads make progress concurrently but do not run in parallel.
+---

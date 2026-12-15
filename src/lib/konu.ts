@@ -453,6 +453,14 @@ export interface ForkExecTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// İş parçacıkları: bir resim iş parçacıkları ve çekirdekler arasında paylaştırılır; adımlar src/lib/parcacik.ts'teki
+// benzetimden gelir, kişi iş parçacığı ve çekirdek sayısını değiştirir.
+export interface ParcacikTopic extends BaseTopic {
+  readonly kind: 'parcacik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -506,6 +514,7 @@ export type NetworkTopic =
   | DnsCozumTopic
   | SurecTopic
   | BaglamTopic
-  | ForkExecTopic;
+  | ForkExecTopic
+  | ParcacikTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
