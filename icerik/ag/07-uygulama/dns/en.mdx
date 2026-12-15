@@ -1,0 +1,95 @@
+---
+baslik: DNS
+terim: DNS
+karsilik: Domain Name System
+tanim: DNS is a distributed database that turns domain names into IP addresses. The client asks the resolver in its network and wants the full answer. If needed, the resolver asks a root server, the server of a top-level domain such as com and the authoritative server of the domain, in that order. The root and the top-level domain server do not know the answer; they point to the name servers one level down. Every record that arrives stays in the resolver cache for its TTL, so later queries skip levels.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: The resolver looked up www.example.com 36 hours ago. The TTLs of the records are 172800 for com NS, 86400 for example.com NS and 300 seconds for www.example.com A. Now the same name is asked for. Where does the resolver start, and how many messages are sent in total?
+  adimlar:
+    - 36 hours is 129600 seconds. The 300-second lifetime of the www.example.com A record ran out long ago.
+    - The example.com NS record lasts 86400 seconds; it has expired too.
+    - The com NS record lasts 172800 seconds and is valid for 43200 more seconds. The resolver skips the root.
+    - The messages are the client's question, a question to the com server and its referral, a question to the authoritative server and its answer, and finally the answer to the client. 6 messages in total.
+  cevap: The resolver starts at the com server; 6 messages are sent and 2 of them are outside queries. In the experiment you can change how long ago the previous lookup was and compare the results.
+sorular:
+  - soru: When the resolver asks a root server for the address of www.example.com, what does the root return?
+    secenekler:
+      - The IP address of www.example.com
+      - The name servers of com
+      - NXDOMAIN
+      - The resolver cache
+    dogru: 1
+    aciklama: The root only knows which servers hold the top-level domains. Instead of an answer it points one level down; this is called a referral. The com server likewise points to the name servers of example.com.
+  - soru: What does the TTL in a DNS record say?
+    secenekler:
+      - How many routers the packet may cross
+      - How many seconds the record may be kept in a cache
+      - How many times the query is sent again
+      - How many seconds the authoritative server takes to answer
+    dogru: 1
+    aciklama: It has the same name as the TTL in the IP header but a different job. When it runs out the resolver asks for the record again. A short TTL spreads an address change quickly, a long TTL means fewer queries.
+  - soru: When a name that does not exist is asked for, what does the resolver do with the NXDOMAIN answer?
+    secenekler:
+      - It never keeps it and asks again every time
+      - It keeps it for the time taken from the SOA record of the zone
+      - It keeps it forever
+      - It reports it to a root server
+    dogru: 1
+    aciklama: Negative answers are cached too, RFC 2308. So when a misspelled name is asked for again and again, the query does not go to the authoritative server each time.
+  - soru: How does the client's question to the resolver differ from the resolver's questions to the servers?
+    secenekler:
+      - They are the same
+      - The client wants the full answer; the resolver asks the servers for what they know and follows the referrals itself
+      - The client uses TCP and the resolver uses UDP
+      - The resolver asks the servers only over encryption
+    dogru: 1
+    aciklama: The client's query is recursive; the resolver's queries to the servers are iterative. The client asks one question and gets one answer, and the resolver walks the levels.
+kaynaklar:
+  - eser: Kurose and Ross, Computer Networking A Top-Down Approach, 8th edition
+    bolum: '2.4'
+    baslik: DNS, The Internet's Directory Service
+  - eser: RFC 1034
+    baslik: Domain Names, Concepts and Facilities
+  - eser: RFC 2308
+    baslik: Negative Caching of DNS Queries, DNS NCACHE
+cihazlar:
+  istemci:
+    ad: Client
+    rol: The computer asking for the name. It does not walk the levels itself; it asks the resolver in its network and waits for the full answer. It usually gets the address of the resolver from DHCP.
+  cozumleyici:
+    ad: Resolver
+    rol: Usually a server of the internet service provider or of the network itself. If the answer is not in its cache it asks the servers in turn, follows the referrals and keeps the records it gets.
+  kok:
+    ad: Root server
+    rol: The top of the name tree. It does not know the answer; it points to the name servers of top-level domains such as com, org and tr. There are 13 root server names in the world, each with many copies behind it.
+  tld:
+    ad: com server
+    rol: A top-level domain server, TLD. It knows which name servers hold the domains under com; for example.com it points to the authoritative server.
+  yetkili:
+    ad: Authoritative server
+    rol: The name server that holds the records of the example.com zone, ns1.example.com. It gives the real answer; if the name is not in the zone it returns NXDOMAIN.
+  onbellek:
+    ad: Resolver cache
+    rol: The records that arrived and their remaining TTLs. A green row arrived in this lookup; an expired record is struck through and is asked for again when needed.
+  sonuc:
+    ad: Result
+    rol: The answer the client gets, the number of messages, the total time from the example round-trip times and the number of queries that leave the resolver.
+adimlar:
+  kurulum:
+    baslik: A client, a resolver and three servers
+    metin: The client will ask the resolver in its network for the address of www.example.com. If the resolver does not know the answer, it asks a root server, the com server and the authoritative server of example.com, in that order. The cache is empty for now.
+  bos:
+    baslik: Lookup with an empty cache
+    metin: The resolver asks the root, and the root points to the name servers of com. The com server points to those of example.com, and the authoritative server answers 203.0.113.10. In total 8 messages and 90 ms; three records go into the cache.
+  onbellek:
+    baslik: One minute later
+    metin: Another client asks for the same name. The TTL of the answer was 300 seconds and 240 seconds are left; the resolver answers without asking anyone. In total 2 messages and 10 ms.
+  suresi-dolan:
+    baslik: Ten minutes later
+    metin: The 300-second TTL of the address has run out, but the name servers of example.com are valid for a day. The resolver skips the root and the com server and asks the authoritative server directly; 4 messages and 50 ms.
+  olmayan:
+    baslik: A name that does not exist
+    metin: One minute after the first lookup, eski.example.com is asked for. The resolver asks the authoritative server directly and gets NXDOMAIN. This negative answer is kept for 3600 seconds too.
+---

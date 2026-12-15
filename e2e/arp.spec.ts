@@ -4509,3 +4509,61 @@ test.describe('CVE ve CVSS', () => {
     await expect(page.locator('.sahne')).toContainText('Kendi vektörün');
   });
 });
+
+test.describe('DNS', () => {
+  test('beş adım: boş önbellek, önbellekten cevap, süresi dolan cevap ve olmayan ad; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'dns');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dns-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Önbellek boş');
+      if (i === 1) {
+        await expect(scene).toContainText('Mesaj 8');
+        await expect(scene).toContainText('Süre 90 ms');
+        await expect(scene).toContainText('www.example.com A 203.0.113.10');
+      }
+      if (i === 2) {
+        await expect(scene).toContainText('Mesaj 2');
+        await expect(scene).toContainText('TTL 240');
+        await expect(scene).toContainText('Dışarıya sorgu yok');
+      }
+      if (i === 3) await expect(scene).toContainText('Dışarıya 1 sorgu');
+      if (i === 4) await expect(scene).toContainText('NXDOMAIN');
+    }
+    await openTab(page, 'Önbellek ve sorulan ad');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Önbellek ve sorulan ad' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0).locator('td')).toHaveText(['8 mesaj, 90 ms', '8 mesaj, 90 ms']);
+    await expect(rows.nth(3).locator('td')).toHaveText(['6 mesaj, 75 ms', '6 mesaj, 75 ms']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="onbellek"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Çözümleyicinin önbelleği');
+    await noViolations(page);
+  });
+
+  test('deney: 36 saat sonra çözümleme com sunucusundan başlar; olmayan ad NXDOMAIN döner', async ({ page }) => {
+    await openTopic(page, 'dns');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="cozumleyici"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Önceki çözümleme' }).getByRole('radio', { name: '36 saat önce', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Cevap 203.0.113.10; 6 mesaj, 75 ms.');
+    await page.getByRole('radiogroup', { name: 'Sorulan ad' }).getByRole('radio', { name: 'eski.example.com', exact: true }).click();
+    await expect(card).toContainText('Cevap NXDOMAIN; 6 mesaj, 75 ms.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('com sunucusuna sorar');
+    await expect(page.locator('.sahne')).toContainText('Doldu');
+    await expect(page.locator('.sahne')).toContainText('NXDOMAIN');
+  });
+});
