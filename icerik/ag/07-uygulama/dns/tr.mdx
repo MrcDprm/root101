@@ -1,0 +1,95 @@
+---
+baslik: DNS
+terim: DNS
+karsilik: Domain Name System
+tanim: DNS, alan adlarını IP adreslerine çeviren dağıtık bir veritabanıdır. İstemci adı ağındaki çözümleyiciye sorar ve cevabın tamamını ister. Çözümleyici gerekirse sırayla kök sunucuya, com gibi bir üst düzey alanın sunucusuna ve alanın yetkili sunucusuna sorar. Kök ve üst düzey alanın sunucusu cevabı bilmez, bir alt basamağın ad sunucularını gösterir. Gelen her kayıt çözümleyicinin önbelleğinde TTL süresi kadar kalır; sonraki sorgular bu yüzden basamakları atlar.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Çözümleyici www.example.com adını 36 saat önce çözdü. Kayıtların TTL'leri com NS için 172800, example.com NS için 86400, www.example.com A için 300 saniye. Şimdi aynı ad soruluyor. Çözümleyici nereden başlar, toplam kaç mesaj gider?
+  adimlar:
+    - 36 saat 129600 saniyedir. www.example.com A kaydının 300 saniyelik süresi çoktan dolmuştur.
+    - example.com NS kaydının süresi 86400 saniyedir; o da dolmuştur.
+    - com NS kaydının süresi 172800 saniyedir; 43200 saniye daha geçerlidir. Çözümleyici kökü atlar.
+    - Giden mesajlar istemcinin sorusu, com sunucusuna soru ve onun yönlendirmesi, yetkili sunucuya soru ve onun cevabı, son olarak istemciye giden cevaptır. Toplam 6 mesaj.
+  cevap: Çözümleyici com sunucusundan başlar; 6 mesaj gider, 2'si dışarıya sorgudur. Deneyde önceki çözümlemenin ne kadar önce olduğunu kendin değiştirip sonucu karşılaştırabilirsin.
+sorular:
+  - soru: Çözümleyici kök sunucuya www.example.com'un adresini sorduğunda kök ne döner?
+    secenekler:
+      - www.example.com'un IP adresini
+      - com'un ad sunucularını
+      - NXDOMAIN
+      - Çözümleyicinin önbelleğini
+    dogru: 1
+    aciklama: Kök yalnız üst düzey alanların hangi sunucularda olduğunu bilir. Cevap yerine bir alt basamağı gösterir; buna yönlendirme denir. com sunucusu da aynı şekilde example.com'un ad sunucularını gösterir.
+  - soru: DNS kaydındaki TTL neyi söyler?
+    secenekler:
+      - Paketin kaç router'dan geçebileceğini
+      - Kaydın önbellekte kaç saniye tutulabileceğini
+      - Sorgunun kaç kez yeniden gönderileceğini
+      - Yetkili sunucunun kaç saniyede cevap verdiğini
+    dogru: 1
+    aciklama: IP başlığındaki TTL ile adı aynıdır ama işi farklıdır. Süre dolunca çözümleyici kaydı yeniden sorar. Kısa TTL adres değişikliğini çabuk yayar, uzun TTL sorgu sayısını azaltır.
+  - soru: Olmayan bir ad sorulunca çözümleyici NXDOMAIN cevabını ne yapar?
+    secenekler:
+      - Hiç saklamaz, her seferinde yeniden sorar
+      - Bölgenin SOA kaydından gelen süre kadar saklar
+      - Süresiz saklar
+      - Kök sunucuya bildirir
+    dogru: 1
+    aciklama: Olumsuz cevaplar da önbelleğe girer, RFC 2308. Böylece yazım hatası olan bir ad defalarca sorulduğunda her seferinde yetkili sunucuya gidilmez.
+  - soru: İstemcinin çözümleyiciye sorusu ile çözümleyicinin sunuculara soruları nasıl farklıdır?
+    secenekler:
+      - İkisi de aynıdır
+      - İstemci cevabın tamamını ister; çözümleyici ise sunuculardan bildiklerini ister ve yönlendirmeleri kendisi izler
+      - İstemci TCP, çözümleyici UDP kullanır
+      - Çözümleyici sunuculara yalnız şifreli sorar
+    dogru: 1
+    aciklama: İstemcinin sorgusu özyinelemelidir, recursive; çözümleyicinin sunuculara sorguları yinelemelidir, iterative. İstemci tek soru sorup tek cevap alır, basamakları çözümleyici dolaşır.
+kaynaklar:
+  - eser: Kurose ve Ross, Computer Networking A Top-Down Approach, 8. baskı
+    bolum: '2.4'
+    baslik: DNS, The Internet's Directory Service
+  - eser: RFC 1034
+    baslik: Domain Names, Concepts and Facilities
+  - eser: RFC 2308
+    baslik: Negative Caching of DNS Queries, DNS NCACHE
+cihazlar:
+  istemci:
+    ad: İstemci
+    rol: Adı soran bilgisayar. Kendisi basamakları dolaşmaz; soruyu ağındaki çözümleyiciye sorar ve cevabın tamamını bekler. Çözümleyicinin adresini çoğunlukla DHCP ile alır.
+  cozumleyici:
+    ad: Çözümleyici
+    rol: Çoğunlukla internet servis sağlayıcısının ya da ağın kendi sunucusu. Cevabı önbellekte bulamazsa sunuculara sırayla sorar, yönlendirmeleri izler ve gelen kayıtları saklar.
+  kok:
+    ad: Kök sunucu
+    rol: Ad ağacının en üstü. Cevabı bilmez; com, org, tr gibi üst düzey alanların ad sunucularını gösterir. Dünyada 13 kök sunucu adı vardır, her birinin arkasında birçok kopya çalışır.
+  tld:
+    ad: com sunucusu
+    rol: Üst düzey alan sunucusu, TLD. com altındaki alanların hangi ad sunucularında olduğunu bilir; example.com için yetkili sunucuyu gösterir.
+  yetkili:
+    ad: Yetkili sunucu
+    rol: example.com bölgesinin kayıtlarını tutan ad sunucusu, ns1.example.com. Asıl cevabı o verir; ad bölgede yoksa NXDOMAIN döner.
+  onbellek:
+    ad: Çözümleyicinin önbelleği
+    rol: Gelen kayıtlar ve kalan TTL süreleri. Yeşil satır bu çözümlemede geldi; süresi dolan kayıt üstü çizili görünür ve gerekirse yeniden sorulur.
+  sonuc:
+    ad: Sonuç
+    rol: İstemcinin aldığı cevap, toplam mesaj sayısı, örnek gidiş dönüş sürelerine göre toplam süre ve çözümleyiciden dışarıya giden sorgu sayısı.
+adimlar:
+  kurulum:
+    baslik: İstemci, çözümleyici ve üç sunucu
+    metin: İstemci www.example.com'un adresini ağındaki çözümleyiciye soracak. Çözümleyici cevabı bilmiyorsa sırayla kök sunucuya, com sunucusuna ve example.com'un yetkili sunucusuna sorar. Önbellek şimdilik boş.
+  bos:
+    baslik: Boş önbellekle çözümleme
+    metin: Çözümleyici köke sorar, kök com'un ad sunucularını gösterir. com sunucusu example.com'unkileri gösterir, yetkili sunucu 203.0.113.10 cevabını verir. Toplam 8 mesaj ve 90 ms; üç kayıt önbelleğe girer.
+  onbellek:
+    baslik: Bir dakika sonra
+    metin: Başka bir istemci aynı adı soruyor. Cevabın TTL'si 300 saniyeydi, 240 saniye kaldı; çözümleyici kimseye sormadan cevap verir. Toplam 2 mesaj ve 10 ms.
+  suresi-dolan:
+    baslik: On dakika sonra
+    metin: Adresin 300 saniyelik TTL'si dolmuş, ama example.com'un ad sunucuları bir gün geçerli. Çözümleyici kökü ve com sunucusunu atlayıp doğrudan yetkili sunucuya sorar; 4 mesaj ve 50 ms.
+  olmayan:
+    baslik: Olmayan ad
+    metin: İlk çözümlemeden bir dakika sonra eski.example.com soruluyor. Çözümleyici doğrudan yetkili sunucuya sorar, NXDOMAIN gelir. Bu olumsuz cevap da 3600 saniye saklanır.
+---

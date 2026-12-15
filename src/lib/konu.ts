@@ -421,6 +421,14 @@ export interface CvssTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// DNS çözümlemesi: kök, com ve yetkili sunucu, çözümleyicinin önbelleği ve TTL.
+// Benzetim src/lib/dnscozum.ts'te, sahne DnsCozumSahnesi.
+export interface DnsCozumTopic extends BaseTopic {
+  readonly kind: 'dnscozum';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -470,6 +478,7 @@ export type NetworkTopic =
   | ServisSurumTopic
   | IsTespitTopic
   | ZafiyetTaramaTopic
-  | CvssTopic;
+  | CvssTopic
+  | DnsCozumTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
