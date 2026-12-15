@@ -1,0 +1,79 @@
+---
+baslik: OS fingerprinting
+terim: OS fingerprinting
+karsilik: İşletim sistemi tespiti
+tanim: OS fingerprinting is working out which operating system runs on a target from the features of the packets it sends. The simplest clue is the TTL; Linux writes 64 into its packets, Windows 128, network devices 255, and every router lowers the value by one. An administrator can change the initial value, so the TTL alone can mislead. Active fingerprinting sends special probes to the target and compares many features together; it is accurate but noisy. Passive fingerprinting sends no packet at all and sees only the targets that talk.
+zorluk: orta
+sure: 8
+cozumluSoru:
+  soru: The ping reply of one target arrives with a TTL of 122, that of another with 58. Which operating systems are guessed and how many hops away are the targets? What happens if an administrator has changed the initial value?
+  adimlar:
+    - The value that arrives is rounded up to the nearest default initial value; 128 for 122, 64 for 58.
+    - The one starting at 128 is guessed as Windows, the one starting at 64 as Linux.
+    - The hop count is the initial value minus the value that arrives; 128 minus 122 and 64 minus 58, both 6 hops.
+    - If the administrator of the Linux server set its initial value to 128, its reply also arrives with 122 and the server is taken for Windows.
+  cevap: TTL 122 is guessed as Windows and TTL 58 as Linux; both targets are 6 hops away. If the initial value is changed, a guess that looks only at the TTL goes wrong; active and passive fingerprinting look at other features too, so they stay right. In the experiment you can change the method and the TTL setting yourself and compare the results.
+sorular:
+  - soru: A packet from a target arrives with a TTL of 249. What is the most likely initial value and hop count?
+    secenekler:
+      - 64 and 185 hops
+      - 128 and 121 hops
+      - 255 and 6 hops; most likely a network device
+      - 249 and 0 hops
+    dogru: 2
+    aciklama: The value that arrives is rounded up to the nearest default initial value. Paths on the internet are usually shorter than 30 hops; 185 or 121 hops are not realistic.
+  - soru: When does a guess that looks only at the TTL go wrong?
+    secenekler:
+      - When the target is very far away
+      - When the administrator has changed the initial TTL
+      - When the target runs Windows
+      - When the ping reply comes late
+    dogru: 1
+    aciklama: On Linux the initial TTL can be changed with a system setting. A Linux server set to 128 looks like Windows; a method that looks at a single feature is easily fooled.
+  - soru: What is the cost of active fingerprinting?
+    secenekler:
+      - It cannot recognise any target
+      - Many unusual probes go to the target; an intrusion detection system can notice them
+      - It only works on network devices
+      - It changes the TTL setting of the target
+    dogru: 1
+    aciklama: For accuracy the active method sends many special packets. They do not look like normal traffic and can trip detection rules.
+  - soru: Why could passive fingerprinting not see the router?
+    secenekler:
+      - Because the TTL of the router is too high
+      - The router sent no traffic while it was watched; the passive method sees only the targets that talk
+      - The passive method only recognises Windows
+      - Because the router encrypts its packets
+    dogru: 1
+    aciklama: The passive method sends no packet and only studies the traffic it sees on the network. It cannot learn anything about a target that stays silent.
+kaynaklar:
+  - eser: Lyon, Nmap Network Scanning
+    bolum: '8'
+    baslik: Remote OS Detection
+  - eser: RFC 791
+    bolum: '3.1'
+    baslik: Internet Protocol, Internet Header Format
+cihazlar:
+  hedefler:
+    ad: Targets
+    rol: The web server, the file server and the router. Each row shows the evidence the method looks at, the guess and how the guess compares with the truth. A right guess is green, a wrong one red, a target not seen dashed.
+  sonuc:
+    ad: Result
+    rol: The number of right and wrong guesses, the packets sent to the targets and the intrusion detection alert that unusual probes can cause.
+adimlar:
+  kurulum:
+    baslik: Three targets
+    metin: There are routers between the tester and the targets; the web and file servers are 6 hops away, the router 1 hop. Every operating system writes its own initial TTL into the packets it sends, and every router lowers this value by one.
+  ttl:
+    baslik: TTL guess
+    metin: TTL 58 arrives from the web server, is rounded up to 64 and Linux is guessed. 122 arrives from the file server and Windows is guessed. 254 arrives from the router and a network device is guessed. With 3 pings, all three guesses are right.
+  ttl-degisti:
+    baslik: TTL changed
+    metin: The administrator of the web server set its initial TTL to 128. The ping reply arrives with 122 and the web server is taken for Windows; the guess is wrong. A method that looks at a single feature is easily fooled.
+  aktif:
+    baslik: Active fingerprint
+    metin: 16 special probes go to each target, 48 packets in all. Many features of the replies, such as the TTL, the window size and the TCP options, are compared together and the web server shows as Linux again. The cost is noise; unusual probes can trip an intrusion detection system.
+  pasif:
+    baslik: Passive fingerprint
+    metin: No packet is sent; the traffic on the network is watched. The web and file servers talk, so they are recognised right. The router sends no traffic while it is watched and is not seen; 2 targets are recognised.
+---

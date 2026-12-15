@@ -1,0 +1,87 @@
+---
+baslik: Port tarama
+terim: Port tarama
+karsilik: Port scanning
+tanim: Port tarama, bir hedefte hangi portlarda servis dinlediğini bulmaktır. Tarayıcı her porta bir sonda gönderir ve portun durumunu gelen cevaptan çıkarır. TCP'de SYN/ACK gelirse port açık, RST gelirse kapalıdır; cevap gelmez ya da ICMP yasak gelirse filtrelidir; sondayı bir güvenlik duvarı, yönlendirici kuralı ya da hedefin kendi duvarı engellemiş, belki de paket yolda kaybolmuştur. SYN taraması bağlantıyı yarım bırakır; bağlantı taraması el sıkışmayı tamamlar ve servisin kaydına düşer. UDP'de cevap gelmemesi portun açık mı yoksa filtreli mi olduğunu söylemez.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: Hedefte 22, 80, 443 ve 3306 portlarında servis dinliyor, 23'te servis yok. Güvenlik duvarı yalnız 22, 80 ve 443'e izin veriyor, diğer TCP portlarına gelen paketi düşürüyor. SYN taramasında her port hangi durumda çıkar ve tarayıcı kaç zaman aşımı bekler?
+  adimlar:
+    - Portlar 22, 80 ve 443 duvardan geçer; servis dinlediği için SYN/ACK döner ve üçü de açık çıkar.
+    - Port 3306'da servis dinliyor ama duvar paketi düşürür; cevap gelmez ve port filtreli çıkar.
+    - Port 23'te servis yok, ama paket hedefe hiç ulaşmaz; RST gelmediği için 23 de filtreli çıkar.
+    - Cevapsız iki sondanın her biri için tarayıcı zaman aşımını bekler ve yeniden dener.
+  cevap: Portlar 22, 80 ve 443 açık, 23 ve 3306 filtreli çıkar; 2 zaman aşımı beklenir. Duvar 3306'yı internetten gizler, ama kapalı 23 ile dinleyen 3306 arasındaki farkı da gizler. Deneyde tarama türünü ve duvarın ayarını kendin değiştirip sonucu karşılaştırabilirsin.
+sorular:
+  - soru: SYN taramasında açık porttan SYN/ACK gelince tarayıcı ne yapar?
+    secenekler:
+      - ACK gönderip bağlantıyı tamamlar
+      - RST gönderip bağlantıyı keser
+      - Hiçbir şey göndermez ve portu kapalı sayar
+      - Aynı porta yeni bir SYN gönderir
+    dogru: 1
+    aciklama: SYN taraması yarım açık taramadır. Bağlantı tamamlanmadığı için servis onu kabul etmez ve kendi kaydına yazmaz. Tarayıcı ham paket gönderdiği için yönetici yetkisi ister; bağlantı taraması ise işletim sisteminin bağlantı çağrısını kullanır ve yetki istemez.
+  - soru: Bir TCP portuna gönderilen SYN'e RST dönüyor. Port hangi durumdadır?
+    secenekler:
+      - Açık
+      - Kapalı; paket hedefe ulaştı ama portu dinleyen servis yok
+      - Filtreli
+      - Açık ya da filtreli
+    dogru: 1
+    aciklama: RST hedefin işletim sisteminden gelir; paket duvardan geçmiş ve hedefe ulaşmıştır. Kapalı bir port hedefin ayakta olduğunu da gösterir.
+  - soru: UDP taramasında bir porttan hiç cevap gelmiyor. Durum neden kesin değildir?
+    secenekler:
+      - UDP portları her zaman kapalıdır
+      - Servis tanımadığı paketi sessizce atmış ya da duvar paketi düşürmüş olabilir; ikisi dışarıdan aynı görünür
+      - UDP'de kapalı port RST döndürür
+      - Tarayıcı UDP paketi gönderemez
+    dogru: 1
+    aciklama: Kapalı UDP portu ICMP port ulaşılamaz döndürür. Cevap gelmeyince Nmap durumu open|filtered diye yazar. Servise özel bir sonda, örneğin bir DNS sorgusu, cevap alırsa port açık çıkar.
+  - soru: Duvar izinsiz paketleri düşürmek yerine ICMP yönetimsel yasak cevabıyla reddediyor. Tarama nasıl değişir?
+    secenekler:
+      - İzinsiz portlar açık görünür
+      - İzinsiz portlar yine filtreli çıkar, ama tarayıcı zaman aşımı beklemez ve tarama kısalır
+      - İzinsiz portlar kapalı çıkar
+      - Tarama hiç sonuç vermez
+    dogru: 1
+    aciklama: ICMP yasak cevabı paketin bir duvara takıldığını açıkça söyler. Düşürme ise cevap vermez; tarayıcı her sonda için zaman aşımını bekler ve yeniden dener.
+kaynaklar:
+  - eser: Lyon, Nmap Network Scanning
+    bolum: '5'
+    baslik: Port Scanning Techniques and Algorithms
+  - eser: RFC 9293
+    baslik: Transmission Control Protocol
+  - eser: RFC 1812
+    bolum: '5.2.7.1'
+    baslik: Requirements for IP Version 4 Routers, Destination Unreachable
+cihazlar:
+  tarayici:
+    ad: Tarayıcı
+    rol: Test edenin bilgisayarı, 192.0.2.66. Her porta bir sonda gönderir ve gelen cevabı yazar. SYN taramasında SYN/ACK gelince bağlantıyı RST ile keser; bağlantı taramasında el sıkışmayı tamamlar.
+  duvar:
+    ad: Güvenlik duvarı
+    rol: Hedefin önündeki duvar. İzin verdiği portlara gelen paketi geçirir; diğerlerini ya sessizce düşürür ya da ICMP yasak cevabıyla reddeder. Koyu tuğlalar düşürmeyi, açık tuğlalar reddetmeyi gösterir.
+  hedef:
+    ad: Hedef
+    rol: Adresi 203.0.113.10 olan sunucu ve portları. Açık port yeşil, kapalı gri, filtreli turuncu, açık ya da filtreli olan turuncu kesik çizilir. Sol kenarı tuğla rengi olan portu duvar engeller.
+  sonuc:
+    ad: Sonuç
+    rol: Port durumlarının sayısı, internete açılmış veritabanı, beklenen zaman aşımı ve tamamlanan bağlantı sayısı.
+adimlar:
+  kurulum:
+    baslik: Hedef ve portlar
+    metin: Tarayıcı 192.0.2.66, hedef 203.0.113.10. Hedefte beş TCP ve üç UDP portu var; 22, 80, 443 ve 3306'da servis dinliyor, 23'te servis yok. Tarama türü ve güvenlik duvarı her portun dışarıdan nasıl görüneceğini belirler.
+  syn:
+    baslik: SYN taraması
+    metin: Duvar yok. Portlar 22, 80, 443 ve 3306 SYN/ACK döndürür; tarayıcı RST ile keser ve dördü de açık çıkar. Port 23 RST döndürür, kapalıdır. Veritabanı portu 3306 internetten açık görünüyor. Bağlantılar tamamlanmadığı için servislerin kaydına düşmez.
+  baglanti:
+    baslik: Bağlantı taraması
+    metin: Aynı hedef, ama tarayıcı el sıkışmayı tamamlar. Sonuç değişmez; dört port açık, biri kapalı. Fark bıraktığı izdedir; 4 bağlantı tamamlanır ve her servis bağlantıyı kendi kaydına yazar. Bu tarama yönetici yetkisi istemez.
+  dusur:
+    baslik: Duvar düşürüyor
+    metin: Duvar yalnız 22, 80 ve 443'e izin veriyor, diğerlerine gelen paketi düşürüyor. Portlar 23 ve 3306 cevap vermez; ikisi de filtreli çıkar ve tarayıcı 2 zaman aşımı bekler. Kapalı 23 ile dinleyen 3306 artık dışarıdan aynı görünür.
+  udp:
+    baslik: UDP taraması
+    metin: Duvar yok. Port 53 DNS sorgusuna cevap verir, açıktır. Port 123 ICMP port ulaşılamaz döndürür, kapalıdır. Port 1194'teki OpenVPN imzasız paketi sessizce atar; cevap gelmez ve durum açık ya da filtreli kalır.
+---

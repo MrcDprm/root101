@@ -1,0 +1,81 @@
+---
+baslik: Zafiyet tarama
+terim: Zafiyet tarama
+karsilik: Vulnerability scanning
+tanim: Zafiyet tarama, hedefteki bilinen zafiyetleri otomatik kontrollerle aramaktır. Tarayıcı servislerin sürümlerini ve ayarlarını bilinen zafiyet kayıtlarıyla karşılaştırır. Kimliksiz tarama yalnız ağdan görüneni bilir; dağıtımlar yamayı ana sürüm numarasını değiştirmeden eklediği için yamalı bir sunucu eski sürümü söyler ve kimliksiz tarama yanlış alarm verir; yerel zafiyetleri de göremez. Kimlikli tarama sunucuya oturum açar ve kurulu paketlerin sürüm ekini okur. Bazı kontroller zafiyeti gerçekten tetikler ve servisi çökertebilir; bu yüzden canlı sistemde güvenli kontroller açık tutulur. Tarayıcının her bulgusu elle doğrulanır.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: Sunucunun paketleri güncel; dağıtım yamayı ana sürüm numarasını değiştirmeden eklemiş, yalnız paketin sürüm eki değişmiş. TLS 1.0 ise hala açık. Kimliksiz ve kimlikli tarama kaçar doğru bulgu ve kaçar yanlış alarm verir?
+  adimlar:
+    - Kimliksiz tarama web sunucusunun söylediği eski sürüm numarasına bakar ve zafiyet var der; yama paketin içinde olduğu için bu bir yanlış alarmdır.
+    - TLS 1.0 ağdan görünen bir ayardır; iki tarama da onu doğru bulur.
+    - Kimlikli tarama kurulu paketin sürüm ekini okur, yamanın içinde olduğunu görür ve web sunucusu için bulgu vermez.
+    - Yetki yükseltme zafiyeti olan paket de güncellenmiştir; iki tarama da onu temiz bulur.
+  cevap: Kimliksiz tarama 1 doğru bulgu ve 1 yanlış alarm verir; kimlikli tarama 1 doğru bulgu verir ve yanlış alarm vermez. Deneyde tarama türünü, sunucunun durumunu ve güvenli kontrolleri kendin değiştirip sonucu karşılaştırabilirsin.
+sorular:
+  - soru: Yamalı bir sunucuda kimliksiz tarama neden yanlış alarm verir?
+    secenekler:
+      - Tarayıcının zafiyet kayıtları eskidir
+      - Dağıtım yamayı ana sürüm numarasını değiştirmeden ekler; sunucu eski sürümü söylemeye devam eder
+      - Güvenlik duvarı cevabı değiştirir
+      - Yamalı sunucular tarayıcıyı engeller
+    dogru: 1
+    aciklama: Kurumsal dağıtımlar güvenlik düzeltmesini eski sürüme taşır; ana sürüm numarası aynı kalır, yalnız paketin sürüm eki değişir. Dışarıdan bakan tarayıcı yalnız ana numarayı görür; kurulu paketin sürüm ekini okuyan kimlikli tarama gerçeği bilir.
+  - soru: Kimliksiz taramanın göremediği zafiyet hangisidir?
+    secenekler:
+      - Web sunucusunun söylediği sürümdeki zafiyet
+      - Açık bırakılmış TLS 1.0
+      - Ağdan erişilmeyen yerel bir paketteki yetki yükseltme zafiyeti
+      - Açık bir porttaki servis
+    dogru: 2
+    aciklama: Yerel paket ağa servis vermez, dışarıdan hiçbir iz bırakmaz. Ancak sunucuya oturum açan tarama kurulu paketleri listeleyip bulabilir.
+  - soru: Canlı sistemde güvenli kontroller neden açık tutulur?
+    secenekler:
+      - Taramayı hızlandırdıkları için
+      - Bazı kontroller zafiyeti tetikler ve canlı servisi çökertebilir
+      - Yanlış alarmları sıfırladıkları için
+      - Kimlikli taramayı açtıkları için
+    dogru: 1
+    aciklama: Servisi çökerten bir hatayı doğrulamanın yolu onu tetiklemektir. Bu, kapsamda açıkça izin verilmedikçe canlı sistemde yapılmaz.
+  - soru: Tarayıcı raporu sızma testi raporunun yerini neden tutmaz?
+    secenekler:
+      - Tarayıcı raporu çok kısadır
+      - Bulgular yanlış alarm ya da eksik olabilir; her biri elle doğrulanır ve etkisi gösterilir
+      - Tarayıcı yalnız Windows sunucularda çalışır
+      - Tarayıcı raporu şifrelidir
+    dogru: 1
+    aciklama: Tarayıcı olası zafiyetleri listeler. Sızma testi her bulguyu doğrular, yanlış alarmları ayıklar ve bulgunun gerçekte neye yol açtığını gösterir.
+kaynaklar:
+  - eser: NIST SP 800-115
+    bolum: '4.3'
+    baslik: Technical Guide to Information Security Testing and Assessment, Vulnerability Scanning
+  - eser: Red Hat Customer Portal
+    baslik: Backporting Security Fixes
+cihazlar:
+  sunucu:
+    ad: Hedef sunucu
+    rol: Adresi 203.0.113.10 olan sunucu. Paketlerinin eski mi yamalı mı olduğu, taramanın oturum açıp açmadığı ve güvenli kontrollerin durumu burada yazar. En alttaki etiket servisin çalışıp çalışmadığını gösterir.
+  rapor:
+    ad: Tarayıcı raporu
+    rol: Dört kontrol ve her birinde tarayıcının söylediği. Tarama bitince bulgu gerçekle karşılaştırılır; doğru bulgu yeşil, yanlış alarm turuncu, kaçan zafiyet kırmızı kesik çizilir.
+  sonuc:
+    ad: Sonuç
+    rol: Doğru bulgu, yanlış alarm ve kaçan zafiyet sayısı; tehlikeli kontrol servisi çökerttiyse bu da yazar.
+adimlar:
+  kurulum:
+    baslik: Hedef ve dört kontrol
+    metin: Tarayıcı 203.0.113.10 üzerinde dört kontrol çalıştıracak; web sunucusu sürümü, açık TLS 1.0, yetki yükseltme zafiyeti olan yerel bir paket ve servisi çökerten bir hata. Tarayıcının söylediği tarama bitince gerçekle karşılaştırılır.
+  kimliksiz:
+    baslik: Kimliksiz tarama
+    metin: Sunucu eski; tarayıcı yalnız ağdan bakar. Web sunucusu sürümü ve TLS 1.0 doğru bulunur; 2 doğru bulgu. Yerel paket ağdan görünmez ve kaçar. Güvenli kontroller açık olduğu için servisi çökerten hata da denenmez ve kaçar.
+  yanlis-alarm:
+    baslik: Yamalı sunucu
+    metin: Paketler güncellenmiş, ama dağıtım yamayı ana sürüm numarasını değiştirmeden eklemiş. Web sunucusu eski sürümü söylemeye devam eder ve tarayıcı zafiyet var der; bu 1 yanlış alarm. TLS 1.0 bir ayar sorunudur ve güncelleme onu kapatmaz.
+  kimlikli:
+    baslik: Kimlikli tarama
+    metin: Aynı yamalı sunucu, ama tarayıcı oturum açıp kurulu paketleri okur. Yamalı paketi görür ve web sunucusu için bulgu vermez; yanlış alarm 0. Geriye yalnız TLS 1.0 kalır.
+  guvenli-kapali:
+    baslik: Güvenli kontroller kapalı
+    metin: Kimliksiz tarama, güvenli kontroller kapalı. Tarayıcı çökme hatasını tetikleyerek doğrular; 3 doğru bulgu çıkar ve servis çöker. Kimlikli tarama bu hatayı paket sürümünden bulurdu; canlı sistemde tetikleme ancak kapsamda izin varsa yapılır.
+---

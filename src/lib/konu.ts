@@ -381,6 +381,46 @@ export interface DnsKesifTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bir hedefin portlarını SYN, bağlantı ve UDP taramasıyla yoklayan ve duvarın etkisini gösteren konu; adımlar ve deney
+// src/lib/porttarama.ts benzetiminden gelir.
+export interface PortTaramaTopic extends BaseTopic {
+  readonly kind: 'porttarama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Açık portlardaki servisi ve sürümü port tablosu, karşılama satırı ve sondalarla bulan konu; adımlar ve deney
+// src/lib/servissurum.ts benzetiminden gelir.
+export interface ServisSurumTopic extends BaseTopic {
+  readonly kind: 'servissurum';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Hedeflerin işletim sistemini TTL tahmini, aktif ve pasif parmak iziyle bulan konu; adımlar ve deney
+// src/lib/istespit.ts benzetiminden gelir.
+export interface IsTespitTopic extends BaseTopic {
+  readonly kind: 'istespit';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Kimliksiz ve kimlikli zafiyet taramasını yanlış alarm, kaçan zafiyet ve güvenli kontrollerle gösteren konu; adımlar
+// ve deney src/lib/zafiyettarama.ts benzetiminden gelir.
+export interface ZafiyetTaramaTopic extends BaseTopic {
+  readonly kind: 'zafiyettarama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// CVE ve CVSS: sekiz ölçütten CVSS 3.1 temel puanı; ders adımları
+// ve deney src/lib/cvss.ts hesabından gelir.
+export interface CvssTopic extends BaseTopic {
+  readonly kind: 'cvss';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -425,6 +465,11 @@ export type NetworkTopic =
   | KapsamTopic
   | MetodolojiTopic
   | PasifTopic
-  | DnsKesifTopic;
+  | DnsKesifTopic
+  | PortTaramaTopic
+  | ServisSurumTopic
+  | IsTespitTopic
+  | ZafiyetTaramaTopic
+  | CvssTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

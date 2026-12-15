@@ -1,0 +1,81 @@
+---
+baslik: Vulnerability scanning
+terim: Vulnerability scanning
+karsilik: Zafiyet tarama
+tanim: Vulnerability scanning is looking for known vulnerabilities on a target with automated checks. The scanner compares the versions and settings of the services with records of known vulnerabilities. An unauthenticated scan knows only what is visible from the network; distributions add the fix without changing the upstream version number, so a patched server reports the old version and the unauthenticated scan raises a false alarm; it cannot see local vulnerabilities either. An authenticated scan logs in to the server and reads the release suffix of the installed packages. Some checks really trigger the vulnerability and can crash the service; that is why safe checks stay on for a live system. Every finding of the scanner is checked by hand.
+zorluk: orta
+sure: 9
+cozumluSoru:
+  soru: The packages on the server are up to date; the distribution added the fix without changing the upstream version number, only the release suffix of the package changed. TLS 1.0, however, is still enabled. How many true findings and how many false alarms do the unauthenticated and the authenticated scan give?
+  adimlar:
+    - The unauthenticated scan looks at the old version number the web server reports and says the vulnerability is there; the fix is inside the package, so this is a false alarm.
+    - TLS 1.0 is a setting visible from the network; both scans find it right.
+    - The authenticated scan reads the release suffix of the installed package, sees that the fix is in it and gives no finding for the web server.
+    - The package with the privilege escalation vulnerability has been updated too; both scans find it clean.
+  cevap: The unauthenticated scan gives 1 true finding and 1 false alarm; the authenticated scan gives 1 true finding and no false alarm. In the experiment you can change the scan type, the state of the server and the safe checks yourself and compare the results.
+sorular:
+  - soru: Why does an unauthenticated scan raise a false alarm on a patched server?
+    secenekler:
+      - The vulnerability records of the scanner are old
+      - The distribution adds the fix without changing the upstream version number; the server keeps reporting the old version
+      - The firewall changes the reply
+      - Patched servers block the scanner
+    dogru: 1
+    aciklama: Enterprise distributions carry the security fix back to the old version; the upstream version number stays the same and only the release suffix of the package changes. A scanner looking from outside sees only the upstream number; an authenticated scan that reads the release suffix of the installed package knows the truth.
+  - soru: Which vulnerability can an unauthenticated scan not see?
+    secenekler:
+      - The vulnerability in the version the web server reports
+      - TLS 1.0 left enabled
+      - A privilege escalation vulnerability in a local package that is not reachable from the network
+      - A service on an open port
+    dogru: 2
+    aciklama: A local package serves nothing on the network and leaves no trace from outside. Only a scan that logs in to the server can list the installed packages and find it.
+  - soru: Why do safe checks stay on for a live system?
+    secenekler:
+      - Because they make the scan faster
+      - Some checks trigger the vulnerability and can crash the live service
+      - Because they remove all false alarms
+      - Because they turn on the authenticated scan
+    dogru: 1
+    aciklama: The way to confirm a bug that crashes a service is to trigger it. Unless the scope clearly allows it, this is not done on a live system.
+  - soru: Why does a scanner report not replace a penetration test report?
+    secenekler:
+      - The scanner report is too short
+      - Findings can be false alarms or incomplete; each one is checked by hand and its impact is shown
+      - The scanner only works on Windows servers
+      - The scanner report is encrypted
+    dogru: 1
+    aciklama: A scanner lists possible vulnerabilities. A penetration test confirms each finding, weeds out false alarms and shows what the finding really leads to.
+kaynaklar:
+  - eser: NIST SP 800-115
+    bolum: '4.3'
+    baslik: Technical Guide to Information Security Testing and Assessment, Vulnerability Scanning
+  - eser: Red Hat Customer Portal
+    baslik: Backporting Security Fixes
+cihazlar:
+  sunucu:
+    ad: Target server
+    rol: The server at 203.0.113.10. It shows whether its packages are old or patched, whether the scan logged in and the state of the safe checks. The label at the bottom shows whether the service is running.
+  rapor:
+    ad: Scanner report
+    rol: The four checks and what the scanner says in each. When the scan ends, each finding is compared with the truth; a true finding is green, a false alarm orange, a missed vulnerability dashed red.
+  sonuc:
+    ad: Result
+    rol: The number of true findings, false alarms and missed vulnerabilities; it also says if the dangerous check crashed the service.
+adimlar:
+  kurulum:
+    baslik: Target and four checks
+    metin: The scanner will run four checks on 203.0.113.10; the web server version, TLS 1.0 left enabled, a local package with a privilege escalation vulnerability and a bug that crashes the service. When the scan ends, what the scanner says is compared with the truth.
+  kimliksiz:
+    baslik: Unauthenticated scan
+    metin: The server is old; the scanner looks only from the network. The web server version and TLS 1.0 are found right; 2 true findings. The local package is not visible from the network and is missed. Safe checks are on, so the bug that crashes the service is not tried either and is missed.
+  yanlis-alarm:
+    baslik: Patched server
+    metin: The packages have been updated, but the distribution added the fix without changing the upstream version number. The web server keeps reporting the old version and the scanner says the vulnerability is there; this is 1 false alarm. TLS 1.0 is a setting problem and an update does not turn it off.
+  kimlikli:
+    baslik: Authenticated scan
+    metin: Same patched server, but the scanner logs in and reads the installed packages. It sees the patched package and gives no finding for the web server; false alarms 0. Only TLS 1.0 is left.
+  guvenli-kapali:
+    baslik: Safe checks off
+    metin: Unauthenticated scan, safe checks off. The scanner confirms the crash bug by triggering it; 3 true findings come out and the service crashes. An authenticated scan would have found it from the package version; on a live system triggering runs only if the scope allows it.
+---
