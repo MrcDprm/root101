@@ -525,6 +525,14 @@ export interface FilozofTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Kilitlenme: kaynak atama grafiği ve dört Coffman koşulu; kırılan koşul ve P3'ün isteği seçilir.
+// Sahne ve deney src/lib/kilitlenme.ts'teki benzetimden gelir.
+export interface KilitTopic extends BaseTopic {
+  readonly kind: 'kilitlenme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -587,6 +595,7 @@ export type NetworkTopic =
   | SemaforTopic
   | MonitorTopic
   | UreticiTopic
-  | FilozofTopic;
+  | FilozofTopic
+  | KilitTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

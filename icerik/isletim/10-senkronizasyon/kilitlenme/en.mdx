@@ -1,0 +1,87 @@
+---
+baslik: Deadlock
+terim: Deadlock
+karsilik: Kilitlenme
+tanim: A deadlock is when every process in a set waits for a resource held by another process in the same set; none of them can move on. According to Coffman four conditions are needed together. Mutual exclusion, hold and wait, no preemption and circular wait. These are the ways to deal with deadlock. Prevention breaks one of the conditions up front, avoidance checks whether each request is safe, and detection finds the cycle and picks a process as the victim. General purpose systems such as Linux and Windows mostly ignore the problem and leave deadlock prevention to the applications. Databases use detection instead; when two transactions wait for each other, PostgreSQL for example rolls one back with a deadlock detected error.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: A resource allocation graph has these arrows. R1 is assigned to P1, R2 to P2. P1 asks for R2 and P2 asks for R3. R3 is free. Is there a deadlock? What happens if P3 then arrives, takes R3 and asks for R1?
+  adimlar:
+    - In the first state R3, which P2 asks for, is free; P2 takes it, finishes, releases R2 and P1 moves on. The waiting is a chain, there is no cycle.
+    - If P3 takes R3 first, P2 waits for R3. P3 asks for R1, R1 is held by P1 and P1 is waiting for R2.
+    - The waiting goes P1 R2 P2 R3 P3 R1 P1 and returns to itself. Since every resource has a single instance this cycle is a deadlock.
+  cevap: In the first state there is no deadlock, only a chain of waiting. When P3 takes R3 and asks for R1 a cycle forms in the graph and all three processes deadlock. In the experiment you can change what P3 asks for and compare the chain with the cycle yourself.
+sorular:
+  - soru: Which conditions are needed for a deadlock?
+    secenekler:
+      - Only circular wait
+      - A process asking for too many resources
+      - Mutual exclusion, hold and wait, no preemption and circular wait; all four together
+      - Two processes with the same priority
+    dogru: 2
+    aciklama: All four conditions are needed together. If one is broken a deadlock cannot happen; prevention methods rely on this.
+  - soru: With a single instance of every resource, what can be said if the resource allocation graph has a cycle?
+    secenekler:
+      - There may or may not be a deadlock
+      - The processes in the cycle will finish soon
+      - The system is safe
+      - There is a deadlock
+    dogru: 3
+    aciklama: With single instance resources a cycle means deadlock. If a resource has several instances a cycle is only a warning sign.
+  - soru: P1 waits for P2 and P2 waits for P3, while P3 runs without waiting for anything. Is this a deadlock?
+    secenekler:
+      - No, this is a chain; it unwinds in order once P3 finishes
+      - Yes, three processes are waiting
+      - Yes, because P1 waits the longest
+      - No, because there are three processes
+    dogru: 0
+    aciklama: For a deadlock the waiting must return to itself. As long as the process at the end of the chain can move on, everyone moves on eventually.
+  - soru: What does a database usually do when it detects a deadlock between two transactions?
+    secenekler:
+      - It keeps both waiting forever
+      - It picks one transaction as the victim and rolls it back, the other goes on
+      - It restarts the server
+      - It removes the locks and runs both transactions together
+    dogru: 1
+    aciklama: In detection and recovery the cycle is broken by sacrificing a process. The application retries the rolled back transaction.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '8.3'
+    baslik: Deadlock Characterization
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '8.5'
+    baslik: Deadlock Prevention
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '32.3'
+    baslik: Deadlock Bugs
+cihazlar:
+  graf:
+    ad: Resource allocation graph
+    rol: Processes are circles and resources are squares. A solid arrow from a resource to a process is an assignment, a dashed arrow from a process to a resource is a request. In a deadlock the arrows and processes in the cycle are red.
+  kosullar:
+    ad: Coffman conditions
+    rol: The state of the four conditions with these settings and the current chain of waiting. A broken condition is written in green; when the cycle closes circular wait turns red. Below is the meaning of the colours in the chart.
+  cizelge:
+    ad: Step chart
+    rol: Each row is a process and each column a step. A framed cell is taking a resource, a dashed beige cell is waiting, a filled cell is working and a cell with a red frame is releasing what it holds.
+adimlar:
+  kurulum:
+    baslik: Three processes, three resources
+    metin: P1 asks for R1 and R2, P2 for R2 and R3, P3 for R3 and R1. Every resource has a single instance and the three processes start at once. Each process waits for the next resource without releasing what it holds.
+  kilit:
+    baslik: Cycle and deadlock
+    metin: In the first step each process takes its first resource and then asks for the second. P1 waits for P2, P2 for P3 and P3 for P1, and at step 2 nobody can move on. All four conditions hold.
+  zincir:
+    baslik: A chain is not a cycle
+    metin: If P3 asks only for R3 the waiting forms a chain. When P3 finishes P2 moves on, when P2 finishes P1 moves on, and all three finish in 9 steps.
+  tut:
+    baslik: Breaking hold and wait
+    metin: A process takes all its resources at once if all are free, otherwise it waits holding none. Since nobody waits while holding a resource no cycle can form, and all three finish in 9 steps.
+  elkoy:
+    baslik: Preemption
+    metin: If the resource it asks for is taken, a process releases what it holds and starts over a little later. There is no deadlock, but the processes back off 4 times and the work stretches to 15 steps.
+  sira:
+    baslik: Resource order
+    metin: Everyone asks for resources from the lower number to the higher one; P3 asks for R1 first. Whoever holds the highest numbered resource waits for nobody, the cycle cannot close and all three finish in 11 steps.
+---
