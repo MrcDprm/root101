@@ -1,0 +1,87 @@
+---
+baslik: Kilitlenme
+terim: Kilitlenme
+karsilik: Deadlock
+tanim: Kilitlenme, bir süreç kümesindeki her sürecin yine o kümedeki başka bir sürecin tuttuğu kaynağı beklemesidir; hiçbiri ilerleyemez. Coffman'a göre dört koşul birlikte gerekir. Karşılıklı dışlama, tut ve bekle, el koymanın olmaması ve döngüsel bekleme. Kilitlenmeyle başa çıkmanın yolları şunlardır. Önleme koşullardan birini baştan kırar, kaçınma her isteği güvenli mi diye denetler, tespit ise döngüyü bulup bir süreci kurban seçer. Linux ve Windows gibi genel amaçlı sistemler ise çoğunlukla sorunu görmezden gelir ve kilitlenmeyi önlemeyi uygulamaya bırakır. Veritabanları ise tespiti kullanır; örneğin PostgreSQL iki işlem birbirini beklerse birini deadlock detected hatasıyla geri alır.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Kaynak atama grafiğinde şu oklar var. R1 P1'e, R2 P2'ye atanmış. P1 R2'yi, P2 R3'ü istiyor. R3 boş. Kilitlenme var mı? Sonra P3 gelip R3'ü alır ve R1'i isterse ne olur?
+  adimlar:
+    - İlk durumda P2'nin istediği R3 boştur; P2 onu alır, işini bitirip R2'yi bırakır ve P1 ilerler. Bekleme bir zincirdir, döngü yoktur.
+    - P3 R3'ü önce alırsa P2 R3'ü bekler. P3 R1'i ister, R1 P1'dedir ve P1 R2'yi beklemektedir.
+    - Bekleme P1 R2 P2 R3 P3 R1 P1 diye kendine döner. Her kaynağın tek örneği olduğu için bu döngü kilitlenmedir.
+  cevap: İlk durumda kilitlenme yoktur, yalnız bir bekleme zinciri vardır. P3 R3'ü alıp R1'i isteyince grafikte döngü oluşur ve üç süreç de kilitlenir. Deneyde P3'ün isteğini değiştirip zincirle döngüyü kendin karşılaştırabilirsin.
+sorular:
+  - soru: Kilitlenme için hangi koşullar gerekir?
+    secenekler:
+      - Yalnız döngüsel bekleme
+      - Sürecin çok fazla kaynak istemesi
+      - Karşılıklı dışlama, tut ve bekle, el koymanın olmaması ve döngüsel bekleme; dördü birlikte
+      - İki sürecin aynı önceliğe sahip olması
+    dogru: 2
+    aciklama: Dört koşul birlikte gerekir. Biri kırılırsa kilitlenme olamaz; önleme yöntemleri buna dayanır.
+  - soru: Her kaynağın tek örneği varken kaynak atama grafiğinde döngü varsa ne söylenebilir?
+    secenekler:
+      - Kilitlenme olabilir de olmayabilir de
+      - Döngüdeki süreçler yakında biter
+      - Sistem güvenlidir
+      - Kilitlenme vardır
+    dogru: 3
+    aciklama: Tek örnekli kaynaklarda döngü kilitlenme demektir. Bir kaynağın birden çok örneği varsa döngü yalnız bir işarettir.
+  - soru: P1 P2'yi, P2 P3'ü bekliyor; P3 ise hiçbir şey beklemeden çalışıyor. Bu kilitlenme midir?
+    secenekler:
+      - Hayır, bu bir zincirdir; P3 bitince sırayla çözülür
+      - Evet, üç süreç bekliyor
+      - Evet, çünkü P1 en uzun bekleyendir
+      - Hayır, çünkü üç süreç vardır
+    dogru: 0
+    aciklama: Kilitlenme için bekleme kendine dönmelidir. Zincirin sonundaki süreç ilerleyebildiği sürece herkes er geç ilerler.
+  - soru: Bir veritabanı iki işlem arasında kilitlenme tespit edince genellikle ne yapar?
+    secenekler:
+      - İki işlemi de sonsuza kadar bekletir
+      - İşlemlerden birini kurban seçip geri alır, öteki sürer
+      - Sunucuyu yeniden başlatır
+      - Kilitleri kaldırıp iki işlemi birlikte çalıştırır
+    dogru: 1
+    aciklama: Tespit ve kurtarmada döngü bir süreç kurban edilerek kırılır. Uygulama geri alınan işlemi yeniden dener.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '8.3'
+    baslik: Deadlock Characterization
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '8.5'
+    baslik: Deadlock Prevention
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '32.3'
+    baslik: Deadlock Bugs
+cihazlar:
+  graf:
+    ad: Kaynak atama grafiği
+    rol: Süreçler daire, kaynaklar karedir. Kaynaktan sürece düz ok atama, süreçten kaynağa kesik ok istektir. Kilitlenmede döngüdeki oklar ve süreçler kırmızıdır.
+  kosullar:
+    ad: Coffman koşulları
+    rol: Dört koşulun bu ayardaki durumu ve o anki bekleme zinciri. Kırılan koşul yeşil yazılır; döngü kapanınca döngüsel bekleme kırmızı olur. Altta çizelgedeki renklerin anlamı vardır.
+  cizelge:
+    ad: Adım çizelgesi
+    rol: Her satır bir süreç, her sütun bir adımdır. Çerçeveli hücre kaynak almayı, kesik bej hücre beklemeyi, dolu hücre çalışmayı, kırmızı çerçeveli hücre elindekini bırakmayı gösterir.
+adimlar:
+  kurulum:
+    baslik: Üç süreç, üç kaynak
+    metin: P1 R1 ve R2, P2 R2 ve R3, P3 R3 ve R1 ister. Her kaynağın tek örneği vardır ve üç süreç aynı anda başlar. Her süreç aldığını bırakmadan sıradakini bekler.
+  kilit:
+    baslik: Döngü ve kilitlenme
+    metin: İlk adımda her süreç ilk kaynağını alır, sonra ikincisini ister. P1 P2'yi, P2 P3'ü, P3 P1'i bekler ve 2. adımda kimse ilerleyemez. Dört koşul da vardır.
+  zincir:
+    baslik: Zincir döngü değildir
+    metin: P3 yalnız R3 isterse bekleme bir zincir olur. P3 bitince P2, P2 bitince P1 ilerler ve üçü 9 adımda biter.
+  tut:
+    baslik: Tut ve bekleyi kırmak
+    metin: Süreç kaynaklarının hepsi boşsa hepsini birden alır, değilse hiçbirini tutmadan bekler. Kimse bir kaynak tutarken beklemediği için döngü kurulamaz ve üçü 9 adımda biter.
+  elkoy:
+    baslik: El koyma
+    metin: İstediği kaynak doluysa süreç elindekini bırakıp bir süre sonra baştan dener. Kilitlenme olmaz ama süreçler 4 kez geri çekilir ve iş 15 adıma uzar.
+  sira:
+    baslik: Kaynak sırası
+    metin: Herkes kaynakları küçük numaradan büyüğe ister; P3 önce R1'i ister. En büyük numaralı kaynağı tutan kimseyi beklemez, döngü kapanamaz ve üçü 11 adımda biter.
+---

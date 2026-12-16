@@ -1,0 +1,85 @@
+---
+baslik: Race condition and critical section
+terim: Race condition
+karsilik: Yarış durumu
+tanim: When several threads touch the same data and the result depends on the order in which their instructions run, there is a race condition. The piece of code that touches the shared data is the critical section. A solution to the critical section problem must meet three conditions; mutual exclusion, so at most one thread is inside at a time, progress, so one of the waiting threads can enter when nobody is inside, and bounded waiting, so no thread waits forever.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: The counter is 41. The first thread runs LOAD and ADD and then gives up the CPU. The second runs all three of its instructions, then the first one finishes with STORE. What is the final value of the counter?
+  adimlar:
+    - The first thread reads 41 with LOAD and makes its register 42 with ADD. In memory the counter is still 41.
+    - The second thread reads 41, adds one and writes 42 to memory.
+    - The first thread goes on where it was and writes the 42 in its register to memory.
+    - Two increments were made but the counter went up only once; the same value was written over the value the second thread wrote.
+  cevap: The counter ends at 42 and one increment is lost. The result is the same whether the switch comes after LOAD or after ADD, because both threads read the same old value. In the experiment you can change the ordering and the critical section protection yourself.
+sorular:
+  - soru: Two threads increment the same counter a thousand times each without protection. If the counter starts at 0, what is the result?
+    secenekler:
+      - Always 2000
+      - More than 2000
+      - Always 1000
+      - 2000 or less
+    dogru: 3
+    aciklama: Every lost increment lowers the result by one. Depending on the order of instructions the result can be 2000 or a much smaller number.
+  - soru: Can a race condition happen on a single-core CPU?
+    secenekler:
+      - No, only one instruction runs at a time
+      - No, races only happen on several cores
+      - Yes, an interrupt and a context switch can come between the instructions
+      - Only between processes, never between threads
+    dogru: 2
+    aciklama: If the time slice ends between LOAD and STORE, the other thread reads the same old value. On several cores not even an interrupt is needed.
+  - soru: What does mutual exclusion mean for a critical section solution?
+    secenekler:
+      - At most one thread is in the critical section at a time
+      - Each thread enters the critical section in turn and equally often
+      - The code in the critical section cannot be interrupted
+      - A waiting thread does not wait forever
+    dogru: 0
+    aciklama: Mutual exclusion limits the threads inside to one. Not waiting forever is the bounded waiting condition.
+  - soru: On x86, does incrementing the counter with a single inc instruction prevent the race on several cores?
+    secenekler:
+      - Yes, a single instruction is always indivisible
+      - No, without the lock prefix another core can come between the read and the write
+      - Yes, but only on two cores
+      - No, because inc cannot write to memory
+    dogru: 1
+    aciklama: inc reads the value in memory, adds one and writes it back. The lock prefix makes these three actions indivisible for the other cores.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '6.1 and 6.2'
+    baslik: Background; The Critical-Section Problem
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '26'
+    baslik: 'Concurrency: An Introduction'
+cihazlar:
+  ip1:
+    ad: First thread
+    rol: A thread that adds one to the counter. The line count++ becomes the instructions LOAD, ADD and STORE; the arrow shows the next instruction and the R line shows the value of the register.
+  ip2:
+    ad: Second thread
+    rol: A second thread that adds one to the same counter with the same code. It has its own register, but the counter is the same memory cell for both.
+  bellek:
+    ad: Shared counter
+    rol: The memory cell that both threads read and write. When the critical section is protected, it also shows which thread is inside.
+  cizelge:
+    ad: Step chart
+    rol: Each column is one step and shows which thread ran which instruction. On two cores one column can hold two instructions. A grey cell with a dashed frame is a step spent waiting because the critical section is taken.
+adimlar:
+  kurulum:
+    baslik: One line, three instructions
+    metin: Two threads will add one each to the same visitor counter. The counter is 41 and the expected result is 43. count++ is one line but three instructions for the CPU; LOAD loads the counter into a register, ADD adds one to the register and STORE writes the register back to the counter.
+  sirali:
+    baslik: One after another
+    metin: On one core the first thread finishes its three instructions and writes 42. The second starts after it, reads 42 and writes 43. The result is correct.
+  yaris:
+    baslik: Switch after LOAD
+    metin: This time the time slice of the first thread ends right after LOAD. The second also reads 41 and writes 42. The first goes on where it was, adds one to the old 41 in its register and also writes 42; one increment is lost.
+  iki-cekirdek:
+    baslik: Two cores
+    metin: On two cores both threads run at the same time. Both read 41 and both write 42. Here the race does not even need an interrupt.
+  kritik:
+    baslik: Critical section
+    metin: The three instructions are put in a critical section. When the first thread gives up the CPU while inside, the second wants to enter but waits. Once the first writes 42 and leaves, the second enters, reads 42 and writes 43.
+---

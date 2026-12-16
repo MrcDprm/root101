@@ -4899,3 +4899,456 @@ test.describe('Sinyaller', () => {
     await expect(page.locator('.sahne')).toContainText('sigaction, SIGTERM: kabul edildi');
   });
 });
+
+test.describe('Yarış durumu', () => {
+  test('beş adım: sırayla, LOAD sonrası geçiş, iki çekirdek, kritik bölge; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'yaris-durumu');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/yaris-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('İki iş parçacığı da sayac++ çalıştıracak.');
+      if (i === 1) await expect(scene).toContainText('Beklenen 43, sonuç 43: doğru.');
+      if (i === 2 || i === 3) await expect(scene).toContainText('Beklenen 43, sonuç 42: bir artış kayboldu.');
+      if (i === 4) {
+        await expect(scene).toContainText('Beklenen 43, sonuç 43: doğru.');
+        await expect(scene).toContainText('İçerisi boş');
+      }
+    }
+    await openTab(page, 'Sıralama ve koruma');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Sıralama ve koruma' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['43, doğru', '43, doğru']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['42, artış kayboldu', '43, doğru']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['42, artış kayboldu', '43, doğru']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="bellek"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Paylaşılan sayaç');
+    await page.locator('.panel.bilgi .kapat').click();
+    // İş parçacığı fareyle de seçilir.
+    await page.locator('.sahne [data-id="ip2"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İkinci iş parçacığı');
+    await noViolations(page);
+  });
+
+  test('deney: iki çekirdekte korumasız 42, korunuyorken 43 ve ikinci beş adım bekler', async ({ page }) => {
+    await openTopic(page, 'yaris-durumu');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="ip1"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Sıralama' }).getByRole('radio', { name: 'İki çekirdek', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: sayac = 42.');
+    await page.getByRole('radiogroup', { name: 'Kritik bölge' }).getByRole('radio', { name: 'Korunuyor', exact: true }).click();
+    await expect(card).toContainText('Sonuç: sayac = 43.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('5 adım boyunca girişte bekler');
+    await expect(page.locator('.sahne')).toContainText('Beklenen 43, sonuç 43: doğru.');
+  });
+});
+
+test.describe('Kilit ve mutex', () => {
+  test('beş adım: bayrak bozulur, dönen kilit, tek çekirdekte dönme, mutex; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'mutex');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/mutex-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('İki iş parçacığı da kritik bölgeye girmek istiyor.');
+      if (i === 1) await expect(scene).toContainText('İkisi aynı anda kritik bölgeye girdi.');
+      if (i === 2) await expect(scene).toContainText('İkisi de 8 adımda bitti; 4 adım dönerek geçti.');
+      if (i === 3) await expect(scene).toContainText('İkisi de 11 adımda bitti; 3 adım dönerek geçti.');
+      if (i === 4) {
+        await expect(scene).toContainText('İkisi de 10 adımda bitti; 0 adım dönerek geçti.');
+        await expect(scene).toContainText('Uyuyan yok');
+      }
+    }
+    await openTab(page, 'Kilit ve çekirdek');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Kilit ve çekirdek' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['13 adım, 3 dönme', 'ikisi içeride']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['11 adım, 3 dönme', '8 adım, 4 dönme']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['10 adım, 0 dönme', '9 adım, 0 dönme']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kilit"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kilit');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="cizelge"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Adım çizelgesi');
+    await noViolations(page);
+  });
+
+  test('deney: iki çekirdekte mutex uyur ve dönen kilitten bir adım geç biter', async ({ page }) => {
+    await openTopic(page, 'mutex');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="ip1"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Kilit', exact: true }).getByRole('radio', { name: 'Mutex', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: 9 adım, 0 dönme.');
+    await page.getByRole('radiogroup', { name: 'Çekirdek' }).getByRole('radio', { name: 'Tek çekirdek', exact: true }).click();
+    await expect(card).toContainText('Sonuç: 10 adım, 0 dönme.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('uyur ve işlemciyi hemen bırakır');
+    await expect(page.locator('.sahne')).toContainText('İkisi de 10 adımda bitti');
+  });
+});
+
+test.describe('Semafor', () => {
+  test('beş adım: sayan, ikili, unutulan ve fazladan signal; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'semafor');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/semafor-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Dört iş parçacığı da bağlantı isteyecek.');
+      if (i === 1) await expect(scene).toContainText('Hepsi 7 adımda bitti; S yine 2.');
+      if (i === 2) await expect(scene).toContainText('Hepsi 13 adımda bitti; S yine 1.');
+      if (i === 3) {
+        await expect(scene).toContainText('3 iş parçacığı sonsuza kadar bekliyor; S = 0.');
+        await expect(scene).toContainText('Kuyruk: İP2, İP3, İP4');
+      }
+      if (i === 4) await expect(scene).toContainText('Aynı anda 2 kullanıcı var ama havuzda 1 bağlantı var.');
+    }
+    await openTab(page, 'Değer ve hata');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Değer ve hata' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['13 adım, doğru', '3 takıldı', '2 kullanıcı']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['7 adım, doğru', 'S 1 kaldı', 'S 3 oldu']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['6 adım, doğru', 'S 2 kaldı', 'S 4 oldu']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="semafor"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Semafor');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="havuz"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Bağlantı havuzu');
+    await noViolations(page);
+  });
+
+  test('deney: üç bağlantıda unutulan signal bir bağlantıyı kaybettirir', async ({ page }) => {
+    await openTopic(page, 'semafor');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="semafor"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Başlangıç değeri' }).getByRole('radio', { name: '3', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: 6 adım, doğru.');
+    await page.getByRole('radiogroup', { name: 'Birinci iş parçacığı' }).getByRole('radio', { name: 'signal unutur', exact: true }).click();
+    await expect(card).toContainText('Sonuç: S 2 kaldı.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('bir bağlantı kalıcı olarak kaybolmuştur');
+    await expect(page.locator('.sahne')).toContainText('Hepsi bitti ama S 2 kaldı; bir bağlantı kayboldu.');
+  });
+});
+
+test.describe('Monitör', () => {
+  test('beş adım: wait ve signal, if ile hata, while, broadcast; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(70_000);
+    await openTopic(page, 'monitor');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(7300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/monitor-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Kuyruk boş; iki tüketici iş bekliyor.');
+      if (i === 1) await expect(scene).toContainText('Bitti: işi İP1 aldı.');
+      if (i === 2) await expect(scene).toContainText('Hata: İP1 boş kuyruktan iş almaya çalıştı.');
+      if (i === 3) {
+        await expect(scene).toContainText('Bitti: işi İP3 aldı; boşa uyanış 1.');
+        await expect(scene).toContainText('Koşulda uyuyan: İP2, İP1');
+      }
+      if (i === 4) await expect(scene).toContainText('Bitti: işi İP3 aldı; boşa uyanış 2.');
+    }
+    await openTab(page, 'Denetim ve haber');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Denetim ve haber' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0).locator('td')).toHaveText(['İP1 aldı', 'İP2 boş kuyrukta hata']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['İP1 boş kuyrukta hata', 'İP1 boş kuyrukta hata']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['İP1 aldı', 'İP1 aldı, boşa uyanış 1']);
+    await expect(rows.nth(3).locator('td')).toHaveText(['İP3 aldı, boşa uyanış 1', 'İP3 aldı, boşa uyanış 2']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="monitor"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Monitör');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="tuketici"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Tüketici kodu');
+    await noViolations(page);
+  });
+
+  test('deney: if ile broadcast ikinci tüketiciyi boş kuyruğa düşürür', async ({ page }) => {
+    await openTopic(page, 'monitor');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="monitor"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Koşul denetimi' }).getByRole('radio', { name: 'if', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: İP1 aldı.');
+    await page.getByRole('radiogroup', { name: 'Üretici haber verir' }).getByRole('radio', { name: 'broadcast', exact: true }).click();
+    await expect(card).toContainText('Sonuç: İP2 boş kuyrukta hata.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(page.locator('.aciklama p')).toContainText('broadcast iki tüketiciyi de uyandırır');
+    await expect(page.locator('.sahne')).toContainText('Hata: İP2 boş kuyruktan iş almaya çalıştı.');
+  });
+});
+
+test.describe('Üretici tüketici', () => {
+  test('beş adım: eşit hız, hızlı üretici, büyük tampon, ters sıra; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(75_000);
+    await openTopic(page, 'uretici-tuketici');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/uretici-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Üretici 6 öğe üretecek, tüketici hepsini işleyecek.');
+      if (i === 1) await expect(scene).toContainText('6 öğe 21 adımda işlendi.');
+      if (i === 2) await expect(scene).toContainText('Bekleme: üretici 8 adım, tüketici 2 adım');
+      if (i === 3) await expect(scene).toContainText('Bekleme: üretici 4 adım, tüketici 2 adım');
+      if (i === 4) {
+        await expect(scene).toContainText('Kilitlenme: ikisi de sonsuza kadar birbirini bekliyor.');
+        await expect(scene).toContainText('mutex = 0');
+      }
+    }
+    await openTab(page, 'Tampon ve hız');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Tampon ve hız' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.nth(0).locator('td')).toHaveText(['bekleme: üretici 8, tüketici 2', 'bekleme: üretici 4, tüketici 2']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['7. adımda kilitlenme', '11. adımda kilitlenme']);
+    await expect(rows.nth(4).locator('td')).toHaveText(['bekleme: üretici 0, tüketici 14', 'bekleme: üretici 0, tüketici 14']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="tampon"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Tampon ve semaforlar');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="cizelge"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Adım çizelgesi');
+    await noViolations(page);
+  });
+
+  test('deney: tek yuvada ters sıra yedinci adımda kilitlenir', async ({ page }) => {
+    await openTopic(page, 'uretici-tuketici');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="uretici"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Hızlı taraf' }).getByRole('radio', { name: 'üretici', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: bekleme: üretici 4, tüketici 2.');
+    await page.getByRole('radiogroup', { name: 'Tampon' }).getByRole('radio', { name: '1 yuva', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Üreticide wait sırası' }).getByRole('radio', { name: 'önce mutex', exact: true }).click();
+    await expect(card).toContainText('Sonuç: 7. adımda kilitlenme.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText('6 öğeden yalnız 1 tanesi işlenmiştir');
+    await expect(page.locator('.sahne')).toContainText('Kilitlenme: ikisi de sonsuza kadar birbirini bekliyor.');
+  });
+});
+
+test.describe('Yemek yiyen filozoflar', () => {
+  test('altı adım: saf çözüm kilitlenir, zamanlama, sıra, garson, iki çatal; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'yemek-yiyen-filozoflar');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(7300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/filozof-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Beş filozof acıkacak; her biri bir kez yiyecek.');
+      if (i === 1) await expect(scene).toContainText('Kilitlenme: herkes bir çatal tutup ötekini bekliyor.');
+      if (i === 2) await expect(scene).toContainText('Beşi de 10 adımda yedi; en uzun bekleme 3 adım.');
+      if (i === 3) await expect(scene).toContainText('Beşi de 17 adımda yedi; en uzun bekleme 13 adım.');
+      if (i === 4) {
+        await expect(scene).toContainText('Beşi de 16 adımda yedi; en uzun bekleme 12 adım.');
+        await expect(scene).toContainText('Masada 0 / 4 kişi');
+      }
+      if (i === 5) await expect(scene).toContainText('Beşi de 9 adımda yedi; en uzun bekleme 6 adım.');
+    }
+    await openTab(page, 'Yöntem ve zamanlama');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yöntem ve zamanlama' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0).locator('td')).toHaveText(['2. adımda kilitlenme', '10 adım, en uzun bekleme 3']);
+    await expect(rows.nth(3).locator('td')).toHaveText(['9 adım, en uzun bekleme 6', '9 adım, en uzun bekleme 3']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="masa"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Masa');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="kural"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kural');
+    await noViolations(page);
+  });
+
+  test('deney: kademeli acıkmada çatal sırası da kilitlenmeden biter', async ({ page }) => {
+    await openTopic(page, 'yemek-yiyen-filozoflar');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="masa"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Çatal alma' }).getByRole('radio', { name: 'küçük numara önce', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: 17 adım, en uzun bekleme 13.');
+    await page.getByRole('radiogroup', { name: 'Acıkma' }).getByRole('radio', { name: 'kademeli', exact: true }).click();
+    await expect(card).toContainText('Sonuç: 11 adım, en uzun bekleme 4.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(page.locator('.aciklama p')).toContainText('F5 sol çatalını değil 1 numaralı çatalı ister');
+    await expect(page.locator('.sahne')).toContainText('Beşi de 11 adımda yedi; en uzun bekleme 4 adım.');
+  });
+});
+
+test.describe('Kilitlenme', () => {
+  test('altı adım: döngü, zincir, tut ve bekle, el koyma, kaynak sırası; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'kilitlenme');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(7300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kilit-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Üç süreç aynı anda başlıyor; her biri kaynaklarını isteyecek.');
+      if (i === 1) {
+        await expect(scene).toContainText('Kilitlenme: P1, P2, P3 bir döngüde birbirini bekliyor.');
+        await expect(scene).toContainText('Bekleme: P1 > P2 > P3 > P1');
+      }
+      if (i === 2) await expect(scene).toContainText('Üçü de 9 adımda bitti.');
+      if (i === 3) await expect(scene).toContainText('Üçü de 9 adımda bitti.');
+      if (i === 4) await expect(scene).toContainText('Üçü de 15 adımda bitti.');
+      if (i === 5) await expect(scene).toContainText('Üçü de 11 adımda bitti.');
+    }
+    await openTab(page, 'Kırılan koşul');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Kırılan koşul' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0).locator('td')).toHaveText(['2. adımda kilitlenme', '9 adımda bitti']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['15 adımda bitti', '11 adımda bitti']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="graf"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kaynak atama grafiği');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="kosullar"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Coffman koşulları');
+    await noViolations(page);
+  });
+
+  test('deney: el koyma zincirde iki kez geri çekilir', async ({ page }) => {
+    await openTopic(page, 'kilitlenme');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="graf"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Kırılan koşul' }).getByRole('radio', { name: 'el koyma yok', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: 15 adımda bitti.');
+    await page.getByRole('radiogroup', { name: 'P3 ister' }).getByRole('radio', { name: 'yalnız R3', exact: true }).click();
+    await expect(card).toContainText('Sonuç: 11 adımda bitti.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(page.locator('.aciklama p')).toContainText('Süreçler toplam 2 kez elindekini bırakır');
+    await expect(page.locator('.sahne')).toContainText('El koyma yok');
+    await expect(page.locator('.sahne')).toContainText('kırıldı');
+  });
+});
+
+test.describe('Bankacı algoritması', () => {
+  test('altı adım: denetim, güvenli istek, güvensiz istek, denetimsiz verme, yetersiz kaynak; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'bankaci-algoritmasi');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(7300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bankaci-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Her süreç en çok ne isteyeceğini baştan bildirdi.');
+      if (i === 1) {
+        await expect(scene).toContainText('Sıra: P2 > P3 > P4 > P1');
+        await expect(scene).toContainText('Herkes bitebiliyor: durum güvenli.');
+      }
+      if (i === 2) await expect(scene).toContainText('Güvenli olduğu için istek verildi.');
+      if (i === 3) {
+        await expect(scene).toContainText('İstek geri alındı; P1 bekler.');
+        await expect(scene).toContainText('Bitemez: P1, P4');
+      }
+      if (i === 4) await expect(scene).toContainText('Kilitlenme: kalanlar birbirini bekliyor.');
+      if (i === 5) await expect(scene).toContainText('Boşta yeterli A yok; P4 bekler.');
+    }
+    await openTab(page, 'Gelen istek');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Gelen istek' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(2).locator('td')).toHaveText(['geri alındı', 'kilitlenme']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="tablo"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Süreç tablosu');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="sira"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İstek ve sıra');
+    await noViolations(page);
+  });
+
+  test('deney: P4 2 A isteği hemen veren sistemde de herkes biter', async ({ page }) => {
+    await openTopic(page, 'bankaci-algoritmasi');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="vektor"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Gelen istek' }).getByRole('radio', { name: 'P4 2 A', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: güvenli.');
+    await page.getByRole('radiogroup', { name: 'Sistem' }).getByRole('radio', { name: 'hemen verir', exact: true }).click();
+    await expect(card).toContainText('Sonuç: hepsi bitti.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(page.locator('.aciklama p')).toContainText('Süreçler P3 > P2 > P4 > P1 sırasıyla biter.');
+    await expect(page.locator('.sahne')).toContainText('Bütün süreçler bitti.');
+  });
+});

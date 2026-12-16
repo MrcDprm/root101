@@ -1,0 +1,84 @@
+---
+baslik: Banker's algorithm
+terim: Banker's algorithm
+karsilik: Bankacı algoritması
+tanim: The banker's algorithm is Dijkstra's method for deadlock avoidance. Each process declares up front the most it may ask for of each resource. When a request arrives the system grants it on trial and runs a safety check; if there is an order in which everyone can finish in turn the state is safe and the request is granted, otherwise the request is rolled back and the process waits. It is named after a banker who cannot pay every customer's full credit at once, but keeps enough cash to serve each of them in turn. It is often taught, but general purpose operating systems do not use it, because the most a process will need is not known in advance.
+zorluk: zor
+sure: 14
+cozumluSoru:
+  soru: There are 6 A and 7 B in total. P1 holds 1 A 1 B, P2 1 B, P3 1 A 2 B, P4 2 A. The maximum requests are P1 5 A 4 B, P2 1 A 3 B, P3 1 A 3 B, P4 5 A 3 B. Is the state safe? If P1 asks for 2 A, is it granted?
+  adimlar:
+    - Free are 6 minus 4, that is 2 A, and 7 minus 4, that is 3 B. The needs are P1 4 A 3 B, P2 1 A 2 B, P3 1 B, P4 3 A 3 B.
+    - Work starts at 2 A 3 B. P2's need fits, it finishes and work becomes 2 A 4 B. Then P3 finishes and work is 3 A 6 B. P4 finishes and work is 5 A 6 B. P1 finishes too. The order is P2 P3 P4 P1 and the state is safe.
+    - If P1 gets 2 A, 0 A 3 B is left free. After P3 and P2 finish work is 1 A 6 B; neither P1's need of 2 A 3 B nor P4's need of 3 A 3 B fits. The state is unsafe.
+  cevap: The current state is safe with the order P2 P3 P4 P1. P1's request for 2 A is not granted, because afterwards no order remains in which P1 and P4 can finish; P1 waits. Had P4 asked for the same 2 A the state would stay safe. You can compare the two requests in the experiment.
+sorular:
+  - soru: What must be known about a process up front for the banker's algorithm to work?
+    secenekler:
+      - How long it will run
+      - The most it will ask for of each resource
+      - In which order it wants to finish
+      - Its priority
+    dogru: 1
+    aciklama: The need is the declared maximum minus what the process holds. Without the maximum no check is possible.
+  - soru: Which is true about an unsafe state?
+    secenekler:
+      - An unsafe state can lead to deadlock but is not yet a deadlock
+      - An unsafe state means deadlock
+      - In an unsafe state no process can run
+      - An unsafe state only happens with a single resource type
+    dogru: 0
+    aciklama: If the processes do not ask for their maximum the system may leave an unsafe state too. The banker still takes no risk and always keeps the system in a safe state.
+  - soru: What does the banker do when it finds a request unsafe?
+    secenekler:
+      - It terminates the process
+      - It grants the request and logs a warning
+      - It takes the resource from another process by force
+      - It rolls back the request and the process waits until resources are free
+    dogru: 3
+    aciklama: In avoidance nobody is terminated. The request is only postponed.
+  - soru: Why do general purpose operating systems rarely use the banker's algorithm?
+    secenekler:
+      - The algorithm gives wrong results
+      - It only works on single core machines
+      - The most a process needs is not known in advance and a check on every request is costly
+      - It cannot detect deadlock
+    dogru: 2
+    aciklama: The check grows with the number of processes and resource types, and most programs cannot declare their maximum need. It makes sense where the need is known, such as in embedded and real time systems.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '8.6'
+    baslik: Deadlock Avoidance
+  - eser: Dijkstra, Cooperating Sequential Processes, EWD123
+    bolum: '6.1'
+    baslik: The Banker's Algorithm
+cihazlar:
+  tablo:
+    ad: Process table
+    rol: What each process holds, the most it may ask for and its remaining need. During the check the part of the need that fits into work is green and the part that does not is red; on the right is the process's place in the order.
+  vektor:
+    ad: Resource vectors
+    rol: The total resources, what is free now and the work vector of the check. Work grows by what each process that can finish holds.
+  sira:
+    ad: Request and order
+    rol: The incoming request, the order the check finds and the processes that cannot finish. If the order is complete the state is safe.
+adimlar:
+  kurulum:
+    baslik: Four processes, two resource types
+    metin: There are 6 A and 7 B in total, 2 A and 3 B are free. Each process declared up front the most it will ask for; the need is the maximum minus what it holds.
+  denetim:
+    baslik: Safety check
+    metin: Work starts with the free resources. The first process whose need fits into work can finish, and what it holds is added to work. The order P2 > P3 > P4 > P1 is found and the state is safe.
+  guvenli:
+    baslik: Safe request
+    metin: P4 asks for 2 A. The banker grants it on trial and 0 A is left free. The order P3 > P2 > P4 > P1 is still found, so the request is granted.
+  guvensiz:
+    baslik: Unsafe request
+    metin: This time P1 asks for the same 2 A. P3 and P2 can finish, but then the needs of P1 and P4 do not fit into work. The banker rolls the request back and P1 waits.
+  hemen:
+    baslik: Granting without a check
+    metin: In a system that grants the same request without a check P3 and P2 finish. When P1 and P4 ask for their need they wait for the A the other holds and a deadlock follows.
+  yetersiz:
+    baslik: Not enough resources
+    metin: If P4 asks for 3 A only 2 A is free. P4 waits with no need for a check; this is the same in both systems.
+---

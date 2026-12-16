@@ -477,6 +477,70 @@ export interface SinyallerTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Yarış durumu: iki iş parçacığı aynı sayacı artırır; sıralama ve kritik bölge korumasıyla sonuç değişir.
+// Sahne ve deney src/lib/yaris.ts'teki benzetimden gelir.
+export interface YarisTopic extends BaseTopic {
+  readonly kind: 'yaris';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Kilit ve mutex: basit bayrak, dönen kilit ve mutex iki iş parçacığıyla karşılaştırılır.
+// Sahne ve deney src/lib/mutex.ts'teki benzetimden gelir.
+export interface MutexTopic extends BaseTopic {
+  readonly kind: 'mutex';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Semafor: dört iş parçacığı bir bağlantı havuzunu paylaşır; başlangıç değeri ve signal hataları seçilir.
+// Sahne ve deney src/lib/semafor.ts'teki benzetimden gelir.
+export interface SemaforTopic extends BaseTopic {
+  readonly kind: 'semafor';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Monitör: iki tüketici boş kuyrukta koşul değişkeniyle bekler; if ya da while, signal ya da broadcast seçilir.
+// Sahne ve deney src/lib/monitor.ts'teki benzetimden gelir.
+export interface MonitorTopic extends BaseTopic {
+  readonly kind: 'monitor';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Üretici tüketici: sınırlı tampon ve üç semafor; tampon boyu, hızlı taraf ve wait sırası seçilir.
+// Sahne ve deney src/lib/uretici.ts'teki benzetimden gelir.
+export interface UreticiTopic extends BaseTopic {
+  readonly kind: 'uretici';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Yemek yiyen filozoflar: beş filozof beş çatalı paylaşır; çatal alma yöntemi ve acıkma zamanı seçilir.
+// Sahne ve deney src/lib/filozof.ts'teki benzetimden gelir.
+export interface FilozofTopic extends BaseTopic {
+  readonly kind: 'filozof';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Kilitlenme: kaynak atama grafiği ve dört Coffman koşulu; kırılan koşul ve P3'ün isteği seçilir.
+// Sahne ve deney src/lib/kilitlenme.ts'teki benzetimden gelir.
+export interface KilitTopic extends BaseTopic {
+  readonly kind: 'kilitlenme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Bankacı algoritması: güvenlik denetimi ve istek kararı; gelen istek ve sistem seçilir.
+// Sahne ve deney src/lib/bankaci.ts'teki benzetimden gelir.
+export interface BankaciTopic extends BaseTopic {
+  readonly kind: 'bankaci';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -533,6 +597,14 @@ export type NetworkTopic =
   | ForkExecTopic
   | ParcacikTopic
   | IpcTopic
-  | SinyallerTopic;
+  | SinyallerTopic
+  | YarisTopic
+  | MutexTopic
+  | SemaforTopic
+  | MonitorTopic
+  | UreticiTopic
+  | FilozofTopic
+  | KilitTopic
+  | BankaciTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

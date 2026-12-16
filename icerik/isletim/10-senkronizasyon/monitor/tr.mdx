@@ -1,0 +1,84 @@
+---
+baslik: Monitör ve koşul değişkeni
+terim: Monitör
+karsilik: Monitor
+tanim: Monitör, paylaşılan veriyi ve ona dokunan kodu bir kilitle birlikte paketler; içeride aynı anda tek iş parçacığı çalışır. Koşul değişkeni, bir koşulun doğru olmasını beklemenin yoludur. wait çağıran iş parçacığı kilidi bırakır ve koşulun bekleme listesinde uyur; bu iki iş tek bölünmez adımdır. signal bekleyenlerden birini, broadcast hepsini uyandırır. Uyanan iş parçacığı kilidi geri almadan wait'ten dönemez. Java'da synchronized ile wait ve notify, POSIX'te pthread_cond_wait ve pthread_cond_signal bu yapıyı kurar.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir tüketici kuyruğun boş olup olmadığına if ile bakıyor ve boşsa wait çağırıyor. Üretici bir iş ekleyip signal çağırdı ve bu tüketici uyandı. Ama uyanıp kilidi geri alana kadar başka bir tüketici kilidi alıp işi götürdü. Uyanan tüketici ne yapar ve kod nasıl düzeltilir?
+  adimlar:
+    - signal tüketiciyi uyandırır ama hemen çalıştırmaz; tüketici kilidi geri almak için sıraya girer.
+    - Bu arada kilidi önce alan başka bir tüketici işi alır ve kuyruk yeniden boşalır.
+    - if ile yazılmış kod uyanınca koşula yeniden bakmaz ve doğrudan işi almaya geçer.
+  cevap: Uyanan tüketici boş kuyruktan iş almaya çalışır ve program hata verir. Düzeltme if yerine while yazmaktır; uyanan iş parçacığı koşula yeniden bakar, kuyruk boşsa yeniden uyur. Deneyde if ile while arasında geçip üçüncü tüketicinin araya girmesini kendin açabilirsin.
+sorular:
+  - soru: wait çağıran iş parçacığı kilide ne yapar?
+    secenekler:
+      - Kilidi tutmaya devam eder ve uyur
+      - Kilidi bırakır, bir süre döner ve sonra uyur
+      - Kilidi bırakır ve koşulda uyur; bu iki iş tek bölünmez adımdır
+      - Kilidi siler
+    dogru: 2
+    aciklama: Kilidi tutarak uyusaydı üretici hiç giremezdi. Bırakmak ve uyumak arasında boşluk olsaydı arada gelen signal kaybolurdu.
+  - soru: Koşul neden if ile değil while ile denetlenir?
+    secenekler:
+      - while daha hızlı çalışır
+      - Uyanan iş parçacığı kilidi geri alana kadar koşul yeniden bozulmuş olabilir
+      - if içinde wait çağrılamaz
+      - Derleyici if'i kabul etmez
+    dogru: 1
+    aciklama: Uyandırılan iş parçacığı hemen çalışmaz. Arada başka biri kilidi alıp koşulu değiştirebilir; ayrıca sebepsiz uyanışlar da olur.
+  - soru: signal ile broadcast arasındaki fark nedir?
+    secenekler:
+      - signal tek bir bekleyeni, broadcast bekleyenlerin hepsini uyandırır
+      - signal kilidi bırakır, broadcast bırakmaz
+      - broadcast yalnız ağ üzerinden çalışır
+      - İkisi de yalnız ilk bekleyeni uyandırır
+    dogru: 0
+    aciklama: broadcast güvenlidir ama gereksiz uyanışlara yol açabilir; uyananlar while ile koşula bakıp yeniden uyur.
+  - soru: Bekleyen kimse yokken signal çağrılırsa ne olur?
+    secenekler:
+      - Semafordaki gibi sayaç artar ve sonraki wait beklemeden geçer
+      - Üretici uyur
+      - Program hata verir
+      - Hiçbir şey olmaz; haber kaybolur
+    dogru: 3
+    aciklama: Koşul değişkeninin sayacı yoktur. Bu yüzden durum kuyruktaki iş sayısı gibi paylaşılan veride tutulur ve wait'ten önce kontrol edilir.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '6.7'
+    baslik: Monitors
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '30'
+    baslik: Condition Variables
+cihazlar:
+  tuketici:
+    ad: Tüketici kodu
+    rol: Kilidi alır, koşula bakar, kuyruk boşsa wait ile uyur, sonra işi alıp kilidi bırakır. Soldaki numaralı yuvarlaklar her tüketicinin bulunduğu satırdır; dolu çalışıyor, boş kilit sırasında, kesik koşulda uyuyor demektir.
+  uretici:
+    ad: Üretici kodu
+    rol: Kilidi alır, kuyruğa bir iş ekler, signal ya da broadcast ile bekleyenlere haber verir ve kilidi bırakır.
+  monitor:
+    ad: Monitör
+    rol: Kilidi kimin tuttuğu, kuyruktaki iş sayısı, koşulda uyuyanlar ve kilidi bekleyenlerin sırası.
+  gunluk:
+    ad: Olay günlüğü
+    rol: Son dört olay ve en altta durum satırı. Kırmızı satır, koşula bakmadan boş kuyruktan iş almaya çalışan tüketicidir.
+adimlar:
+  kurulum:
+    baslik: Boş kuyruk, iki tüketici
+    metin: İki tüketici bir iş kuyruğundan iş alacak ama kuyruk boş. Üretici bir iş ekleyip bekleyenlere haber verecek. Kod tek bir kilit ve tek bir koşul değişkeni kullanır.
+  bekle:
+    baslik: wait ve signal
+    metin: İki tüketici kilidi sırayla alır, kuyruğu boş bulur ve wait ile kilidi bırakıp uyur. Üretici bir iş ekler ve signal ile birini uyandırır. Uyanan İP1 kilidi geri alır, koşula yeniden bakar ve işi alır.
+  if:
+    baslik: if ile denetim
+    metin: Bu kez üretici kilidi tutarken üçüncü bir tüketici gelir ve kilit sırasında önde durur. İşi İP3 alır. Uyanan İP1 if ile denetlediği için koşula yeniden bakmaz ve boş kuyruktan iş almaya çalışır.
+  while:
+    baslik: while ile denetim
+    metin: Aynı sırada koşul while ile denetlenir. Uyanan İP1 koşula yeniden bakar, kuyruğu boş bulur ve yeniden uyur. Sonuç doğrudur; 1 uyanış boşa gitmiştir.
+  broadcast:
+    baslik: broadcast
+    metin: Üretici bu kez broadcast ile iki tüketiciyi de uyandırır. İşi yine İP3 alır; uyanan ikisi de koşula yeniden bakıp uyur. Sonuç doğrudur ama 2 uyanış boşa gider.
+---

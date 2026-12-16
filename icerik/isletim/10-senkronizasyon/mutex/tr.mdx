@@ -1,0 +1,85 @@
+---
+baslik: Kilit ve mutex
+terim: Mutex
+karsilik: Mutex
+tanim: Kilit, kritik bölgeye aynı anda tek iş parçacığının girmesini sağlayan değişkendir. Kilidi almak tek bölünmez bir donanım komutuyla yapılır; test-and-set eski değeri okur ve yerine 1 yazar, x86'da bunu xchg yapar. Kilit doluysa bekleyen iş parçacığı iki şey yapabilir; dönerek yeniden dener, buna dönen kilit ya da spinlock denir, veya uyuyup işlemciyi bırakır. Bu konuda mutex derken pthread mutex gibi uyuyan kilidi kastediyoruz; Silberschatz ise dönen sürüme de mutex lock der. Linux'ta pthread mutex futex üzerine kuruludur; kilit boşsa çekirdeğe hiç girilmez, doluysa futex sistem çağrısıyla uyunur.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Tek çekirdekli bir sistemde zaman dilimi 3 adım. İP1 kilidi alıyor ve kritik bölgedeyken zaman dilimi bitiyor, sıra İP2'ye geçiyor. İP2 dönen kilitle bekliyorsa kaç adım boşa gider? Mutex olsaydı ne olurdu?
+  adimlar:
+    - İP1 kilidi tuttuğu için İP2'nin her denemesi kilidi 1 bulur.
+    - Tek çekirdekte İP1 çalışmadıkça kilit bırakılamaz.
+    - İP2 zaman diliminin tamamını, 3 adımı dönerek geçirir. Ancak dilimi bitince İP1 çalışır ve kilidi bırakır.
+    - Mutex'te İP2 ilk denemede kilidi dolu bulur, uyur ve işlemciyi hemen İP1'e bırakır.
+  cevap: Dönen kilitte 3 adım, yani bütün zaman dilimi boşa gider. Mutex'te İP2 hemen uyur, İP1 kilidi bırakırken onu uyandırır ve hiç dönülmez. Deneyde kilidin türünü ve çekirdek sayısını kendin değiştirebilirsin.
+sorular:
+  - soru: Kilidi önce okuyup 0 ise ayrı bir komutla 1 yazan bayrak neden kilit olarak çalışmaz?
+    secenekler:
+      - Bayrak bellekte değil yazmaçta durur
+      - Bayrak 1 olunca bir daha 0 olamaz
+      - İki iş parçacığı da 0 okuyup ikisi de 1 yazabilir
+      - Okuma komutu yalnız çekirdek kipinde çalışır
+    dogru: 2
+    aciklama: Okuma ile yazma arasına öteki iş parçacığı girebilir. Kilidin kendisi bir yarış durumu olur.
+  - soru: Test-and-set komutu ne yapar?
+    secenekler:
+      - Eski değeri döndürür ve yerine 1 yazar; ikisi tek bölünmez işlemdir
+      - İş parçacığını kilit boşalana kadar uyutur
+      - Kilidi 0 yapar ve uyuyanı uyandırır
+      - Kilidin değerini önbellekten siler
+    dogru: 0
+    aciklama: Dönen değer 0 ise kilit alınmıştır, 1 ise başkasındadır. Arada öteki çekirdek araya giremez.
+  - soru: Tek çekirdekli bir sistemde dönen kilit neden kötü bir seçimdir?
+    secenekler:
+      - Dönen kilit yalnız süreçler arasında çalışır
+      - Tek çekirdekte test-and-set komutu yoktur
+      - Dönen kilit karşılıklı dışlamayı sağlamaz
+      - Kilidi tutan çalışmazken bekleyen zaman dilimini boşa harcar
+    dogru: 3
+    aciklama: Kilit ancak sahibi çalışınca bırakılır. Tek çekirdekte sahibi, bekleyen dönmeyi bırakana kadar çalışamaz.
+  - soru: Çok çekirdekte çok kısa bir kritik bölge için hangisi genelde daha hızlıdır?
+    secenekler:
+      - Mutex, çünkü hiç dönmez
+      - Dönen kilit, çünkü uyuyup uyanmak bağlam değiştirme ister
+      - Basit bayrak, çünkü tek komuttur
+      - İkisi arasında fark olmaz
+    dogru: 1
+    aciklama: Kilit birkaç adım sonra boşalacaksa öteki çekirdekte beklemek, uyuyup yeniden planlanmaktan ucuzdur. Bu yüzden birçok mutex önce kısa bir süre döner, sonra uyur.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '6.4 ve 6.5'
+    baslik: Hardware Support for Synchronization; Mutex Locks
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '28'
+    baslik: Locks
+cihazlar:
+  ip1:
+    ad: Birinci iş parçacığı
+    rol: Kilidi alıp kritik bölgeye girmek isteyen iş parçacığı. Kod satırları seçilen kilidin nasıl alındığını gösterir; son adımda çalışan satır vurgulanır.
+  ip2:
+    ad: İkinci iş parçacığı
+    rol: Aynı kilidi isteyen ikinci iş parçacığı. Kilit doluysa dönen kilitte döner, mutexte uyur.
+  kilit:
+    ad: Kilit
+    rol: Bellekte bir değişken; 0 boş, 1 dolu demektir. Kritik bölgede kimin olduğunu ve mutexte uyuyan iş parçacığını da gösterir.
+  cizelge:
+    ad: Adım çizelgesi
+    rol: Her sütun bir adımdır. Kesik çerçeveli gri hücreler dönerek geçen, mor hücreler uyuma ve uyanma adımlarıdır.
+adimlar:
+  kurulum:
+    baslik: Kapıdaki kilit
+    metin: İki iş parçacığı aynı kritik bölgeye girmek istiyor. Kapıda bir kilit var; 0 boş, 1 dolu demek. Kritik bölgedeki iş 2 adım sürer.
+  bayrak:
+    baslik: Basit bayrak
+    metin: İlk deneme basit bir bayrak. İki çekirdek aynı adımda bayrağı 0 okur, ikisi de 1 yazar ve ikisi de içeri girer. Okuma ile yazma ayrı komut olduğu için kilidin kendisi bir yarış durumudur.
+  tas-iki:
+    baslik: Test-and-set
+    metin: Şimdi kilit test-and-set ile alınıyor; eski değeri okumak ve 1 yazmak tek bölünmez komut. Birinci kilidi alır, ikinci 4 adım döner ve birinci bırakınca hemen alır. İkisi 8 adımda biter.
+  tas-tek:
+    baslik: Tek çekirdekte dönmek
+    metin: Aynı dönen kilit tek çekirdekte. Birincinin zaman dilimi kritik bölgedeyken biter. İkinci 3 adım boyunca boşuna döner, çünkü kilidi tutan o sırada çalışmıyor. İkisi 11 adımda biter.
+  mutex:
+    baslik: Mutex
+    metin: Mutex'te ikinci kilidi dolu bulunca uyur ve işlemciyi hemen bırakır. Birinci kilidi bırakırken onu uyandırır. Hiç dönülmez ve ikisi 10 adımda biter.
+---

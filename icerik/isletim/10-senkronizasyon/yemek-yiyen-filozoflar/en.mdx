@@ -1,0 +1,84 @@
+---
+baslik: Dining philosophers
+terim: Dining philosophers
+karsilik: Yemek yiyen filozoflar
+tanim: The dining philosophers is the problem Dijkstra set up to explain resource sharing. Five philosophers sit at a round table with five forks between them, and eating needs both forks next to a philosopher. The forks stand for locks and the philosophers for threads. If everyone takes the left fork first, nobody can move on when all five get hungry at the same time. This is the same deadlock that real programs hit when two threads take two locks in different orders.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Two threads move money by locking two accounts. T1 moves from A to B and takes the lock of A first, then B. T2 moves from B to A and takes the lock of B first, then A. What can happen and which solution from the philosophers works here?
+  adimlar:
+    - If T1 locks A and T2 locks B at the same time, T1 waits for B and T2 waits for A.
+    - This is a table with two philosophers and two forks; each holds one fork and waits for the other.
+    - If the accounts get numbers and locks are always taken from the lower number to the higher one, both threads ask for A first.
+  cevap: The two threads may wait for each other forever, which is a deadlock. The fork order solution works here; locks are always taken in the same order, for example by account number. In the experiment you can compare the methods with philosophers that get hungry at once yourself.
+sorular:
+  - soru: Why does the naive solution deadlock?
+    secenekler:
+      - Everyone holds one fork and waits for the fork held by the neighbour, so a circular wait forms
+      - There are fewer forks than philosophers
+      - The philosophers eat for too long
+      - The forks are not indivisible
+    dogru: 0
+    aciklama: Five forks are enough for five people, but when everyone holds one nobody can get a second. The waiting closes a cycle.
+  - soru: What does numbering the forks and taking the lower one first break?
+    secenekler:
+      - Mutual exclusion
+      - The eating time
+      - Circular wait
+      - The number of forks
+    dogru: 2
+    aciklama: If everyone asks for resources in the same order, whoever holds the highest numbered resource waits for nobody and the cycle cannot close.
+  - soru: In the waiter solution, at most how many philosophers sit at the table at once?
+    secenekler:
+      - 5, all of them
+      - Only 1
+      - 2, the most that can eat
+      - 4, one less than the number of philosophers
+    dogru: 3
+    aciklama: Four people share five forks; at least one of them can get both. The waiter is a semaphore with the value 4.
+  - soru: If the naive solution never deadlocked in a test, what can be said?
+    secenekler:
+      - The code is correct
+      - Deadlock depends on timing; it can happen in production even if the test passed
+      - The number of philosophers is wrong
+      - The operating system prevented the deadlock
+    dogru: 1
+    aciklama: A deadlock happens only for a certain interleaving. That is why rules such as a lock order are built into the code from the start.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '7.1.3'
+    baslik: The Dining-Philosophers Problem
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '31.6'
+    baslik: The Dining Philosophers
+cihazlar:
+  masa:
+    ad: Table
+    rol: Five philosophers and the five numbered forks between them. A held fork moves toward its holder and takes its colour. A dashed philosopher is hungry, a filled one is eating; a red frame means deadlock.
+  kural:
+    ad: Rule
+    rol: The steps each philosopher follows with the chosen method and the meaning of the colours in the chart. With the waiter method the number of people at the table also shows here.
+  cizelge:
+    ad: Step chart
+    rol: Each row is a philosopher and each column a step. A framed white cell is taking a fork, a dashed beige cell is waiting and a filled cell is eating.
+adimlar:
+  kurulum:
+    baslik: Five philosophers, five forks
+    metin: Five philosophers sit at a round table with five forks between them. Eating needs both forks next to a philosopher. In this first method everyone takes the left fork first and then the right one.
+  saf:
+    baslik: The naive solution deadlocks
+    metin: All five get hungry at once and in the first step everyone takes the left fork. Then each waits for the fork held by the neighbour on the right and at step 2 nobody can move on. Everyone holds one resource and waits for another; this is a deadlock.
+  kademeli:
+    baslik: When the timing changes
+    metin: The same code does not deadlock when the philosophers get hungry at different times, and all five eat within 10 steps. Deadlock depends on timing; it may not show in a test and still appear in production.
+  sira:
+    baslik: Fork order
+    metin: Everyone takes the lower numbered fork first. P5 asks for fork 1 instead of its left fork and the cycle breaks. All five eat within 17 steps, but since they eat one after another P5 waits 13 steps.
+  garson:
+    baslik: Waiter
+    metin: The waiter seats at most 4 people. P5 waits for a seat and at least one of the other four gets both forks. There is no deadlock and all five eat within 16 steps.
+  ikisi:
+    baslik: Both forks at once
+    metin: A philosopher takes both forks at once if both are free. Since nobody waits while holding a single fork, 2 philosophers can eat at the same time and all five finish in 9 steps.
+---

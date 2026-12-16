@@ -1,0 +1,84 @@
+---
+baslik: Bankacı algoritması
+terim: Bankacı algoritması
+karsilik: Banker's algorithm
+tanim: Bankacı algoritması, Dijkstra'nın kilitlenmeden kaçınma yöntemidir. Her süreç baştan her kaynaktan en çok kaç tane isteyebileceğini bildirir. Bir istek geldiğinde sistem onu verirmiş gibi yapar ve güvenlik denetimi çalıştırır; herkesin sırayla bitebileceği bir sıra varsa durum güvenlidir ve istek verilir, yoksa istek geri alınır ve süreç bekler. Adını, bütün müşterilerin en yüksek kredisini aynı anda ödeyemese de her birine sırayla yetecek parayı elde tutan bankacıdan alır. Kitaplarda sık anlatılır ama genel amaçlı işletim sistemleri bunu kullanmaz, çünkü süreçlerin en çok ihtiyacı önceden bilinmez.
+zorluk: zor
+sure: 14
+cozumluSoru:
+  soru: Toplam 6 A ve 7 B var. P1 1 A 1 B, P2 1 B, P3 1 A 2 B, P4 2 A tutuyor. En çok istekler P1 5 A 4 B, P2 1 A 3 B, P3 1 A 3 B, P4 5 A 3 B. Durum güvenli mi? P1 2 A isterse verilir mi?
+  adimlar:
+    - Boşta 6 eksi 4 yani 2 A, 7 eksi 4 yani 3 B vardır. Kalanlar P1 4 A 3 B, P2 1 A 2 B, P3 1 B, P4 3 A 3 B olur.
+    - İş 2 A 3 B ile başlar. P2'nin kalanı sığar, biter, iş 2 A 4 B olur. Sonra P3 biter, iş 3 A 6 B olur. P4 biter, iş 5 A 6 B olur. P1 de biter. Sıra P2 P3 P4 P1, durum güvenlidir.
+    - P1'e 2 A verilirse boşta 0 A 3 B kalır. P3 ve P2 bitince iş 1 A 6 B olur; P1'in 2 A 3 B, P4'ün 3 A 3 B kalanı sığmaz. Durum güvensizdir.
+  cevap: Şimdiki durum güvenlidir, sıra P2 P3 P4 P1'dir. P1'in 2 A isteği verilmez, çünkü sonrasında P1 ile P4'ün bitebileceği bir sıra kalmaz; P1 bekler. Aynı 2 A'yı P4 isteseydi durum güvenli kalırdı. Deneyde iki isteği karşılaştırabilirsin.
+sorular:
+  - soru: Bankacı algoritmasının çalışması için süreçten baştan ne bilinmesi gerekir?
+    secenekler:
+      - Ne kadar süre çalışacağı
+      - Her kaynaktan en çok kaç tane isteyeceği
+      - Hangi sırayla bitmek istediği
+      - Önceliği
+    dogru: 1
+    aciklama: Kalan ihtiyaç, bildirilen en çoktan tutulanın çıkarılmasıyla bulunur. En çok bilinmeden denetim yapılamaz.
+  - soru: Güvensiz durum için hangisi doğrudur?
+    secenekler:
+      - Güvensiz durum kilitlenmeye götürebilir ama henüz kilitlenme değildir
+      - Güvensiz durum kilitlenme demektir
+      - Güvensiz durumda hiçbir süreç çalışamaz
+      - Güvensiz durum yalnız tek kaynak türünde olur
+    dogru: 0
+    aciklama: Süreçler en çoklarını istemezse güvensiz durumdan da çıkılabilir. Bankacı yine de riski almaz ve sistemi hep güvenli durumda tutar.
+  - soru: Bankacı bir isteği güvensiz bulunca ne yapar?
+    secenekler:
+      - Süreci sonlandırır
+      - İsteği verir ve uyarı yazar
+      - Başka bir süreçten kaynağı zorla alır
+      - İsteği geri alır ve süreç kaynak serbest kalana kadar bekler
+    dogru: 3
+    aciklama: Kaçınma yönteminde kimse sonlandırılmaz. İstek yalnız sonraya bırakılır.
+  - soru: Genel amaçlı işletim sistemleri bankacı algoritmasını neden pek kullanmaz?
+    secenekler:
+      - Algoritma yanlış sonuç verir
+      - Yalnız tek çekirdekli makinelerde çalışır
+      - Süreçlerin en çok ihtiyacı önceden bilinmez ve her istekte denetim pahalıdır
+      - Kilitlenmeyi tespit edemez
+    dogru: 2
+    aciklama: Denetim süreç ve kaynak türü sayısıyla büyür ve en çok ihtiyacı bildirmek çoğu programda mümkün değildir. Gömülü ve gerçek zamanlı sistemler gibi ihtiyacın bilindiği yerlerde anlamlıdır.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '8.6'
+    baslik: Deadlock Avoidance
+  - eser: Dijkstra, Cooperating Sequential Processes, EWD123
+    bolum: '6.1'
+    baslik: The Banker's Algorithm
+cihazlar:
+  tablo:
+    ad: Süreç tablosu
+    rol: Her sürecin tuttuğu, en çok isteyebileceği ve kalan ihtiyacı. Denetimde kalanın iş vektörüne sığan kısmı yeşil, sığmayan kısmı kırmızıdır; sağda sürecin sıradaki yeri yazar.
+  vektor:
+    ad: Kaynak vektörleri
+    rol: Toplam kaynak, şu an boşta olan ve denetimdeki iş vektörü. İş, bitebilen her sürecin tuttuğu kadar büyür.
+  sira:
+    ad: İstek ve sıra
+    rol: Gelen istek, denetimin bulduğu sıra ve bitemeyen süreçler. Sıra tamamlanırsa durum güvenlidir.
+adimlar:
+  kurulum:
+    baslik: Dört süreç, iki kaynak türü
+    metin: Toplam 6 A ve 7 B var, boşta 2 A ve 3 B kalmış. Her süreç en çok ne isteyeceğini baştan bildirmiştir; kalan ihtiyaç en çoktan tutulanın çıkarılmasıdır.
+  denetim:
+    baslik: Güvenlik denetimi
+    metin: İş boştaki kaynakla başlar. Kalanı işe sığan ilk süreç bitebilir, tuttuğu işe eklenir. Sıra P2 > P3 > P4 > P1 bulunur ve durum güvenlidir.
+  guvenli:
+    baslik: Güvenli istek
+    metin: P4 2 A ister. Bankacı isteği verirmiş gibi yapar, boşta 0 A kalır. Yine de P3 > P2 > P4 > P1 sırası bulunur, istek verilir.
+  guvensiz:
+    baslik: Güvensiz istek
+    metin: Aynı 2 A'yı bu kez P1 ister. P3 ve P2 bitebilir ama sonra P1 ve P4'ün kalanı işe sığmaz. Bankacı isteği geri alır ve P1 bekler.
+  hemen:
+    baslik: Denetimsiz vermek
+    metin: Aynı isteği denetlemeden veren sistemde P3 ve P2 biter. P1 ve P4 kalanlarını isteyince birbirinin tuttuğu A'yı bekler ve kilitlenme olur.
+  yetersiz:
+    baslik: Yetersiz kaynak
+    metin: P4 3 A isterse boşta yalnız 2 A vardır. Denetime gerek kalmadan P4 bekler; bu iki sistemde de böyledir.
+---
