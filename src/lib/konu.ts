@@ -533,6 +533,14 @@ export interface KilitTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bankacı algoritması: güvenlik denetimi ve istek kararı; gelen istek ve sistem seçilir.
+// Sahne ve deney src/lib/bankaci.ts'teki benzetimden gelir.
+export interface BankaciTopic extends BaseTopic {
+  readonly kind: 'bankaci';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -596,6 +604,7 @@ export type NetworkTopic =
   | MonitorTopic
   | UreticiTopic
   | FilozofTopic
-  | KilitTopic;
+  | KilitTopic
+  | BankaciTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

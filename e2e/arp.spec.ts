@@ -5294,3 +5294,61 @@ test.describe('Kilitlenme', () => {
     await expect(page.locator('.sahne')).toContainText('kırıldı');
   });
 });
+
+test.describe('Bankacı algoritması', () => {
+  test('altı adım: denetim, güvenli istek, güvensiz istek, denetimsiz verme, yetersiz kaynak; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'bankaci-algoritmasi');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(7300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bankaci-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Her süreç en çok ne isteyeceğini baştan bildirdi.');
+      if (i === 1) {
+        await expect(scene).toContainText('Sıra: P2 > P3 > P4 > P1');
+        await expect(scene).toContainText('Herkes bitebiliyor: durum güvenli.');
+      }
+      if (i === 2) await expect(scene).toContainText('Güvenli olduğu için istek verildi.');
+      if (i === 3) {
+        await expect(scene).toContainText('İstek geri alındı; P1 bekler.');
+        await expect(scene).toContainText('Bitemez: P1, P4');
+      }
+      if (i === 4) await expect(scene).toContainText('Kilitlenme: kalanlar birbirini bekliyor.');
+      if (i === 5) await expect(scene).toContainText('Boşta yeterli A yok; P4 bekler.');
+    }
+    await openTab(page, 'Gelen istek');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Gelen istek' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(2).locator('td')).toHaveText(['geri alındı', 'kilitlenme']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="tablo"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Süreç tablosu');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="sira"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İstek ve sıra');
+    await noViolations(page);
+  });
+
+  test('deney: P4 2 A isteği hemen veren sistemde de herkes biter', async ({ page }) => {
+    await openTopic(page, 'bankaci-algoritmasi');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="vektor"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Gelen istek' }).getByRole('radio', { name: 'P4 2 A', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: güvenli.');
+    await page.getByRole('radiogroup', { name: 'Sistem' }).getByRole('radio', { name: 'hemen verir', exact: true }).click();
+    await expect(card).toContainText('Sonuç: hepsi bitti.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(page.locator('.aciklama p')).toContainText('Süreçler P3 > P2 > P4 > P1 sırasıyla biter.');
+    await expect(page.locator('.sahne')).toContainText('Bütün süreçler bitti.');
+  });
+});
