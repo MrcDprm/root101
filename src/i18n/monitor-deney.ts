@@ -2,7 +2,7 @@
 export const monitorLabTexts = {
   tr: {
     and: 've',
-    hint: 'Koda, monitöre ya da günlüğe tıklayıp koşulun nasıl denetlendiğini, üreticinin nasıl haber verdiğini ve üçüncü bir tüketicinin araya girip girmediğini değiştir.',
+    hint: 'Koda, monitöre ya da günlüğe tıklayıp koşul denetimini, haber verme yolunu ve araya giren tüketiciyi değiştir.',
     names: {},
     scene: {
       consumer: 'Tüketici kodu',
@@ -83,7 +83,7 @@ export const monitorLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click the code, the monitor or the log to change how the condition is checked, how the producer notifies and whether a third consumer cuts in.',
+    hint: 'Click the code, the monitor or the log to change the condition check, the way of notifying and the consumer that cuts in.',
     names: {},
     scene: {
       consumer: 'Consumer code',
