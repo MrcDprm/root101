@@ -429,6 +429,54 @@ export interface DnsCozumTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Süreç durumları: süreçler beş durum arasında geçer; adımlar src/lib/surec.ts'teki
+// benzetimden gelir, kişi disk okumasını ve çekirdek sayısını değiştirir.
+export interface SurecTopic extends BaseTopic {
+  readonly kind: 'surec';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Bağlam değiştirme: yazmaçlar PCB'ye kaydedilir ve sıradakinin PCB'sinden yüklenir; adımlar src/lib/baglam.ts'teki
+// aşamalardan gelir, kişi geçişin nedenini ve geçilen görevi değiştirir.
+export interface BaglamTopic extends BaseTopic {
+  readonly kind: 'baglam';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// fork ve exec: kabuk komutu fork, exec ve wait ile çalıştırır; adımlar src/lib/forkexec.ts'teki
+// aşamalardan gelir, kişi exec ve wait çağrılarını açıp kapatır.
+export interface ForkExecTopic extends BaseTopic {
+  readonly kind: 'forkexec';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// İş parçacıkları: bir resim iş parçacıkları ve çekirdekler arasında paylaştırılır; adımlar src/lib/parcacik.ts'teki
+// benzetimden gelir, kişi iş parçacığı ve çekirdek sayısını değiştirir.
+export interface ParcacikTopic extends BaseTopic {
+  readonly kind: 'parcacik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Süreçler arası iletişim: bir süreç ötekine boruyla ve paylaşılan bellekle veri gönderir; adımlar src/lib/ipc.ts'teki
+// benzetimden gelir, kişi yöntemi ve veri boyutunu değiştirir.
+export interface IpcTopic extends BaseTopic {
+  readonly kind: 'ipc';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Sinyaller: dosya kopyalayan sürece SIGINT, SIGTERM ve SIGKILL gönderilir; adımlar src/lib/sinyaller.ts'teki
+// benzetimden gelir, kişi sinyali ve sürecin seçtiği eylemi değiştirir.
+export interface SinyallerTopic extends BaseTopic {
+  readonly kind: 'sinyaller';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -479,6 +527,12 @@ export type NetworkTopic =
   | IsTespitTopic
   | ZafiyetTaramaTopic
   | CvssTopic
-  | DnsCozumTopic;
+  | DnsCozumTopic
+  | SurecTopic
+  | BaglamTopic
+  | ForkExecTopic
+  | ParcacikTopic
+  | IpcTopic
+  | SinyallerTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

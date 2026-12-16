@@ -1,0 +1,94 @@
+---
+baslik: fork and exec
+terim: fork
+karsilik: fork
+tanim: On Unix-like systems a new program starts in two steps. fork creates a copy of the calling process, the child; it returns 0 to the child and the PID of the child to the parent. exec replaces the code, data and stack of the child with those of a new program, the PID stays the same. When the child exits, the parent gets its exit code with wait. The shell runs every command you type this way.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A shell with 2000 pages of memory calls fork. Before calling exec the child writes to 3 pages. How many pages are copied until exec? How many would be copied without copy-on-write?
+  adimlar:
+    - No page is copied during fork. The kernel marks the pages read only for both processes.
+    - When the child writes to a page, a page fault happens and the kernel gives only that page as a copy to the child.
+    - The child writes to 3 pages, so 3 pages are copied until exec.
+    - Without copy-on-write fork would copy all 2000 pages; exec would throw these copies away right after.
+  cevap: 3 pages are copied; without the method 2000 pages would be. In a shell where exec follows fork right away most copies would be wasted, copy-on-write limits the work to the pages that are written. In the experiment you can turn exec off and see the copied page.
+sorular:
+  - soru: What does fork return to the child process?
+    secenekler:
+      - The PID of the child
+      - '0'
+      - The PID of the parent
+      - Always -1
+    dogru: 1
+    aciklama: After fork both processes continue from the same code and split by looking at the return value. The child sees 0, the parent sees the PID of the child; -1 is returned only when fork fails.
+  - soru: Which of these stays the same after exec?
+    secenekler:
+      - The program code
+      - The PID of the process
+      - The stack
+      - The data section
+    dogru: 1
+    aciklama: exec does not create a new process; it replaces the insides of the existing process with a new program. So the PID, the parent and the open files stay the same.
+  - soru: What is a zombie process?
+    secenekler:
+      - A process stuck in an endless loop
+      - A process that never ran
+      - A process that has exited but whose exit code the parent has not collected yet
+      - A process without a parent
+    dogru: 2
+    aciklama: The memory of an exited process is taken back but its entry in the process table stays with the exit code. When the parent calls wait the entry is removed.
+  - soru: With copy-on-write, when is a page copied?
+    secenekler:
+      - When one of the processes tries to write to that page
+      - During fork
+      - During exec
+      - When the parent calls wait
+    dogru: 0
+    aciklama: After fork the pages are shared read only. When a process tries to write, the kernel copies only that page and the write goes to the copy.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '3.3 and 10.3'
+    baslik: Operations on Processes; Copy-on-Write
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '5'
+    baslik: 'Interlude: Process API'
+cihazlar:
+  ebeveyn:
+    ad: Parent process
+    rol: The shell that runs the command, bash. It gets the PID of the child from fork, then may wait for the child with wait and read its exit code.
+  cocuk:
+    ad: Child process
+    rol: The copy made by fork; its parent is shell 100. It gets 0 from fork, loads the new program with exec and exits with exit when its work is done.
+  bellek:
+    ad: Physical memory
+    rol: The code, data and stack pages of a process live here. Dashed yellow pages are shared read only by both processes; blue pages belong to the parent, purple ones to the child. The child writes to the stack while returning from fork, so the stack page is copied right away.
+  sonuc:
+    ad: Result
+    rol: Shows how the child exited and whether its entry was removed. The entry is removed only when the parent collects the exit code with wait.
+adimlar:
+  kurulum:
+    baslik: Shell and command
+    metin: The bash shell is running, PID 100. The user typed ls. The shell does not run this program inside itself, it creates a new process.
+  fork:
+    baslik: fork
+    metin: The shell calls fork and the kernel creates a copy of the shell, child 101. fork returns 101 to the parent and 0 to the child; the two processes split by looking at this value. Pages are not copied right away but shared read only; the child writes to the stack while returning from fork, so only the stack page is copied.
+  exec:
+    baslik: exec
+    metin: The child loads the ls program with exec. PID 101 stays the same but its code, data and stack now belong to ls. The pages of the shell stay with the parent only.
+  bekle:
+    baslik: wait
+    metin: The shell calls wait and is in the waiting state until the child is done. Meanwhile ls lists the files.
+  cikis:
+    baslik: exit
+    metin: ls finishes its work and exits with code 0. The kernel takes back its memory, but the exit code has not been read yet, so its entry stays as a zombie. The shell wakes up.
+  topla:
+    baslik: Removing the entry
+    metin: wait returns 101 and the shell gets the exit code, 0. The entry of the child is removed from the table and the shell waits for the next command.
+  zombi:
+    baslik: Without wait
+    metin: This time the shell does not call wait. When ls exits, its entry stays in the table as a zombie. It is not removed until the shell calls wait or exits itself.
+  kopya:
+    baslik: Without exec
+    metin: This time the child does not call exec and keeps running the code of the shell. When it writes to the data page the kernel copies that page as well; now the stack and data are separate and the code is still shared.
+---

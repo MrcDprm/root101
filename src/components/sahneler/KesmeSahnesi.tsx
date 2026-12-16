@@ -107,7 +107,7 @@ export default function KesmeSahnesi({
   const cpuTop = { x: (C[0] + C[1]) / 2, y: C[2] };
   const devices = (
     <>
-      {pick('aygitlar', <rect x={D[0]} y={D[2]} width={D[1] - D[0]} height={D[3] - D[2]} rx={10} fill="none" stroke="none" />)}
+      {pick('aygitlar', <rect x={D[0]} y={D[2]} width={D[1] - D[0]} height={D[3] - D[2]} rx={10} fill="transparent" stroke="none" />)}
       <g pointerEvents="none" fontFamily={UI}>
         {DEVICES.map((dev, k) => {
           const [x0, x1] = deviceCell(v, k);
