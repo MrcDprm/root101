@@ -1,0 +1,87 @@
+---
+baslik: Round robin
+terim: Round robin
+karsilik: Round robin
+tanim: Round robin is a preemptive scheduling method that gives each job in the ready queue a time slice in turn. When the slice runs out a timer interrupt preempts the running job, the job goes to the back of the queue and the next one gets the CPU. A job shorter than the slice gives up the CPU without waiting for the slice to end. A job waits for its next slice at most the number of jobs minus one slices, so response time is good. With a very long slice the method turns into FCFS, with a very short one most of the CPU goes to context switches. A common rule is that about 80 percent of CPU bursts should be shorter than one slice.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Three jobs arrive at 0 ms; P1 runs 5 ms, P2 3 ms and P3 1 ms. The slice is 2 ms. In what order do the jobs run, what are the average waiting and response times, and how many context switches happen?
+  adimlar:
+    - P1 runs from 0 to 2 and P2 from 2 to 4. P3 runs from 4 to 5 and finishes. P1 runs from 5 to 7 and P2 from 7 to 8, and P2 finishes. Finally P1 runs from 8 to 9 and finishes.
+    - The finishes are P1 9, P2 8 and P3 5 ms. Waiting as turnaround minus burst is 4, 5 and 4 ms; the average is 4.33 ms.
+    - The first runs start at 0, 2 and 4 ms, so average response is 2 ms. The CPU passes from P1 to P2, P3, P1, P2 and P1, which is 5 context switches.
+  cevap: The order is P1 P2 P3 P1 P2 P1. Average waiting is 4.33 ms, average response 2 ms and there are 5 context switches. With SJF the same jobs would wait 1.67 ms on average; round robin improves response, not waiting.
+sorular:
+  - soru: If the slice is longer than even the longest job, which method does round robin turn into?
+    secenekler:
+      - SJF
+      - Priority scheduling
+      - FCFS
+      - SRTF
+    dogru: 2
+    aciklama: No job reaches the end of its slice, so nobody is preempted. Jobs finish in arrival order.
+  - soru: What happens if the slice is very short?
+    secenekler:
+      - Context switches eat a large part of the CPU time
+      - Jobs are never preempted
+      - Average response time grows
+      - The queue stays empty
+    dogru: 0
+    aciklama: There is a switch at the end of every slice. As the slice gets close to the switch time, the CPU spends more time changing jobs than running them.
+  - soru: In round robin, what stops the running job at the end of its slice?
+    secenekler:
+      - The job itself through a system call
+      - Another job in the queue
+      - A disk interrupt
+      - A timer interrupt
+    dogru: 3
+    aciklama: The kernel sets a timer for each slice. When it fires the interrupt arrives and the scheduler runs.
+  - soru: Which is the common rule for the slice length?
+    secenekler:
+      - The slice should equal the context switch time
+      - About 80 percent of CPU bursts should be shorter than one slice
+      - The slice should be longer than the longest job
+      - The slice should be divided by the number of jobs
+    dogru: 1
+    aciklama: Then most jobs finish in a single slice without needless switches, while long jobs are still split in turn.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '5.3.3'
+    baslik: Round-Robin Scheduling
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '7.7'
+    baslik: Round Robin
+cihazlar:
+  kuyruk:
+    ad: Ready queue
+    rol: Jobs waiting for their turn with their remaining bursts. A job whose slice ran out joins at the back.
+  cpu:
+    ad: CPU
+    rol: The job running now, how much of its slice it has used and how much time it has left. During a context switch it is grey and dashed.
+  cizelge:
+    ad: Timeline
+    rol: One row per job. A filled cell is running, a dashed grey cell is waiting and a triangle is the arrival. Grey cells in the CPU row are context switches.
+  tablo:
+    ad: Criteria table
+    rol: Each job's arrival, burst, finish, turnaround, waiting and response. When all jobs are done the averages appear below.
+adimlar:
+  kurulum:
+    baslik: Four jobs, slices in turn
+    metin: A runs 6 ms, B 3 ms, C 1 ms and D 4 ms. A and B arrive at 0 ms, C at 1 ms and D at 2 ms. Each job runs at most 2 ms and then goes to the back of the queue.
+  dilim:
+    baslik: A 2 ms slice
+    metin: The jobs finish at 14 ms with 7 context switches. Average response is 2 ms and turnaround 9.5 ms.
+  kucuk:
+    baslik: A short slice
+    metin: With a 1 ms slice average response drops to 1 ms, but context switches rise to 13. Switching is taken as free, so the jobs still finish at 14 ms.
+  buyuk:
+    baslik: A long slice
+    metin: The slice is 8 ms, longer than even A, the longest job. No job is preempted, round robin works like FCFS and average response rises to 5.5 ms.
+  bedel:
+    baslik: The cost of switching
+    metin: Now every switch takes 1 ms. With a 1 ms slice the 13 switches take 13 ms; the jobs finish at 27 ms and the CPU is only 52% busy.
+  denge:
+    baslik: A balanced slice
+    metin: With a 4 ms slice only A is preempted and there are 4 switches; the jobs finish at 18 ms and the CPU is 78% busy. A slice longer than most jobs but shorter than the longest balances response and switching cost.
+---

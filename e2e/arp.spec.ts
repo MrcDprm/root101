@@ -5453,3 +5453,54 @@ test.describe('FCFS ve SJF', () => {
     await expect(page.locator('.aciklama p')).toContainText('Sıra A > B > C > D > B > A olur; ortalama bekleme 2,5 ms, dönüş 6,25 ms. Çalışan iş 2 kez kesildi; ortalama yanıt 0 ms.');
   });
 });
+
+test.describe('Round robin', () => {
+  test('altı adım: 2 ms dilim, kısa ve uzun dilim, geçişin bedeli, dengeli dilim; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await openTopic(page, 'round-robin');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/rr-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('Bitti: 14 ms, işlemci %100 dolu, 7 bağlam değişimi.');
+      if (i === 2) await expect(scene).toContainText('Bitti: 14 ms, işlemci %100 dolu, 13 bağlam değişimi.');
+      if (i === 3) await expect(scene).toContainText('Bitti: 14 ms, işlemci %100 dolu, 3 bağlam değişimi.');
+      if (i === 4) await expect(scene).toContainText('Bitti: 27 ms, işlemci %52 dolu, 13 bağlam değişimi.');
+      if (i === 5) await expect(scene).toContainText('Bitti: 18 ms, işlemci %78 dolu, 4 bağlam değişimi.');
+    }
+    await openTab(page, 'Dilimler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Dilimler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(3).locator('td')).toHaveText(['yanıt 5,5, dönüş 9, işlemci %100', 'yanıt 7, dönüş 10,5, işlemci %82']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="cizelge"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Zaman çizelgesi');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="kuyruk"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hazır kuyruğu');
+    await noViolations(page);
+  });
+
+  test('deney: bedelli geçişte 8 ms dilim FCFS gibi çalışır', async ({ page }) => {
+    await openTopic(page, 'round-robin');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="cpu"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Bağlam değiştirme' }).getByRole('radio', { name: '1 ms', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Ortalamalar: yanıt 3,5, dönüş 14,5, işlemci %67.');
+    await page.getByRole('radiogroup', { name: 'Dilim' }).getByRole('radio', { name: '8 ms', exact: true }).click();
+    await expect(card).toContainText('Ortalamalar: yanıt 7, dönüş 10,5, işlemci %82.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText('Hepsi 17 ms sonra biter; 3 bağlam değişimi oldu. Ortalama yanıt 7 ms, dönüş 10,5 ms; işlemci %82 dolu. Dilim en uzun işten de uzun olduğu için hiçbir iş kesilmedi; round robin FCFS gibi çalıştı.');
+  });
+});

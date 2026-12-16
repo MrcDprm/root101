@@ -557,6 +557,14 @@ export interface SjfTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Round robin: dört iş sırayla dilim alır; dilim uzunluğu ve geçiş bedeli değişir.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface RrTopic extends BaseTopic {
+  readonly kind: 'rr';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -623,6 +631,7 @@ export type NetworkTopic =
   | KilitTopic
   | BankaciTopic
   | OlcutTopic
-  | SjfTopic;
+  | SjfTopic
+  | RrTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
