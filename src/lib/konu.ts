@@ -541,6 +541,14 @@ export interface BankaciTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Planlama ölçütleri: aynı işler üç yöntemle çalışır ve beş ölçüt karşılaştırılır.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface OlcutTopic extends BaseTopic {
+  readonly kind: 'olcut';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -605,6 +613,7 @@ export type NetworkTopic =
   | UreticiTopic
   | FilozofTopic
   | KilitTopic
-  | BankaciTopic;
+  | BankaciTopic
+  | OlcutTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

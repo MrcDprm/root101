@@ -1,0 +1,84 @@
+---
+baslik: Planlama ölçütleri
+terim: Planlama ölçütleri
+karsilik: Scheduling criteria
+tanim: Planlama ölçütleri, CPU planlayıcısının ne kadar iyi çalıştığını ölçen sayılardır. İşlemci kullanımı işlemcinin dolu geçen zamanının oranı, verim birim zamanda biten iş sayısıdır. Dönüş süresi bir işin gelişinden bitişine geçen süre, bekleme süresi işin hazır kuyruğunda geçirdiği toplam süre, yanıt süresi de işin ilk kez işlemciye çıkana kadar beklediği süredir. Kullanım ve verimin yüksek, öteki üçünün düşük olması istenir. Hepsi aynı anda en iyi olamaz; toplu işlerde dönüş, etkileşimli sistemlerde yanıt öne çıkar.
+zorluk: kolay
+sure: 10
+cozumluSoru:
+  soru: Üç iş aynı anda geliyor; P1 12 ms, P2 2 ms, P3 4 ms çalışacak. Sıra P1 P2 P3 olursa ortalama bekleme ve dönüş süresi nedir? Sıra P2 P3 P1 olsaydı?
+  adimlar:
+    - İlk sırada P1 0 ms bekler ve 12 ms'de biter. P2 12 ms bekler, 14 ms'de biter. P3 14 ms bekler, 18 ms'de biter.
+    - Ortalama bekleme 0 artı 12 artı 14 bölü 3, yani 8,67 ms olur. Ortalama dönüş 12 artı 14 artı 18 bölü 3, yani 14,67 ms olur.
+    - İkinci sırada P2 2 ms'de, P3 6 ms'de, P1 18 ms'de biter. Beklemeler 0, 2 ve 6 ms, ortalaması 2,67 ms olur. Ortalama dönüş 2 artı 6 artı 18 bölü 3, yani 8,67 ms olur.
+  cevap: İlk sırada ortalama bekleme 8,67 ms, dönüş 14,67 ms olur. Kısa işler öne alınınca bekleme 2,67 ms'ye, dönüş 8,67 ms'ye iner. Son iş yine 18 ms'de biter, yani verim ve işlemci kullanımı değişmez. Sıra yalnız beklemeyi ve dönüşü değiştirir.
+sorular:
+  - soru: Kullanıcının bir komuta ilk tepkiyi ne kadar sürede gördüğünü hangi ölçüt anlatır?
+    secenekler:
+      - Dönüş süresi
+      - Verim
+      - Yanıt süresi
+      - İşlemci kullanımı
+    dogru: 2
+    aciklama: Yanıt süresi işin gelişinden ilk kez işlemciye çıkışına kadar geçen süredir. Etkileşimli sistemlerde en çok bu hissedilir.
+  - soru: Bekleme süresi nasıl hesaplanır?
+    secenekler:
+      - Dönüş süresinden çalışma süresi çıkarılarak
+      - Bitiş süresinden ilk çalışma anı çıkarılarak
+      - Çalışma süresi iş sayısına bölünerek
+      - Geliş anına çalışma süresi eklenerek
+    dogru: 0
+    aciklama: İş, dönüş süresinin çalışmadığı her anında kuyrukta bekler. Bu yüzden bekleme, dönüş eksi çalışma süresidir.
+  - soru: Round robin, FCFS'ye göre en çok hangi ölçütü iyileştirir?
+    secenekler:
+      - İşlemci kullanımını
+      - Verimi
+      - Bağlam değişimi sayısını
+      - Ortalama yanıt süresini
+    dogru: 3
+    aciklama: Her iş kısa bir dilim sonra işlemciye çıkar, uzun bir işin bitmesini beklemez. Buna karşılık bağlam değişimi sayısı artar.
+  - soru: Bağlam değiştirmenin bedeli arttıkça ne olur?
+    secenekler:
+      - Ortalama yanıt süresi sıfıra iner
+      - İşlemci kullanımı düşer, çünkü geçiş sırasında hiçbir iş çalışmaz
+      - İşler daha kısa sürede biter
+      - Verim artar
+    dogru: 1
+    aciklama: Geçiş sırasında işlemci yalnız kayıtları saklayıp yükler. Bu süre hiçbir işin hesabına yazılmaz, bitiş uzar ve kullanım düşer.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '5.2'
+    baslik: Scheduling Criteria
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '7'
+    baslik: 'Scheduling: Introduction'
+cihazlar:
+  kuyruk:
+    ad: Hazır kuyruğu
+    rol: Çalışmaya hazır olup işlemciyi bekleyen işler. Her işin yanında kalan çalışma süresi yazar; planlayıcı sıradaki işi buradan seçer.
+  cpu:
+    ad: İşlemci
+    rol: O an çalışan iş. Round robin'de işin dilimden ne kadar kullandığı da yazar; bağlam değiştirilirken gri ve kesik çizgilidir.
+  cizelge:
+    ad: Zaman çizelgesi
+    rol: Her iş için bir satır. Dolu hücre çalışma, kesik gri hücre kuyrukta bekleme, üçgen geliş anıdır. En alttaki CPU satırı işlemcinin her milisaniyede ne yaptığını gösterir.
+  tablo:
+    ad: Ölçüt tablosu
+    rol: Her işin gelişi, çalışma süresi, bitişi, dönüşü, beklemesi ve yanıtı. Bütün işler bitince altta ortalamalar çıkar.
+adimlar:
+  kurulum:
+    baslik: Dört iş, beş ölçüt
+    metin: Dört iş art arda geliyor; A 7 ms, B 3 ms, C 1 ms, D 2 ms çalışacak. Aynı işleri üç yöntemle çalıştırıp işlemci kullanımını, verimi, dönüş, bekleme ve yanıt sürelerini karşılaştıracağız.
+  fcfs:
+    baslik: İlk gelen önce
+    metin: FCFS'de işler 13 ms'de biter, işlemci %100 doludur ve verim ms başına 0,31 iştir. Uzun A önde olduğu için kısa işler bekler; ortalama bekleme 5,5 ms, dönüş 8,75 ms olur.
+  sjf:
+    baslik: Kısa iş önce
+    metin: SJF, A bitince kuyruktaki en kısa işi seçer; C ve D, B'den önce çalışır. Bitiş ve verim aynı kalır ama ortalama bekleme 4,75 ms'ye, dönüş 8 ms'ye iner.
+  rr:
+    baslik: Sırayla dilim
+    metin: Round robin her işe en çok 2 ms verir. Her iş kısa sürede işlemciye çıktığı için ortalama yanıt 1,75 ms'ye düşer; bekleme 4,5 ms, dönüş 7,75 ms olur.
+  gecis:
+    baslik: Geçişin bedeli
+    metin: Her geçiş 1 ms sürünce round robin'in 6 bağlam değişimi 6 ms götürür. Bitiş 19 ms'ye uzar, işlemci %68 dolu kalır ve ortalama dönüş 12 ms olur.
+---
