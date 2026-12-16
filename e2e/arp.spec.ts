@@ -5011,3 +5011,59 @@ test.describe('Kilit ve mutex', () => {
     await expect(page.locator('.sahne')).toContainText('İkisi de 10 adımda bitti');
   });
 });
+
+test.describe('Semafor', () => {
+  test('beş adım: sayan, ikili, unutulan ve fazladan signal; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'semafor');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/semafor-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Dört iş parçacığı da bağlantı isteyecek.');
+      if (i === 1) await expect(scene).toContainText('Hepsi 7 adımda bitti; S yine 2.');
+      if (i === 2) await expect(scene).toContainText('Hepsi 13 adımda bitti; S yine 1.');
+      if (i === 3) {
+        await expect(scene).toContainText('3 iş parçacığı sonsuza kadar bekliyor; S = 0.');
+        await expect(scene).toContainText('Kuyruk: İP2, İP3, İP4');
+      }
+      if (i === 4) await expect(scene).toContainText('Aynı anda 2 kullanıcı var ama havuzda 1 bağlantı var.');
+    }
+    await openTab(page, 'Değer ve hata');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Değer ve hata' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['13 adım, doğru', '3 takıldı', '2 kullanıcı']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['7 adım, doğru', 'S 1 kaldı', 'S 3 oldu']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['6 adım, doğru', 'S 2 kaldı', 'S 4 oldu']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="semafor"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Semafor');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="havuz"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Bağlantı havuzu');
+    await noViolations(page);
+  });
+
+  test('deney: üç bağlantıda unutulan signal bir bağlantıyı kaybettirir', async ({ page }) => {
+    await openTopic(page, 'semafor');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="semafor"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Başlangıç değeri' }).getByRole('radio', { name: '3', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: 6 adım, doğru.');
+    await page.getByRole('radiogroup', { name: 'Birinci iş parçacığı' }).getByRole('radio', { name: 'signal unutur', exact: true }).click();
+    await expect(card).toContainText('Sonuç: S 2 kaldı.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('bir bağlantı kalıcı olarak kaybolmuştur');
+    await expect(page.locator('.sahne')).toContainText('Hepsi bitti ama S 2 kaldı; bir bağlantı kayboldu.');
+  });
+});

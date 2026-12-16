@@ -493,6 +493,14 @@ export interface MutexTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Semafor: dört iş parçacığı bir bağlantı havuzunu paylaşır; başlangıç değeri ve signal hataları seçilir.
+// Sahne ve deney src/lib/semafor.ts'teki benzetimden gelir.
+export interface SemaforTopic extends BaseTopic {
+  readonly kind: 'semafor';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -551,6 +559,7 @@ export type NetworkTopic =
   | IpcTopic
   | SinyallerTopic
   | YarisTopic
-  | MutexTopic;
+  | MutexTopic
+  | SemaforTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -1,0 +1,81 @@
+---
+baslik: Semaphore
+terim: Semaphore
+karsilik: Semafor
+tanim: A semaphore, defined by Dijkstra, is a counter that changes only through two indivisible operations. wait lowers the counter by one if it is above zero, and if it is zero it puts the thread in the queue of the semaphore and puts it to sleep. signal wakes one thread if the queue is not empty, and otherwise raises the counter by one. In POSIX these operations are called sem_wait and sem_post. A binary semaphore with initial value 1 works like a lock; a counting semaphore with value k shares k identical resources.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: A server can keep at most 3 database connections open and the semaphore starts at 3. Five threads call wait at the same time. What is the value of the semaphore after that and how many threads are in the queue? What changes when one of them finishes and calls signal?
+  adimlar:
+    - The first three wait calls take the value from 3 down to 0 and three threads get a connection.
+    - On the fourth and fifth wait call the value is 0, so both threads go into the queue and sleep.
+    - When one calls signal, the value does not go up because someone is waiting; the thread at the head of the queue wakes up and gets the connection.
+  cevap: After the five wait calls S = 0 and 2 threads are in the queue. signal wakes one of them; S stays at 0 and 1 thread is left in the queue. In the experiment you can change the initial value and the mistake of the first thread yourself.
+sorular:
+  - soru: What happens to a thread that calls wait on a semaphore whose value is 0?
+    secenekler:
+      - It enters the queue of the semaphore and sleeps until a signal comes
+      - The value goes down to minus one and the thread goes on
+      - It gets an error and exits
+      - The semaphore goes back to its initial value
+    dogru: 0
+    aciklama: wait cannot go below zero. The thread sleeps in the queue and gets the resource directly when a signal wakes it.
+  - soru: What does a semaphore with initial value 1 resemble?
+    secenekler:
+      - A pipe; data flows in order
+      - A signal; the process ends
+      - Shared memory; everyone reads at once
+      - A lock; only one thread is inside at a time
+    dogru: 3
+    aciklama: With the value at 1 the first wait sets it to 0 and everyone after waits. This is a binary semaphore.
+  - soru: What happens if a thread forgets to call signal?
+    secenekler:
+      - The semaphore fixes itself after a while
+      - One resource is lost for good; if the value is 1 the others may wait forever
+      - The value of the semaphore goes up by one
+      - The operating system terminates the thread
+    dogru: 1
+    aciklama: A semaphore does not record who called wait; it cannot take back a resource that was never given back.
+  - soru: What is the main difference between a mutex and a binary semaphore?
+    secenekler:
+      - A mutex only works between processes, a semaphore only between threads
+      - A semaphore is not indivisible, a mutex is
+      - Only the thread that locked a mutex unlocks it; a semaphore can be signalled by another thread
+      - They are the same thing with different names
+    dogru: 2
+    aciklama: A mutex has an owner. A semaphore has none, so it can also be used by one thread to notify another.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '6.6'
+    baslik: Semaphores
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '31'
+    baslik: Semaphores
+cihazlar:
+  semafor:
+    ad: Semaphore
+    rol: The counter and the wait queue. The value is the number of free connections; a thread that calls wait when it is 0 enters the queue and sleeps.
+  havuz:
+    ad: Connection pool
+    rol: The database connections the server keeps open. Each slot is one connection; a dashed red slot is a connection handed out although it is not in the pool.
+  cizelge:
+    ad: Step chart
+    rol: Each column is one step. GET is taking a connection with wait, WAIT is entering the queue and POST is calling signal; a red frame marks a wrong call.
+adimlar:
+  kurulum:
+    baslik: Four threads, two connections
+    metin: Four threads will ask for a database connection but the pool has 2 connections. The semaphore starts at 2, the number of free connections.
+  sayan:
+    baslik: Counting semaphore
+    metin: The first two wait calls take the value down to 0 and two threads get a connection. The others sleep in the queue. Each signal wakes one of them; all finish in 7 steps and S is 2 again.
+  ikili:
+    baslik: Binary semaphore
+    metin: With an initial value of 1 the semaphore works like a lock. Only one thread uses the connection at a time and all finish in 13 steps.
+  unutur:
+    baslik: Forgotten signal
+    metin: The first thread forgets to call signal when it is done. S stays at 0 and nobody is left to wake the 3 threads in the queue; they wait forever.
+  fazla:
+    baslik: One signal too many
+    metin: This time the first thread calls signal twice. The second call wakes one more thread from the queue and 2 threads use the single connection at the same time.
+---

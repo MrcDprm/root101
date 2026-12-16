@@ -1,0 +1,81 @@
+---
+baslik: Semafor
+terim: Semafor
+karsilik: Semaphore
+tanim: Semafor, Dijkstra'nın tanımladığı ve yalnız iki bölünmez işlemle değişen bir sayaçtır. wait, sayaç sıfırdan büyükse onu bir azaltır, sıfırsa iş parçacığını semaforun kuyruğuna koyup uyutur. signal, kuyrukta bekleyen varsa birini uyandırır, yoksa sayacı bir artırır. POSIX'te bu işlemler sem_wait ve sem_post adını taşır. Başlangıç değeri 1 olan ikili semafor bir kilit gibi çalışır; değeri k olan sayan semafor k tane aynı kaynağı paylaştırır.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Bir sunucu aynı anda en fazla 3 veritabanı bağlantısı açabiliyor ve semaforun başlangıç değeri 3. Beş iş parçacığı aynı anda wait çağırıyor. Bundan sonra semaforun değeri kaçtır ve kuyrukta kaç iş parçacığı vardır? Biri işini bitirip signal çağırınca ne değişir?
+  adimlar:
+    - İlk üç wait çağrısı değeri 3'ten 0'a indirir ve üç iş parçacığı bağlantıyı alır.
+    - Dördüncü ve beşinci wait çağrısında değer 0 olduğu için ikisi kuyruğa girer ve uyur.
+    - Biri signal çağırınca kuyrukta bekleyen olduğu için değer artmaz; kuyruğun başındaki uyanır ve bağlantıyı alır.
+  cevap: Beş wait çağrısından sonra S = 0 ve kuyrukta 2 iş parçacığı vardır. signal kuyruktan birini uyandırır; S yine 0 kalır ve kuyrukta 1 iş parçacığı kalır. Deneyde başlangıç değerini ve birinci iş parçacığının hatasını kendin değiştirebilirsin.
+sorular:
+  - soru: Değeri 0 olan bir semaforda wait çağıran iş parçacığına ne olur?
+    secenekler:
+      - Semaforun kuyruğuna girer ve signal gelene kadar uyur
+      - Değer eksi bire iner ve iş parçacığı devam eder
+      - Hata alır ve çıkar
+      - Semafor başlangıç değerine döner
+    dogru: 0
+    aciklama: wait sıfırı geçemez. İş parçacığı kuyrukta uyur ve bir signal onu uyandırınca kaynağı doğrudan alır.
+  - soru: Başlangıç değeri 1 olan semafor neye benzer?
+    secenekler:
+      - Boruya; veri sırayla akar
+      - Bir sinyale; süreç sonlanır
+      - Paylaşılan belleğe; herkes aynı anda okur
+      - Kilide; aynı anda tek iş parçacığı içeride olur
+    dogru: 3
+    aciklama: Değer 1 iken ilk wait onu 0 yapar ve sonraki herkes bekler. Bu ikili semafordur.
+  - soru: Bir iş parçacığı signal çağırmayı unutursa ne olur?
+    secenekler:
+      - Semafor kendini bir süre sonra düzeltir
+      - Bir kaynak kalıcı olarak kaybolur; değer 1 ise ötekiler sonsuza kadar bekleyebilir
+      - Semaforun değeri bir artar
+      - İşletim sistemi iş parçacığını sonlandırır
+    dogru: 1
+    aciklama: Semafor kimin wait çağırdığını tutmaz; geri verilmeyen kaynağı kendiliğinden geri alamaz.
+  - soru: Mutex ile ikili semafor arasındaki temel fark nedir?
+    secenekler:
+      - Mutex yalnız süreçler arasında, semafor yalnız iş parçacıkları arasında çalışır
+      - Semafor bölünmez değildir, mutex bölünmezdir
+      - Mutexi yalnız onu kilitleyen açar; semaforda signal'i başka bir iş parçacığı da çağırabilir
+      - İkisi aynı şeydir, yalnız adları farklıdır
+    dogru: 2
+    aciklama: Mutexin bir sahibi vardır. Semaforun sahibi yoktur; bu yüzden bir iş parçacığının ötekine haber vermesi için de kullanılabilir.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '6.6'
+    baslik: Semaphores
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '31'
+    baslik: Semaphores
+cihazlar:
+  semafor:
+    ad: Semafor
+    rol: Sayaç ve bekleme kuyruğu. Değer boş bağlantı sayısıdır; değer 0 iken wait çağıran kuyruğa girip uyur.
+  havuz:
+    ad: Bağlantı havuzu
+    rol: Sunucunun açık tuttuğu veritabanı bağlantıları. Her yuva bir bağlantıdır; kesik kırmızı yuva, havuzda olmadığı halde verilen bağlantıdır.
+  cizelge:
+    ad: Adım çizelgesi
+    rol: Her sütun bir adımdır. AL wait ile bağlantı almayı, BEKLE kuyruğa girmeyi, VER signal çağırmayı gösterir; kırmızı çerçeve hatalı çağrıdır.
+adimlar:
+  kurulum:
+    baslik: Dört iş parçacığı, iki bağlantı
+    metin: Dört iş parçacığı veritabanı bağlantısı isteyecek ama havuzda 2 bağlantı var. Semaforun başlangıç değeri 2, yani boş bağlantı sayısı.
+  sayan:
+    baslik: Sayan semafor
+    metin: İlk iki wait değeri 0'a indirir ve iki iş parçacığı bağlantıyı alır. Ötekiler kuyrukta uyur. Her signal kuyruktan birini uyandırır; hepsi 7 adımda biter ve S yine 2 olur.
+  ikili:
+    baslik: İkili semafor
+    metin: Başlangıç değeri 1 olunca semafor bir kilit gibi çalışır. Bağlantıyı her seferinde tek iş parçacığı kullanır ve hepsi 13 adımda biter.
+  unutur:
+    baslik: Unutulan signal
+    metin: Birinci iş parçacığı işini bitirince signal çağırmayı unutur. S 0 kalır ve kuyruktaki 3 iş parçacığını uyandıracak kimse yoktur; sonsuza kadar beklerler.
+  fazla:
+    baslik: Fazladan signal
+    metin: Bu kez birinci signal'i iki kez çağırır. İkinci çağrı kuyruktan bir iş parçacığını daha uyandırır ve aynı anda 2 iş parçacığı tek bağlantıyı kullanır.
+---
