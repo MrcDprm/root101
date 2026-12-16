@@ -28,6 +28,7 @@ import ModulasyonOynatici from '@/components/oynatici/ModulasyonOynatici.tsx';
 import IletimModOynatici from '@/components/oynatici/IletimModOynatici.tsx';
 import KapasiteOynatici from '@/components/oynatici/KapasiteOynatici.tsx';
 import UcluOynatici from '@/components/oynatici/UcluOynatici.tsx';
+import KuyrukOynatici from '@/components/oynatici/KuyrukOynatici.tsx';
 import OncelikOynatici from '@/components/oynatici/OncelikOynatici.tsx';
 import RrOynatici from '@/components/oynatici/RrOynatici.tsx';
 import SjfOynatici from '@/components/oynatici/SjfOynatici.tsx';
@@ -370,6 +371,8 @@ const extras = {
         <RrOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'oncelik' ? (
         <OncelikOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'kuyruk' ? (
+        <KuyrukOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

@@ -573,6 +573,14 @@ export interface OncelikTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Çok düzeyli kuyruk: uzun bir toplu iş ve üç kısa iş iki kuyrukta çalışır.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface KuyrukTopic extends BaseTopic {
+  readonly kind: 'kuyruk';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -641,6 +649,7 @@ export type NetworkTopic =
   | OlcutTopic
   | SjfTopic
   | RrTopic
-  | OncelikTopic;
+  | OncelikTopic
+  | KuyrukTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

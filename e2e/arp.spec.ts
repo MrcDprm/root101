@@ -5554,3 +5554,51 @@ test.describe('Öncelikli planlama', () => {
     await expect(page.locator('.aciklama p')).toContainText('Sıra A > C > A > B > D olur; B 6 ms bekler, ortalama bekleme 3,25 ms. Çalışan iş 1 kez kesildi. B 6 ms anında en yüksek önceliğe ulaştı.');
   });
 });
+
+test.describe('Çok düzeyli kuyruk', () => {
+  test('beş adım: sabit kuyruk, açlık, geri besleme, yükseltme; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'cok-duzeyli-kuyruk');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kuyruk-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('Bitti: 19 ms, işlemci %79 dolu, 4 bağlam değişimi.');
+      if (i > 1) await expect(scene).toContainText('Bitti: 15 ms, işlemci %100 dolu, 4 bağlam değişimi.');
+    }
+    await openTab(page, 'Kuyruk yapıları');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Kuyruk yapıları' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(2).locator('td')).toHaveText(["U 3 ms bekler, K'lar ortalama 0,33", "U 3 ms bekler, K'lar ortalama 3"]);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kuyruk"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hazır kuyrukları');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="cpu"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İşlemci');
+    await noViolations(page);
+  });
+
+  test('deney: kısa işler art arda gelince yükseltme toplu işi aç bırakmaz', async ({ page }) => {
+    await openTopic(page, 'cok-duzeyli-kuyruk');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="tablo"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Kısa işler' }).getByRole('radio', { name: 'art arda', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText("Sonuç: U 9 ms bekler, K'lar ortalama 0.");
+    await page.getByRole('radiogroup', { name: 'Kuyruk yapısı' }).getByRole('radio', { name: 'yükseltmeli', exact: true }).click();
+    await expect(card).toContainText("Sonuç: U 3 ms bekler, K'lar ortalama 3.");
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText("Sıra U > K1 > U > K2 > K3 olur; U 3 ms, K'lar ortalama 3 ms bekler. U 3 ms anında alt kuyruğa indi. U 4 ms anında yeniden üst kuyruğa çıktı.");
+  });
+});
