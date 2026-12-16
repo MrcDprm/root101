@@ -1,0 +1,84 @@
+---
+baslik: Monitor and condition variable
+terim: Monitor
+karsilik: Monitör
+tanim: A monitor packs shared data and the code that touches it together with a lock; only one thread runs inside at a time. A condition variable is the way to wait until a condition becomes true. A thread that calls wait releases the lock and sleeps in the wait list of the condition; these two actions form one indivisible step. signal wakes one waiting thread and broadcast wakes all of them. A woken thread cannot return from wait before it gets the lock back. In Java synchronized with wait and notify, and in POSIX pthread_cond_wait and pthread_cond_signal build this structure.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: A consumer checks whether the queue is empty with if and calls wait if it is. The producer added a job and called signal, and this consumer woke up. But before it got the lock back, another consumer took the lock and the job. What does the woken consumer do and how is the code fixed?
+  adimlar:
+    - signal wakes the consumer but does not run it at once; the consumer joins the line to get the lock back.
+    - Meanwhile another consumer that gets the lock first takes the job and the queue is empty again.
+    - Code written with if does not check the condition again after waking and goes straight to taking the job.
+  cevap: The woken consumer tries to take a job from the empty queue and the program fails. The fix is to write while instead of if; the woken thread checks the condition again and sleeps again if the queue is empty. In the experiment you can switch between if and while and let the third consumer cut in yourself.
+sorular:
+  - soru: What does a thread that calls wait do with the lock?
+    secenekler:
+      - It keeps holding the lock and sleeps
+      - It releases the lock, spins for a while and then sleeps
+      - It releases the lock and sleeps on the condition; these two actions are one indivisible step
+      - It deletes the lock
+    dogru: 2
+    aciklama: If it slept while holding the lock, the producer could never get in. If there were a gap between releasing and sleeping, a signal arriving in that gap would be lost.
+  - soru: Why is the condition checked with while and not with if?
+    secenekler:
+      - while runs faster
+      - The condition may be broken again before the woken thread gets the lock back
+      - wait cannot be called inside an if
+      - The compiler does not accept if
+    dogru: 1
+    aciklama: A woken thread does not run at once. Someone else may take the lock and change the condition in between; spurious wakeups also happen.
+  - soru: What is the difference between signal and broadcast?
+    secenekler:
+      - signal wakes one waiting thread, broadcast wakes all of them
+      - signal releases the lock, broadcast does not
+      - broadcast only works over the network
+      - Both wake only the first waiting thread
+    dogru: 0
+    aciklama: broadcast is safe but may cause needless wakeups; the woken threads check the condition with while and go back to sleep.
+  - soru: What happens if signal is called while nobody is waiting?
+    secenekler:
+      - As with a semaphore the counter goes up and the next wait passes without waiting
+      - The producer goes to sleep
+      - The program fails
+      - Nothing happens; the notification is lost
+    dogru: 3
+    aciklama: A condition variable has no counter. That is why the state is kept in shared data such as the number of jobs in the queue and checked before wait.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '6.7'
+    baslik: Monitors
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '30'
+    baslik: Condition Variables
+cihazlar:
+  tuketici:
+    ad: Consumer code
+    rol: Takes the lock, checks the condition, sleeps with wait if the queue is empty, then takes the job and releases the lock. The numbered circles on the left show the line each consumer is on; filled means running, hollow means in the lock queue, dashed means asleep on the condition.
+  uretici:
+    ad: Producer code
+    rol: Takes the lock, adds a job to the queue, notifies the waiting threads with signal or broadcast and releases the lock.
+  monitor:
+    ad: Monitor
+    rol: Who holds the lock, how many jobs are in the queue, who sleeps on the condition and the order of the threads waiting for the lock.
+  gunluk:
+    ad: Event log
+    rol: The last four events and a status line at the bottom. A red line is a consumer that tries to take from the empty queue without checking the condition.
+adimlar:
+  kurulum:
+    baslik: Empty queue, two consumers
+    metin: Two consumers will take jobs from a job queue but the queue is empty. The producer will add one job and notify the waiting threads. The code uses one lock and one condition variable.
+  bekle:
+    baslik: wait and signal
+    metin: The two consumers take the lock in turn, find the queue empty and release the lock and sleep with wait. The producer adds a job and wakes one of them with signal. The woken T1 gets the lock back, checks the condition again and takes the job.
+  if:
+    baslik: Checking with if
+    metin: This time a third consumer arrives while the producer holds the lock and stands ahead in the lock queue. T3 takes the job. The woken T1 checks with if, so it does not look at the condition again and tries to take a job from the empty queue.
+  while:
+    baslik: Checking with while
+    metin: In the same order the condition is checked with while. The woken T1 checks the condition again, finds the queue empty and sleeps again. The result is correct; 1 wakeup was wasted.
+  broadcast:
+    baslik: broadcast
+    metin: This time the producer wakes both consumers with broadcast. T3 takes the job again; both woken consumers check the condition again and sleep. The result is correct but 2 wakeups are wasted.
+---

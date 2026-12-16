@@ -5067,3 +5067,60 @@ test.describe('Semafor', () => {
     await expect(page.locator('.sahne')).toContainText('Hepsi bitti ama S 2 kaldı; bir bağlantı kayboldu.');
   });
 });
+
+test.describe('Monitör', () => {
+  test('beş adım: wait ve signal, if ile hata, while, broadcast; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(70_000);
+    await openTopic(page, 'monitor');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(7300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/monitor-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Kuyruk boş; iki tüketici iş bekliyor.');
+      if (i === 1) await expect(scene).toContainText('Bitti: işi İP1 aldı.');
+      if (i === 2) await expect(scene).toContainText('Hata: İP1 boş kuyruktan iş almaya çalıştı.');
+      if (i === 3) {
+        await expect(scene).toContainText('Bitti: işi İP3 aldı; boşa uyanış 1.');
+        await expect(scene).toContainText('Koşulda uyuyan: İP2, İP1');
+      }
+      if (i === 4) await expect(scene).toContainText('Bitti: işi İP3 aldı; boşa uyanış 2.');
+    }
+    await openTab(page, 'Denetim ve haber');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Denetim ve haber' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0).locator('td')).toHaveText(['İP1 aldı', 'İP2 boş kuyrukta hata']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['İP1 boş kuyrukta hata', 'İP1 boş kuyrukta hata']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['İP1 aldı', 'İP1 aldı, boşa uyanış 1']);
+    await expect(rows.nth(3).locator('td')).toHaveText(['İP3 aldı, boşa uyanış 1', 'İP3 aldı, boşa uyanış 2']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="monitor"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Monitör');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="tuketici"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Tüketici kodu');
+    await noViolations(page);
+  });
+
+  test('deney: if ile broadcast ikinci tüketiciyi boş kuyruğa düşürür', async ({ page }) => {
+    await openTopic(page, 'monitor');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="monitor"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Koşul denetimi' }).getByRole('radio', { name: 'if', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: İP1 aldı.');
+    await page.getByRole('radiogroup', { name: 'Üretici haber verir' }).getByRole('radio', { name: 'broadcast', exact: true }).click();
+    await expect(card).toContainText('Sonuç: İP2 boş kuyrukta hata.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(page.locator('.aciklama p')).toContainText('broadcast iki tüketiciyi de uyandırır');
+    await expect(page.locator('.sahne')).toContainText('Hata: İP2 boş kuyruktan iş almaya çalıştı.');
+  });
+});

@@ -501,6 +501,14 @@ export interface SemaforTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Monitör: iki tüketici boş kuyrukta koşul değişkeniyle bekler; if ya da while, signal ya da broadcast seçilir.
+// Sahne ve deney src/lib/monitor.ts'teki benzetimden gelir.
+export interface MonitorTopic extends BaseTopic {
+  readonly kind: 'monitor';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -560,6 +568,7 @@ export type NetworkTopic =
   | SinyallerTopic
   | YarisTopic
   | MutexTopic
-  | SemaforTopic;
+  | SemaforTopic
+  | MonitorTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
