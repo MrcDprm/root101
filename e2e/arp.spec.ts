@@ -5504,3 +5504,53 @@ test.describe('Round robin', () => {
     await expect(page.locator('.aciklama p')).toContainText('Hepsi 17 ms sonra biter; 3 bağlam değişimi oldu. Ortalama yanıt 7 ms, dönüş 10,5 ms; işlemci %82 dolu. Dilim en uzun işten de uzun olduğu için hiçbir iş kesilmedi; round robin FCFS gibi çalıştı.');
   });
 });
+
+test.describe('Öncelikli planlama', () => {
+  test('beş adım: kesmeyen ve kesen öncelik, yaşlanma; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'oncelikli-planlama');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/oncelik-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('Bitti: 11 ms, işlemci %100 dolu, 3 bağlam değişimi.');
+      if (i === 2) await expect(scene).toContainText('Bitti: 11 ms, işlemci %100 dolu, 4 bağlam değişimi.');
+      if (i === 3) await expect(scene).toContainText('3,25');
+      if (i === 4) await expect(scene).toContainText('Bitti: 11 ms, işlemci %100 dolu, 3 bağlam değişimi.');
+    }
+    await openTab(page, 'Kesme ve yaşlanma');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Kesme ve yaşlanma' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1).locator('td')).toHaveText(['B 9 ms bekler, ortalama 3,75', 'B 6 ms bekler, ortalama 3,25']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kuyruk"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hazır kuyruğu');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="tablo"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Ölçüt tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: kesen sürümde yaşlanma düşük öncelikli işi öne geçirir', async ({ page }) => {
+    await openTopic(page, 'oncelikli-planlama');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="cpu"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Yaşlanma' }).getByRole('radio', { name: 'her 2 ms', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: B 6 ms bekler, ortalama 3.');
+    await page.getByRole('radiogroup', { name: 'Kesme' }).getByRole('radio', { name: 'keser', exact: true }).click();
+    await expect(card).toContainText('Sonuç: B 6 ms bekler, ortalama 3,25.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText('Sıra A > C > A > B > D olur; B 6 ms bekler, ortalama bekleme 3,25 ms. Çalışan iş 1 kez kesildi. B 6 ms anında en yüksek önceliğe ulaştı.');
+  });
+});

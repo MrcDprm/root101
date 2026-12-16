@@ -565,6 +565,14 @@ export interface RrTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Öncelikli planlama: dört işin öncelikleri farklı; kesme ve yaşlanma değişir.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface OncelikTopic extends BaseTopic {
+  readonly kind: 'oncelik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -632,6 +640,7 @@ export type NetworkTopic =
   | BankaciTopic
   | OlcutTopic
   | SjfTopic
-  | RrTopic;
+  | RrTopic
+  | OncelikTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

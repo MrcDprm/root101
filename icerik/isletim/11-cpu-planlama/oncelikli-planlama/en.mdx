@@ -1,0 +1,81 @@
+---
+baslik: Priority scheduling
+terim: Priority scheduling
+karsilik: Öncelikli planlama
+tanim: In priority scheduling every job has a priority number and when the CPU is free the job with the highest priority is picked; here a smaller number is a higher priority. Jobs with equal priority run in arrival order. In the preemptive form the running job is preempted when a higher priority job arrives. SJF is also priority scheduling, where the priority is the predicted next burst. The biggest problem is starvation; while higher priority jobs keep arriving a low priority job may never run. The fix is aging, which raises the priority of a job the longer it waits. On Linux the nice value runs from -20 to 19, and a smaller value again means a higher priority.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Four jobs arrive at 0 ms with no preemption. P1 runs 4 ms with priority 2, P2 2 ms with priority 1, P3 3 ms with priority 3 and P4 1 ms with priority 2. A smaller number is a higher priority and ties go to the job in front of the queue. What are the order and the average waiting time?
+  adimlar:
+    - The highest priority is 1, so P2 runs first, from 0 to 2.
+    - Then P1 and P4 at priority 2 remain. On the tie P1, in front of the queue, runs from 2 to 6 and P4 from 6 to 7. Last, P3 runs from 7 to 10.
+    - The waits are P1 2, P2 0, P3 7 and P4 6 ms. The total is 15 ms and the average 3.75 ms.
+  cevap: The order is P2 P1 P4 P3 and average waiting is 3.75 ms. P4 waits 6 ms although it is only a 1 ms job, because the scheduler looks at priority, not length.
+sorular:
+  - soru: What is starvation in priority scheduling?
+    secenekler:
+      - A high priority job being preempted
+      - The queue staying empty
+      - The CPU sitting idle
+      - A low priority job waiting without ever running
+    dogru: 3
+    aciklama: While higher priority jobs keep arriving, a low priority job never gets its turn. It waits until the load drops.
+  - soru: Which is the common fix for starvation?
+    secenekler:
+      - Making all priorities equal
+      - Aging, which raises a waiting job's priority over time
+      - Killing low priority jobs
+      - Turning preemption off
+    dogru: 1
+    aciklama: A waiting job rises over time and in the end reaches the top priority. So every job runs some day.
+  - soru: In what sense is SJF a priority scheduling method?
+    secenekler:
+      - Its priority is the predicted next burst
+      - Its priority is the arrival order
+      - Its priority is a number the user picks
+      - Its priority is the number of jobs in the queue
+    dogru: 0
+    aciklama: A short burst means a high priority. That is also why long jobs can starve under SJF.
+  - soru: In preemptive priority scheduling, when does a new job preempt the running one?
+    secenekler:
+      - Always
+      - When its burst is shorter
+      - When its priority is higher than the running job's
+      - When the slice runs out
+    dogru: 2
+    aciklama: A job with equal or lower priority waits in the queue. Only a higher priority preempts the running job.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '5.3.4'
+    baslik: Priority Scheduling
+cihazlar:
+  kuyruk:
+    ad: Ready queue
+    rol: Jobs waiting for the CPU; each shows its current priority after a p. The scheduler picks the smallest number.
+  cpu:
+    ad: CPU
+    rol: The job running now, its priority and its remaining time. In the preemptive form the running job goes back to the queue when a higher priority job arrives.
+  cizelge:
+    ad: Timeline
+    rol: One row per job. A filled cell is running, a dashed grey cell is waiting and a triangle is the arrival. B's long grey strip shows starvation.
+  tablo:
+    ad: Criteria table
+    rol: Each job's arrival, burst, current priority, finish, waiting and response. With aging the priority column changes.
+adimlar:
+  kurulum:
+    baslik: Four jobs, four priorities
+    metin: A runs 3 ms, B 2 ms, C 3 ms and D 3 ms. Their priorities are A 1, B 3, C 0 and D 0; a smaller number is a higher priority. A and B arrive at 0 ms, C at 1 ms and D at 4 ms.
+  kesmez:
+    baslik: Non-preemptive priority
+    metin: A runs until it ends, then C and D run. The order is A > C > D > B; low priority B waits 9 ms.
+  kesen:
+    baslik: Preemptive priority
+    metin: When C arrives A is preempted. The order is A > C > D > A > B; C and D never wait, but B still waits 9 ms and A 6 ms. If higher priority jobs kept coming B would never run; this is called starvation.
+  yaslanma:
+    baslik: Aging
+    metin: A job gets one step higher for every 2 ms it waits in the queue. B reaches priority 0 at 6 ms and runs before D. The order is A > C > A > B > D and B's wait drops to 6 ms.
+  kesmez-yaslanma:
+    baslik: Aging without preemption
+    metin: Without preemption aging still moves B ahead of D. The order is A > C > B > D; B waits 6 ms and average waiting drops to 3 ms.
+---
