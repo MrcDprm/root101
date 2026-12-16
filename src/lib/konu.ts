@@ -517,6 +517,14 @@ export interface UreticiTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Yemek yiyen filozoflar: beş filozof beş çatalı paylaşır; çatal alma yöntemi ve acıkma zamanı seçilir.
+// Sahne ve deney src/lib/filozof.ts'teki benzetimden gelir.
+export interface FilozofTopic extends BaseTopic {
+  readonly kind: 'filozof';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -578,6 +586,7 @@ export type NetworkTopic =
   | MutexTopic
   | SemaforTopic
   | MonitorTopic
-  | UreticiTopic;
+  | UreticiTopic
+  | FilozofTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -5181,3 +5181,59 @@ test.describe('Üretici tüketici', () => {
     await expect(page.locator('.sahne')).toContainText('Kilitlenme: ikisi de sonsuza kadar birbirini bekliyor.');
   });
 });
+
+test.describe('Yemek yiyen filozoflar', () => {
+  test('altı adım: saf çözüm kilitlenir, zamanlama, sıra, garson, iki çatal; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'yemek-yiyen-filozoflar');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(7300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/filozof-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Beş filozof acıkacak; her biri bir kez yiyecek.');
+      if (i === 1) await expect(scene).toContainText('Kilitlenme: herkes bir çatal tutup ötekini bekliyor.');
+      if (i === 2) await expect(scene).toContainText('Beşi de 10 adımda yedi; en uzun bekleme 3 adım.');
+      if (i === 3) await expect(scene).toContainText('Beşi de 17 adımda yedi; en uzun bekleme 13 adım.');
+      if (i === 4) {
+        await expect(scene).toContainText('Beşi de 16 adımda yedi; en uzun bekleme 12 adım.');
+        await expect(scene).toContainText('Masada 0 / 4 kişi');
+      }
+      if (i === 5) await expect(scene).toContainText('Beşi de 9 adımda yedi; en uzun bekleme 6 adım.');
+    }
+    await openTab(page, 'Yöntem ve zamanlama');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yöntem ve zamanlama' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0).locator('td')).toHaveText(['2. adımda kilitlenme', '10 adım, en uzun bekleme 3']);
+    await expect(rows.nth(3).locator('td')).toHaveText(['9 adım, en uzun bekleme 6', '9 adım, en uzun bekleme 3']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="masa"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Masa');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="kural"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kural');
+    await noViolations(page);
+  });
+
+  test('deney: kademeli acıkmada çatal sırası da kilitlenmeden biter', async ({ page }) => {
+    await openTopic(page, 'yemek-yiyen-filozoflar');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="masa"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Çatal alma' }).getByRole('radio', { name: 'küçük numara önce', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: 17 adım, en uzun bekleme 13.');
+    await page.getByRole('radiogroup', { name: 'Acıkma' }).getByRole('radio', { name: 'kademeli', exact: true }).click();
+    await expect(card).toContainText('Sonuç: 11 adım, en uzun bekleme 4.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(7300);
+    await expect(page.locator('.aciklama p')).toContainText('F5 sol çatalını değil 1 numaralı çatalı ister');
+    await expect(page.locator('.sahne')).toContainText('Beşi de 11 adımda yedi; en uzun bekleme 4 adım.');
+  });
+});

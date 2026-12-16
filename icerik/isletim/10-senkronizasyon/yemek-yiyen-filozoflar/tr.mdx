@@ -1,0 +1,84 @@
+---
+baslik: Yemek yiyen filozoflar
+terim: Yemek yiyen filozoflar
+karsilik: Dining philosophers
+tanim: Yemek yiyen filozoflar, Dijkstra'nın kaynak paylaşımını anlatmak için kurduğu problemdir. Beş filozof yuvarlak bir masada oturur, aralarında beş çatal vardır ve yemek için iki yandaki iki çatal da gerekir. Çatallar kilitleri, filozoflar iş parçacıklarını temsil eder. Herkes önce sol çatalını alırsa beşi aynı anda acıktığında kimse ilerleyemez. Bu, iki kilidi farklı sırada alan iki iş parçacığının gerçek programlarda yaşadığı kilitlenmenin aynısıdır.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: İki iş parçacığı iki hesabı kilitleyerek para aktarıyor. İP1 A'dan B'ye aktarırken önce A'nın, sonra B'nin kilidini alıyor. İP2 B'den A'ya aktarırken önce B'nin, sonra A'nın kilidini alıyor. Ne olabilir ve filozoflardaki hangi çözüm burada işe yarar?
+  adimlar:
+    - İP1 A'yı, İP2 B'yi aynı anda kilitlerse İP1 B'yi, İP2 A'yı bekler.
+    - Bu iki filozofun ve iki çatalın masasıdır; herkes bir çatal tutup ötekini bekler.
+    - Hesaplara numara verilip kilitler her zaman küçük numaradan büyüğe doğru alınırsa iki iş parçacığı da önce A'yı ister.
+  cevap: İki iş parçacığı birbirini sonsuza kadar bekleyebilir, yani kilitlenme olur. Çatal sırası çözümü burada işe yarar; kilitler her zaman aynı sırada, örneğin hesap numarasına göre alınır. Deneyde aynı anda acıkan filozoflarla yöntemleri kendin karşılaştırabilirsin.
+sorular:
+  - soru: Saf çözüm neden kilitlenir?
+    secenekler:
+      - Herkes bir çatal tutup komşusunun tuttuğu çatalı bekler ve döngüsel bekleme oluşur
+      - Çatal sayısı filozof sayısından azdır
+      - Filozoflar çok uzun yer
+      - Çatallar bölünmez değildir
+    dogru: 0
+    aciklama: Beş çatal beş kişiye yeter ama herkes bir tane tuttuğunda kimse ikincisini alamaz. Bekleme bir döngü kurar.
+  - soru: Çatalları numaralayıp herkesin önce küçük numaralıyı alması neyi kırar?
+    secenekler:
+      - Karşılıklı dışlamayı
+      - Yemek süresini
+      - Döngüsel beklemeyi
+      - Çatal sayısını
+    dogru: 2
+    aciklama: Herkes kaynakları aynı sırada isterse en büyük numaralı kaynağı tutan kimseyi beklemez ve döngü kapanamaz.
+  - soru: Garson çözümünde masaya aynı anda en çok kaç filozof oturur?
+    secenekler:
+      - 5, hepsi
+      - Yalnız 1
+      - 2, yiyebilecek en fazla kişi
+      - 4, yani filozof sayısının bir eksiği
+    dogru: 3
+    aciklama: Dört kişiye beş çatal düşer; en az biri iki çatalı da alabilir. Garson değeri 4 olan bir semafordur.
+  - soru: Saf çözüm bir testte hiç kilitlenmediyse ne söylenebilir?
+    secenekler:
+      - Kod doğrudur
+      - Kilitlenme zamanlamaya bağlıdır; test geçse de canlıda olabilir
+      - Filozof sayısı yanlıştır
+      - İşletim sistemi kilitlenmeyi önlemiştir
+    dogru: 1
+    aciklama: Kilitlenme yalnız belli bir sıralamada olur. Bu yüzden kilit sırası gibi kurallar kodda baştan uygulanır.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '7.1.3'
+    baslik: The Dining-Philosophers Problem
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '31.6'
+    baslik: The Dining Philosophers
+cihazlar:
+  masa:
+    ad: Masa
+    rol: Beş filozof ve aralarındaki numaralı beş çatal. Tutulan çatal tutan filozofa doğru kayar ve onun rengini alır. Kesik çerçeveli filozof aç, dolu filozof yiyor demektir; kırmızı çerçeve kilitlenmedir.
+  kural:
+    ad: Kural
+    rol: Seçilen yöntemde her filozofun izlediği adımlar ve çizelgedeki renklerin anlamı. Garson yönteminde masada oturan kişi sayısı da burada görünür.
+  cizelge:
+    ad: Adım çizelgesi
+    rol: Her satır bir filozof, her sütun bir adımdır. Çerçeveli beyaz hücre çatal almayı, kesik bej hücre beklemeyi, dolu hücre yemeyi gösterir.
+adimlar:
+  kurulum:
+    baslik: Beş filozof, beş çatal
+    metin: Beş filozof yuvarlak bir masada oturur, aralarında beş çatal vardır. Yemek için iki yandaki iki çatal da gerekir. Bu ilk yöntemde herkes önce sol, sonra sağ çatalını alır.
+  saf:
+    baslik: Saf çözüm kilitlenir
+    metin: Beşi aynı anda acıkır ve ilk adımda herkes sol çatalını alır. Sonra herkes sağdakinin elindeki çatalı bekler ve 2. adımda kimse ilerleyemez. Herkes bir kaynak tutup ötekini bekler; bu bir kilitlenmedir.
+  kademeli:
+    baslik: Zamanlama değişince
+    metin: Aynı kod filozoflar farklı zamanlarda acıkınca kilitlenmez ve beşi 10 adımda yer. Kilitlenme zamanlamaya bağlıdır; testte görünmeyip canlıda ortaya çıkabilir.
+  sira:
+    baslik: Çatal sırası
+    metin: Herkes önce küçük numaralı çatalını alır. F5 sol çatalı yerine 1 numaralı çatalı ister ve döngü kırılır. Beşi 17 adımda yer ama sırayla yedikleri için F5 13 adım bekler.
+  garson:
+    baslik: Garson
+    metin: Garson masaya en çok 4 kişi oturtur. F5 yer bekler, öteki dördünden en az biri iki çatalı da alır. Kilitlenme olmaz ve beşi 16 adımda yer.
+  ikisi:
+    baslik: İki çatal birden
+    metin: Filozof iki çatal da boşsa ikisini birden alır. Kimse tek çatal tutarak beklemediği için aynı anda 2 filozof yiyebilir ve beşi 9 adımda biter.
+---
