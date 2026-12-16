@@ -1,0 +1,85 @@
+---
+baslik: Yarış durumu ve kritik bölge
+terim: Yarış durumu
+karsilik: Race condition
+tanim: Birden çok iş parçacığı aynı veriye dokunduğunda sonucun komutların hangi sırayla çalıştığına bağlı olmasına yarış durumu denir. Paylaşılan veriye dokunan kod parçası kritik bölgedir. Kritik bölge sorununun çözümü üç koşulu sağlamalıdır; karşılıklı dışlama, yani içeride aynı anda en fazla bir iş parçacığı olması, ilerleme, yani içerisi boşken bekleyenlerden birinin girebilmesi ve sınırlı bekleme, yani hiçbir iş parçacığının sonsuza kadar beklememesi.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: Sayaç 41. Birinci iş parçacığı LOAD ve ADD komutlarını çalıştırdıktan sonra işlemciyi bırakıyor. İkinci üç komutunun hepsini çalıştırıyor, sonra birinci STORE ile bitiriyor. Sayacın son değeri kaç olur?
+  adimlar:
+    - Birinci LOAD ile 41 okur, ADD ile yazmacını 42 yapar. Bellekteki sayaç henüz değişmedi, 41'dir.
+    - İkinci 41 okur, 42'ye artırır ve belleğe 42 yazar.
+    - Birinci kaldığı yerden sürer ve yazmacındaki 42'yi belleğe yazar.
+    - İki artış yapıldığı halde sayaç yalnız bir arttı; ikincinin yazdığı değerin üstüne aynı değer yazıldı.
+  cevap: Sayaç 42 olur, bir artış kaybolur. Geçiş LOAD'dan sonra da olsa ADD'den sonra da olsa sonuç aynıdır, çünkü iki iş parçacığı aynı eski değeri okumuştur. Deneyde sıralamayı ve kritik bölge korumasını kendin değiştirebilirsin.
+sorular:
+  - soru: İki iş parçacığı korumasız olarak aynı sayacı biner kez artırıyor. Sayaç 0'dan başladıysa sonuç ne olur?
+    secenekler:
+      - Her zaman 2000
+      - 2000'den fazla
+      - Her zaman 1000
+      - 2000 ya da daha az
+    dogru: 3
+    aciklama: Her kayıp artış sonucu bir azaltır. Komutların sırasına göre sonuç 2000 de olabilir, çok daha küçük bir sayı da.
+  - soru: Tek çekirdekli bir işlemcide yarış durumu olabilir mi?
+    secenekler:
+      - Hayır, aynı anda yalnız bir komut çalışır
+      - Hayır, yarış yalnız çok çekirdekte olur
+      - Evet, kesme ve bağlam değiştirme komutların arasına girebilir
+      - Yalnız süreçler arasında olur, iş parçacıkları arasında olmaz
+    dogru: 2
+    aciklama: Zaman dilimi LOAD ile STORE arasında biterse öteki iş parçacığı aynı eski değeri okur. Çok çekirdekte kesme bile gerekmez.
+  - soru: Kritik bölge çözümünde karşılıklı dışlama ne demektir?
+    secenekler:
+      - Kritik bölgede aynı anda en fazla bir iş parçacığı bulunur
+      - Her iş parçacığı kritik bölgeye sırayla ve eşit sayıda girer
+      - Kritik bölgedeki kod kesmelerle bölünemez
+      - Bekleyen iş parçacığı sonsuza kadar beklemez
+    dogru: 0
+    aciklama: Karşılıklı dışlama içerideki iş parçacığı sayısını bire sınırlar. Sonsuza kadar beklememek sınırlı bekleme koşuludur.
+  - soru: x86'da sayacı tek bir inc komutuyla artırmak çok çekirdekte yarışı önler mi?
+    secenekler:
+      - Evet, tek komut her zaman bölünmezdir
+      - Hayır, lock öneki olmadan okuma ile yazma arasına öteki çekirdek girebilir
+      - Evet, ama yalnız iki çekirdekte
+      - Hayır, çünkü inc komutu belleğe yazamaz
+    dogru: 1
+    aciklama: inc bellekteki değeri okur, artırır ve geri yazar. lock öneki bu üç işi öteki çekirdeklere karşı bölünmez yapar.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '6.1 ve 6.2'
+    baslik: Background; The Critical-Section Problem
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '26'
+    baslik: 'Concurrency: An Introduction'
+cihazlar:
+  ip1:
+    ad: Birinci iş parçacığı
+    rol: Sayacı bir artıran iş parçacığı. sayac++ satırı LOAD, ADD ve STORE komutlarına dönüşür; ok sıradaki komutu, R satırı yazmacın değerini gösterir.
+  ip2:
+    ad: İkinci iş parçacığı
+    rol: Aynı sayacı aynı kodla artıran ikinci iş parçacığı. Kendi yazmacı vardır ama sayaç ikisi için de aynı bellek hücresidir.
+  bellek:
+    ad: Paylaşılan sayaç
+    rol: İki iş parçacığının da okuyup yazdığı bellek hücresi. Kritik bölge korunuyorsa içeride hangi iş parçacığının olduğu da burada görünür.
+  cizelge:
+    ad: Adım çizelgesi
+    rol: Her sütun bir adımdır ve hangi iş parçacığının hangi komutu çalıştırdığını gösterir. İki çekirdekte aynı sütunda iki komut olabilir. Kesik çerçeveli gri hücre, kritik bölge dolu olduğu için beklenen adımdır.
+adimlar:
+  kurulum:
+    baslik: Bir satır, üç komut
+    metin: İki iş parçacığı aynı ziyaretçi sayacını birer kez artıracak. Sayaç 41, beklenen sonuç 43. sayac++ tek satırdır ama işlemci için üç komuttur; LOAD sayacı yazmaca yükler, ADD yazmacı bir artırır, STORE yazmacı sayaca geri yazar.
+  sirali:
+    baslik: Sırayla
+    metin: Tek çekirdekte önce birinci iş parçacığı üç komutunu bitirir ve 42 yazar. İkinci ondan sonra başlar, 42 okur ve 43 yazar. Sonuç doğrudur.
+  yaris:
+    baslik: LOAD'dan sonra geçiş
+    metin: Bu kez birincinin zaman dilimi LOAD'dan hemen sonra biter. İkinci de 41 okur ve 42 yazar. Birinci kaldığı yerden sürer, yazmacındaki eski 41'i artırır ve yine 42 yazar; bir artış kaybolur.
+  iki-cekirdek:
+    baslik: İki çekirdek
+    metin: İki çekirdekte iki iş parçacığı aynı anda çalışır. İkisi de 41 okur, ikisi de 42 yazar. Burada yarış için kesme bile gerekmez.
+  kritik:
+    baslik: Kritik bölge
+    metin: Üç komut kritik bölgeye alınır. Birinci içerideyken işlemciyi bırakınca ikinci girmek ister ama bekler. Birinci 42 yazıp çıkınca ikinci girer, 42 okur ve 43 yazar.
+---

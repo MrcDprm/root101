@@ -4899,3 +4899,59 @@ test.describe('Sinyaller', () => {
     await expect(page.locator('.sahne')).toContainText('sigaction, SIGTERM: kabul edildi');
   });
 });
+
+test.describe('Yarış durumu', () => {
+  test('beş adım: sırayla, LOAD sonrası geçiş, iki çekirdek, kritik bölge; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'yaris-durumu');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/yaris-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('İki iş parçacığı da sayac++ çalıştıracak.');
+      if (i === 1) await expect(scene).toContainText('Beklenen 43, sonuç 43: doğru.');
+      if (i === 2 || i === 3) await expect(scene).toContainText('Beklenen 43, sonuç 42: bir artış kayboldu.');
+      if (i === 4) {
+        await expect(scene).toContainText('Beklenen 43, sonuç 43: doğru.');
+        await expect(scene).toContainText('İçerisi boş');
+      }
+    }
+    await openTab(page, 'Sıralama ve koruma');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Sıralama ve koruma' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['43, doğru', '43, doğru']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['42, artış kayboldu', '43, doğru']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['42, artış kayboldu', '43, doğru']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="bellek"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Paylaşılan sayaç');
+    await page.locator('.panel.bilgi .kapat').click();
+    // İş parçacığı fareyle de seçilir.
+    await page.locator('.sahne [data-id="ip2"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İkinci iş parçacığı');
+    await noViolations(page);
+  });
+
+  test('deney: iki çekirdekte korumasız 42, korunuyorken 43 ve ikinci beş adım bekler', async ({ page }) => {
+    await openTopic(page, 'yaris-durumu');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="ip1"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Sıralama' }).getByRole('radio', { name: 'İki çekirdek', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: sayac = 42.');
+    await page.getByRole('radiogroup', { name: 'Kritik bölge' }).getByRole('radio', { name: 'Korunuyor', exact: true }).click();
+    await expect(card).toContainText('Sonuç: sayac = 43.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('5 adım boyunca girişte bekler');
+    await expect(page.locator('.sahne')).toContainText('Beklenen 43, sonuç 43: doğru.');
+  });
+});

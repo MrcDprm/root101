@@ -477,6 +477,14 @@ export interface SinyallerTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Yarış durumu: iki iş parçacığı aynı sayacı artırır; sıralama ve kritik bölge korumasıyla sonuç değişir.
+// Sahne ve deney src/lib/yaris.ts'teki benzetimden gelir.
+export interface YarisTopic extends BaseTopic {
+  readonly kind: 'yaris';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -533,6 +541,7 @@ export type NetworkTopic =
   | ForkExecTopic
   | ParcacikTopic
   | IpcTopic
-  | SinyallerTopic;
+  | SinyallerTopic
+  | YarisTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
