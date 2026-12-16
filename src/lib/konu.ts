@@ -549,6 +549,14 @@ export interface OlcutTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// FCFS ve SJF: dört iş geliş sırasıyla, en kısa iş önce ve en kısa kalan süre önce çalışır.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface SjfTopic extends BaseTopic {
+  readonly kind: 'sjf';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -614,6 +622,7 @@ export type NetworkTopic =
   | FilozofTopic
   | KilitTopic
   | BankaciTopic
-  | OlcutTopic;
+  | OlcutTopic
+  | SjfTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

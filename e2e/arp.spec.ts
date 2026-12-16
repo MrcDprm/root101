@@ -5403,3 +5403,53 @@ test.describe('Planlama ölçütleri', () => {
     await expect(page.locator('.sahne')).toContainText('Bitti: 16 ms, işlemci %81 dolu, 3 bağlam değişimi.');
   });
 });
+
+test.describe('FCFS ve SJF', () => {
+  test('beş adım: konvoy etkisi, SJF, geç gelen kısa işler, SRTF; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'fcfs-sjf');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sjf-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('8,25');
+      if (i === 2) await expect(scene).toContainText('2,75');
+      if (i === 3) await expect(scene).toContainText('5,5');
+      if (i === 4) await expect(scene).toContainText('Bitti: 15 ms, işlemci %100 dolu, 5 bağlam değişimi.');
+    }
+    await openTab(page, 'Yöntemler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yöntemler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(2).locator('td')).toHaveText(['bekleme 2,75, dönüş 6,5', 'bekleme 2,5, dönüş 6,25']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="tablo"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Ölçüt tablosu');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="cpu"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İşlemci');
+    await noViolations(page);
+  });
+
+  test('deney: geç gelen kısa işlerde SRTF iki kez keser', async ({ page }) => {
+    await openTopic(page, 'fcfs-sjf');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="kuyruk"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Geliş' }).getByRole('radio', { name: 'birer ms arayla', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Ortalamalar: bekleme 6,75, dönüş 10,5.');
+    await page.getByRole('radiogroup', { name: 'Yöntem' }).getByRole('radio', { name: 'SRTF', exact: true }).click();
+    await expect(card).toContainText('Ortalamalar: bekleme 2,5, dönüş 6,25.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText('Sıra A > B > C > D > B > A olur; ortalama bekleme 2,5 ms, dönüş 6,25 ms. Çalışan iş 2 kez kesildi; ortalama yanıt 0 ms.');
+  });
+});
