@@ -5602,3 +5602,53 @@ test.describe('Çok düzeyli kuyruk', () => {
     await expect(page.locator('.aciklama p')).toContainText("Sıra U > K1 > U > K2 > K3 olur; U 3 ms, K'lar ortalama 3 ms bekler. U 3 ms anında alt kuyruğa indi. U 4 ms anında yeniden üst kuyruğa çıktı.");
   });
 });
+
+test.describe('Linux CFS', () => {
+  test('beş adım: eşit ağırlık, nice 5, nice -5, sıfırdan başlayan iş; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'linux-cfs');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cfs-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('24 ms, gelişten beri paylar: A %42, B %42, C %33.');
+      if (i === 2) await expect(scene).toContainText('24 ms, gelişten beri paylar: A %54, B %17, C %58.');
+      if (i === 3) await expect(scene).toContainText('24 ms, gelişten beri paylar: A %21, B %67, C %25.');
+      if (i === 4) await expect(scene).toContainText('24 ms, gelişten beri paylar: A %33, B %33, C %67.');
+    }
+    await openTab(page, 'Paylar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Paylar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1).locator('td')).toHaveText(['A %54, B %17, C %58', 'A %42, B %13, C %92']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kuyruk"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kırmızı-siyah ağaç');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="tablo"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Pay tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: sıfırdan başlayan yeni iş, nice 5 olan işi neredeyse hiç çalıştırmaz', async ({ page }) => {
+    await openTopic(page, 'linux-cfs');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="cpu"]').press('Enter');
+    await page.getByRole('radiogroup', { name: "C'nin başlangıcı" }).getByRole('radio', { name: 'sıfır', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Paylar: A %33, B %33, C %67.');
+    await page.getByRole('radiogroup', { name: "B'nin nice değeri" }).getByRole('radio', { name: '5', exact: true }).click();
+    await expect(card).toContainText('Paylar: A %42, B %13, C %92.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText("24 ms sonunda, geldiklerinden beri aldıkları paylar A %42, B %13 ve C %92 olur. Son vruntime'lar A 10, B 9,17, C 11. C gelince 9 ms boyunca kesintisiz çalıştı.");
+  });
+});

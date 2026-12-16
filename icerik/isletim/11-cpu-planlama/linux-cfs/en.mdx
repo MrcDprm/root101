@@ -1,0 +1,84 @@
+---
+baslik: Linux CFS
+terim: Completely Fair Scheduler
+karsilik: Tamamen adil planlayıcı
+tanim: CFS was Linux's default scheduler from version 2.6.23 to 6.6; in 6.6 it was replaced by EEVDF, which builds on the same idea. Its goal is to give every runnable job a share of the CPU in proportion to its weight. Every job has a vruntime, a virtual run time, that grows as the job runs, in inverse proportion to its weight. The scheduler always picks the job with the smallest vruntime. Jobs are kept in a red-black tree ordered by vruntime, and the leftmost job is the next one. The weight comes from the nice value; nice runs from -20 to 19, the weight at 0 is 1024 and each step changes the share by about 10 percent. The slice is not fixed, it is the job's weighted part of the target latency. A newcomer starts close to the smallest vruntime at that moment, so that it does not keep the others away from the CPU.
+zorluk: zor
+sure: 15
+cozumluSoru:
+  soru: Two jobs are always ready to run. One has nice 0 and weight 1024, the other nice 1 and weight 820. With a target latency of 6 ms, what are their shares and slices? When the second job runs 1 ms, how much does its vruntime grow?
+  adimlar:
+    - The total weight is 1024 plus 820, that is 1844. The first job's share is 1024 over 1844, about 55.5 percent; the second's is about 44.5 percent.
+    - The slices are those parts of the target latency. The first job runs 6 times 0.555, about 3.33 ms; the second about 2.67 ms.
+    - vruntime grows by 1024 over the weight. For the second job that is 1024 over 820, about 1.25 ms.
+  cevap: The shares are about 55.5 and 44.5 percent and the slices about 3.33 and 2.67 ms. Each ms of the second job adds 1.25 ms to its vruntime, so it is picked less often. A single nice step changes the share by about 10 percent.
+sorular:
+  - soru: How does CFS pick the next job?
+    secenekler:
+      - It picks the one that came first
+      - It picks the one with the smallest vruntime
+      - It picks the one with the shortest burst
+      - It picks at random
+    dogru: 1
+    aciklama: vruntime is run time adjusted by the job's weight. The job that seems to have run least is picked, so the shares balance out.
+  - soru: What happens as a job's nice value grows?
+    secenekler:
+      - Its weight grows and it gets a larger share
+      - Its slice gets longer
+      - Nothing changes
+      - Its weight shrinks, its vruntime grows faster and it gets a smaller share
+    dogru: 3
+    aciklama: nice is how nice a job is to the others. A large nice is a low weight, and a low weight is a smaller share.
+  - soru: In what structure does CFS keep the runnable jobs?
+    secenekler:
+      - In a plain line
+      - In a separate queue per priority
+      - In a red-black tree ordered by vruntime
+      - In a hash table
+    dogru: 2
+    aciklama: Inserting into and removing from the tree grows with the logarithm of the number of jobs. The leftmost node is the smallest vruntime and is kept at hand.
+  - soru: Why does a newcomer start with min_vruntime rather than zero?
+    secenekler:
+      - Starting from zero it would keep the others away from the CPU for a long time
+      - Zero is not a valid vruntime
+      - New jobs always have a low priority
+      - The tree does not accept zero
+    dogru: 0
+    aciklama: A job starting from zero stays the smallest until it catches up with the others and runs without a break. min_vruntime prevents this unfair head start.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '5.7.1'
+    baslik: 'Example: Linux Scheduling'
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '9.7'
+    baslik: The Linux Completely Fair Scheduler
+cihazlar:
+  kuyruk:
+    ad: Red-black tree
+    rol: The runnable jobs in vruntime order. The first on the left is the leftmost node of the tree and runs next; each shows its vruntime after a v.
+  cpu:
+    ad: CPU
+    rol: The job running now, how much of its slice it has used and its vruntime. The slice is the job's weighted part of the target latency.
+  cizelge:
+    ad: Timeline
+    rol: One row per job. A filled cell is running, a dashed grey cell is waiting and a triangle is the arrival. How full each row is shows the shares.
+  tablo:
+    ad: Share table
+    rol: Each job's nice value, weight, vruntime, time run and the share it has had since it arrived.
+adimlar:
+  kurulum:
+    baslik: Two jobs, then a third
+    metin: A and B are always ready to run; both have nice 0 and weight 1024. C will arrive at 12 ms. The target latency is 6 ms and the slices are its weighted parts.
+  esit:
+    baslik: Equal weights
+    metin: A and B take turns with 3 ms slices; a job that used its slice now has a larger vruntime than the other. C starts with 6, the smallest vruntime at that moment, and the three jobs get 2 ms each. After 24 ms all three have a vruntime of 10.
+  nice:
+    baslik: nice 5
+    metin: With nice 5 B's weight drops to 335 and each of its ms adds 3.06 ms to its vruntime. A runs 13 ms and B only 4 ms; their shares are 54% and 17%.
+  eksi:
+    baslik: nice -5
+    metin: At nice -5 B's weight is 3121 and each of its ms adds 0.33 ms to its vruntime. B runs 16 ms and its share rises to 67%; A's share stays at 21%.
+  sifir:
+    baslik: A job starting from zero
+    metin: If C's vruntime starts from zero it is 6 ms behind the others. C runs 6 ms without a break, A and B cannot run at all meanwhile and C's share rises to 67%. That is why Linux starts a new job with min_vruntime.
+---

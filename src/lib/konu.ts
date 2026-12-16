@@ -581,6 +581,14 @@ export interface KuyrukTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Linux CFS: üç iş işlemciyi vruntime ve ağırlığa göre paylaşır.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface CfsTopic extends BaseTopic {
+  readonly kind: 'cfs';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -650,6 +658,7 @@ export type NetworkTopic =
   | SjfTopic
   | RrTopic
   | OncelikTopic
-  | KuyrukTopic;
+  | KuyrukTopic
+  | CfsTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

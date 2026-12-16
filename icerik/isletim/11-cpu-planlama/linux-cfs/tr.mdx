@@ -1,0 +1,84 @@
+---
+baslik: Linux CFS
+terim: Completely Fair Scheduler
+karsilik: Tamamen adil planlayıcı
+tanim: CFS, Linux'un 2.6.23 sürümünden 6.6 sürümüne kadar varsayılan planlayıcısıdır; 6.6'da yerini aynı fikri geliştiren EEVDF aldı. Amacı, çalışmaya hazır her işe ağırlığı oranında işlemci payı vermektir. Her işin bir vruntime'ı, yani sanal çalışma süresi vardır; iş çalıştıkça vruntime'ı ağırlığıyla ters orantılı artar. Planlayıcı hep vruntime'ı en küçük işi seçer. İşler vruntime'a göre sıralı bir kırmızı-siyah ağaçta tutulur, en soldaki iş sıradakidir. Ağırlık nice değerinden gelir; nice -20 ile 19 arasındadır, 0'da ağırlık 1024'tür ve her adım payı yaklaşık yüzde 10 değiştirir. Dilim sabit değildir, hedef gecikmenin işin ağırlık oranındaki kısmıdır. Yeni gelen iş, ötekileri işlemciden uzak tutmasın diye o anki en küçük vruntime'a yakın bir değerle başlar.
+zorluk: zor
+sure: 15
+cozumluSoru:
+  soru: İki iş hep çalışmaya hazır. Birinin nice değeri 0 ve ağırlığı 1024, ötekinin nice değeri 1 ve ağırlığı 820. Hedef gecikme 6 ms ise payları ve dilimleri nedir? İkinci iş 1 ms çalışınca vruntime'ı ne kadar artar?
+  adimlar:
+    - Toplam ağırlık 1024 artı 820, yani 1844'tür. Birinci işin payı 1024 bölü 1844, yaklaşık yüzde 55,5; ikincininki yaklaşık yüzde 44,5'tir.
+    - Dilimler hedef gecikmenin bu oranlarıdır. Birinci iş 6 çarpı 0,555, yaklaşık 3,33 ms; ikinci iş yaklaşık 2,67 ms çalışır.
+    - vruntime artışı 1024 bölü ağırlıktır. İkinci iş için 1024 bölü 820, yaklaşık 1,25 ms olur.
+  cevap: Paylar yaklaşık yüzde 55,5 ve yüzde 44,5, dilimler yaklaşık 3,33 ve 2,67 ms olur. İkinci işin her ms'si vruntime'ına 1,25 ms ekler, bu yüzden daha seyrek seçilir. Tek bir nice adımı payı yaklaşık yüzde 10 değiştirir.
+sorular:
+  - soru: CFS sıradaki işi nasıl seçer?
+    secenekler:
+      - En önce geleni seçer
+      - vruntime'ı en küçük olanı seçer
+      - En kısa çalışma süreliyi seçer
+      - Rastgele seçer
+    dogru: 1
+    aciklama: vruntime, işin ağırlığına göre düzeltilmiş çalışma süresidir. En az çalışmış görünen iş seçilir, böylece paylar dengelenir.
+  - soru: Bir işin nice değeri büyüdükçe ne olur?
+    secenekler:
+      - Ağırlığı büyür ve daha çok pay alır
+      - Dilimi uzar
+      - Hiçbir şey değişmez
+      - Ağırlığı küçülür, vruntime'ı daha hızlı artar ve daha az pay alır
+    dogru: 3
+    aciklama: nice, ötekilere karşı ne kadar nazik olunduğudur. Büyük nice düşük ağırlık, düşük ağırlık da daha küçük pay demektir.
+  - soru: CFS çalışmaya hazır işleri hangi yapıda tutar?
+    secenekler:
+      - Düz bir sırada
+      - Öncelik başına ayrı kuyruklarda
+      - vruntime'a göre sıralı kırmızı-siyah ağaçta
+      - Bir karma tablosunda
+    dogru: 2
+    aciklama: Ağaca ekleme ve çıkarma işlerin sayısının logaritmasıyla büyür. En soldaki düğüm en küçük vruntime'dır ve hazır tutulur.
+  - soru: Yeni gelen iş neden vruntime'ı sıfırdan değil min_vruntime ile başlar?
+    secenekler:
+      - Sıfırdan başlasaydı ötekileri uzun süre işlemciden uzak tutardı
+      - Sıfır geçersiz bir vruntime'dır
+      - Yeni işler hep düşük önceliklidir
+      - Ağaç sıfırı kabul etmez
+    dogru: 0
+    aciklama: Sıfırdan başlayan iş, ötekilerin vruntime'ına yetişene kadar hep en küçük olur ve kesintisiz çalışır. min_vruntime bu haksız avantajı önler.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '5.7.1'
+    baslik: 'Example: Linux Scheduling'
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '9.7'
+    baslik: The Linux Completely Fair Scheduler
+cihazlar:
+  kuyruk:
+    ad: Kırmızı-siyah ağaç
+    rol: Çalışmaya hazır işler vruntime sırasıyla. Soldaki ilk iş, ağacın en solundaki düğümdür ve sıradaki iş odur; yanında vruntime'ı v ile yazar.
+  cpu:
+    ad: İşlemci
+    rol: O an çalışan iş, diliminden ne kadar kullandığı ve vruntime'ı. Dilim, hedef gecikmenin işin ağırlık oranındaki kısmıdır.
+  cizelge:
+    ad: Zaman çizelgesi
+    rol: Her iş için bir satır. Dolu hücre çalışma, kesik gri hücre bekleme, üçgen geliş anıdır. Satırların doluluğu payları gösterir.
+  tablo:
+    ad: Pay tablosu
+    rol: Her işin nice değeri, ağırlığı, vruntime'ı, çalıştığı süre ve geldiğinden beri aldığı pay.
+adimlar:
+  kurulum:
+    baslik: İki iş, sonra üçüncüsü
+    metin: A ile B hep çalışmaya hazır; ikisinin de nice değeri 0, ağırlığı 1024. C 12 ms anında gelecek. Hedef gecikme 6 ms, dilimler bunun ağırlık oranındaki payıdır.
+  esit:
+    baslik: Eşit ağırlık
+    metin: A ile B 3'er ms'lik dilimlerle sırayla çalışır; dilimini bitiren işin vruntime'ı ötekini geçer. C, o anki en küçük vruntime olan 6 ile başlar ve üç iş 2'şer ms alır. 24 ms sonunda üçünün de vruntime'ı 10'dur.
+  nice:
+    baslik: nice 5
+    metin: B'nin nice değeri 5 olunca ağırlığı 335'e düşer ve B'nin her ms'si vruntime'ına 3,06 ms ekler. A 13 ms, B yalnız 4 ms çalışır; payları %54 ve %17 olur.
+  eksi:
+    baslik: nice -5
+    metin: nice -5'te B'nin ağırlığı 3121'dir ve her ms'si vruntime'ına 0,33 ms ekler. B 16 ms çalışır ve payı %67'ye çıkar; A'nın payı %21'de kalır.
+  sifir:
+    baslik: Sıfırdan başlayan iş
+    metin: C'nin vruntime'ı sıfırdan başlarsa ötekilerden 6 ms geride kalır. C 6 ms boyunca kesintisiz çalışır, A ile B o sırada hiç çalışamaz ve C'nin payı %67'ye çıkar. Linux yeni işi bu yüzden min_vruntime ile başlatır.
+---
