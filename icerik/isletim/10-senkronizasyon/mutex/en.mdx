@@ -1,0 +1,85 @@
+---
+baslik: Lock and mutex
+terim: Mutex
+karsilik: Mutex
+tanim: A lock is a variable that lets only one thread into a critical section at a time. The lock is taken with one indivisible hardware instruction; test-and-set reads the old value and writes 1 in its place, and on x86 xchg does this. If the lock is taken, the waiting thread can do one of two things; it can keep trying, which is called a spinlock, or it can sleep and give up the CPU. In this topic mutex means a sleeping lock such as the pthread mutex; Silberschatz also calls the spinning version a mutex lock. On Linux the pthread mutex is built on futex; when the lock is free the kernel is never entered, and when it is taken the thread sleeps with the futex system call.
+zorluk: orta
+sure: 10
+cozumluSoru:
+  soru: On a single-core system the time slice is 3 steps. T1 takes the lock and its time slice ends while it is in the critical section, so T2 runs next. If T2 waits with a spinlock, how many steps are wasted? What would happen with a mutex?
+  adimlar:
+    - Since T1 holds the lock, every attempt of T2 finds the lock at 1.
+    - On one core the lock cannot be released while T1 is not running.
+    - T2 spends its whole time slice, 3 steps, spinning. Only after its slice ends does T1 run and release the lock.
+    - With a mutex T2 finds the lock taken on its first try, goes to sleep and hands the CPU back to T1 at once.
+  cevap: With a spinlock 3 steps, the whole time slice, are wasted. With a mutex T2 sleeps at once, T1 wakes it while releasing the lock and there is no spinning at all. In the experiment you can change the kind of lock and the number of cores yourself.
+sorular:
+  - soru: Why does a flag that is read first and then set to 1 with a separate instruction fail as a lock?
+    secenekler:
+      - The flag lives in a register, not in memory
+      - Once the flag is 1 it can never become 0 again
+      - Both threads can read 0 and both can write 1
+      - The read instruction only runs in kernel mode
+    dogru: 2
+    aciklama: The other thread can come between the read and the write. The lock itself becomes a race condition.
+  - soru: What does the test-and-set instruction do?
+    secenekler:
+      - It returns the old value and writes 1 in its place; both are one indivisible action
+      - It puts the thread to sleep until the lock is free
+      - It sets the lock to 0 and wakes a sleeper
+      - It removes the value of the lock from the cache
+    dogru: 0
+    aciklama: If it returns 0 the lock was taken by this thread, if it returns 1 someone else holds it. No other core can come in between.
+  - soru: Why is a spinlock a bad choice on a single-core system?
+    secenekler:
+      - A spinlock only works between processes
+      - A single core has no test-and-set instruction
+      - A spinlock does not give mutual exclusion
+      - The waiter wastes its time slice while the holder is not running
+    dogru: 3
+    aciklama: The lock is only released when its holder runs. On one core the holder cannot run until the waiter stops spinning.
+  - soru: On several cores, which is usually faster for a very short critical section?
+    secenekler:
+      - A mutex, because it never spins
+      - A spinlock, because sleeping and waking need a context switch
+      - A plain flag, because it is one instruction
+      - There is no difference
+    dogru: 1
+    aciklama: If the lock will be free in a few steps, waiting on the other core is cheaper than sleeping and being scheduled again. This is why many mutexes spin briefly before they sleep.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '6.4 and 6.5'
+    baslik: Hardware Support for Synchronization; Mutex Locks
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '28'
+    baslik: Locks
+cihazlar:
+  ip1:
+    ad: First thread
+    rol: A thread that wants to take the lock and enter the critical section. The code lines show how the chosen lock is taken; the line run in the last step is highlighted.
+  ip2:
+    ad: Second thread
+    rol: A second thread that wants the same lock. If the lock is taken, it spins with a spinlock and sleeps with a mutex.
+  kilit:
+    ad: Lock
+    rol: A variable in memory; 0 means free and 1 means taken. It also shows who is in the critical section and, for a mutex, which thread is asleep.
+  cizelge:
+    ad: Step chart
+    rol: Each column is one step. Grey cells with a dashed frame are steps spent spinning, purple cells are steps of sleeping and waking.
+adimlar:
+  kurulum:
+    baslik: A lock at the door
+    metin: Two threads want to enter the same critical section. There is a lock at the door; 0 means free and 1 means taken. The work in the critical section takes 2 steps.
+  bayrak:
+    baslik: Plain flag
+    metin: The first attempt is a plain flag. Both cores read the flag as 0 in the same step, both write 1 and both go in. Since reading and writing are separate instructions, the lock itself is a race condition.
+  tas-iki:
+    baslik: Test-and-set
+    metin: Now the lock is taken with test-and-set; reading the old value and writing 1 is one indivisible instruction. The first thread takes the lock, the second spins for 4 steps and takes it right after the first releases it. Both finish in 8 steps.
+  tas-tek:
+    baslik: Spinning on one core
+    metin: The same spinlock on one core. The time slice of the first thread ends inside the critical section. The second spins for 3 steps for nothing, because the holder is not running at that time. Both finish in 11 steps.
+  mutex:
+    baslik: Mutex
+    metin: With a mutex the second thread goes to sleep when it finds the lock taken and gives up the CPU at once. The first wakes it while releasing the lock. There is no spinning and both finish in 10 steps.
+---

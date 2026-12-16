@@ -4955,3 +4955,59 @@ test.describe('Yarış durumu', () => {
     await expect(page.locator('.sahne')).toContainText('Beklenen 43, sonuç 43: doğru.');
   });
 });
+
+test.describe('Kilit ve mutex', () => {
+  test('beş adım: bayrak bozulur, dönen kilit, tek çekirdekte dönme, mutex; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await openTopic(page, 'mutex');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(6300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/mutex-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('İki iş parçacığı da kritik bölgeye girmek istiyor.');
+      if (i === 1) await expect(scene).toContainText('İkisi aynı anda kritik bölgeye girdi.');
+      if (i === 2) await expect(scene).toContainText('İkisi de 8 adımda bitti; 4 adım dönerek geçti.');
+      if (i === 3) await expect(scene).toContainText('İkisi de 11 adımda bitti; 3 adım dönerek geçti.');
+      if (i === 4) {
+        await expect(scene).toContainText('İkisi de 10 adımda bitti; 0 adım dönerek geçti.');
+        await expect(scene).toContainText('Uyuyan yok');
+      }
+    }
+    await openTab(page, 'Kilit ve çekirdek');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Kilit ve çekirdek' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('td')).toHaveText(['13 adım, 3 dönme', 'ikisi içeride']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['11 adım, 3 dönme', '8 adım, 4 dönme']);
+    await expect(rows.nth(2).locator('td')).toHaveText(['10 adım, 0 dönme', '9 adım, 0 dönme']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kilit"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kilit');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="cizelge"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Adım çizelgesi');
+    await noViolations(page);
+  });
+
+  test('deney: iki çekirdekte mutex uyur ve dönen kilitten bir adım geç biter', async ({ page }) => {
+    await openTopic(page, 'mutex');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="ip1"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Kilit', exact: true }).getByRole('radio', { name: 'Mutex', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: 9 adım, 0 dönme.');
+    await page.getByRole('radiogroup', { name: 'Çekirdek' }).getByRole('radio', { name: 'Tek çekirdek', exact: true }).click();
+    await expect(card).toContainText('Sonuç: 10 adım, 0 dönme.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(6300);
+    await expect(page.locator('.aciklama p')).toContainText('uyur ve işlemciyi hemen bırakır');
+    await expect(page.locator('.sahne')).toContainText('İkisi de 10 adımda bitti');
+  });
+});

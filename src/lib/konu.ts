@@ -485,6 +485,14 @@ export interface YarisTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Kilit ve mutex: basit bayrak, dönen kilit ve mutex iki iş parçacığıyla karşılaştırılır.
+// Sahne ve deney src/lib/mutex.ts'teki benzetimden gelir.
+export interface MutexTopic extends BaseTopic {
+  readonly kind: 'mutex';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -542,6 +550,7 @@ export type NetworkTopic =
   | ParcacikTopic
   | IpcTopic
   | SinyallerTopic
-  | YarisTopic;
+  | YarisTopic
+  | MutexTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
