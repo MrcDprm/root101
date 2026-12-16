@@ -5124,3 +5124,60 @@ test.describe('Monitör', () => {
     await expect(page.locator('.sahne')).toContainText('Hata: İP2 boş kuyruktan iş almaya çalıştı.');
   });
 });
+
+test.describe('Üretici tüketici', () => {
+  test('beş adım: eşit hız, hızlı üretici, büyük tampon, ters sıra; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(75_000);
+    await openTopic(page, 'uretici-tuketici');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/uretici-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('Üretici 6 öğe üretecek, tüketici hepsini işleyecek.');
+      if (i === 1) await expect(scene).toContainText('6 öğe 21 adımda işlendi.');
+      if (i === 2) await expect(scene).toContainText('Bekleme: üretici 8 adım, tüketici 2 adım');
+      if (i === 3) await expect(scene).toContainText('Bekleme: üretici 4 adım, tüketici 2 adım');
+      if (i === 4) {
+        await expect(scene).toContainText('Kilitlenme: ikisi de sonsuza kadar birbirini bekliyor.');
+        await expect(scene).toContainText('mutex = 0');
+      }
+    }
+    await openTab(page, 'Tampon ve hız');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Tampon ve hız' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.nth(0).locator('td')).toHaveText(['bekleme: üretici 8, tüketici 2', 'bekleme: üretici 4, tüketici 2']);
+    await expect(rows.nth(1).locator('td')).toHaveText(['7. adımda kilitlenme', '11. adımda kilitlenme']);
+    await expect(rows.nth(4).locator('td')).toHaveText(['bekleme: üretici 0, tüketici 14', 'bekleme: üretici 0, tüketici 14']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="tampon"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Tampon ve semaforlar');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="cizelge"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Adım çizelgesi');
+    await noViolations(page);
+  });
+
+  test('deney: tek yuvada ters sıra yedinci adımda kilitlenir', async ({ page }) => {
+    await openTopic(page, 'uretici-tuketici');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="uretici"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Hızlı taraf' }).getByRole('radio', { name: 'üretici', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: bekleme: üretici 4, tüketici 2.');
+    await page.getByRole('radiogroup', { name: 'Tampon' }).getByRole('radio', { name: '1 yuva', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Üreticide wait sırası' }).getByRole('radio', { name: 'önce mutex', exact: true }).click();
+    await expect(card).toContainText('Sonuç: 7. adımda kilitlenme.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText('6 öğeden yalnız 1 tanesi işlenmiştir');
+    await expect(page.locator('.sahne')).toContainText('Kilitlenme: ikisi de sonsuza kadar birbirini bekliyor.');
+  });
+});

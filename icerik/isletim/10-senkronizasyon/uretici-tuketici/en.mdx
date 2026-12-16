@@ -1,0 +1,84 @@
+---
+baslik: Producer consumer problem
+terim: Producer consumer
+karsilik: Üretici tüketici
+tanim: The producer consumer problem is passing the items one side makes to the other side through a bounded buffer. If the buffer is full the producer must wait, if it is empty the consumer must wait, and only one side may touch the buffer at a time. The classic solution uses three semaphores. empty counts the free slots, full counts the used ones and mutex guards the buffer. A pipe in the shell, the request queue of a web server and the playback buffer of a sound card follow this pattern.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: A log collector produces 100 lines per second, the thread that writes to disk can write 80 lines per second and the buffer between them holds 1000 lines. Starting with an empty buffer, after how many seconds does the producer start waiting? Does a buffer of 2000 lines solve the problem?
+  adimlar:
+    - The buffer fills by 100 - 80 = 20 lines every second.
+    - A buffer of 1000 lines fills in 1000 / 20 = 50 seconds; after that the producer starts waiting in wait empty.
+    - A buffer of 2000 lines fills in 100 seconds. The waiting is delayed but does not go away.
+  cevap: The producer starts waiting after 50 seconds. A larger buffer only absorbs bursts; if on average the producer is faster than the consumer, the buffer fills sooner or later and the slower side sets the pace. In the experiment you can change the buffer size and the faster side yourself.
+sorular:
+  - soru: What happens if the producer calls wait empty while the buffer is full?
+    secenekler:
+      - It overwrites the oldest item in the buffer
+      - It stops the consumer
+      - It fails and exits
+      - empty is 0, so it sleeps; it wakes when the consumer takes an item and calls signal empty
+    dogru: 3
+    aciklama: empty is the number of free slots. At zero wait puts the producer to sleep, and every slot the consumer frees wakes it.
+  - soru: With a buffer of N slots, what are the initial values of empty and full?
+    secenekler:
+      - empty = N, full = 0
+      - empty = 0, full = N
+      - Both 1
+      - Both N
+    dogru: 0
+    aciklama: At the start every slot is free and none is used. Their sum is N at every moment.
+  - soru: What can happen if the producer calls wait mutex first and wait empty second?
+    secenekler:
+      - Nothing changes
+      - The buffer overflows
+      - With the buffer full it sleeps holding the mutex; the consumer cannot get the mutex and a deadlock follows
+      - The consumer takes the same item twice
+    dogru: 2
+    aciklama: A sleeping thread should not hold a lock. The counting semaphore comes first, then the mutex.
+  - soru: When the consumer is slower than the producer, what does a larger buffer change?
+    secenekler:
+      - It halves the total time
+      - It cuts the waiting of the producer but the slower side still sets the total time
+      - It speeds up the consumer
+      - It always prevents deadlock
+    dogru: 1
+    aciklama: A buffer absorbs the difference in speed for a while; in the long run the flow runs at the speed of the slowest link.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '7.1.1'
+    baslik: The Bounded-Buffer Problem
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '31.4'
+    baslik: The Producer/Consumer Problem
+cihazlar:
+  uretici:
+    ad: Producer
+    rol: Makes an item, waits for a free slot and the mutex, puts the item in the buffer and notifies through full. The line running in this step is orange, a line it waits on has a dashed frame.
+  tampon:
+    ad: Buffer and semaphores
+    rol: The numbers in the slots are item numbers. empty is the number of free slots, full the number of used ones; mutex 0 means someone holds the buffer locked.
+  tuketici:
+    ad: Consumer
+    rol: Waits for a used slot and the mutex, takes the item from the buffer, notifies through empty and uses the item.
+  cizelge:
+    ad: Step chart
+    rol: Each column is one step. A light cell is making or using, a dark cell is putting into or taking from the buffer, a dashed cell is waiting; the number is the item number.
+adimlar:
+  kurulum:
+    baslik: Buffer and three semaphores
+    metin: The producer will make 6 items and put them in a buffer with 2 slots; the consumer takes them from the buffer and uses them. empty counts free slots, full counts used ones and mutex lets only one side touch the buffer at a time.
+  esit:
+    baslik: Equal pace
+    metin: Both spend 2 steps per item. The consumer waits for an item only at the start, then both sides flow at the same pace and 6 items are used in 21 steps.
+  hizli:
+    baslik: Fast producer, one slot
+    metin: The producer makes an item in 1 step but the consumer needs 3 steps to use it and the buffer has a single slot. While the slot stays full wait empty puts the producer to sleep; the producer waits 8 steps in total.
+  tampon:
+    baslik: Larger buffer
+    metin: With the same speeds and a buffer of 2 slots the waiting of the producer drops to 4 steps. The total time is still 26 steps; the slower consumer sets it.
+  ters:
+    baslik: Reversed wait order
+    metin: If the producer takes the mutex first and then waits for a free slot, it sleeps holding the mutex when the buffer is full. The consumer waits for the mutex to take an item and at step 11 both stop. This is a deadlock.
+---

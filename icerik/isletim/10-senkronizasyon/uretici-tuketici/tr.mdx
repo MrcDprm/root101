@@ -1,0 +1,84 @@
+---
+baslik: Üretici tüketici problemi
+terim: Üretici tüketici
+karsilik: Producer consumer
+tanim: Üretici tüketici problemi, bir tarafın ürettiği öğeleri sınırlı bir tampon üzerinden öteki tarafa aktarmaktır. Tampon doluysa üretici, boşsa tüketici beklemelidir; tampona aynı anda tek taraf dokunmalıdır. Klasik çözüm üç semafordur. bos boş yuvaları, dolu dolu yuvaları sayar, mutex tamponu korur. Kabuktaki boru, bir web sunucusunun istek kuyruğu ve ses kartının çalma tamponu bu yapıdadır.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir log toplayıcı saniyede 100 satır üretiyor, diske yazan iş parçacığı saniyede 80 satır yazabiliyor ve aradaki tampon 1000 satırlık. Tampon boşken başlanırsa üretici kaç saniye sonra beklemeye başlar? Tamponu 2000 satıra çıkarmak sorunu çözer mi?
+  adimlar:
+    - Tampon her saniye 100 - 80 = 20 satır dolar.
+    - 1000 satırlık tampon 1000 / 20 = 50 saniyede dolar; bundan sonra üretici wait bos ile beklemeye başlar.
+    - 2000 satırlık tampon 100 saniyede dolar. Bekleme ertelenir ama ortadan kalkmaz.
+  cevap: Üretici 50 saniye sonra beklemeye başlar. Tamponu büyütmek yalnız ani yükü emer; ortalamada üretici tüketiciden hızlıysa tampon er geç dolar ve hızı yavaş taraf belirler. Deneyde tampon boyunu ve hızlı tarafı kendin değiştirebilirsin.
+sorular:
+  - soru: Tampon doluyken üretici wait bos çağırırsa ne olur?
+    secenekler:
+      - Öğeyi tamponun en eski öğesinin üzerine yazar
+      - Tüketiciyi durdurur
+      - Hata verip çıkar
+      - bos 0 olduğu için uyur; tüketici bir öğe alıp signal bos çağırınca uyanır
+    dogru: 3
+    aciklama: bos boş yuva sayısıdır. Sıfırken wait üreticiyi uyutur, tüketicinin açtığı her yuva onu uyandırır.
+  - soru: N yuvalı bir tamponda bos ve dolu semaforları hangi değerlerle başlar?
+    secenekler:
+      - bos = N, dolu = 0
+      - bos = 0, dolu = N
+      - İkisi de 1
+      - İkisi de N
+    dogru: 0
+    aciklama: Başta bütün yuvalar boştur, dolu yuva yoktur. İkisinin toplamı her an N'dir.
+  - soru: Üretici önce wait mutex, sonra wait bos çağırırsa ne olabilir?
+    secenekler:
+      - Hiçbir şey değişmez
+      - Tampon taşar
+      - Tampon doluyken mutex'i tutarak uyur; tüketici mutex'i alamaz ve kilitlenme olur
+      - Tüketici aynı öğeyi iki kez alır
+    dogru: 2
+    aciklama: Uyuyan bir iş parçacığı kilidi tutmamalıdır. Önce sayan semafor, sonra mutex beklenir.
+  - soru: Tüketici üreticiden yavaşken tamponu büyütmek neyi değiştirir?
+    secenekler:
+      - Toplam süreyi yarıya indirir
+      - Üreticinin beklemesini azaltır ama toplam süreyi yavaş taraf belirler
+      - Tüketiciyi hızlandırır
+      - Kilitlenmeyi her zaman önler
+    dogru: 1
+    aciklama: Tampon hızlar arasındaki farkı bir süre emer; uzun vadede akış en yavaş halkanın hızındadır.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '7.1.1'
+    baslik: The Bounded-Buffer Problem
+  - eser: Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '31.4'
+    baslik: The Producer/Consumer Problem
+cihazlar:
+  uretici:
+    ad: Üretici
+    rol: Öğe üretir, boş yuva ve mutex bekler, öğeyi tampona koyar, dolu semaforuyla haber verir. O adımda çalışan satır turuncu, beklediği satır kesik çerçevelidir.
+  tampon:
+    ad: Tampon ve semaforlar
+    rol: Yuvalardaki rakamlar öğe numaralarıdır. bos boş, dolu dolu yuva sayısıdır; mutex 0 ise biri tamponu kilitli tutuyordur.
+  tuketici:
+    ad: Tüketici
+    rol: Dolu yuva ve mutex bekler, öğeyi tampondan alır, bos semaforuyla haber verir ve öğeyi işler.
+  cizelge:
+    ad: Adım çizelgesi
+    rol: Her sütun bir adımdır. Açık hücre üretme ya da işleme, koyu hücre tampona koyma ya da tampondan alma, kesik hücre beklemedir; rakam öğenin numarasıdır.
+adimlar:
+  kurulum:
+    baslik: Tampon ve üç semafor
+    metin: Üretici 6 öğe üretip 2 yuvalı bir tampona koyacak, tüketici tampondan alıp işleyecek. bos boş yuvaları, dolu dolu yuvaları sayar; mutex tampona aynı anda tek tarafın dokunmasını sağlar.
+  esit:
+    baslik: Eşit hız
+    metin: İkisi de bir öğe için 2 adım harcar. Tüketici yalnız başta öğe bekler, sonra iki taraf aynı hızda akar ve 6 öğe 21 adımda işlenir.
+  hizli:
+    baslik: Hızlı üretici, tek yuva
+    metin: Üretici bir öğeyi 1 adımda üretir ama tüketici 3 adımda işler ve tampon tek yuvalıdır. Yuva dolu kaldıkça wait bos üreticiyi uyutur; üretici toplam 8 adım bekler.
+  tampon:
+    baslik: Büyük tampon
+    metin: Aynı hızlarla tampon 2 yuvalı olunca üreticinin beklemesi 4 adıma iner. Toplam süre yine 26 adımdır; hızı yavaş olan tüketici belirler.
+  ters:
+    baslik: Ters wait sırası
+    metin: Üretici önce mutex'i alıp sonra boş yuva beklerse tampon dolduğunda mutex elindeyken uyur. Tüketici öğe almak için mutex bekler ve 11. adımda ikisi de durur. Bu bir kilitlenmedir.
+---

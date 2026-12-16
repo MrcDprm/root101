@@ -509,6 +509,14 @@ export interface MonitorTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Üretici tüketici: sınırlı tampon ve üç semafor; tampon boyu, hızlı taraf ve wait sırası seçilir.
+// Sahne ve deney src/lib/uretici.ts'teki benzetimden gelir.
+export interface UreticiTopic extends BaseTopic {
+  readonly kind: 'uretici';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -569,6 +577,7 @@ export type NetworkTopic =
   | YarisTopic
   | MutexTopic
   | SemaforTopic
-  | MonitorTopic;
+  | MonitorTopic
+  | UreticiTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
