@@ -589,6 +589,14 @@ export interface CfsTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Mantıksal ve fiziksel adres: MMU taban ve sınır yazmaçlarıyla çevirir.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface AdresTopic extends BaseTopic {
+  readonly kind: 'adres';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -659,6 +667,7 @@ export type NetworkTopic =
   | RrTopic
   | OncelikTopic
   | KuyrukTopic
-  | CfsTopic;
+  | CfsTopic
+  | AdresTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

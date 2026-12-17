@@ -5652,3 +5652,61 @@ test.describe('Linux CFS', () => {
     await expect(page.locator('.aciklama p')).toContainText("24 ms sonunda, geldiklerinden beri aldıkları paylar A %42, B %13 ve C %92 olur. Son vruntime'lar A 10, B 9,17, C 11. C gelince 9 ms boyunca kesintisiz çalıştı.");
   });
 });
+
+// Bellek yönetimi ünitesi: her konuda adımlar oynatılır, sahnenin son durumu, sonuç tablosu, parça kartı ve iki kollu deney
+// denetlenir.
+async function playSteps(page: Page, slug: string, short: string, texts: readonly string[], info: { project: { name: string } }) {
+  await openTopic(page, slug);
+  const bar = page.locator('.adim-cubugu button');
+  const scene = page.locator('.sahne');
+  await expect(bar).toHaveCount(texts.length);
+  for (let i = 0; i < texts.length; i++) {
+    await bar.nth(i).click();
+    await page.waitForTimeout(8300);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/${short}-${i + 1}.png` });
+    await expect(scene).toContainText(texts[i]!);
+  }
+}
+async function checkTable(page: Page, name: string, count: number, row: number, cells: readonly string[]) {
+  await openTab(page, name);
+  const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: name }) }).locator('tbody tr');
+  await expect(rows).toHaveCount(count);
+  await expect(rows.nth(row).locator('td')).toHaveText([...cells]);
+  await closeSheet(page);
+}
+async function checkPart(page: Page, id: string, title: string) {
+  await page.locator(`.sahne [data-id="${id}"]`).press('Enter');
+  await expect(page.locator('.panel.bilgi h3')).toHaveText(title);
+  await page.locator('.panel.bilgi .kapat').click();
+}
+async function tryLevers(page: Page, slug: string, part: string, levers: readonly (readonly [string, string])[], now: string) {
+  await openTopic(page, slug);
+  const bar = page.locator('.adim-cubugu button');
+  const card = page.locator('.panel.bilgi');
+  await bar.nth(1).click();
+  await page.locator(`.sahne [data-id="${part}"]`).press('Enter');
+  for (const [group, option] of levers) await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name: option, exact: true }).click();
+  await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+  await expect(bar).toHaveCount(2);
+  await expect(card).toContainText(now);
+  await noViolations(page);
+  await card.locator('.kapat').click();
+  await bar.nth(1).click();
+  await page.waitForTimeout(8300);
+}
+
+test.describe('Mantıksal ve fiziksel adres', () => {
+  test('dört adım: kurulum, P1, P2, sınırsız; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'adres-uzayi', 'adres', ['Başlangıç: henüz erişim yok.', 'Bitti: tuzak, P1 durduruldu.', 'Bitti: tuzak, P2 durduruldu.', 'Bitti: P2 sürecinin belleği bozuldu.'], info);
+    await checkTable(page, 'Son erişim', 2, 0, ['850 tuzağa düştü', '850, P2 belleğinde']);
+    await checkPart(page, 'mmu', 'MMU yazmaçları');
+    await checkPart(page, 'bellek', 'Fiziksel bellek');
+    await noViolations(page);
+  });
+
+  test('deney: P2 sınır denetimi olmadan P3 belleğine yazar', async ({ page }) => {
+    await tryLevers(page, 'adres-uzayi', 'adres', [['Çalışan süreç', 'P2'], ['Sınır denetimi', 'kapalı']], 'Son erişim: 850, P3 belleğinde.');
+    await expect(page.locator('.aciklama p')).toContainText('850 denetlenmeden 2850 adresine çevrildi; bu adres P3 sürecinin belleğinde.');
+  });
+});
