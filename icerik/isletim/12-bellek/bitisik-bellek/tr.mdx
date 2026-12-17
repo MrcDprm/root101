@@ -1,0 +1,85 @@
+---
+baslik: Bitişik bellek ve parçalanma
+terim: Contiguous allocation and fragmentation
+karsilik: Bitişik bellek ve parçalanma
+tanim: Taban ve sınır yazmaçlarıyla çalışan bir sistemde her süreç bellekte tek parça, yani bitişik bir yer ister. Süreçler gelip gittikçe aralarında boş alanlar kalır; bunlara boşluk denir ve işletim sistemi onları bir listede tutar. Yeni bir istek gelince yöntemlerden biri boşluk seçer. İlk yeten, listede yetecek ilk boşluğu alır ve hızlıdır. En iyi yeten, yetenlerin en küçüğünü alır; geriye en az artık kalır. En kötü yeten, en büyüğünü alır; artık büyük kalsın ve işe yarasın diye. Hangisi seçilirse seçilsin, bir süre sonra bellek küçük boşluklara bölünür. Toplam boş alan yettiği halde tek bir boşluk yetmeyince istek sığmaz; buna dış parçalanma denir. Çözümlerden biri sıkıştırmadır; bloklar bir uca kaydırılır ve boşluklar birleşir, ama taşınan her bayt zaman alır. Sayfalama bu sorunu kökten çözer.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bellekte adres sırasıyla 60, 200 ve 120 KB'lık üç boşluk var. 110 KB'lık bir istek geliyor. Üç yöntem hangi boşluğu seçer?
+  adimlar:
+    - Yeten boşluklar 200 ve 120 KB'lık olanlar; 60 KB yetmiyor.
+    - İlk yeten listede ilk yeteni alır, yani 200 KB'lık boşluğu. Geriye 90 KB kalır.
+    - En iyi yeten yetenlerin en küçüğünü alır, yani 120 KB'lık boşluğu. Geriye 10 KB kalır.
+    - En kötü yeten en büyüğünü alır, yani yine 200 KB'lık boşluğu.
+  cevap: İlk yeten ve en kötü yeten 200 KB'lık boşluğu, en iyi yeten 120 KB'lık boşluğu seçer.
+sorular:
+  - soru: Dış parçalanma nedir?
+    secenekler:
+      - Toplam boş alan yettiği halde tek bir boşluğun yetmemesi
+      - Bir sürecin kendi bloğunun içinde kullanmadığı boş alan
+      - Sürecin diske taşınıp sonra geri yüklenmesi
+      - Boşluk listesinin bozulup işletim sistemini çökertmesi ve durdurması
+    dogru: 0
+    aciklama: Boş alan çok sayıda küçük boşluğa bölünmüştür. Bloğun içindeki kullanılmayan alan ise iç parçalanmadır.
+  - soru: En iyi yeten yöntem hangi boşluğu seçer?
+    secenekler:
+      - Listede yetecek ilk boşluğu
+      - Bellekteki en büyük boşluğu
+      - Yeten boşlukların en küçüğünü
+      - Bellekte adresi en büyük olan boşluğu
+    dogru: 2
+    aciklama: Geriye en az artık kalır, ama bu artıklar çoğu zaman hiçbir işe yaramayacak kadar küçüktür.
+  - soru: Sıkıştırmanın bedeli nedir?
+    secenekler:
+      - İç parçalanma artar ve bloklar büyür
+      - Blokları taşımak zaman alır, süreçler bekler
+      - Taban yazmacı artık hiçbir süreçte kullanılamaz hale gelir
+      - Boşluk listesi her istekte baştan yazılmalıdır
+    dogru: 1
+    aciklama: Taşınan her bayt kopyalanır. Süreç taşındıktan sonra yalnız taban yazmacı yeni yerine göre değişir.
+  - soru: Bu derste en iyi yeten neden G isteğini sığdıramadı?
+    secenekler:
+      - Bellekte o an hiç boş alan kalmamıştı ve istek reddedildi
+      - En iyi yeten yöntem her zaman en kötü sonucu verir
+      - G işletim sisteminin alanına yazmak istiyordu
+      - G en büyük boşluktan büyüktü, sıkıştırma yoktu
+    dogru: 3
+    aciklama: 50 KB boştu ama 30, 10 ve 10 KB'lık üç parçaya bölünmüştü. Başka bir istek sırasında ilk yeten de sığdıramayabilir.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '9.2'
+    baslik: Contiguous Memory Allocation
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '17'
+    baslik: Free-Space Management
+cihazlar:
+  adres:
+    ad: İstek
+    rol: Seçili yöntem, yer isteyen süreç ve istediği boyut. Altında bulunan adres ya da yer olmadığı yazar.
+  mmu:
+    ad: Boşluk listesi
+    rol: İstek geldiği andaki boşluklar, başlangıç adresi ve boyutuyla. Seçilen boşluk işaretlidir, altında artık ya da sıkıştırma yazar.
+  bellek:
+    ad: Bellek
+    rol: Üstte başlangıçtaki, altta şimdiki bellek. Gri bloklar işletim sistemi ve eski süreçler, renkli olanlar yeni istekler; kesik çizgililer boşluk.
+  kayit:
+    ad: İstek kaydı
+    rol: Her isteğin yerleştiği adres ya da sığmadığı. Altında toplam boş alan, en büyük boşluk ve boşluk sayısı yazar.
+adimlar:
+  kurulum:
+    baslik: Üç boşluk
+    metin: Bellek 600 KB. İşletim sistemi ve A, B, C süreçleri arasında 150, 50 ve 100 KB'lık üç boşluk var; toplam 300 KB boş. Sırayla D 90, E 40, F 120 ve G 40 KB isteyecek.
+  ilk:
+    baslik: İlk yeten
+    metin: D ve E 150 KB'lık boşluğa, 200 ve 290 adreslerine yerleşir. F 120 KB ister; toplam 170 KB boş ama boşluklar 20, 50 ve 100 KB. F sığmaz. G 400'e yerleşir.
+  eniyi:
+    baslik: En iyi yeten
+    metin: D 100 KB'lık boşluğa, E 50 KB'lık boşluğa, F 150 KB'lık boşluğa girer. Geriye 30, 10 ve 10 KB kalır; toplam 50 KB boş ama G 40 KB'a sığmaz. Bu kez F değil G dışarıda kalır.
+  enkotu:
+    baslik: En kötü yeten
+    metin: D en büyük boşluğa, 200'e; E o an en büyük olan 100 KB'lık boşluğa, 500'e girer. Boşluklar 60, 50 ve 60 KB'a iner ve F yine sığmaz; toplam 170 KB boştur.
+  sikistirma:
+    baslik: Sıkıştırma
+    metin: İlk yeten F'yi sığdıramayınca bloklar belleğin başına kaydırılır, 100 KB taşınır ve boşluklar 170 KB'lık tek parçada birleşir. F 430'a, G 550'ye yerleşir; geriye 10 KB kalır.
+---

@@ -589,6 +589,70 @@ export interface CfsTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Mantıksal ve fiziksel adres: MMU taban ve sınır yazmaçlarıyla çevirir.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface AdresTopic extends BaseTopic {
+  readonly kind: 'adres';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Bitişik bellek: dört istek üç boşluğa yerleşir.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface BitisikTopic extends BaseTopic {
+  readonly kind: 'bitisik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Sayfalama: dört adres iki sayfa boyuyla çevrilir.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface SayfalamaTopic extends BaseTopic {
+  readonly kind: 'sayfalama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// TLB: on iki erişim küçük bir önbellekten geçer.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface TlbTopic extends BaseTopic {
+  readonly kind: 'tlb';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Segmentasyon: iki süreç kesimlere erişir, kod paylaşılır.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface SegmentTopic extends BaseTopic {
+  readonly kind: 'segment';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Sanal bellek: sayfalar ilk kullanıldıklarında diskten gelir.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface SanalTopic extends BaseTopic {
+  readonly kind: 'sanal';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Sayfa değiştirme: FIFO, LRU ve OPT aynı diziyi çalıştırır.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface DegistirmeTopic extends BaseTopic {
+  readonly kind: 'degistirme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Bellek koruması: taşan tampon, NX ve ASLR.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface KorumaTopic extends BaseTopic {
+  readonly kind: 'koruma';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -659,6 +723,14 @@ export type NetworkTopic =
   | RrTopic
   | OncelikTopic
   | KuyrukTopic
-  | CfsTopic;
+  | CfsTopic
+  | AdresTopic
+  | BitisikTopic
+  | SayfalamaTopic
+  | TlbTopic
+  | SegmentTopic
+  | SanalTopic
+  | DegistirmeTopic
+  | KorumaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

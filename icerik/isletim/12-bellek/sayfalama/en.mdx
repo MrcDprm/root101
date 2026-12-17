@@ -1,0 +1,81 @@
+---
+baslik: Paging
+terim: Paging
+karsilik: Sayfalama
+tanim: Paging removes the need for a process to sit in one piece of memory. Logical memory is split into pages of equal size and physical memory into frames of the same size, and any page can go into any free frame. Since the size is a power of two the logical address splits by itself; the top bits are the page number and the low bits the offset inside the page. Every process has a page table. The MMU finds the frame number in the table by the page number and puts the offset next to it unchanged. A page number beyond the size of the table traps. Since frames all have the same size there is no external fragmentation, but the last page of a process is rarely full; the unused part is internal fragmentation. Bigger pages mean a smaller table and more internal fragmentation.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: The page size is 512 bytes. In the page table page 0 is in frame 6 and page 1 in frame 3. Which physical address does the logical address 700 go to?
+  adimlar:
+    - The page number is 700 divided by 512, that is 1. The offset is the remainder, 188.
+    - In the table page 1 is in frame 3.
+    - The physical address is frame times page size plus offset, 3 times 512 plus 188, that is 1724.
+  cevap: 700 splits into page 1 and offset 188 and goes to the physical address 1724.
+sorular:
+  - soru: In paging, what do the low bits of a logical address show?
+    secenekler:
+      - The number of the page
+      - The physical frame number
+      - The id number of the process
+      - The offset inside the page
+    dogru: 3
+    aciklama: If the page size is 2 to the n, the low n bits are the offset and do not change in translation.
+  - soru: Which fragmentation does paging remove?
+    secenekler:
+      - Internal, the last page is always full
+      - External, since all frames are equal
+      - Both, memory is never wasted at all
+      - Neither, it only makes the table bigger
+    dogru: 1
+    aciklama: Every frame fits every page, so free space is used even when it is spread out. The unused part of the last page is internal fragmentation.
+  - soru: What happens if the page size doubles?
+    secenekler:
+      - The page table shrinks, internal fragmentation grows
+      - The page table grows, internal fragmentation shrinks
+      - Table and waste stay the same, only the offset changes
+      - External fragmentation comes back and frames are split
+    dogru: 0
+    aciklama: The same process is split into fewer pages, but the space left in the last page is on average half a page.
+  - soru: In this lesson, why did the access to 3200 with 2048 byte pages not trap?
+    secenekler:
+      - 3200 was right inside the data of the process
+      - The MMU did not look at the page table and let it pass
+      - 3200 fell inside page 1, which is in the table
+      - A page table always counts every address as valid
+    dogru: 2
+    aciklama: The MMU only checks the page number. Page 1 is in the table so the offset 1152 is valid, yet the process ends at 2500 bytes.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '9.3'
+    baslik: Paging
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '18'
+    baslik: 'Paging: Introduction'
+cihazlar:
+  adres:
+    ad: Logical address
+    rol: The address accessed and how it splits into a page number and an offset. Below it the physical address or the trap.
+  mmu:
+    ad: Page table
+    rol: The frame each page is in. The row checked in this step is marked, and below it how the frame and the offset join.
+  bellek:
+    ad: Memory
+    rol: Above the logical space of the process with its pages; the grey dashed part is the unused end of the last page. Below the physical frames; grey ones belong to other processes.
+  kayit:
+    ad: Access log
+    rol: The physical address each address became. Amber is an address past the end of the process; red is a trap. Below it the number of pages and the internal fragmentation.
+adimlar:
+  kurulum:
+    baslik: Pages and frames
+    metin: The process is 2500 bytes and the page size 1024 bytes; the process splits into 3 pages. In the page table page 0 is in frame 5, page 1 in frame 2 and page 2 in frame 7. The process will access 300, 1100, 2400 and 3200.
+  s1024:
+    baslik: Translating by the table
+    metin: 300 is page 0, offset 300; with frame 5 it becomes 5420. 1100 is page 1, offset 76; it becomes 2124. 2400 becomes 7520. 3200 falls into page 3, but the table has 3 pages; it traps. The last page has 572 bytes unused.
+  ikili:
+    baslik: Looking at the bits
+    metin: 300 in binary is 000100101100. The top 2 bits are 00, page 0; the low 10 bits 0100101100 are the offset. Frame 5 in binary is 101. The MMU puts these three bits in front of the offset and gets 1010100101100, that is 5420. No adding or multiplying is needed.
+  s2048:
+    baslik: Bigger pages
+    metin: With 2048 byte pages the process fits in 2 pages. 300 and 1100 stay in page 0 and become 6444 and 7244; 2400 becomes 352. 3200 is in page 1, offset 1152; it does not trap and goes to 1152, but the process ended at 2500 bytes. The unused part grows to 1596 bytes.
+---

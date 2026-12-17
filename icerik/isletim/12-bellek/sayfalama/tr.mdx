@@ -1,0 +1,81 @@
+---
+baslik: Sayfalama
+terim: Paging
+karsilik: Sayfalama
+tanim: Sayfalama, sürecin belleğinin tek parça olması gereğini kaldırır. Mantıksal bellek eşit boyda sayfalara, fiziksel bellek aynı boyda çerçevelere bölünür ve her sayfa boştaki herhangi bir çerçeveye konabilir. Boyut ikinin kuvveti olduğu için mantıksal adres kendiliğinden ikiye ayrılır; üst bitler sayfa numarası, alt bitler sayfa içindeki ofsettir. Her sürecin bir sayfa tablosu vardır. MMU sayfa numarasıyla tablodan çerçeve numarasını bulur, ofseti olduğu gibi yanına ekler. Tablonun boyunu aşan sayfa numarası tuzağa düşer. Çerçeveler eşit boyda olduğu için dış parçalanma olmaz, ama sürecin son sayfası çoğu zaman tam dolmaz; boş kalan kısım iç parçalanmadır. Sayfa büyüdükçe tablo küçülür, iç parçalanma büyür.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: Sayfa boyu 512 bayt. Sayfa tablosunda sayfa 0 çerçeve 6'da, sayfa 1 çerçeve 3'te. Mantıksal adres 700 hangi fiziksel adrese gider?
+  adimlar:
+    - Sayfa numarası 700 bölü 512, yani 1. Ofset kalan, yani 188.
+    - Tabloda sayfa 1 çerçeve 3'te.
+    - Fiziksel adres çerçeve çarpı sayfa boyu artı ofset, 3 çarpı 512 artı 188, yani 1724.
+  cevap: 700, sayfa 1 ve ofset 188 olarak ayrılır ve 1724 fiziksel adresine gider.
+sorular:
+  - soru: Sayfalamada mantıksal adresin alt bitleri neyi gösterir?
+    secenekler:
+      - Sayfanın numarasını
+      - Fiziksel çerçeve numarasını
+      - Sürecin kimlik numarasını
+      - Sayfanın içindeki ofseti
+    dogru: 3
+    aciklama: Sayfa boyu 2 üzeri n ise alt n bit ofsettir ve çeviride değişmez.
+  - soru: Sayfalama hangi parçalanmayı ortadan kaldırır?
+    secenekler:
+      - İç parçalanmayı, son sayfa her zaman dolar
+      - Dış parçalanmayı, çerçeveler eş boyda
+      - Her iki parçalanmayı da, bellek hiç boşa gitmez
+      - Hiçbirini, yalnız tabloyu büyütür
+    dogru: 1
+    aciklama: Her çerçeve her sayfaya uyar, bu yüzden boş alan bölünmüş olsa da kullanılır. Son sayfanın boş kalan kısmı ise iç parçalanmadır.
+  - soru: Sayfa boyu iki katına çıkarsa ne olur?
+    secenekler:
+      - Sayfa tablosu küçülür, iç parçalanma büyür
+      - Sayfa tablosu büyür, iç parçalanma küçülür
+      - Tablo da iç parçalanma da aynı kalır, yalnız ofset değişir
+      - Dış parçalanma geri gelir ve çerçeveler bölünür
+    dogru: 0
+    aciklama: Aynı süreç daha az sayfaya bölünür, ama son sayfada kalan boşluk ortalama sayfa boyunun yarısıdır.
+  - soru: Bu derste 2048 baytlık sayfalarla 3200 adresine erişim neden tuzağa düşmedi?
+    secenekler:
+      - 3200 sürecin verisinin tam içindeydi
+      - MMU sayfa tablosuna hiç bakmadı ve adresi bıraktı
+      - 3200 tabloda olan sayfa 1'in içine düştü
+      - Sayfa tablosu her zaman bütün adresleri geçerli sayar
+    dogru: 2
+    aciklama: MMU yalnız sayfa numarasını denetler. Sayfa 1 tabloda olduğu için ofset 1152 geçerlidir, oysa süreç 2500 baytta biter.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '9.3'
+    baslik: Paging
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '18'
+    baslik: 'Paging: Introduction'
+cihazlar:
+  adres:
+    ad: Mantıksal adres
+    rol: Erişilen adres ve onun sayfa numarası ile ofset olarak ikiye ayrılışı. Altında fiziksel adres ya da tuzak yazar.
+  mmu:
+    ad: Sayfa tablosu
+    rol: Her sayfanın konduğu çerçeve. Bu adımda bakılan satır işaretlidir, altında çerçeve ile ofsetin birleşimi yazar.
+  bellek:
+    ad: Bellek
+    rol: Üstte sürecin mantıksal alanı, sayfalarıyla; gri kesik kısım son sayfanın boş kalan yeri. Altta fiziksel çerçeveler; gri olanlar başka süreçlerin.
+  kayit:
+    ad: Erişim kaydı
+    rol: Her adresin çevrildiği fiziksel adres. Kehribar, sürecin sonundan sonraki adres; kırmızı, tuzak. Altında sayfa sayısı ve iç parçalanma yazar.
+adimlar:
+  kurulum:
+    baslik: Sayfalar ve çerçeveler
+    metin: Süreç 2500 bayt, sayfa boyu 1024 bayt; süreç 3 sayfaya bölünür. Sayfa tablosunda sayfa 0 çerçeve 5'te, sayfa 1 çerçeve 2'de, sayfa 2 çerçeve 7'de. Süreç 300, 1100, 2400 ve 3200 adreslerine erişecek.
+  s1024:
+    baslik: Tablodan çeviri
+    metin: 300 sayfa 0, ofset 300; çerçeve 5 ile 5420 olur. 1100 sayfa 1, ofset 76; 2124 olur. 2400 7520 olur. 3200 sayfa 3'e düşer, ama tabloda 3 sayfa var; tuzak olur. Son sayfada 572 bayt boş kalır.
+  ikili:
+    baslik: Bitlerle bakış
+    metin: 300 ikilide 000100101100. Üstteki 2 bit 00, yani sayfa 0; alttaki 10 bit 0100101100, ofset. Çerçeve 5 ikilide 101. MMU bu üç biti ofsetin önüne koyar ve 1010100101100, yani 5420 çıkar. Toplama ya da çarpma gerekmez.
+  s2048:
+    baslik: Büyük sayfa
+    metin: Sayfa 2048 bayt olunca süreç 2 sayfaya sığar. 300 ve 1100 sayfa 0'da kalır, 6444 ve 7244 olur; 2400 ise 352 olur. 3200 sayfa 1'de, ofset 1152; tuzak olmaz ve 1152 adresine gider, ama süreç 2500 baytta bitmişti. Boş kalan kısım 1596 bayta çıkar.
+---

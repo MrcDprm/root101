@@ -1,5 +1,6 @@
-import type { Step, Timeline } from '@root101/cekirdek';
-import type { LabText, TextPart } from './deney.ts';
+import type { Lab, Said, Show, TopicDef, TopicTexts } from './kol.ts';
+export { buildLab, clockTimeline, experimentStages, FADE, frameAt, part, shownTicks, STEP_MS } from './kol.ts';
+export type { Frame, Lever, ParamValue, Said, Show, Stage } from './kol.ts';
 
 // CPU planlama ünitesinin ortak benzetimi. Hazır kuyruğundaki işlerden hangisinin işlemciye çıkacağını bir planlama
 // yöntemi seçer. Zaman 1 ms'lik adımlarla ilerler. Her adımın başında sırasıyla:
@@ -233,63 +234,10 @@ export const decimal = (x: number, lang: 'tr' | 'en') => {
 };
 export const percent = (x: number) => Math.round(x * 100);
 
-// Ders ve deney aşamaları; bütün konular aynı biçimi kullanır.
-export type Show = 'hazir' | 'calisma';
-export interface Stage<P> {
-  readonly id: string;
-  readonly show: Show;
-  readonly p: P;
-}
-export const experimentStages = <P>(p: P): Stage<P>[] => [
-  { id: 'hazir', show: 'hazir', p },
-  { id: 'calisma', show: 'calisma', p },
-];
-
-export const STEP_MS = 8000;
-export const clockTimeline = (ids: readonly string[]): Timeline => ({
-  initial: { saat: { kind: 'clock', now: 0 } },
-  steps: ids.map((id, i): Step => ({ id, ...(i > 0 ? { duration: STEP_MS } : {}), patch: { saat: { now: i } } })),
-});
-
-export const FADE = 0.12;
-export interface Frame<P> {
-  readonly step: number;
-  readonly stage: Stage<P>;
-  readonly fade: number;
-  readonly q: number;
-}
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-export function frameAt<P>(stages: readonly Stage<P>[], now: number): Frame<P> {
-  const lastStep = stages.length - 1;
-  const step = now <= 0 ? 0 : Math.min(Math.ceil(now), lastStep);
-  const r = now <= 0 ? 1 : Math.min(1, now - (step - 1));
-  const stage = stages[step] as Stage<P>;
-  if (step === 0) return { step, stage, fade: 1, q: 1 };
-  return { step, stage, fade: clamp01(r / FADE), q: clamp01((r - FADE) / (0.95 - FADE)) };
-}
-// Çalışma aşamasında kaç adımın göründüğü; hazırlıkta hiçbiri.
-export const shownTicks = (show: Show, n: number, q: number) => (show === 'calisma' ? Math.min(n, Math.floor(q * n + 1e-9)) : 0);
-
-export const part = (key: string, vars?: Record<string, string | number>): TextPart => (vars ? { key, vars } : { key });
-export interface PlanLab<P> {
-  readonly p: P;
-  readonly stages: readonly Stage<P>[];
-  readonly timeline: Timeline;
-  readonly texts: readonly LabText[];
-}
-export function buildLab<P>(p: P, prefix: string, text: (stage: Stage<P>) => LabText): PlanLab<P> {
-  const stages = experimentStages(p);
-  return { p, stages, timeline: clockTimeline(stages.map((x) => `${prefix}${x.id}`)), texts: stages.map(text) };
-}
-
 // Tablo hücresi: sayı, yazı ya da henüz bilinmeyen değer için null.
 export type Value = number | string | null;
 
 // Sahnenin çizdiği her şey; konunun benzetiminden kurulur. Yazılar anahtar ve değişkenlerle gelir, dili sahne seçer.
-export interface Said {
-  readonly key: string;
-  readonly vars?: Readonly<Record<string, string | number>>;
-}
 export interface PlanFrame {
   readonly jobs: readonly string[];
   // Çizelgenin ölçeği; konudaki en uzun çalışma.
@@ -416,34 +364,10 @@ export function standardFrame(s: Schedule, k: number, show: Show, o: FrameOpts):
   };
 }
 
-// Bir planlama konusunun oynatıcıya verdiği her şey. İlk kol sonuç tablosunun satırları, ikincisi sütunlarıdır.
-export type ParamValue = string | number;
-export interface Lever<P> {
-  readonly key: keyof P & string;
-  readonly options: readonly ParamValue[];
-}
-export interface PlanTopicDef<P> {
-  readonly lesson: () => { readonly stages: readonly Stage<P>[]; readonly timeline: Timeline };
-  readonly experiment: (p: P, prefix: string) => PlanLab<P>;
-  readonly frame: (stage: Stage<P>, q: number) => PlanFrame;
-  readonly levers: readonly [Lever<P>, Lever<P>];
-  // Sonuç tablosunun hücresi; anahtar konunun controls.cells yazılarındandır.
-  readonly cell: (p: P) => Said;
-}
-// Konunun metinleri: oynatıcının kullandığı kısım.
-export interface PlanTopicTexts {
-  readonly and: string;
-  readonly hint: string;
-  readonly names: Readonly<Record<string, string>>;
-  readonly foot: { readonly hazir: string; readonly calisma: string };
-  readonly controls: {
-    readonly levers: Readonly<Record<string, { readonly label: string; readonly options: Readonly<Record<string, string>> }>>;
-    readonly now: string;
-    readonly table: string;
-    readonly cells: Readonly<Record<string, string>>;
-  };
-  readonly steps: Readonly<Record<string, string>>;
-}
+// Önceki adlar: planlama konuları bu adlarla kullanır.
+export type PlanLab<P> = Lab<P>;
+export type PlanTopicDef<P> = TopicDef<P, PlanFrame>;
+export type PlanTopicTexts = TopicTexts;
 
 // Hazır kuyruğu kutusunun ölçüleri. Birden çok kuyruk varsa her satırın solunda adı yazar; işler o addan sonra başlar.
 export const QUEUE_SLOTS = 4;

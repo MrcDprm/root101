@@ -5652,3 +5652,184 @@ test.describe('Linux CFS', () => {
     await expect(page.locator('.aciklama p')).toContainText("24 ms sonunda, geldiklerinden beri aldıkları paylar A %42, B %13 ve C %92 olur. Son vruntime'lar A 10, B 9,17, C 11. C gelince 9 ms boyunca kesintisiz çalıştı.");
   });
 });
+
+// Bellek yönetimi ünitesi: her konuda adımlar oynatılır, sahnenin son durumu, sonuç tablosu, parça kartı ve iki kollu deney
+// denetlenir.
+async function playSteps(page: Page, slug: string, short: string, texts: readonly string[], info: { project: { name: string } }) {
+  await openTopic(page, slug);
+  const bar = page.locator('.adim-cubugu button');
+  const scene = page.locator('.sahne');
+  await expect(bar).toHaveCount(texts.length);
+  for (let i = 0; i < texts.length; i++) {
+    await bar.nth(i).click();
+    await page.waitForTimeout(8300);
+    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/${short}-${i + 1}.png` });
+    await expect(scene).toContainText(texts[i]!);
+  }
+}
+async function checkTable(page: Page, name: string, count: number, row: number, cells: readonly string[]) {
+  await openTab(page, name);
+  const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: name }) }).locator('tbody tr');
+  await expect(rows).toHaveCount(count);
+  await expect(rows.nth(row).locator('td')).toHaveText([...cells]);
+  await closeSheet(page);
+}
+async function checkPart(page: Page, id: string, title: string) {
+  await page.locator(`.sahne [data-id="${id}"]`).press('Enter');
+  await expect(page.locator('.panel.bilgi h3')).toHaveText(title);
+  await page.locator('.panel.bilgi .kapat').click();
+}
+async function tryLevers(page: Page, slug: string, part: string, levers: readonly (readonly [string, string])[], now: string) {
+  await openTopic(page, slug);
+  const bar = page.locator('.adim-cubugu button');
+  const card = page.locator('.panel.bilgi');
+  await bar.nth(1).click();
+  await page.locator(`.sahne [data-id="${part}"]`).press('Enter');
+  for (const [group, option] of levers) await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name: option, exact: true }).click();
+  await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+  await expect(bar).toHaveCount(2);
+  await expect(card).toContainText(now);
+  await noViolations(page);
+  await card.locator('.kapat').click();
+  await bar.nth(1).click();
+  await page.waitForTimeout(8300);
+}
+
+test.describe('Mantıksal ve fiziksel adres', () => {
+  test('dört adım: kurulum, P1, P2, sınırsız; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'adres-uzayi', 'adres', ['Başlangıç: henüz erişim yok.', 'Bitti: tuzak, P1 durduruldu.', 'Bitti: tuzak, P2 durduruldu.', 'Bitti: P2 sürecinin belleği bozuldu.'], info);
+    await checkTable(page, 'Son erişim', 2, 0, ['850 tuzağa düştü', '850, P2 belleğinde']);
+    await checkPart(page, 'mmu', 'MMU yazmaçları');
+    await checkPart(page, 'bellek', 'Fiziksel bellek');
+    await noViolations(page);
+  });
+
+  test('deney: P2 sınır denetimi olmadan P3 belleğine yazar', async ({ page }) => {
+    await tryLevers(page, 'adres-uzayi', 'adres', [['Çalışan süreç', 'P2'], ['Sınır denetimi', 'kapalı']], 'Son erişim: 850, P3 belleğinde.');
+    await expect(page.locator('.aciklama p')).toContainText('850 denetlenmeden 2850 adresine çevrildi; bu adres P3 sürecinin belleğinde.');
+  });
+});
+
+test.describe('Bitişik bellek', () => {
+  test('beş adım: üç yöntem ve sıkıştırma; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'bitisik-bellek',
+      'bitisik',
+      ['Başlangıç: henüz erişim yok.', 'Bitti: 1 istek sığmadı, 130 KB boş kaldı.', 'Bitti: 1 istek sığmadı, 50 KB boş kaldı.', 'Bitti: 1 istek sığmadı, 130 KB boş kaldı.', 'Bitti: bütün istekler yerleşti, 10 KB boş.'],
+      info,
+    );
+    await checkTable(page, 'Sonuç', 3, 1, ['G sığmadı', '230 KB taşındı']);
+    await checkPart(page, 'mmu', 'Boşluk listesi');
+    await noViolations(page);
+  });
+
+  test('deney: en kötü yeten sıkıştırmayla bütün istekleri yerleştirir', async ({ page }) => {
+    await tryLevers(page, 'bitisik-bellek', 'adres', [['Yerleşim yöntemi', 'en kötü yeten'], ['Sıkıştırma', 'var']], 'Sonuç: 140 KB taşındı.');
+    await expect(page.locator('.aciklama p')).toContainText('Sıkıştırma için 140 KB taşındı.');
+  });
+});
+
+test.describe('Sayfalama', () => {
+  test('dört adım: 1024, ikili, 2048; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'sayfalama',
+      'sayfalama',
+      ['Başlangıç: henüz erişim yok.', 'Bitti: tablonun dışındaki adres tuzağa düştü.', 'adres 110010000000', 'Bitti: son adres boş kalan sayfa parçasına düştü.'],
+      info,
+    );
+    await checkTable(page, '3200 ve iç parça', 2, 1, ['1152; iç parça 1596', '1152; iç parça 1596']);
+    await checkPart(page, 'mmu', 'Sayfa tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: 2048 baytlık sayfada 3200 tuzağa düşmez', async ({ page }) => {
+    await tryLevers(page, 'sayfalama', 'mmu', [['Sayfa boyu', '2048 bayt']], '3200 için sonuç: 1152; iç parça 1596.');
+    await expect(page.locator('.aciklama p')).toContainText('3200 sayfa 1 içinde ve 1152 adresine çevrilir');
+  });
+});
+
+test.describe('TLB', () => {
+  test('dört adım: yerel iki ve dört kayıt, dağınık dört kayıt; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'tlb', 'tlb', ['Başlangıç: henüz erişim yok.', 'Bitti: isabet %42, ortalama 158,33 ns.', 'Bitti: isabet %75, ortalama 125 ns.', 'Bitti: isabet %8, ortalama 191,67 ns.'], info);
+    await checkTable(page, 'İsabet ve süre', 2, 0, ['%42, 158,33 ns', '%75, 125 ns']);
+    await checkPart(page, 'mmu', 'TLB');
+    await noViolations(page);
+  });
+
+  test('deney: dağınık desen iki kayıtta hiç isabet almaz', async ({ page }) => {
+    await tryLevers(page, 'tlb', 'adres', [['Erişim deseni', 'dağınık']], 'Sonuç: %0, 200 ns.');
+    await expect(page.locator('.aciklama p')).toContainText('12 erişimin 0 tanesi isabet, oran %0; ortalama erişim 200 ns.');
+  });
+});
+
+test.describe('Segmentasyon', () => {
+  test('dört adım: P1, P2 ve izin denetimi olmadan; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'segmentasyon', 'segment', ['Başlangıç: henüz erişim yok.', 'Bitti: tuzak, P1 durduruldu.', 'Bitti: tuzak, P2 durduruldu.', 'Bitti: ortak kod bozuldu, sonra P1 tuzağa düştü.'], info);
+    await checkTable(page, 'Sonuç', 2, 1, ['izin tuzağı', 'kod bozuk']);
+    await checkPart(page, 'mmu', 'Kesim tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: P2 izin denetimi olmadan ortak kodu bozar', async ({ page }) => {
+    await tryLevers(page, 'segmentasyon', 'mmu', [['Çalışan süreç', 'P2'], ['İzin denetimi', 'kapalı']], 'Sonuç: kod bozuk.');
+    await expect(page.locator('.aciklama p')).toContainText('bu kod iki sürecin ortak kodu');
+  });
+});
+
+test.describe('Sanal bellek', () => {
+  test('dört adım: yerel, geniş, SSD; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'sanal-bellek', 'sanal', ['Başlangıç: henüz erişim yok.', 'Bitti: 2 sayfa hatası, ortalama 1333,5 µs.', 'Bitti: 6 sayfa hatası, ortalama 4000,1 µs.', 'Bitti: 6 sayfa hatası, ortalama 50,1 µs.'], info);
+    await checkTable(page, 'Hata ve ortalama', 2, 0, ['2 hata, 1333,5 µs', '2 hata, 16,83 µs']);
+    await checkPart(page, 'mmu', 'Erişim süresi');
+    await noViolations(page);
+  });
+
+  test('deney: yerel dizi SSD ile', async ({ page }) => {
+    await tryLevers(page, 'sanal-bellek', 'kayit', [['Disk', 'SSD, 0,1 ms']], 'Sonuç: 2 hata, 16,83 µs.');
+    await expect(page.locator('.aciklama p')).toContainText('12 erişimde 2 sayfa hatası oldu; ortalama erişim 16,83 µs.');
+  });
+});
+
+test.describe('Sayfa değiştirme', () => {
+  test('beş adım: FIFO üç ve dört çerçeve, LRU, OPT; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'sayfa-degistirme',
+      'degistirme',
+      ['Başlangıç: henüz erişim yok.', 'Bitti: 12 başvuruda 9 sayfa hatası.', 'Bitti: 12 başvuruda 10 sayfa hatası.', 'Bitti: 12 başvuruda 8 sayfa hatası.', 'Bitti: 12 başvuruda 6 sayfa hatası.'],
+      info,
+    );
+    await checkTable(page, 'Sayfa hatası', 3, 0, ['9 hata', '10 hata']);
+    await checkPart(page, 'mmu', 'Karar tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: LRU üç çerçeveyle', async ({ page }) => {
+    await tryLevers(page, 'sayfa-degistirme', 'bellek', [['Algoritma', 'LRU']], 'Sayfa hatası: 10 hata.');
+    await expect(page.locator('.aciklama p')).toContainText('Aynı algoritma 3 çerçeveyle 10, 4 çerçeveyle 8 hata verir');
+  });
+});
+
+test.describe('Bellek koruması', () => {
+  test('dört adım: saldırı, NX, ASLR; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'bellek-korumasi', 'koruma', ['Başlangıç: henüz erişim yok.', 'Bitti: saldırgan süreci ele geçirdi.', 'Bitti: NX tuzak kurdu, süreç durdu.', 'Bitti: süreç çöktü, saldırı kodu çalışmadı.'], info);
+    await checkTable(page, 'Saldırının sonucu', 2, 1, ['çökme', 'saldırı başarılı']);
+    await checkPart(page, 'mmu', 'Sayfa izinleri');
+    await noViolations(page);
+  });
+
+  test('deney: NX ve ASLR birlikte açık', async ({ page }) => {
+    await tryLevers(page, 'bellek-korumasi', 'kayit', [['NX', 'açık'], ['ASLR', 'açık']], 'Sonuç: çökme.');
+    await expect(page.locator('.aciklama p')).toContainText('saldırganın bildiği 0x7F00 hiçbir bölgede değil');
+  });
+});

@@ -1,0 +1,85 @@
+---
+baslik: Contiguous allocation and fragmentation
+terim: Contiguous allocation and fragmentation
+karsilik: Bitişik bellek ve parçalanma
+tanim: In a system with base and limit registers every process needs one piece of memory, a contiguous area. As processes come and go, free areas are left between them; these are called holes, and the operating system keeps them in a list. When a new request arrives, a method picks a hole. First fit takes the first hole in the list that is big enough and is fast. Best fit takes the smallest hole that fits, so the least is left over. Worst fit takes the largest, so the leftover stays big and useful. Whichever is used, memory is broken into small holes after a while. When the total free space is enough but no single hole is, the request does not fit; this is external fragmentation. One fix is compaction; the blocks slide to one end and the holes join, but every byte moved costs time. Paging removes the problem at its root.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Memory has three holes of 60, 200 and 120 KB in address order. A request for 110 KB arrives. Which hole does each method pick?
+  adimlar:
+    - The holes that fit are the 200 KB and 120 KB ones; 60 KB is too small.
+    - First fit takes the first that fits in the list, the 200 KB hole. 90 KB is left over.
+    - Best fit takes the smallest that fits, the 120 KB hole. 10 KB is left over.
+    - Worst fit takes the largest, again the 200 KB hole.
+  cevap: First fit and worst fit pick the 200 KB hole, best fit picks the 120 KB hole.
+sorular:
+  - soru: What is external fragmentation?
+    secenekler:
+      - Enough free space in total, but no single hole fits
+      - Free space inside a block that its process does not use
+      - A process moved out to disk and later loaded back
+      - A broken hole list that stops the whole operating system
+    dogru: 0
+    aciklama: The free space is split into many small holes. Unused space inside a block is internal fragmentation.
+  - soru: Which hole does best fit pick?
+    secenekler:
+      - The first hole in the list that is big enough
+      - The largest hole in memory
+      - The smallest of the holes that fit
+      - The hole with the highest address
+    dogru: 2
+    aciklama: The least is left over, but those leftovers are often too small to be of any use.
+  - soru: What does compaction cost?
+    secenekler:
+      - Internal fragmentation grows and blocks get bigger
+      - Moving blocks takes time and the processes must wait
+      - The base register can no longer be used by any process
+      - The hole list has to be rewritten on every request
+    dogru: 1
+    aciklama: Every byte moved is copied. After a process is moved only its base register changes to the new place.
+  - soru: In this lesson, why could best fit not place G?
+    secenekler:
+      - There was no free space left in memory at all
+      - Best fit always gives the worst result of all methods
+      - G wanted to write into the area of the operating system
+      - G was larger than the largest hole, no compaction
+    dogru: 3
+    aciklama: 50 KB was free but split into pieces of 30, 10 and 10 KB. With another order of requests first fit may fail too.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '9.2'
+    baslik: Contiguous Memory Allocation
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '17'
+    baslik: Free-Space Management
+cihazlar:
+  adres:
+    ad: Request
+    rol: The chosen method, the process asking for space and the size it asks for. Below it the address found or that there is no room.
+  mmu:
+    ad: Hole list
+    rol: The holes at the moment the request arrives, with start address and size. The chosen hole is marked, and below it the leftover or the compaction.
+  bellek:
+    ad: Memory
+    rol: Above the memory at the start, below the memory now. Grey blocks are the operating system and old processes, colored ones the new requests; dashed ones are holes.
+  kayit:
+    ad: Request log
+    rol: The address each request was placed at, or that it did not fit. Below it the total free space, the largest hole and the number of holes.
+adimlar:
+  kurulum:
+    baslik: Three holes
+    metin: Memory is 600 KB. Between the operating system and the processes A, B and C there are three holes of 150, 50 and 100 KB; 300 KB free in total. In order, D 90, E 40, F 120 and G 40 KB will be requested.
+  ilk:
+    baslik: First fit
+    metin: D and E go into the 150 KB hole, at 200 and 290. F asks for 120 KB; 170 KB is free in total but the holes are 20, 50 and 100 KB. F does not fit. G goes to 400.
+  eniyi:
+    baslik: Best fit
+    metin: D goes into the 100 KB hole, E into the 50 KB hole and F into the 150 KB hole. Left over are 30, 10 and 10 KB; 50 KB is free in total but G with 40 KB does not fit. This time G, not F, is left out.
+  enkotu:
+    baslik: Worst fit
+    metin: D goes into the largest hole at 200; E into the 100 KB hole at 500, the largest at that moment. The holes shrink to 60, 50 and 60 KB and F again does not fit; 170 KB is free in total.
+  sikistirma:
+    baslik: Compaction
+    metin: When first fit cannot place F, the blocks slide to the start of memory, 100 KB is moved and the holes join into one piece of 170 KB. F goes to 430 and G to 550; 10 KB is left.
+---

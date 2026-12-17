@@ -1,0 +1,81 @@
+---
+baslik: Mantıksal ve fiziksel adres
+terim: Logical and physical address
+karsilik: Mantıksal ve fiziksel adres
+tanim: Bir süreç belleğe erişirken mantıksal adres üretir; süreç kendi belleğinin 0'dan başladığını varsayar. Bellek donanımının gördüğü adres ise fiziksel adrestir. İkisi arasındaki çeviriyi işlemcideki bellek yönetim birimi, kısaca MMU yapar. En sade düzende MMU'da iki yazmaç vardır. Taban yazmacı sürecin bellekteki başlangıcını, sınır yazmacı belleğinin boyunu tutar. MMU her mantıksal adresi önce sınırla karşılaştırır; küçükse tabanı ekler, değilse işlemci tuzağa düşer ve işletim sistemi süreci durdurur. Yazmaçları yalnız çekirdek kipindeki kod değiştirebilir; bağlam değişiminde yeni sürecin değerleri yüklenir. Böylece her süreç kendi alanında kalır ve işletim sistemi bir süreci bellekte başka yere taşırken yalnız taban yazmacını değiştirir.
+zorluk: kolay
+sure: 10
+cozumluSoru:
+  soru: Bir sürecin taban yazmacında 3000, sınır yazmacında 1200 var. Süreç 900 ve 1300 mantıksal adreslerine erişiyor. MMU her birine ne yapar?
+  adimlar:
+    - 900, sınır olan 1200 değerinden küçük. MMU tabanı ekler ve fiziksel adres 3000 artı 900, yani 3900 olur.
+    - 1300, 1200 değerinden küçük değil. MMU çeviri yapmaz, işlemci tuzağa düşer.
+    - Tuzağı işletim sistemi ele alır; genellikle süreci hata vererek sonlandırır.
+  cevap: 900 fiziksel 3900 adresine gider. 1300 sınırı aştığı için tuzağa düşer ve işletim sistemi süreci durdurur.
+sorular:
+  - soru: Mantıksal adresi fiziksel adrese hangi parça çevirir?
+    secenekler:
+      - Derleyici, program derlenirken
+      - Bellek denetleyicisi, RAM üzerinde
+      - Bellek yönetim birimi, yani MMU
+      - Sürecin kendisi, her erişimden önce
+    dogru: 2
+    aciklama: Çeviri her bellek erişiminde donanımda yapılır. Süreç yalnız mantıksal adresleri bilir.
+  - soru: Sınır yazmacı ne işe yarar?
+    secenekler:
+      - Sürecin kendi alanının dışına çıkmasını önler
+      - Sürecin önceliğini ve kalan süresini tutar
+      - Belleğin toplam boyunu işletim sistemine bildirir
+      - Sürecin başka bir sürece dosya açmasını engeller
+    dogru: 0
+    aciklama: MMU her adresi sınırla karşılaştırır. Sınırı aşan adres çevrilmez, tuzağa düşer.
+  - soru: Bağlam değişiminde taban ve sınır yazmaçlarına ne olur?
+    secenekler:
+      - İkisi de sıfırlanır ve öyle kalır
+      - Hiç değişmez, bütün süreçler aynı değeri paylaşır
+      - Süreç kendi değerlerini kullanıcı kipinde yazar
+      - Yeni sürecin değerleri yazmaçlara yüklenir
+    dogru: 3
+    aciklama: Yazmaçlar sürecin süreç kontrol bloğunda saklanır ve çekirdek onları yükler. Kullanıcı kipindeki kod onları değiştiremez.
+  - soru: Süreçlerin fiziksel adres yerine mantıksal adres kullanması ne kazandırır?
+    secenekler:
+      - Bellek erişimleri iki kat hızlanır
+      - İşletim sistemi süreci bellekte başka yere taşıyabilir
+      - Süreç hiçbir zaman tuzağa düşmeden istediği yere yazabilir
+      - Derleyicinin adresleri hesaplaması gerekmez
+    dogru: 1
+    aciklama: Süreç yalnız kendi mantıksal adreslerini bildiği için yeri değişse de kodu aynı kalır; işletim sistemi yalnız taban yazmacını değiştirir.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '9.1.3'
+    baslik: Logical Versus Physical Address Space
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '15.3'
+    baslik: Dynamic Relocation
+cihazlar:
+  adres:
+    ad: Mantıksal adres
+    rol: Sürecin o an eriştiği adres ve işlemi. Altında MMU'nun çevirdiği fiziksel adres ya da tuzak yazar.
+  mmu:
+    ad: MMU yazmaçları
+    rol: Taban ve sınır yazmaçları. Bu adımda bakılan yazmaç işaretlidir, altında MMU'nun yaptığı karşılaştırma ve toplama yazar.
+  bellek:
+    ad: Fiziksel bellek
+    rol: 4000 baytlık bellek ve içindeki bölgeler, her biri başlangıç adresiyle. Yeşil çerçeve erişilen bölge, kırmızı çerçeve başka bir sürecin bozulan belleğidir.
+  kayit:
+    ad: Erişim kaydı
+    rol: Sürecin eriştiği her adres ve çevrildiği fiziksel adres. Tuzak kırmızıyla yazar.
+adimlar:
+  kurulum:
+    baslik: Taban ve sınır
+    metin: Bellek 4000 bayt. İşletim sistemi 0'dan, P1 1400'den, P2 2000'den, P3 2800'den başlıyor. P1 çalışıyor; taban yazmacında 1400, sınır yazmacında 600 var. Süreç 120'yi okuyup 450 ve 850 adreslerine yazacak.
+  p1:
+    baslik: P1'in adresleri
+    metin: MMU 120'yi 600 ile karşılaştırır, küçük olduğu için tabanı ekler; fiziksel adres 1520 olur. 450 de 1850 olur. 850 sınırı aşar; donanım tuzak kurar ve işletim sistemi P1'i durdurur, 850'ye hiçbir şey yazılmaz.
+  p2:
+    baslik: Aynı adresler, başka yer
+    metin: Bağlam değişince yazmaçlara P2'nin değerleri yüklenir; taban 2000, sınır 800. Aynı mantıksal adresler bu kez 2120 ve 2450 olur. 850 yine sınırı aşar ve tuzağa düşer.
+  yok:
+    baslik: Sınır denetimi olmasa
+    metin: MMU yalnız tabanı eklese P1'in 850 adresi 2250'ye giderdi. Bu adres P2'nin belleğinde; P1 haberi bile olmadan P2'nin verisini bozar.
+---

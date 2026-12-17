@@ -1,0 +1,81 @@
+---
+baslik: Bellek koruması, NX ve ASLR
+terim: Memory protection, NX and ASLR
+karsilik: Bellek koruması, NX ve ASLR
+tanim: Sayfa tablosundaki her satırda okuma, yazma ve çalıştırma izinleri vardır ve MMU bunları her erişimde denetler. NX biti, yani çalıştırma yok biti, yığın ve veri gibi sayfaların çalıştırılmasını yasaklar; bir sayfanın aynı anda hem yazılabilir hem çalıştırılabilir olmaması kuralına W^X denir. ASLR ise yığın, kütüphaneler ve program kodu gibi bölgeleri her çalışmada rastgele adreslere koyar. Bu ikisi en çok tampon taşmasına karşı işe yarar. Sınır denetimi yapmayan bir kopyalama yığındaki tamponu taşırır ve hemen üstündeki dönüş adresini ezer; saldırgan oraya tampona koyduğu kendi kodunun adresini yazar. NX, yığındaki kodun çalışmasını engeller. ASLR, saldırganın adresi bilmesini engeller. İkisi de tek başına yeterli değildir; dönüşe yönelik programlama, yani ROP, programda zaten bulunan kod parçalarını zincirleyerek NX'i aşar, bir adres sızıntısı da ASLR'yi aşar. Bu yüzden yığın kanaryası gibi korumalarla birlikte kullanılırlar.
+zorluk: zor
+sure: 14
+cozumluSoru:
+  soru: NX açık, ASLR kapalı. Saldırgan dönüş adresini kendi kodu yerine C kütüphanesindeki system fonksiyonunun adresiyle eziyor. NX bu saldırıyı durdurur mu?
+  adimlar:
+    - NX yalnız çalıştırma izni olmayan sayfalarda kod çalışmasını engeller.
+    - system fonksiyonu kütüphanenin kod sayfasındadır; o sayfa zaten çalıştırılabilir.
+    - ASLR kapalı olduğu için kütüphanenin adresi her çalışmada aynıdır ve saldırgan onu bilir.
+  cevap: Durdurmaz. Bu saldırıya kütüphaneye dönüş denir; NX'i aşar. Kütüphanenin adresini gizleyen ASLR açık olsaydı saldırgan adresi tahmin etmek zorunda kalırdı.
+sorular:
+  - soru: NX biti neyi engeller?
+    secenekler:
+      - Yığına veri yazılmasını
+      - Sürecin başka sürecin belleğini okumasını
+      - X izni olmayan sayfada kod çalışmasını
+      - Dönüş adresinin taşmayla ezilmesini
+    dogru: 2
+    aciklama: Taşma yine olur ve dönüş adresi yine ezilir. NX yalnız saldırı kodunun yığında çalışmasını durdurur.
+  - soru: ASLR saldırganı nasıl zorlar?
+    secenekler:
+      - Bütün sayfaları salt okunur yapar
+      - Tamponların boyunu her çalışmada büyütür
+      - Dönüş adresini şifreleyip saklar
+      - Bölgeleri rastgele adreslere koyar
+    dogru: 3
+    aciklama: Saldırgan kendi kodunun ya da bir kütüphane fonksiyonunun adresini bilmeden doğru yere atlayamaz; yanlış adres süreci çökertir.
+  - soru: ROP saldırısı NX'i nasıl aşar?
+    secenekler:
+      - NX bitini kullanıcı kipinden kapatır
+      - Programdaki kod parçalarını zincirler
+      - Saldırı kodunu yığın yerine diske yazar
+      - Sayfa tablosunu kendi tablosuyla değiştirir
+    dogru: 1
+    aciklama: Kullanılan parçalar çalıştırılabilir kod sayfalarındadır, bu yüzden NX onları durdurmaz. ASLR ise bu parçaların adresini gizler.
+  - soru: Bu derste ASLR açıkken süreç neden çöktü?
+    secenekler:
+      - Bilinen adres hiçbir bölgede değildi
+      - NX yığına yazmayı da engelledi
+      - Tampon taşması hiç olmadı
+      - Dönüş adresi bu kez kod bölgesini gösterdi
+    dogru: 0
+    aciklama: Saldırgan 0x7F00 adresini ASLR kapalı bir çalışmadan biliyordu. Bu çalışmada yığın 0x9A40 adresindeydi ve 0x7F00 eşlenmemişti.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '16.3.2'
+    baslik: Code Injection
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '23'
+    baslik: Complete Virtual Memory Systems
+cihazlar:
+  adres:
+    ad: İşlemci
+    rol: Bu adımda işlemcinin yaptığı iş, eriştiği adres ve işlemin türü; W yazma, X çalıştırma. Altında MMU'nun kararı yazar.
+  mmu:
+    ad: Sayfa izinleri
+    rol: Kod, veri ve yığın bölgelerinin tabanı ve izinleri. NX açıkken yığın ve veride X yoktur. Bu adımda erişilen bölge işaretlidir.
+  bellek:
+    ad: Yığın ve adres alanı
+    rol: Üstte yığındaki tampon, dönüş adresi ve çağıranın çerçevesi; ezilen dönüş adresi kırmızı çerçevelidir. Altta 16 bitlik adres alanı ve bölgeler; aralar eşlenmemiştir.
+  kayit:
+    ad: Adım kaydı
+    rol: Sırayla kopyalanan, ezilen ve atlanan adresler. Altında yazılan bayt sayısı ve dönüş adresinin değeri yazar.
+adimlar:
+  kurulum:
+    baslik: Taşacak bir tampon
+    metin: Fonksiyon 18 baytlık girdiyi yığındaki 16 baytlık tampona kopyalayacak. Tampon 0x7F00 adresinde, hemen üstünde dönüş adresi 0x1240 duruyor. NX ve ASLR kapalı.
+  saldiri:
+    baslik: Saldırı
+    metin: İlk 16 bayt saldırı kodudur ve tampona yazılır. Fazla 2 bayt dönüş adresini 0x7F00 yapar. Fonksiyon dönünce işlemci tampona atlar ve saldırı kodunu çalıştırır.
+  nx:
+    baslik: NX açık
+    metin: Taşma yine olur ve işlemci yine 0x7F00 adresine atlar. Ama yığın sayfasının izni RW-, çalıştırma yok; işlemci ilk komutta tuzağa düşer ve süreç durur.
+  aslr:
+    baslik: ASLR açık
+    metin: Bu çalışmada yığın 0x9A40 adresinde. Saldırgan dönüş adresine yine eski 0x7F00 adresini yazar, ama orada hiçbir bölge yok. Dönüşte süreç çöker; saldırı kodu hiç çalışmaz.
+---

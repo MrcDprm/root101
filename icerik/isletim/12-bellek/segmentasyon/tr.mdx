@@ -1,0 +1,80 @@
+---
+baslik: Segmentasyon
+terim: Segmentation
+karsilik: Segmentasyon
+tanim: Segmentasyon, sürecin belleğini programcının gördüğü mantıksal parçalara böler; kod, veri, yığın gibi. Her parçaya kesim denir ve her kesim kendi boyundadır. Mantıksal adres kesim numarası ve kesim içindeki ofsettir. Her sürecin bir kesim tablosu vardır; satırlarda kesimin tabanı, sınırı ve izinleri durur. MMU ofseti sınırla, işlemi izinle karşılaştırır ve ikisi de uygunsa tabanı ekler. İzinler kesime göre verilir; kod okunur ve çalıştırılır ama yazılmaz, veri okunur ve yazılır. İki süreç aynı kod kesimini tablolarına koyarak kodu paylaşabilir. Kesimler farklı boylarda olduğu için bitişik bellekteki dış parçalanma geri gelir. Bugün x86-64 kesimleri büyük ölçüde kapatır; koruma ve paylaşım işini sayfa tablosundaki izin bitleri yapar.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir sürecin veri kesimi taban 5000, sınır 600 ve izni RW. Süreç veri kesiminde 250 ofsetine yazıyor, sonra 700 ofsetini okuyor. MMU ne yapar?
+  adimlar:
+    - 250, sınır olan 600 değerinden küçük ve yazma izni var. Fiziksel adres 5000 artı 250, yani 5250.
+    - 700, 600 değerinden büyük. Okuma izni olsa da sınır aşıldığı için tuzak olur.
+  cevap: Yazma 5250 adresine gider; 700 okuması sınırı aştığı için tuzağa düşer.
+sorular:
+  - soru: Segmentasyonda mantıksal adres hangi iki parçadan oluşur?
+    secenekler:
+      - Çerçeve numarası ve sayfa numarası
+      - Süreç numarası ve fiziksel adres
+      - Kesim numarası ve kesimdeki ofset
+      - Taban değeri ve sınır değeri
+    dogru: 2
+    aciklama: Kesim numarası tablodaki satırı seçer, ofset kesimin başından uzaklıktır.
+  - soru: Segmentasyon dış parçalanmayı neden geri getirir?
+    secenekler:
+      - Bütün kesimler tam olarak aynı boyda olduğu için
+      - Kesim tablosu bellekte çok yer kapladığı için
+      - Kod kesimi her zaman paylaşıldığı için
+      - Kesimler farklı boyda ve bitişik olduğu için
+    dogru: 3
+    aciklama: Her kesim bellekte tek parça bir yer ister. Farklı boydaki kesimler gelip gittikçe aralarda küçük boşluklar kalır.
+  - soru: İki süreç aynı kodu nasıl paylaşır?
+    secenekler:
+      - İki tabloda da kod kesimi aynı tabana gider
+      - Kod her süreç için belleğe yeniden kopyalanır
+      - Süreçlerden biri diğerinin kesim tablosunu okur
+      - İşletim sistemi kodu yığın kesimine taşır
+    dogru: 0
+    aciklama: Tablolar aynı fiziksel kesimi gösterir. Kod yalnız okunur olduğu için iki süreç birbirini bozamaz.
+  - soru: Bu derste izin denetimi kapalıyken P1'in koda yazması neden P2'yi de etkiledi?
+    secenekler:
+      - P2 o sırada işlemcide çalışıyordu ve yazma ona gitti
+      - Kod iki süreçte aynı fiziksel yerdeydi
+      - Yazma P2'nin veri kesimine gitti
+      - Sınır denetimi de kapandığı için
+    dogru: 1
+    aciklama: 1500 adresi paylaşılan koddaydı. Kod kesiminin yazılamaz olması bu yüzden yalnız bir sürecin değil hepsinin korumasıdır.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '9.6.1.1'
+    baslik: IA-32 Segmentation
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '16'
+    baslik: Segmentation
+cihazlar:
+  adres:
+    ad: Mantıksal adres
+    rol: Sürecin yaptığı işlem ve adresin kesim numarası ile ofseti. Altında fiziksel adres ya da tuzağın nedeni yazar.
+  mmu:
+    ad: Kesim tablosu
+    rol: Çalışan sürecin kesimleri, tabanı, sınırı ve izniyle. Bu adımda bakılan satır işaretlidir, altında MMU'nun denetimi yazar.
+  bellek:
+    ad: Fiziksel bellek
+    rol: İşletim sistemi, iki sürecin ortak kodu ve her sürecin veri ile yığın kesimleri. Erişilen yer yeşil, bozulan ortak kod kırmızı çerçevelidir.
+  kayit:
+    ad: Erişim kaydı
+    rol: Her erişimin çevrildiği fiziksel adres. Kırmızı dolu kutu bozulan kodu, işaretli kutu tuzağı gösterir.
+adimlar:
+  kurulum:
+    baslik: Üç kesim
+    metin: P1'in kod kesimi 1400 adresinde ve 1000 bayt, veri 6300 adresinde ve 400 bayt, yığın 4300 adresinde ve 400 bayt. Kod RX, veri ve yığın RW. Süreç kodda 300'ü okuyacak, veride 200'e, kodda 100'e ve yığında 450'ye yazacak.
+  p1:
+    baslik: Sınır ve izin
+    metin: Kodda 300 1700 olur, veride 200 6500 olur. Kodda 100'e yazmak istenince izin RX olduğu için tuzak olur ve P1 durur.
+  p2:
+    baslik: Paylaşılan kod
+    metin: P2'nin kod kesimi de 1400 adresinde; kodda 300 yine 1700 olur. P2'nin verisi başka yerde, 4700'de; 200 4900 olur. Koda yazma yine tuzağa düşer.
+  yok:
+    baslik: İzin denetimi olmasa
+    metin: P1'in koda yazması 1500 adresine gider ve ortak kod bozulur; P2 bir sonraki çalışmasında bozuk kodu çalıştırır. Sınır denetimi ise açık; yığında 450, P1'in 400 baytlık yığınını aşar ve tuzak olur.
+---

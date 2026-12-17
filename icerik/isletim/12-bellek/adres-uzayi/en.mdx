@@ -1,0 +1,81 @@
+---
+baslik: Logical and physical address
+terim: Logical and physical address
+karsilik: Mantıksal ve fiziksel adres
+tanim: When a process accesses memory it produces a logical address; the process assumes its memory starts at 0. The address the memory hardware sees is the physical address. The memory management unit in the CPU, the MMU, translates one into the other. In the simplest design the MMU has two registers. The base register holds where the process starts in memory and the limit register holds the size of its memory. The MMU first compares each logical address with the limit; if it is smaller it adds the base, otherwise the CPU traps and the operating system stops the process. Only code in kernel mode can change the registers; on a context switch the values of the new process are loaded. So every process stays in its own area, and to move a process in memory the operating system only changes the base register.
+zorluk: kolay
+sure: 10
+cozumluSoru:
+  soru: A process has 3000 in its base register and 1200 in its limit register. It accesses the logical addresses 900 and 1300. What does the MMU do with each?
+  adimlar:
+    - 900 is smaller than the limit 1200. The MMU adds the base and the physical address is 3000 plus 900, that is 3900.
+    - 1300 is not smaller than 1200. The MMU does not translate it and the CPU traps.
+    - The operating system handles the trap; usually it ends the process with an error.
+  cevap: 900 goes to the physical address 3900. 1300 is over the limit, so it traps and the operating system stops the process.
+sorular:
+  - soru: Which part translates a logical address into a physical one?
+    secenekler:
+      - The compiler, when the program is built
+      - The memory controller, on the RAM chips
+      - The memory management unit, called the MMU
+      - The process itself, before every single access
+    dogru: 2
+    aciklama: Translation happens in hardware on every memory access. The process only knows logical addresses.
+  - soru: What is the limit register for?
+    secenekler:
+      - It keeps every address of the process inside its own area
+      - It holds the priority and remaining time of the process
+      - It tells the operating system the total size of memory
+      - It stops the process from opening files of another process
+    dogru: 0
+    aciklama: The MMU compares every address with the limit. An address over the limit is not translated; it traps.
+  - soru: What happens to the base and limit registers on a context switch?
+    secenekler:
+      - Both are cleared to zero and stay so
+      - They never change, all processes share the same values
+      - The process writes its own values in user mode
+      - The values of the new process are loaded
+    dogru: 3
+    aciklama: The values are saved in the process control block and the kernel loads them. Code in user mode cannot change them.
+  - soru: What do processes gain by using logical rather than physical addresses?
+    secenekler:
+      - Memory accesses become twice as fast
+      - The operating system can move the process in memory
+      - The process can write anywhere without ever trapping
+      - The compiler no longer has to work out addresses
+    dogru: 1
+    aciklama: Since the process only knows its own logical addresses, its code stays the same when it is moved; the operating system only changes the base register.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '9.1.3'
+    baslik: Logical Versus Physical Address Space
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '15.3'
+    baslik: Dynamic Relocation
+cihazlar:
+  adres:
+    ad: Logical address
+    rol: The address the process accesses now and the operation. Below it the physical address from the MMU or the trap.
+  mmu:
+    ad: MMU registers
+    rol: The base and limit registers. The register checked in this step is marked, and below it the comparison and the sum the MMU did.
+  bellek:
+    ad: Physical memory
+    rol: The 4000 byte memory and its regions, each with its start address. A green frame is the region accessed, a red frame is memory of another process that got corrupted.
+  kayit:
+    ad: Access log
+    rol: Every address the process accessed and the physical address it became. A trap is in red.
+adimlar:
+  kurulum:
+    baslik: Base and limit
+    metin: Memory is 4000 bytes. The operating system starts at 0, P1 at 1400, P2 at 2000 and P3 at 2800. P1 is running; the base register holds 1400 and the limit register 600. The process will read 120 and write to 450 and 850.
+  p1:
+    baslik: The addresses of P1
+    metin: The MMU compares 120 with 600; it is smaller, so the MMU adds the base and the physical address is 1520. 450 becomes 1850. 850 is over the limit; the hardware raises a trap and the operating system stops P1, so nothing is written at 850.
+  p2:
+    baslik: Same addresses, another place
+    metin: On a context switch the registers get the values of P2; base 2000, limit 800. This time the same logical addresses become 2120 and 2450. 850 is again over the limit and traps.
+  yok:
+    baslik: Without the limit check
+    metin: If the MMU only added the base, the address 850 of P1 would go to 2250. That address is in the memory of P2; P1 would corrupt the data of P2 without even knowing.
+---

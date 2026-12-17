@@ -1,0 +1,84 @@
+---
+baslik: Sayfa değiştirme algoritmaları
+terim: Page replacement algorithms
+karsilik: Sayfa değiştirme algoritmaları
+tanim: Sanal bellekte çerçeveler dolunca her sayfa hatası belleğe yer açmak için bir sayfayı çıkarır; hangisinin çıkacağını sayfa değiştirme algoritması seçer. Çıkan sayfa değiştirilmişse önce diske yazılır. FIFO, bellekte en önce gelen sayfayı çıkarır; basittir ama sık kullanılan bir sayfayı da çıkarabilir. LRU, en uzun süredir kullanılmayan sayfayı çıkarır; yakın geçmişi yakın geleceğin tahmini sayar ve çoğu zaman iyi sonuç verir, ama her erişimde zaman tutmak pahalıdır. Gerçek sistemler bu yüzden saat algoritması gibi yaklaşık LRU yöntemleri kullanır. OPT, bir daha en geç kullanılacak sayfayı çıkarır ve en az hatayı verir, ama geleceği bilmeyi gerektirir; algoritmaları ölçmek için kullanılır. FIFO'da çerçeve sayısı artınca hata sayısının da artabildiği görülür; buna Belady anomalisi denir. LRU ve OPT'de bu olmaz.
+zorluk: zor
+sure: 15
+cozumluSoru:
+  soru: Üç çerçeve dolu; içlerinde 7, 0 ve 1 sayfaları var. Sırayla 7, 0 ve 1 geldiler; son kullanımları sırasıyla 0, 1 ve 7 sayfaları. Şimdi 2 isteniyor ve sonraki başvurular 0, 3, 0, 4, 1. FIFO, LRU ve OPT hangi sayfayı çıkarır?
+  adimlar:
+    - FIFO en önce geleni çıkarır, 7.
+    - LRU en uzun süredir kullanılmayanı çıkarır; son kullanım sırası 0, 1, 7 olduğu için 0.
+    - OPT sonraki kullanımlara bakar; 0 hemen, 1 beşinci başvuruda gerekiyor, 7 hiç gerekmiyor. 7 çıkar.
+  cevap: FIFO ve OPT 7'yi, LRU 0'ı çıkarır.
+sorular:
+  - soru: LRU hangi sayfayı çıkarır?
+    secenekler:
+      - Belleğe en önce gelen sayfayı
+      - Bir daha en geç kullanılacak sayfayı
+      - En az sayıda kullanılmış sayfayı
+      - En uzun süredir kullanılmayanı
+    dogru: 3
+    aciklama: LRU yakın geçmişe bakar. En az kullanılanı çıkaran yöntemin adı LFU'dur.
+  - soru: OPT neden gerçek sistemlerde kullanılmaz?
+    secenekler:
+      - En çok sayfa hatasını verdiği için
+      - Çok fazla bellek kullandığı için
+      - Geleceği bilmeyi gerektirdiği için
+      - Yalnız FIFO ile birlikte çalışabildiği için
+    dogru: 2
+    aciklama: Gelecekteki başvurular bilinmez. OPT bir dizi kaydedilip sonradan çalıştırılarak öbür algoritmaları ölçmek için kullanılır.
+  - soru: Belady anomalisi nedir?
+    secenekler:
+      - Çerçeve artınca sayfa hatasının da artması
+      - LRU'nun OPT'den daha az hata vermesi
+      - Bellek dolunca sayfa hatası olmaması
+      - Aynı sayfanın iki çerçevede birden bulunması
+    dogru: 0
+    aciklama: FIFO'da görülür. LRU ve OPT'de çerçeve artınca bellekteki sayfalar bir öncekini de kapsadığı için hata artmaz.
+  - soru: Bu derste dört çerçeveyle en az hatayı hangisi verdi?
+    secenekler:
+      - FIFO, 10 hata ile
+      - OPT, yalnız 6 hata ile
+      - LRU, 8 hata ile
+      - Üçü de eşit sayıda hata verdi
+    dogru: 1
+    aciklama: OPT her durumda en az hatayı verir. LRU ona yakın kalır, FIFO dört çerçeveyle üç çerçeveden bile kötüdür.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '10.4'
+    baslik: Page Replacement
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '22'
+    baslik: 'Beyond Physical Memory: Policies'
+cihazlar:
+  adres:
+    ad: Başvuru
+    rol: Bu adımda istenen sayfa. Altında isabet ya da sayfa hatası yazar.
+  mmu:
+    ad: Karar tablosu
+    rol: Başvurudan önceki çerçeveler ve algoritmanın baktığı değer; FIFO'da geliş, LRU'da son kullanım, OPT'de sonraki kullanım. Kullanılan ya da değiştirilen çerçeve işaretlidir.
+  bellek:
+    ad: Çerçeveler
+    rol: Her satır bir çerçeve, her sütun bir başvuru. Kehribar hücreler sayfa hatasıyla gelen sayfaları gösterir.
+  kayit:
+    ad: Başvuru kaydı
+    rol: Başvurulan sayfalar; kehribar olanlar sayfa hatası. Altında hata ve isabet sayısı yazar.
+adimlar:
+  kurulum:
+    baslik: Başvuru dizisi
+    metin: Süreç sırasıyla 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5 sayfalarına başvuracak. Bellekte 3 çerçeve var ve başta hepsi boş; FIFO en önce gelen sayfayı çıkarır.
+  fifo3:
+    baslik: FIFO, üç çerçeve
+    metin: İlk dört başvuru hata verir; 4 gelince en önce gelen 1 çıkar. 12 başvuruda 9 hata olur.
+  fifo4:
+    baslik: FIFO, dört çerçeve
+    metin: Bir çerçeve fazlası işe yarar gibi görünür, ama 5 gelince çıkan 1 hemen yeniden gerekir ve zincir başlar. 10 hata olur, üç çerçeveden fazla. Bu Belady anomalisidir.
+  lru:
+    baslik: LRU, dört çerçeve
+    metin: LRU 5 gelince en uzun süredir kullanılmayan 3'ü çıkarır ve 1 ile 2 bellekte kalır. 8 hata olur.
+  opt:
+    baslik: OPT, dört çerçeve
+    metin: OPT 5 gelince bir daha en geç gerekecek 4'ü çıkarır. 6 hata olur; dört çerçeveyle bu dizide daha azı yoktur.
+---

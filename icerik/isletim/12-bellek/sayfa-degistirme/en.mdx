@@ -1,0 +1,84 @@
+---
+baslik: Page replacement algorithms
+terim: Page replacement algorithms
+karsilik: Sayfa değiştirme algoritmaları
+tanim: In virtual memory, once the frames are full every page fault removes a page to make room; the page replacement algorithm picks which. If the page removed was changed, it is first written to disk. FIFO removes the page that came into memory first; it is simple but may remove a page in heavy use. LRU removes the page unused for the longest time; it takes the recent past as a guess of the near future and often works well, but keeping a time on every access is costly. So real systems use LRU approximations such as the clock algorithm. OPT removes the page that will be used again last and gives the fewest faults, but it needs to know the future; it is used to measure the other algorithms. With FIFO more frames can bring more faults; this is called the Belady anomaly. With LRU and OPT this does not happen.
+zorluk: zor
+sure: 15
+cozumluSoru:
+  soru: Three frames are full with the pages 7, 0 and 1. They came in that order; their last uses were in the order 0, 1, 7. Now 2 is requested and the next references are 0, 3, 0, 4, 1. Which page do FIFO, LRU and OPT remove?
+  adimlar:
+    - FIFO removes the one that came first, 7.
+    - LRU removes the one unused for the longest time; the last uses were 0, 1, 7, so 0.
+    - OPT looks at the next uses; 0 is needed at once, 1 at the fifth reference, 7 never. 7 goes.
+  cevap: FIFO and OPT remove 7, LRU removes 0.
+sorular:
+  - soru: Which page does LRU remove?
+    secenekler:
+      - The page that came into memory first
+      - The page that will be used again last
+      - The page used the fewest times so far
+      - The page unused for the longest time
+    dogru: 3
+    aciklama: LRU looks at the recent past. The method that removes the least used page is called LFU.
+  - soru: Why is OPT not used in real systems?
+    secenekler:
+      - Because it gives the most faults
+      - Because it uses far too much memory
+      - Because it needs to know the future
+      - Because it only works together with FIFO
+    dogru: 2
+    aciklama: Future references are unknown. OPT is used to measure the other algorithms by recording a sequence and running it later.
+  - soru: What is the Belady anomaly?
+    secenekler:
+      - More frames bring more page faults
+      - LRU gives fewer faults than OPT
+      - No page faults once memory is full
+      - The same page sits in two frames at once
+    dogru: 0
+    aciklama: It shows up with FIFO. With LRU and OPT the pages in memory with more frames include those with fewer, so faults do not grow.
+  - soru: In this lesson, which gave the fewest faults with four frames?
+    secenekler:
+      - FIFO, with 10 faults
+      - OPT, with only 6 faults
+      - LRU, with 8 faults
+      - All three gave the same number of faults
+    dogru: 1
+    aciklama: OPT always gives the fewest faults. LRU stays close to it, and FIFO with four frames is even worse than with three.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '10.4'
+    baslik: Page Replacement
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '22'
+    baslik: 'Beyond Physical Memory: Policies'
+cihazlar:
+  adres:
+    ad: Reference
+    rol: The page requested in this step. Below it whether it was a hit or a page fault.
+  mmu:
+    ad: Decision table
+    rol: The frames before the reference and the value the algorithm looks at; arrival for FIFO, last use for LRU, next use for OPT. The frame used or replaced is marked.
+  bellek:
+    ad: Frames
+    rol: Each row is a frame and each column a reference. Amber cells show pages that came in with a page fault.
+  kayit:
+    ad: Reference log
+    rol: The pages referenced; amber ones are page faults. Below it the number of faults and hits.
+adimlar:
+  kurulum:
+    baslik: The reference string
+    metin: The process will refer to the pages 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5 in order. Memory has 3 frames, all empty at the start; FIFO removes the page that came first.
+  fifo3:
+    baslik: FIFO, three frames
+    metin: The first four references fault; when 4 comes, 1, the first to come, goes out. There are 9 faults in 12 references.
+  fifo4:
+    baslik: FIFO, four frames
+    metin: One more frame seems to help, but when 5 comes the 1 that goes out is needed right away and a chain starts. There are 10 faults, more than with three frames. This is the Belady anomaly.
+  lru:
+    baslik: LRU, four frames
+    metin: When 5 comes LRU removes 3, unused for the longest time, and 1 and 2 stay in memory. There are 8 faults.
+  opt:
+    baslik: OPT, four frames
+    metin: When 5 comes OPT removes 4, the one needed again last. There are 6 faults; with four frames no algorithm does better on this string.
+---

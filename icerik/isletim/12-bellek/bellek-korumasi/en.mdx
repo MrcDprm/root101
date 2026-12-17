@@ -1,0 +1,81 @@
+---
+baslik: Memory protection, NX and ASLR
+terim: Memory protection, NX and ASLR
+karsilik: Bellek koruması, NX ve ASLR
+tanim: Every row in the page table has read, write and execute permissions, and the MMU checks them on every access. The NX bit, the no execute bit, forbids running code from pages such as the stack and data; the rule that a page is never writable and executable at once is called W^X. ASLR puts regions such as the stack, libraries and program code at random addresses on every run. Both help most against buffer overflows. A copy without a size check overflows a buffer on the stack and overwrites the return address right above it; the attacker writes there the address of their own code placed in the buffer. NX stops code on the stack from running. ASLR stops the attacker from knowing the address. Neither is enough alone; return oriented programming, ROP, gets around NX by chaining pieces of code already in the program, and an address leak gets around ASLR. So they are used together with defenses such as stack canaries.
+zorluk: zor
+sure: 14
+cozumluSoru:
+  soru: NX is on, ASLR is off. The attacker overwrites the return address not with their own code but with the address of the system function in the C library. Does NX stop this attack?
+  adimlar:
+    - NX only stops code from running on pages without execute permission.
+    - The system function is on a code page of the library; that page is executable anyway.
+    - Since ASLR is off, the address of the library is the same on every run and the attacker knows it.
+  cevap: It does not. This attack is called return to libc; it gets around NX. If ASLR hid the address of the library, the attacker would have to guess it.
+sorular:
+  - soru: What does the NX bit prevent?
+    secenekler:
+      - Writing data onto the stack
+      - One process reading the memory of another
+      - Code running from a page without X
+      - The return address being overwritten by an overflow
+    dogru: 2
+    aciklama: The overflow still happens and the return address is still overwritten. NX only stops the attack code from running on the stack.
+  - soru: How does ASLR make it hard for the attacker?
+    secenekler:
+      - It makes every page read only
+      - It grows the size of buffers on every run
+      - It stores the return address in encrypted form
+      - It puts regions at random addresses
+    dogru: 3
+    aciklama: Without knowing the address of their code or of a library function, the attacker cannot jump to the right place; a wrong address crashes the process.
+  - soru: How does a ROP attack get around NX?
+    secenekler:
+      - It turns the NX bit off from user mode
+      - It chains pieces of code already in the program
+      - It writes the attack code to disk instead of the stack
+      - It replaces the page table with its own table
+    dogru: 1
+    aciklama: The pieces used are on executable code pages, so NX does not stop them. ASLR hides the addresses of those pieces.
+  - soru: In this lesson, why did the process crash with ASLR on?
+    secenekler:
+      - The known address was in no region
+      - NX also stopped writes to the stack
+      - The buffer overflow never happened
+      - This time the return address pointed into code
+    dogru: 0
+    aciklama: The attacker knew 0x7F00 from a run with ASLR off. In this run the stack was at 0x9A40 and 0x7F00 was unmapped.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '16.3.2'
+    baslik: Code Injection
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '23'
+    baslik: Complete Virtual Memory Systems
+cihazlar:
+  adres:
+    ad: CPU
+    rol: What the CPU does in this step, the address it accesses and the kind of operation; W is write, X is execute. Below it the decision of the MMU.
+  mmu:
+    ad: Page permissions
+    rol: The base and permissions of the code, data and stack regions. With NX on, stack and data have no X. The region accessed in this step is marked.
+  bellek:
+    ad: Stack and address space
+    rol: Above the buffer on the stack, the return address and the frame of the caller; an overwritten return address has a red frame. Below the 16 bit address space and its regions; the gaps are unmapped.
+  kayit:
+    ad: Step log
+    rol: The addresses copied to, overwritten and jumped to, in order. Below it the number of bytes written and the value of the return address.
+adimlar:
+  kurulum:
+    baslik: A buffer about to overflow
+    metin: The function will copy an input of 18 bytes into a 16 byte buffer on the stack. The buffer is at 0x7F00, and right above it is the return address 0x1240. NX and ASLR are off.
+  saldiri:
+    baslik: The attack
+    metin: The first 16 bytes are attack code and go into the buffer. The extra 2 bytes turn the return address into 0x7F00. When the function returns, the CPU jumps into the buffer and runs the attack code.
+  nx:
+    baslik: NX on
+    metin: The overflow still happens and the CPU still jumps to 0x7F00. But the permission of the stack page is RW-, no execute; the CPU traps on the first instruction and the process stops.
+  aslr:
+    baslik: ASLR on
+    metin: In this run the stack is at 0x9A40. The attacker again writes the old 0x7F00 into the return address, but no region is there. On return the process crashes; the attack code never runs.
+---

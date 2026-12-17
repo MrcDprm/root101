@@ -1,0 +1,80 @@
+---
+baslik: Segmentation
+terim: Segmentation
+karsilik: Segmentasyon
+tanim: Segmentation splits the memory of a process into the logical parts a programmer sees; code, data, stack and so on. Each part is called a segment and each segment has its own size. A logical address is a segment number and an offset inside the segment. Every process has a segment table; its rows hold the base, the limit and the permissions of each segment. The MMU compares the offset with the limit and the operation with the permission, and if both are fine it adds the base. Permissions are given per segment; code can be read and run but not written, data can be read and written. Two processes can share code by putting the same code segment in their tables. Since segments have different sizes, the external fragmentation of contiguous allocation comes back. Today x86-64 mostly switches segments off; permission bits in the page table do the protection and sharing.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: The data segment of a process has base 5000, limit 600 and permission RW. The process writes at offset 250 of the data segment, then reads offset 700. What does the MMU do?
+  adimlar:
+    - 250 is smaller than the limit 600 and writing is allowed. The physical address is 5000 plus 250, that is 5250.
+    - 700 is larger than 600. Reading is allowed, but the limit is exceeded, so it traps.
+  cevap: The write goes to 5250; the read at 700 is over the limit and traps.
+sorular:
+  - soru: In segmentation, which two parts make up a logical address?
+    secenekler:
+      - A frame number and a page number
+      - A process number and a physical address
+      - A segment number and an offset in it
+      - A base value and a limit value
+    dogru: 2
+    aciklama: The segment number picks the row of the table, the offset is the distance from the start of the segment.
+  - soru: Why does segmentation bring external fragmentation back?
+    secenekler:
+      - Because all segments have the same size
+      - Because the segment table takes a lot of memory
+      - Because the code segment is always shared
+      - Segments differ in size and are contiguous
+    dogru: 3
+    aciklama: Each segment needs one piece of memory. As segments of different sizes come and go, small holes are left between them.
+  - soru: How do two processes share the same code?
+    secenekler:
+      - In both tables the code segment has the same base
+      - The code is copied into memory again for each process
+      - One process reads the segment table of the other
+      - The operating system moves the code into the stack segment
+    dogru: 0
+    aciklama: The tables point to the same physical segment. Since code is read only, the two processes cannot harm each other.
+  - soru: In this lesson, with the permission check off, why did the write of P1 into code also hit P2?
+    secenekler:
+      - Because P2 was running at that moment
+      - The code was in one physical place for both
+      - The write went into the data segment of P2
+      - Because the limit check was switched off as well
+    dogru: 1
+    aciklama: The address 1500 was in the shared code. So a read only code segment protects every process, not only one.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '9.6.1.1'
+    baslik: IA-32 Segmentation
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '16'
+    baslik: Segmentation
+cihazlar:
+  adres:
+    ad: Logical address
+    rol: The operation of the process and the segment number and offset of the address. Below it the physical address or the reason for the trap.
+  mmu:
+    ad: Segment table
+    rol: The segments of the running process with base, limit and permission. The row checked in this step is marked, and below it the check the MMU did.
+  bellek:
+    ad: Physical memory
+    rol: The operating system, the shared code of both processes and the data and stack segments of each. The place accessed has a green frame, corrupted shared code a red one.
+  kayit:
+    ad: Access log
+    rol: The physical address each access became. A red filled box is corrupted code, a marked box is a trap.
+adimlar:
+  kurulum:
+    baslik: Three segments
+    metin: The code segment of P1 is at 1400 with 1000 bytes, data at 6300 with 400 bytes, the stack at 4300 with 400 bytes. Code is RX, data and stack RW. The process will read 300 in code and write at 200 in data, 100 in code and 450 in the stack.
+  p1:
+    baslik: Limit and permission
+    metin: 300 in code becomes 1700, 200 in data becomes 6500. When it tries to write at 100 in code, the permission is RX, so it traps and P1 stops.
+  p2:
+    baslik: Shared code
+    metin: The code segment of P2 is also at 1400; 300 in code again becomes 1700. The data of P2 is elsewhere, at 4700; 200 becomes 4900. Writing into code again traps.
+  yok:
+    baslik: Without the permission check
+    metin: The write of P1 into code goes to 1500 and the shared code is corrupted; next time P2 runs, it runs broken code. The limit check is still on; 450 in the stack is over the 400 byte stack of P1 and traps.
+---
