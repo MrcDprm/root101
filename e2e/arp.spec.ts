@@ -5731,3 +5731,24 @@ test.describe('Bitişik bellek', () => {
     await expect(page.locator('.aciklama p')).toContainText('Sıkıştırma için 140 KB taşındı.');
   });
 });
+
+test.describe('Sayfalama', () => {
+  test('dört adım: 1024, ikili, 2048; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'sayfalama',
+      'sayfalama',
+      ['Başlangıç: henüz erişim yok.', 'Bitti: tablonun dışındaki adres tuzağa düştü.', 'adres 110010000000', 'Bitti: son adres boş kalan sayfa parçasına düştü.'],
+      info,
+    );
+    await checkTable(page, '3200 ve iç parça', 2, 1, ['1152; iç parça 1596', '1152; iç parça 1596']);
+    await checkPart(page, 'mmu', 'Sayfa tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: 2048 baytlık sayfada 3200 tuzağa düşmez', async ({ page }) => {
+    await tryLevers(page, 'sayfalama', 'mmu', [['Sayfa boyu', '2048 bayt']], '3200 için sonuç: 1152; iç parça 1596.');
+    await expect(page.locator('.aciklama p')).toContainText('3200 sayfa 1 içinde ve 1152 adresine çevrilir');
+  });
+});

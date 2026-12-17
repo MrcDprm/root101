@@ -605,6 +605,14 @@ export interface BitisikTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sayfalama: dört adres iki sayfa boyuyla çevrilir.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface SayfalamaTopic extends BaseTopic {
+  readonly kind: 'sayfalama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -677,6 +685,7 @@ export type NetworkTopic =
   | KuyrukTopic
   | CfsTopic
   | AdresTopic
-  | BitisikTopic;
+  | BitisikTopic
+  | SayfalamaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
