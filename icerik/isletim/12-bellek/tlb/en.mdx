@@ -1,0 +1,81 @@
+---
+baslik: TLB
+terim: Translation lookaside buffer
+karsilik: Çeviri önbelleği
+tanim: The page table lives in memory. So every access is in fact two memory accesses; first the frame is read from the table, then the data. The TLB is a small and very fast cache inside the MMU that keeps recently used page and frame pairs. If the page is in the TLB it is a hit and the table is not read. If not it is a miss; the table is read and the pair is written into the TLB, removing an old entry if the TLB is full. Programs mostly move around the same few pages; this is called locality, and with only a few hundred entries a TLB reaches a very high hit rate. The average access time is worked out from the hit rate. On a context switch the entries in the TLB belong to the old process; either the TLB is flushed or every entry is tagged with a process id, the ASID.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: A memory access takes 80 ns. The TLB hit rate is 90 percent and the TLB lookup time is ignored. What is the average access time?
+  adimlar:
+    - On a hit one access is enough, 80 ns.
+    - On a miss the table is read first, then the data, 160 ns.
+    - The average is 0.9 times 80 plus 0.1 times 160, that is 72 plus 16, 88 ns.
+  cevap: The average access is 88 ns; without a TLB every access would take 160 ns.
+sorular:
+  - soru: What happens on a TLB miss?
+    secenekler:
+      - The table is read and the pair is cached
+      - The process stops and the page is read from disk
+      - The access is refused and a trap is raised
+      - Every entry in the TLB is cleared
+    dogru: 0
+    aciklama: A miss is not an error; it only costs one more memory access. If the page must be read from disk, that is a page fault, a separate topic.
+  - soru: Why is the hit rate high even though the TLB is small?
+    secenekler:
+      - The TLB keeps a copy of the whole page table
+      - The operating system fills the TLB before each access
+      - Because the page table never changes at all
+      - Programs use the same few pages for a while
+    dogru: 3
+    aciklama: This is called locality. Loops, the stack and nearby data come back to the same pages again and again.
+  - soru: What is done with the TLB on a context switch?
+    secenekler:
+      - Nothing, entries are valid in every process
+      - It is flushed, or entries are tagged with an ASID
+      - The TLB is written to disk and read back for the new process
+      - The page table is moved inside the TLB and stays there
+    dogru: 1
+    aciklama: The same page number goes to a different frame in each process. With an ASID old entries stay but only those of the right process match.
+  - soru: In this lesson, why did the scattered pattern have a low hit rate with four entries?
+    secenekler:
+      - A page table cannot be larger than four pages
+      - Four entries are always slower than two entries
+      - The pattern had six pages and they did not fit
+      - The TLB is switched off for scattered patterns
+    dogru: 2
+    aciklama: Every new page removed an entry that was needed again soon. For hits the pages of the pattern must fit in the TLB.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '9.3.2.1'
+    baslik: Translation Look-Aside Buffer
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '19'
+    baslik: 'Paging: Faster Translations, TLBs'
+cihazlar:
+  adres:
+    ad: Access
+    rol: The page accessed in this step and its frame. Below it whether it was a hit or a miss and how many memory accesses it took.
+  mmu:
+    ad: TLB
+    rol: The entries with the access they were last used in. The entry used or written in this step is marked; on a miss the page removed is written below.
+  bellek:
+    ad: Memory
+    rol: Above the page table in memory; the row read on a miss is amber. Below the time of each access, hits in green, misses in amber.
+  kayit:
+    ad: Access log
+    rol: The pages accessed in order, colored by hit or miss. Below it the hit rate and the average time.
+adimlar:
+  kurulum:
+    baslik: A small cache
+    metin: The page table has 6 pages. The TLB holds 2 entries and when full it removes the one unused for the longest time. A memory access is 100 ns; a hit takes 100 ns and a miss 200 ns. The process will move around the pages 0, 1 and 2.
+  yerel2:
+    baslik: Three pages, two entries
+    metin: 0 and 1 fit and a few hits come, but when 2 arrives one of them goes. 5 of 12 accesses are hits, a rate of 42 percent; the average is 158.33 ns.
+  yerel4:
+    baslik: Three pages, four entries
+    metin: All three pages fit in the TLB. The first access to each page misses, three in all, and the rest hit; 9 of 12, 75 percent. The average is 125 ns.
+  daginik4:
+    baslik: Six pages, four entries
+    metin: The pattern visits 6 pages and they do not fit in 4 entries. Every new page removes an entry needed soon; only 1 of 12 accesses hits. The average is 191.67 ns, as if there were no TLB.
+---

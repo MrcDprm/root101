@@ -613,6 +613,14 @@ export interface SayfalamaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// TLB: on iki erişim küçük bir önbellekten geçer.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface TlbTopic extends BaseTopic {
+  readonly kind: 'tlb';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -686,6 +694,7 @@ export type NetworkTopic =
   | CfsTopic
   | AdresTopic
   | BitisikTopic
-  | SayfalamaTopic;
+  | SayfalamaTopic
+  | TlbTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -1,0 +1,81 @@
+---
+baslik: TLB
+terim: Translation lookaside buffer
+karsilik: Çeviri önbelleği
+tanim: Sayfa tablosu bellekte durur. Bu yüzden her erişim aslında iki bellek erişimidir; önce tablodan çerçeve okunur, sonra veri. TLB, MMU'nun içinde son kullanılan sayfa ve çerçeve çiftlerini tutan küçük ve çok hızlı bir önbellektir. Sayfa TLB'de varsa isabettir ve tabloya gidilmez. Yoksa ıskadır; tablo okunur ve çift TLB'ye yazılır, TLB doluysa eski bir kayıt çıkar. Programlar çoğu zaman aynı birkaç sayfada dolaşır; buna yerellik denir ve TLB yüzlerce kayıtla bile çok yüksek isabet oranına ulaşır. Ortalama erişim süresi isabet oranıyla hesaplanır. Bağlam değişiminde TLB'deki kayıtlar eski sürece aittir; ya TLB boşaltılır ya da her kayıt süreç kimliğiyle, yani ASID ile etiketlenir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bellek erişimi 80 ns. TLB isabet oranı yüzde 90 ve TLB'ye bakma süresi ihmal ediliyor. Ortalama erişim süresi nedir?
+  adimlar:
+    - İsabette tek erişim yeter, 80 ns.
+    - Iskada önce tablo, sonra veri okunur, 160 ns.
+    - Ortalama 0,9 çarpı 80 artı 0,1 çarpı 160, yani 72 artı 16, 88 ns.
+  cevap: Ortalama erişim 88 ns; TLB olmasaydı her erişim 160 ns sürerdi.
+sorular:
+  - soru: TLB ıskasında ne olur?
+    secenekler:
+      - Tablo okunur, çift TLB'ye yazılır
+      - Süreç durdurulur ve sayfa diskten okunur
+      - Erişim reddedilir ve tuzak kurulur
+      - TLB'nin bütün kayıtları silinir
+    dogru: 0
+    aciklama: Iska bir hata değildir; yalnız bir bellek erişimi daha sürer. Sayfa diskten okunuyorsa bu sayfa hatasıdır, ayrı bir konu.
+  - soru: TLB küçük olduğu halde isabet oranı neden yüksektir?
+    secenekler:
+      - TLB bütün sayfa tablosunun bir kopyasını tutar
+      - İşletim sistemi her erişimden önce TLB'yi doldurur
+      - Sayfa tablosu hiçbir zaman değişmediği için
+      - Programlar bir süre aynı sayfaları kullanır
+    dogru: 3
+    aciklama: Buna yerellik denir. Döngüler, yığın ve yakın veriler aynı sayfalara tekrar tekrar döner.
+  - soru: Bağlam değişiminde TLB için ne yapılır?
+    secenekler:
+      - Hiçbir şey, kayıtlar bütün süreçlerde geçerlidir
+      - Ya boşaltılır ya da kayıtlar ASID ile etiketlidir
+      - TLB diske yazılır ve yeni süreçte geri okunur
+      - Sayfa tablosu TLB'nin içine taşınır ve orada kalır
+    dogru: 1
+    aciklama: Aynı sayfa numarası her süreçte başka bir çerçeveye gider. ASID ile eski kayıtlar silinmeden yalnız doğru sürecin kayıtları eşleşir.
+  - soru: Bu derste dağınık desende TLB dört kayıt olduğu halde isabet oranı neden düşük kaldı?
+    secenekler:
+      - Sayfa tablosu dört sayfadan büyük olamaz
+      - Dört kayıt iki kayıttan her zaman daha yavaştır
+      - Desende altı sayfa vardı ve dört kayda sığmadı
+      - Dağınık desende TLB kapatılır
+    dogru: 2
+    aciklama: Her yeni sayfa, az sonra yeniden gerekecek bir kaydı çıkardı. Isabet için desendeki sayfaların TLB'ye sığması gerekir.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '9.3.2.1'
+    baslik: Translation Look-Aside Buffer
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '19'
+    baslik: 'Paging: Faster Translations, TLBs'
+cihazlar:
+  adres:
+    ad: Erişim
+    rol: Bu adımda erişilen sayfa ve çerçevesi. Altında isabet ya da ıska ve kaç bellek erişimi sürdüğü yazar.
+  mmu:
+    ad: TLB
+    rol: Kayıtlar, son kullanıldıkları erişimle. Bu adımda kullanılan ya da yazılan kayıt işaretlidir; ıskada çıkan sayfa altında yazar.
+  bellek:
+    ad: Bellek
+    rol: Üstte bellekteki sayfa tablosu; ıskada okunan satır kehribar. Altta her erişimin süresi, isabetler yeşil, ıskalar kehribar.
+  kayit:
+    ad: Erişim kaydı
+    rol: Sırayla erişilen sayfalar, isabet ya da ıska rengiyle. Altında isabet oranı ve ortalama süre yazar.
+adimlar:
+  kurulum:
+    baslik: Küçük bir önbellek
+    metin: Sayfa tablosunda 6 sayfa var. TLB 2 kayıt tutuyor ve doluyken en uzun süredir kullanılmayanı çıkarıyor. Bellek erişimi 100 ns; isabet 100 ns, ıska 200 ns sürer. Süreç 0, 1 ve 2 sayfalarında dolaşacak.
+  yerel2:
+    baslik: Üç sayfa, iki kayıt
+    metin: 0 ve 1 sığar ve birkaç isabet gelir, ama 2 gelince biri çıkar. 12 erişimin 5 tanesi isabet, oran yüzde 42; ortalama 158,33 ns.
+  yerel4:
+    baslik: Üç sayfa, dört kayıt
+    metin: Üç sayfa da TLB'ye sığar. Yalnız her sayfanın ilk erişimi ıska, toplam üç erişim; gerisi isabet. 12 erişimin 9 tanesi, yüzde 75. Ortalama 125 ns.
+  daginik4:
+    baslik: Altı sayfa, dört kayıt
+    metin: Desen 6 sayfayı geziyor ve 4 kayda sığmıyor. Her yeni sayfa birazdan gerekecek bir kaydı çıkarır; 12 erişimin yalnız 1 tanesi isabet. Ortalama 191,67 ns, TLB yokmuş gibi.
+---

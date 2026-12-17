@@ -5752,3 +5752,18 @@ test.describe('Sayfalama', () => {
     await expect(page.locator('.aciklama p')).toContainText('3200 sayfa 1 içinde ve 1152 adresine çevrilir');
   });
 });
+
+test.describe('TLB', () => {
+  test('dört adım: yerel iki ve dört kayıt, dağınık dört kayıt; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'tlb', 'tlb', ['Başlangıç: henüz erişim yok.', 'Bitti: isabet %42, ortalama 158,33 ns.', 'Bitti: isabet %75, ortalama 125 ns.', 'Bitti: isabet %8, ortalama 191,67 ns.'], info);
+    await checkTable(page, 'İsabet ve süre', 2, 0, ['%42, 158,33 ns', '%75, 125 ns']);
+    await checkPart(page, 'mmu', 'TLB');
+    await noViolations(page);
+  });
+
+  test('deney: dağınık desen iki kayıtta hiç isabet almaz', async ({ page }) => {
+    await tryLevers(page, 'tlb', 'adres', [['Erişim deseni', 'dağınık']], 'Sonuç: %0, 200 ns.');
+    await expect(page.locator('.aciklama p')).toContainText('12 erişimin 0 tanesi isabet, oran %0; ortalama erişim 200 ns.');
+  });
+});
