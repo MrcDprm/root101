@@ -5818,3 +5818,18 @@ test.describe('Sayfa değiştirme', () => {
     await expect(page.locator('.aciklama p')).toContainText('Aynı algoritma 3 çerçeveyle 10, 4 çerçeveyle 8 hata verir');
   });
 });
+
+test.describe('Bellek koruması', () => {
+  test('dört adım: saldırı, NX, ASLR; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'bellek-korumasi', 'koruma', ['Başlangıç: henüz erişim yok.', 'Bitti: saldırgan süreci ele geçirdi.', 'Bitti: NX tuzak kurdu, süreç durdu.', 'Bitti: süreç çöktü, saldırı kodu çalışmadı.'], info);
+    await checkTable(page, 'Saldırının sonucu', 2, 1, ['çökme', 'saldırı başarılı']);
+    await checkPart(page, 'mmu', 'Sayfa izinleri');
+    await noViolations(page);
+  });
+
+  test('deney: NX ve ASLR birlikte açık', async ({ page }) => {
+    await tryLevers(page, 'bellek-korumasi', 'kayit', [['NX', 'açık'], ['ASLR', 'açık']], 'Sonuç: çökme.');
+    await expect(page.locator('.aciklama p')).toContainText('saldırganın bildiği 0x7F00 hiçbir bölgede değil');
+  });
+});

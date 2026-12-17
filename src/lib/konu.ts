@@ -645,6 +645,14 @@ export interface DegistirmeTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bellek koruması: taşan tampon, NX ve ASLR.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface KorumaTopic extends BaseTopic {
+  readonly kind: 'koruma';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -722,6 +730,7 @@ export type NetworkTopic =
   | TlbTopic
   | SegmentTopic
   | SanalTopic
-  | DegistirmeTopic;
+  | DegistirmeTopic
+  | KorumaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
