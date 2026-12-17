@@ -1,5 +1,5 @@
 # Karar kaydı 001: her PR'da ve main'e her push'ta lint, tip kontrolü, birim testleri ve e2e testleri.
-# İki iş ayrı çalışır; hızlı kontroller birkaç dakikada sonuç verir, e2e daha uzun sürer.
+# Hızlı kontroller ve e2e ayrı işlerde çalışır; hızlı kontroller birkaç dakikada sonuç verir, e2e daha uzun sürer.
 name: CI
 
 on:
@@ -31,11 +31,15 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  e2e:
-    name: e2e testleri
+  # Testler dört parçaya bölünüp aynı anda çalışır; 868 test tek işte yaklaşık 60 dakika sürüyordu.
+  e2e-parca:
+    name: e2e parça ${{ matrix.parca }}/4
     runs-on: ubuntu-latest
-    # Her konu iki görünümde adım adım oynatılır; 620 test yaklaşık 32 dakika sürer.
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,13 +48,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.parca }}/4
       # Başarısız olursa rapor ve ekran görüntüleri indirilebilir; geçerse saklanmaz.
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-raporu
+          name: playwright-raporu-${{ matrix.parca }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  # main'in branch koruması bu adı bekler; dört parçanın hepsi geçince geçer.
+  e2e:
+    name: e2e testleri
+    needs: e2e-parca
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.e2e-parca.result }}" = success
