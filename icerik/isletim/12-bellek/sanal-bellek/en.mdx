@@ -1,0 +1,81 @@
+---
+baslik: Virtual memory and page fault
+terim: Virtual memory and page fault
+karsilik: Sanal bellek ve sayfa hatası
+tanim: Virtual memory does not need all pages of a process in memory. Pages stay on disk and are brought into memory when first used; this is called demand paging. Every row of the page table has a valid bit. If a page is accessed while the bit is zero, the CPU traps with a page fault. The operating system checks that the address really belongs to the process, finds a free frame, reads the page from disk, updates the table and runs the faulting instruction again. The process notices none of this. Since a memory access takes nanoseconds and a disk read milliseconds, the average access time is very sensitive to the fault rate. In this way processes can be larger than memory and more processes can run at once.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: A memory access takes 100 ns and a page fault 5 ms. At most what page fault rate keeps the average access under 200 ns?
+  adimlar:
+    - 5 ms is 5000000 ns. With a fault rate p the average is about 100 plus p times 5000000 ns.
+    - 100 plus p times 5000000 must be at most 200; so p times 5000000 is at most 100.
+    - p is at most 100 divided by 5000000, that is 0.00002.
+  cevap: The fault rate can be at most 0.00002; one fault in 50000 accesses.
+sorular:
+  - soru: When does a page fault happen?
+    secenekler:
+      - When the page is not found in the TLB
+      - When a page with valid bit zero is used
+      - When the process writes outside its own area
+      - When the disk is full and the page cannot be written
+    dogru: 1
+    aciklama: A TLB miss only needs a look at the table. On a page fault the page is not in memory and must be read from disk.
+  - soru: What happens after the page is read from disk?
+    secenekler:
+      - The table is updated, the instruction reruns
+      - The process is ended and started again
+      - The page goes into the TLB but the table stays
+      - The page that was read is written back to disk
+    dogru: 0
+    aciklama: The faulting instruction counts as never run. Since the page is now valid, the second try succeeds.
+  - soru: Why is the average access time so sensitive to the fault rate?
+    secenekler:
+      - Every page fault flushes the whole TLB
+      - The process is not taken off the CPU on a fault
+      - A memory access is slower than the disk
+      - A fault lasts as long as thousands of accesses
+    dogru: 3
+    aciklama: Between milliseconds and nanoseconds there is a factor of nearly a million. Even a few faults decide the average.
+  - soru: In this lesson, why were there only 2 faults with the local sequence?
+    secenekler:
+      - The SSD brought the pages into memory early
+      - Memory had only 2 free frames
+      - The sequence had only 2 different pages
+      - The operating system ignored the other faults
+    dogru: 2
+    aciklama: Each different page faults once, when first used. Since there are enough free frames no page goes out and faults again.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '10.2'
+    baslik: Demand Paging
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '21'
+    baslik: 'Beyond Physical Memory: Mechanisms'
+cihazlar:
+  adres:
+    ad: Access
+    rol: The page accessed and its valid bit in the table. Below it the frame the page is in, or the page fault.
+  mmu:
+    ad: Access time
+    rol: The time of one memory access and of one page fault. The time spent in this step is marked.
+  bellek:
+    ad: Table, memory and disk
+    rol: Above the page table, in the middle the frames, below the pages on disk. The page read from disk is amber, the newly filled frame blue.
+  kayit:
+    ad: Access log
+    rol: The pages accessed in order; amber ones are page faults. Below it the number of faults and the average access time.
+adimlar:
+  kurulum:
+    baslik: Pages on disk
+    metin: The 6 pages of the process are on disk and memory has 6 free frames; f0 and f1 belong to the operating system. A memory access takes 200 ns and a page fault on a hard disk 8 ms. The process will make 12 accesses.
+  yerel:
+    baslik: Two pages
+    metin: The sequence only moves around pages 0 and 1. Each faults once when first used and goes to f2 and f3; the next 10 accesses come from memory. Still the average is 1333.5 µs; the two faults of 8 ms decide the average.
+  genis:
+    baslik: Six pages
+    metin: The sequence uses all 6 pages; each faults once and they fill f2 to f7. 6 faults in 12 accesses, an average of 4000.1 µs.
+  ssd:
+    baslik: A fast disk
+    metin: With an SSD the same 6 faults take 0.1 ms. The average drops to 50.1 µs, but it is still far above the 200 ns of a memory access.
+---

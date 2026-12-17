@@ -1,0 +1,81 @@
+---
+baslik: Sanal bellek ve sayfa hatası
+terim: Virtual memory and page fault
+karsilik: Sanal bellek ve sayfa hatası
+tanim: Sanal bellek, sürecin bütün sayfalarının bellekte olmasını gerektirmez. Sayfalar diskte durur ve ilk kullanıldıklarında belleğe getirilir; buna isteğe bağlı sayfalama denir. Sayfa tablosunda her satırın bir geçerli biti vardır. Bit sıfırken sayfaya erişilirse işlemci sayfa hatası tuzağına düşer. İşletim sistemi adresin gerçekten sürece ait olduğunu denetler, boş bir çerçeve bulur, sayfayı diskten okur, tabloyu günceller ve hatayı veren komutu baştan çalıştırır. Süreç bunların hiçbirini fark etmez. Bellek erişimi nanosaniyeler, disk okuması milisaniyeler sürdüğü için ortalama erişim süresi hata oranına çok duyarlıdır. Böylece süreçler bellekten büyük olabilir ve aynı anda daha çok süreç çalışabilir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bellek erişimi 100 ns, sayfa hatası 5 ms sürüyor. Ortalama erişimin 200 ns'yi geçmemesi için sayfa hatası oranı en çok ne olabilir?
+  adimlar:
+    - 5 ms, 5000000 ns eder. Hata oranı p ise ortalama yaklaşık 100 artı p çarpı 5000000 ns olur.
+    - 100 artı p çarpı 5000000 en çok 200 olmalı; yani p çarpı 5000000 en çok 100.
+    - p en çok 100 bölü 5000000, yani 0,00002.
+  cevap: Hata oranı en çok 0,00002 olabilir; 50000 erişimde bir hata.
+sorular:
+  - soru: Sayfa hatası ne zaman olur?
+    secenekler:
+      - Sayfa TLB'de bulunamadığında
+      - Geçerli biti sıfır olan sayfaya erişilince
+      - Süreç kendi alanının dışına yazdığında
+      - Disk dolduğunda ve sayfa diske yazılamadığında
+    dogru: 1
+    aciklama: TLB ıskası yalnız tabloya bakmayı gerektirir. Sayfa hatasında sayfa bellekte yoktur ve diskten okunmalıdır.
+  - soru: Sayfa diskten okunduktan sonra ne olur?
+    secenekler:
+      - Tablo güncellenir, komut yeniden çalışır
+      - Süreç sonlandırılır ve en baştan yeniden başlatılır
+      - Sayfa TLB'ye yazılır ama tablo değişmez
+      - Okunan sayfa yeniden diske yazılır
+    dogru: 0
+    aciklama: Hatayı veren komut hiç çalışmamış sayılır. Sayfa artık geçerli olduğu için ikinci denemede erişim başarılı olur.
+  - soru: Ortalama erişim süresi neden hata oranına bu kadar duyarlıdır?
+    secenekler:
+      - Her sayfa hatası TLB'yi tamamen boşaltır
+      - Sayfa hatası olunca süreç sıradan çıkarılmaz
+      - Bellek erişimi diskten daha yavaştır
+      - Bir hata binlerce erişim kadar sürer
+    dogru: 3
+    aciklama: Milisaniye ile nanosaniye arasında milyon kata yakın fark vardır. Birkaç hata bile ortalamayı belirler.
+  - soru: Bu derste yerel dizide hata sayısı neden yalnız 2 oldu?
+    secenekler:
+      - SSD sayfaları önceden belleğe getirdi
+      - Bellekte yalnız 2 boş çerçeve vardı
+      - Dizide yalnız 2 farklı sayfa kullanıldı
+      - İşletim sistemi diğer hataları görmezden geldi
+    dogru: 2
+    aciklama: Her farklı sayfa ilk kullanıldığında bir kez hata verir. Boş çerçeve yettiği için hiçbir sayfa çıkmaz ve yeniden hata vermez.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '10.2'
+    baslik: Demand Paging
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '21'
+    baslik: 'Beyond Physical Memory: Mechanisms'
+cihazlar:
+  adres:
+    ad: Erişim
+    rol: Erişilen sayfa ve tablodaki geçerli biti. Altında sayfanın bulunduğu çerçeve ya da sayfa hatası yazar.
+  mmu:
+    ad: Erişim süresi
+    rol: Bir bellek erişiminin ve bir sayfa hatasının süresi. Bu adımda geçen süre işaretlidir.
+  bellek:
+    ad: Tablo, bellek ve disk
+    rol: Üstte sayfa tablosu, ortada çerçeveler, altta diskteki sayfalar. Diskten okunan sayfa kehribar, yeni dolan çerçeve mavidir.
+  kayit:
+    ad: Erişim kaydı
+    rol: Sırayla erişilen sayfalar; kehribar olanlar sayfa hatası. Altında hata sayısı ve ortalama erişim süresi yazar.
+adimlar:
+  kurulum:
+    baslik: Sayfalar diskte
+    metin: Sürecin 6 sayfası diskte, bellekte 6 boş çerçeve var; f0 ve f1 işletim sisteminin. Bellek erişimi 200 ns, sabit diskte sayfa hatası 8 ms sürer. Süreç 12 kez erişecek.
+  yerel:
+    baslik: İki sayfa
+    metin: Dizi yalnız 0 ve 1 sayfalarında dolaşıyor. İkisi de ilk kullanıldığında birer hata verir ve f2 ile f3'e gelir; sonraki 10 erişim bellekten olur. Yine de ortalama 1333,5 µs; iki hata 8 ms'lik süreleriyle ortalamayı belirler.
+  genis:
+    baslik: Altı sayfa
+    metin: Dizi 6 sayfanın hepsini kullanıyor; her biri bir kez hata verir ve f2'den f7'ye dolar. 12 erişimde 6 hata, ortalama 4000,1 µs.
+  ssd:
+    baslik: Hızlı disk
+    metin: Aynı 6 hata SSD ile 0,1 ms sürer. Ortalama 50,1 µs'ye düşer, ama bellek erişimi olan 200 ns'nin yine de çok üstündedir.
+---

@@ -629,6 +629,14 @@ export interface SegmentTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sanal bellek: sayfalar ilk kullanıldıklarında diskten gelir.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface SanalTopic extends BaseTopic {
+  readonly kind: 'sanal';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -704,6 +712,7 @@ export type NetworkTopic =
   | BitisikTopic
   | SayfalamaTopic
   | TlbTopic
-  | SegmentTopic;
+  | SegmentTopic
+  | SanalTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

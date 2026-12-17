@@ -5782,3 +5782,18 @@ test.describe('Segmentasyon', () => {
     await expect(page.locator('.aciklama p')).toContainText('bu kod iki sürecin ortak kodu');
   });
 });
+
+test.describe('Sanal bellek', () => {
+  test('dört adım: yerel, geniş, SSD; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'sanal-bellek', 'sanal', ['Başlangıç: henüz erişim yok.', 'Bitti: 2 sayfa hatası, ortalama 1333,5 µs.', 'Bitti: 6 sayfa hatası, ortalama 4000,1 µs.', 'Bitti: 6 sayfa hatası, ortalama 50,1 µs.'], info);
+    await checkTable(page, 'Hata ve ortalama', 2, 0, ['2 hata, 1333,5 µs', '2 hata, 16,83 µs']);
+    await checkPart(page, 'mmu', 'Erişim süresi');
+    await noViolations(page);
+  });
+
+  test('deney: yerel dizi SSD ile', async ({ page }) => {
+    await tryLevers(page, 'sanal-bellek', 'kayit', [['Disk', 'SSD, 0,1 ms']], 'Sonuç: 2 hata, 16,83 µs.');
+    await expect(page.locator('.aciklama p')).toContainText('12 erişimde 2 sayfa hatası oldu; ortalama erişim 16,83 µs.');
+  });
+});
