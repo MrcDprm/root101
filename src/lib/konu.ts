@@ -597,6 +597,14 @@ export interface AdresTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bitişik bellek: dört istek üç boşluğa yerleşir.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface BitisikTopic extends BaseTopic {
+  readonly kind: 'bitisik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -668,6 +676,7 @@ export type NetworkTopic =
   | OncelikTopic
   | KuyrukTopic
   | CfsTopic
-  | AdresTopic;
+  | AdresTopic
+  | BitisikTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -5710,3 +5710,24 @@ test.describe('Mantıksal ve fiziksel adres', () => {
     await expect(page.locator('.aciklama p')).toContainText('850 denetlenmeden 2850 adresine çevrildi; bu adres P3 sürecinin belleğinde.');
   });
 });
+
+test.describe('Bitişik bellek', () => {
+  test('beş adım: üç yöntem ve sıkıştırma; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'bitisik-bellek',
+      'bitisik',
+      ['Başlangıç: henüz erişim yok.', 'Bitti: 1 istek sığmadı, 130 KB boş kaldı.', 'Bitti: 1 istek sığmadı, 50 KB boş kaldı.', 'Bitti: 1 istek sığmadı, 130 KB boş kaldı.', 'Bitti: bütün istekler yerleşti, 10 KB boş.'],
+      info,
+    );
+    await checkTable(page, 'Sonuç', 3, 1, ['G sığmadı', '230 KB taşındı']);
+    await checkPart(page, 'mmu', 'Boşluk listesi');
+    await noViolations(page);
+  });
+
+  test('deney: en kötü yeten sıkıştırmayla bütün istekleri yerleştirir', async ({ page }) => {
+    await tryLevers(page, 'bitisik-bellek', 'adres', [['Yerleşim yöntemi', 'en kötü yeten'], ['Sıkıştırma', 'var']], 'Sonuç: 140 KB taşındı.');
+    await expect(page.locator('.aciklama p')).toContainText('Sıkıştırma için 140 KB taşındı.');
+  });
+});
