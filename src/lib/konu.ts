@@ -621,6 +621,14 @@ export interface TlbTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Segmentasyon: iki süreç kesimlere erişir, kod paylaşılır.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface SegmentTopic extends BaseTopic {
+  readonly kind: 'segment';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -695,6 +703,7 @@ export type NetworkTopic =
   | AdresTopic
   | BitisikTopic
   | SayfalamaTopic
-  | TlbTopic;
+  | TlbTopic
+  | SegmentTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

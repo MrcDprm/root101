@@ -5767,3 +5767,18 @@ test.describe('TLB', () => {
     await expect(page.locator('.aciklama p')).toContainText('12 erişimin 0 tanesi isabet, oran %0; ortalama erişim 200 ns.');
   });
 });
+
+test.describe('Segmentasyon', () => {
+  test('dört adım: P1, P2 ve izin denetimi olmadan; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'segmentasyon', 'segment', ['Başlangıç: henüz erişim yok.', 'Bitti: tuzak, P1 durduruldu.', 'Bitti: tuzak, P2 durduruldu.', 'Bitti: ortak kod bozuldu, sonra P1 tuzağa düştü.'], info);
+    await checkTable(page, 'Sonuç', 2, 1, ['izin tuzağı', 'kod bozuk']);
+    await checkPart(page, 'mmu', 'Kesim tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: P2 izin denetimi olmadan ortak kodu bozar', async ({ page }) => {
+    await tryLevers(page, 'segmentasyon', 'mmu', [['Çalışan süreç', 'P2'], ['İzin denetimi', 'kapalı']], 'Sonuç: kod bozuk.');
+    await expect(page.locator('.aciklama p')).toContainText('bu kod iki sürecin ortak kodu');
+  });
+});
