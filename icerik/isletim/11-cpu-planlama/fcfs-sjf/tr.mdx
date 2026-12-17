@@ -1,0 +1,84 @@
+---
+baslik: FCFS ve SJF
+terim: FCFS ve SJF
+karsilik: First come first served, shortest job first
+tanim: FCFS, ilk gelen işi önce çalıştıran en basit planlama yöntemidir; hazır kuyruğu düz bir sıradır ve çalışan iş bitmeden bırakılmaz. Uzun bir iş öndeyse kısa işler arkasında birikir, buna konvoy etkisi denir. SJF, işlemci boşalınca sonraki çalışma süresi en kısa olan işi seçer ve aynı anda gelen işler için en küçük ortalama beklemeyi verir. Kesen sürümüne SRTF denir; kalan süresi daha kısa bir iş gelince çalışan işi keser. Sorun, sonraki çalışma süresinin önceden bilinmemesidir. İşletim sistemi bunu geçmiş sürelerin üstel ortalamasıyla tahmin eder, uzun işler ise kısa işler gelmeye devam ettikçe hiç çalışamayabilir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir süreç için ilk tahmin 10 ms, ağırlık α 0,5. Süreç art arda 6 ms, 4 ms ve 6 ms çalıştı. Üstel ortalamaya göre bir sonraki çalışma süresi tahmini nedir?
+  adimlar:
+    - Formül, yeni tahmin eşittir α çarpı son çalışma artı 1 eksi α çarpı eski tahmindir.
+    - İlk çalışmadan sonra tahmin 0,5 çarpı 6 artı 0,5 çarpı 10, yani 8 ms olur. İkinci çalışmadan sonra 0,5 çarpı 4 artı 0,5 çarpı 8, yani 6 ms olur.
+    - Üçüncü çalışmadan sonra 0,5 çarpı 6 artı 0,5 çarpı 6, yani 6 ms olur.
+  cevap: Bir sonraki tahmin 6 ms'dir. α büyüdükçe son çalışma daha çok, geçmiş daha az sayılır; α 0 olsaydı tahmin hep 10 ms kalırdı, 1 olsaydı yalnız son çalışmaya eşit olurdu.
+sorular:
+  - soru: Konvoy etkisi nedir?
+    secenekler:
+      - İşlerin hepsinin aynı anda gelip aynı anda bitmesi
+      - Uzun bir işin arkasında kısa işlerin birikmesi
+      - Kuyruktaki işlerin birbirini sırayla kesmesi
+      - İşlemcinin iki iş arasında uzun süre boşta kalması
+    dogru: 1
+    aciklama: FCFS'de öndeki uzun iş bitene kadar kısa işler bekler. Bu ortalama beklemeyi büyütür.
+  - soru: İşler aynı anda geldiğinde SJF hangi ölçütü en iyi yapar?
+    secenekler:
+      - İşlemci kullanımını
+      - Bağlam değişimi sayısını
+      - En uzun işin dönüş süresini
+      - Ortalama bekleme süresini
+    dogru: 3
+    aciklama: Kısa bir işi uzun bir işin önüne almak kısa işin beklemesini uzun işin beklemesinden çok azaltır. Bu yüzden SJF ortalama beklemede en iyisidir.
+  - soru: SJF'yi gerçek bir işletim sisteminde tam olarak uygulamayı ne zorlaştırır?
+    secenekler:
+      - Sonraki çalışma süresi önceden bilinmez, tahmin edilir
+      - Kuyruğu her gelişte yeniden sıralamak çok yavaş kalır
+      - Yalnız tek çekirdekli işlemcilerde doğru sonuç verir
+      - Bağlam değişimi sayısını FCFS'ye göre çok fazla artırır
+    dogru: 0
+    aciklama: İşlemci bir işin ne kadar çalışacağını bilemez. Geçmiş çalışmaların üstel ortalamasıyla tahmin yapılır.
+  - soru: SRTF'yi SJF'den ayıran nedir?
+    secenekler:
+      - Uzun işleri öne alır, kısa işleri en sona bırakır
+      - İşleri yalnız geliş sırasına göre, kesmeden çalıştırır
+      - Kalan süresi daha kısa bir iş gelince çalışanı keser
+      - Her işe eşit bir dilim verip sırayla çalıştırır
+    dogru: 2
+    aciklama: SRTF kesen SJF'dir. Yeni gelen kısa iş beklemez, bu da ortalama beklemeyi ve yanıtı daha da azaltır.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '5.3.1, 5.3.2'
+    baslik: First-Come, First-Served Scheduling; Shortest-Job-First Scheduling
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '7'
+    baslik: 'Scheduling: Introduction'
+cihazlar:
+  kuyruk:
+    ad: Hazır kuyruğu
+    rol: İşlemciyi bekleyen işler ve kalan çalışma süreleri. FCFS en öndekini, SJF ve SRTF en kısa olanı seçer.
+  cpu:
+    ad: İşlemci
+    rol: O an çalışan iş ve kalan süresi. SRTF'de kalanı daha kısa bir iş gelirse çalışan iş kuyruğa döner.
+  cizelge:
+    ad: Zaman çizelgesi
+    rol: Her iş için bir satır. Dolu hücre çalışma, kesik gri hücre bekleme, üçgen geliş anıdır. Konvoy etkisi uzun gri şeritler olarak görünür.
+  tablo:
+    ad: Ölçüt tablosu
+    rol: Her işin gelişi, çalışma süresi, bitişi, dönüşü, beklemesi ve yanıtı. Bütün işler bitince altta ortalamalar çıkar.
+adimlar:
+  kurulum:
+    baslik: Bir uzun, üç kısa iş
+    metin: A 8 ms, B 4 ms, C 1 ms, D 2 ms çalışacak. Dördü de 0 ms anında geliyor ve kuyrukta A en önde.
+  konvoy:
+    baslik: Konvoy etkisi
+    metin: FCFS önce A'yı çalıştırır; C yalnız 1 ms'lik iş olduğu halde 12 ms bekler. Sıra A > B > C > D, ortalama bekleme 8,25 ms, dönüş 12 ms olur.
+  sjf:
+    baslik: En kısa iş önce
+    metin: SJF aynı işleri C > D > B > A sırasıyla çalıştırır. Ortalama bekleme 2,75 ms'ye, dönüş 6,5 ms'ye iner. Hepsi yine 15 ms'de biter.
+  gec:
+    baslik: Kısa işler geç gelirse
+    metin: Bu kez A 0 ms'de, ötekiler birer ms arayla geliyor. SJF başlayan A'yı kesmez; sıra A > C > D > B, ortalama bekleme 5,5 ms olur.
+  srtf:
+    baslik: Kalan süresi en kısa olan önce
+    metin: SRTF, B gelince A'yı, C gelince B'yi keser. Sıra A > B > C > D > B > A olur; ortalama bekleme 2,5 ms'ye iner ve her iş geldiği anda işlemciye çıkar.
+---

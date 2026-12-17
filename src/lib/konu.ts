@@ -541,6 +541,54 @@ export interface BankaciTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Planlama ölçütleri: aynı işler üç yöntemle çalışır ve beş ölçüt karşılaştırılır.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface OlcutTopic extends BaseTopic {
+  readonly kind: 'olcut';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// FCFS ve SJF: dört iş geliş sırasıyla, en kısa iş önce ve en kısa kalan süre önce çalışır.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface SjfTopic extends BaseTopic {
+  readonly kind: 'sjf';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Round robin: dört iş sırayla dilim alır; dilim uzunluğu ve geçiş bedeli değişir.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface RrTopic extends BaseTopic {
+  readonly kind: 'rr';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Öncelikli planlama: dört işin öncelikleri farklı; kesme ve yaşlanma değişir.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface OncelikTopic extends BaseTopic {
+  readonly kind: 'oncelik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Çok düzeyli kuyruk: uzun bir toplu iş ve üç kısa iş iki kuyrukta çalışır.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface KuyrukTopic extends BaseTopic {
+  readonly kind: 'kuyruk';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Linux CFS: üç iş işlemciyi vruntime ve ağırlığa göre paylaşır.
+// Sahne ve oynatıcı CPU planlama ünitesinin ortak parçalarıdır.
+export interface CfsTopic extends BaseTopic {
+  readonly kind: 'cfs';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -605,6 +653,12 @@ export type NetworkTopic =
   | UreticiTopic
   | FilozofTopic
   | KilitTopic
-  | BankaciTopic;
+  | BankaciTopic
+  | OlcutTopic
+  | SjfTopic
+  | RrTopic
+  | OncelikTopic
+  | KuyrukTopic
+  | CfsTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

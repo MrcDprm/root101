@@ -5352,3 +5352,303 @@ test.describe('Bankacı algoritması', () => {
     await expect(page.locator('.sahne')).toContainText('Bütün süreçler bitti.');
   });
 });
+
+test.describe('Planlama ölçütleri', () => {
+  test('beş adım: FCFS, SJF, round robin ve bedelli geçiş; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'planlama-olcutleri');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/olcut-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('Bitti: 13 ms, işlemci %100 dolu, 3 bağlam değişimi.');
+      if (i === 2) await expect(scene).toContainText('4,75');
+      if (i === 3) await expect(scene).toContainText('1,75');
+      if (i === 4) await expect(scene).toContainText('Bitti: 19 ms, işlemci %68 dolu, 6 bağlam değişimi.');
+    }
+    await openTab(page, 'Yöntemler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yöntemler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(2).locator('td')).toHaveText(['dönüş 7,75, yanıt 1,75, işlemci %100', 'dönüş 12, yanıt 3,5, işlemci %68']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kuyruk"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hazır kuyruğu');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="cizelge"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Zaman çizelgesi');
+    await noViolations(page);
+  });
+
+  test('deney: SJF ve bedelli geçişte işler 16 ms sonra biter', async ({ page }) => {
+    await openTopic(page, 'planlama-olcutleri');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="cpu"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Yöntem' }).getByRole('radio', { name: 'SJF', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Ortalamalar: dönüş 8, yanıt 4,75, işlemci %100.');
+    await page.getByRole('radiogroup', { name: 'Bağlam değiştirme' }).getByRole('radio', { name: '1 ms', exact: true }).click();
+    await expect(card).toContainText('Ortalamalar: dönüş 9,5, yanıt 6,25, işlemci %81.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText('4 iş 16 ms sonra biter; verim ms başına 0,25 iş, işlemci %81 dolu.');
+    await expect(page.locator('.sahne')).toContainText('Bitti: 16 ms, işlemci %81 dolu, 3 bağlam değişimi.');
+  });
+});
+
+test.describe('FCFS ve SJF', () => {
+  test('beş adım: konvoy etkisi, SJF, geç gelen kısa işler, SRTF; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'fcfs-sjf');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sjf-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('8,25');
+      if (i === 2) await expect(scene).toContainText('2,75');
+      if (i === 3) await expect(scene).toContainText('5,5');
+      if (i === 4) await expect(scene).toContainText('Bitti: 15 ms, işlemci %100 dolu, 5 bağlam değişimi.');
+    }
+    await openTab(page, 'Yöntemler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Yöntemler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(2).locator('td')).toHaveText(['bekleme 2,75, dönüş 6,5', 'bekleme 2,5, dönüş 6,25']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="tablo"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Ölçüt tablosu');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="cpu"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İşlemci');
+    await noViolations(page);
+  });
+
+  test('deney: geç gelen kısa işlerde SRTF iki kez keser', async ({ page }) => {
+    await openTopic(page, 'fcfs-sjf');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="kuyruk"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Geliş' }).getByRole('radio', { name: 'birer ms arayla', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Ortalamalar: bekleme 6,75, dönüş 10,5.');
+    await page.getByRole('radiogroup', { name: 'Yöntem' }).getByRole('radio', { name: 'SRTF', exact: true }).click();
+    await expect(card).toContainText('Ortalamalar: bekleme 2,5, dönüş 6,25.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText('Sıra A > B > C > D > B > A olur; ortalama bekleme 2,5 ms, dönüş 6,25 ms. Çalışan iş 2 kez kesildi; ortalama yanıt 0 ms.');
+  });
+});
+
+test.describe('Round robin', () => {
+  test('altı adım: 2 ms dilim, kısa ve uzun dilim, geçişin bedeli, dengeli dilim; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await openTopic(page, 'round-robin');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(6);
+    for (let i = 0; i < 6; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/rr-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('Bitti: 14 ms, işlemci %100 dolu, 7 bağlam değişimi.');
+      if (i === 2) await expect(scene).toContainText('Bitti: 14 ms, işlemci %100 dolu, 13 bağlam değişimi.');
+      if (i === 3) await expect(scene).toContainText('Bitti: 14 ms, işlemci %100 dolu, 3 bağlam değişimi.');
+      if (i === 4) await expect(scene).toContainText('Bitti: 27 ms, işlemci %52 dolu, 13 bağlam değişimi.');
+      if (i === 5) await expect(scene).toContainText('Bitti: 18 ms, işlemci %78 dolu, 4 bağlam değişimi.');
+    }
+    await openTab(page, 'Dilimler');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Dilimler' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(3).locator('td')).toHaveText(['yanıt 5,5, dönüş 9, işlemci %100', 'yanıt 7, dönüş 10,5, işlemci %82']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="cizelge"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Zaman çizelgesi');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="kuyruk"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hazır kuyruğu');
+    await noViolations(page);
+  });
+
+  test('deney: bedelli geçişte 8 ms dilim FCFS gibi çalışır', async ({ page }) => {
+    await openTopic(page, 'round-robin');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="cpu"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Bağlam değiştirme' }).getByRole('radio', { name: '1 ms', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Ortalamalar: yanıt 3,5, dönüş 14,5, işlemci %67.');
+    await page.getByRole('radiogroup', { name: 'Dilim' }).getByRole('radio', { name: '8 ms', exact: true }).click();
+    await expect(card).toContainText('Ortalamalar: yanıt 7, dönüş 10,5, işlemci %82.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText('Hepsi 17 ms sonra biter; 3 bağlam değişimi oldu. Ortalama yanıt 7 ms, dönüş 10,5 ms; işlemci %82 dolu. Dilim en uzun işten de uzun olduğu için hiçbir iş kesilmedi; round robin FCFS gibi çalıştı.');
+  });
+});
+
+test.describe('Öncelikli planlama', () => {
+  test('beş adım: kesmeyen ve kesen öncelik, yaşlanma; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'oncelikli-planlama');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/oncelik-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('Bitti: 11 ms, işlemci %100 dolu, 3 bağlam değişimi.');
+      if (i === 2) await expect(scene).toContainText('Bitti: 11 ms, işlemci %100 dolu, 4 bağlam değişimi.');
+      if (i === 3) await expect(scene).toContainText('3,25');
+      if (i === 4) await expect(scene).toContainText('Bitti: 11 ms, işlemci %100 dolu, 3 bağlam değişimi.');
+    }
+    await openTab(page, 'Kesme ve yaşlanma');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Kesme ve yaşlanma' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1).locator('td')).toHaveText(['B 9 ms bekler, ortalama 3,75', 'B 6 ms bekler, ortalama 3,25']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kuyruk"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hazır kuyruğu');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="tablo"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Ölçüt tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: kesen sürümde yaşlanma düşük öncelikli işi öne geçirir', async ({ page }) => {
+    await openTopic(page, 'oncelikli-planlama');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="cpu"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Yaşlanma' }).getByRole('radio', { name: 'her 2 ms', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Sonuç: B 6 ms bekler, ortalama 3.');
+    await page.getByRole('radiogroup', { name: 'Kesme' }).getByRole('radio', { name: 'keser', exact: true }).click();
+    await expect(card).toContainText('Sonuç: B 6 ms bekler, ortalama 3,25.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText('Sıra A > C > A > B > D olur; B 6 ms bekler, ortalama bekleme 3,25 ms. Çalışan iş 1 kez kesildi. B 6 ms anında en yüksek önceliğe ulaştı.');
+  });
+});
+
+test.describe('Çok düzeyli kuyruk', () => {
+  test('beş adım: sabit kuyruk, açlık, geri besleme, yükseltme; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'cok-duzeyli-kuyruk');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kuyruk-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('Bitti: 19 ms, işlemci %79 dolu, 4 bağlam değişimi.');
+      if (i > 1) await expect(scene).toContainText('Bitti: 15 ms, işlemci %100 dolu, 4 bağlam değişimi.');
+    }
+    await openTab(page, 'Kuyruk yapıları');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Kuyruk yapıları' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(2).locator('td')).toHaveText(["U 3 ms bekler, K'lar ortalama 0,33", "U 3 ms bekler, K'lar ortalama 3"]);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kuyruk"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Hazır kuyrukları');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="cpu"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('İşlemci');
+    await noViolations(page);
+  });
+
+  test('deney: kısa işler art arda gelince yükseltme toplu işi aç bırakmaz', async ({ page }) => {
+    await openTopic(page, 'cok-duzeyli-kuyruk');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="tablo"]').press('Enter');
+    await page.getByRole('radiogroup', { name: 'Kısa işler' }).getByRole('radio', { name: 'art arda', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText("Sonuç: U 9 ms bekler, K'lar ortalama 0.");
+    await page.getByRole('radiogroup', { name: 'Kuyruk yapısı' }).getByRole('radio', { name: 'yükseltmeli', exact: true }).click();
+    await expect(card).toContainText("Sonuç: U 3 ms bekler, K'lar ortalama 3.");
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText("Sıra U > K1 > U > K2 > K3 olur; U 3 ms, K'lar ortalama 3 ms bekler. U 3 ms anında alt kuyruğa indi. U 4 ms anında yeniden üst kuyruğa çıktı.");
+  });
+});
+
+test.describe('Linux CFS', () => {
+  test('beş adım: eşit ağırlık, nice 5, nice -5, sıfırdan başlayan iş; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await openTopic(page, 'linux-cfs');
+    const bar = page.locator('.adim-cubugu button');
+    const scene = page.locator('.sahne');
+    await expect(bar).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      await bar.nth(i).click();
+      await page.waitForTimeout(8300);
+      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cfs-${i + 1}.png` });
+      if (i === 0) await expect(scene).toContainText('t = 0 ms');
+      if (i === 1) await expect(scene).toContainText('24 ms, gelişten beri paylar: A %42, B %42, C %33.');
+      if (i === 2) await expect(scene).toContainText('24 ms, gelişten beri paylar: A %54, B %17, C %58.');
+      if (i === 3) await expect(scene).toContainText('24 ms, gelişten beri paylar: A %21, B %67, C %25.');
+      if (i === 4) await expect(scene).toContainText('24 ms, gelişten beri paylar: A %33, B %33, C %67.');
+    }
+    await openTab(page, 'Paylar');
+    const rows = page.locator('.tablo-paneli').filter({ has: page.locator('h3', { hasText: 'Paylar' }) }).locator('tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1).locator('td')).toHaveText(['A %54, B %17, C %58', 'A %42, B %13, C %92']);
+    await closeSheet(page);
+    await page.locator('.sahne [data-id="kuyruk"]').press('Enter');
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Kırmızı-siyah ağaç');
+    await page.locator('.panel.bilgi .kapat').click();
+    await page.locator('.sahne [data-id="tablo"]').click();
+    await expect(page.locator('.panel.bilgi h3')).toHaveText('Pay tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: sıfırdan başlayan yeni iş, nice 5 olan işi neredeyse hiç çalıştırmaz', async ({ page }) => {
+    await openTopic(page, 'linux-cfs');
+    const bar = page.locator('.adim-cubugu button');
+    const card = page.locator('.panel.bilgi');
+    await bar.nth(1).click();
+    await page.locator('.sahne [data-id="cpu"]').press('Enter');
+    await page.getByRole('radiogroup', { name: "C'nin başlangıcı" }).getByRole('radio', { name: 'sıfır', exact: true }).click();
+    await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
+    await expect(bar).toHaveCount(2);
+    await expect(card).toContainText('Paylar: A %33, B %33, C %67.');
+    await page.getByRole('radiogroup', { name: "B'nin nice değeri" }).getByRole('radio', { name: '5', exact: true }).click();
+    await expect(card).toContainText('Paylar: A %42, B %13, C %92.');
+    await noViolations(page);
+    await card.locator('.kapat').click();
+    await bar.nth(1).click();
+    await page.waitForTimeout(8300);
+    await expect(page.locator('.aciklama p')).toContainText("24 ms sonunda, geldiklerinden beri aldıkları paylar A %42, B %13 ve C %92 olur. Son vruntime'lar A 10, B 9,17, C 11. C gelince 9 ms boyunca kesintisiz çalıştı.");
+  });
+});

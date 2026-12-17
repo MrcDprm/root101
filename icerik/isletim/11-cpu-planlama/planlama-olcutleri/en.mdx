@@ -1,0 +1,84 @@
+---
+baslik: Scheduling criteria
+terim: Scheduling criteria
+karsilik: Planlama ölçütleri
+tanim: Scheduling criteria are the numbers that measure how well a CPU scheduler works. CPU utilization is the share of time the CPU is busy, and throughput is the number of jobs finished per unit of time. Turnaround time is the time from a job's arrival to its finish, waiting time is the total time it spends in the ready queue, and response time is how long it waits before it first gets the CPU. Utilization and throughput should be high and the other three low. They cannot all be best at once; batch work cares most about turnaround, interactive systems about response.
+zorluk: kolay
+sure: 10
+cozumluSoru:
+  soru: Three jobs arrive together; P1 runs 12 ms, P2 2 ms and P3 4 ms. In the order P1 P2 P3, what are the average waiting and turnaround times? What if the order were P2 P3 P1?
+  adimlar:
+    - In the first order P1 waits 0 ms and finishes at 12 ms. P2 waits 12 ms and finishes at 14 ms. P3 waits 14 ms and finishes at 18 ms.
+    - Average waiting is 0 plus 12 plus 14 over 3, that is 8.67 ms. Average turnaround is 12 plus 14 plus 18 over 3, that is 14.67 ms.
+    - In the second order P2 finishes at 2 ms, P3 at 6 ms and P1 at 18 ms. The waits are 0, 2 and 6 ms, an average of 2.67 ms. Average turnaround is 2 plus 6 plus 18 over 3, that is 8.67 ms.
+  cevap: In the first order average waiting is 8.67 ms and turnaround 14.67 ms. With the short jobs first waiting drops to 2.67 ms and turnaround to 8.67 ms. The last job still finishes at 18 ms, so throughput and CPU utilization do not change. The order only changes waiting and turnaround.
+sorular:
+  - soru: Which criterion tells how soon a user sees the first reaction to a command?
+    secenekler:
+      - Turnaround time
+      - Throughput
+      - Response time
+      - CPU utilization
+    dogru: 2
+    aciklama: Response time runs from a job's arrival to the first time it gets the CPU. It is what users feel most in interactive systems.
+  - soru: How is waiting time computed?
+    secenekler:
+      - Turnaround time minus burst time
+      - Finish time minus the first run
+      - Burst time divided by the number of jobs
+      - Arrival time plus burst time
+    dogru: 0
+    aciklama: A job waits in the queue in every moment of its turnaround when it is not running. So waiting is turnaround minus burst.
+  - soru: Compared with FCFS, which criterion does round robin improve most?
+    secenekler:
+      - CPU utilization
+      - Throughput
+      - The number of context switches
+      - Average response time
+    dogru: 3
+    aciklama: Every job gets the CPU after a short slice instead of waiting for a long job to end. In exchange the number of context switches grows.
+  - soru: What happens as the cost of a context switch grows?
+    secenekler:
+      - Average response time shrinks until it nearly drops to zero
+      - CPU utilization falls, because no job runs during a switch
+      - Jobs wait less and finish in a shorter time
+      - More jobs finish per unit of time, so throughput rises
+    dogru: 1
+    aciklama: During a switch the CPU only saves and loads registers. That time counts for no job, so the finish moves later and utilization falls.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '5.2'
+    baslik: Scheduling Criteria
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '7'
+    baslik: 'Scheduling: Introduction'
+cihazlar:
+  kuyruk:
+    ad: Ready queue
+    rol: Jobs that are ready to run and wait for the CPU. Each shows its remaining burst; the scheduler picks the next job from here.
+  cpu:
+    ad: CPU
+    rol: The job running now. In round robin it also shows how much of its slice the job has used; during a context switch it is grey and dashed.
+  cizelge:
+    ad: Timeline
+    rol: One row per job. A filled cell is running, a dashed grey cell is waiting in the queue and a triangle is the arrival. The CPU row at the bottom shows what the CPU did in every millisecond.
+  tablo:
+    ad: Criteria table
+    rol: Each job's arrival, burst, finish, turnaround, waiting and response. When all jobs are done the averages appear below.
+adimlar:
+  kurulum:
+    baslik: Four jobs, five criteria
+    metin: Four jobs arrive one after another; A runs 7 ms, B 3 ms, C 1 ms and D 2 ms. We run the same jobs with three methods and compare CPU utilization, throughput, turnaround, waiting and response.
+  fcfs:
+    baslik: First come, first served
+    metin: With FCFS the jobs finish at 13 ms, the CPU is 100% busy and throughput is 0.31 jobs per ms. Long A goes first so the short jobs wait; average waiting is 5.5 ms and turnaround 8.75 ms.
+  sjf:
+    baslik: Shortest job first
+    metin: After A ends, SJF picks the shortest job in the queue; C and D run before B. The finish and throughput stay the same but average waiting drops to 4.75 ms and turnaround to 8 ms.
+  rr:
+    baslik: Slices in turn
+    metin: Round robin gives each job at most 2 ms. Every job gets the CPU soon, so average response drops to 1.75 ms; waiting is 4.5 ms and turnaround 7.75 ms.
+  gecis:
+    baslik: The cost of switching
+    metin: When each switch takes 1 ms, the 6 context switches of round robin take 6 ms. The finish moves to 19 ms, the CPU is only 68% busy and average turnaround is 12 ms.
+---

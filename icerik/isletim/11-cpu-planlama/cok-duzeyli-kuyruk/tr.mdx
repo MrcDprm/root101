@@ -1,0 +1,84 @@
+---
+baslik: Çok düzeyli kuyruk
+terim: Çok düzeyli kuyruk
+karsilik: Multilevel queue
+tanim: Çok düzeyli kuyrukta hazır kuyruğu öncelik sırasına dizilmiş birkaç kuyruğa bölünür ve her kuyruğun kendi dilimi ya da yöntemi olur. Üst kuyrukta iş varken alttaki çalışmaz. Sabit sürümde iş türüne göre bir kuyruğa konur ve orada kalır; örneğin etkileşimli işler üstte round robin ile, toplu işler altta çalışır. Geri beslemeli sürümde herkes en üstte başlar, dilimini sonuna kadar kullanan iş bir alta iner, dilim dolmadan işlemciyi bırakan iş üstte kalır. Böylece planlayıcı işin türünü önceden bilmeden kısa işlere hızlı yanıt verir. Bu kural istismar edilebilir; dilimi dolmadan hep kısa bir an işlemciyi bırakan iş üstte kalıp ötekileri bekletir. Bu yüzden bazı planlayıcılar bir işin bir kuyrukta harcadığı toplam süreyi sayar. Alt kuyruktaki uzun işlerin açlık çekmemesi için belli aralıklarla bütün işler en üste çıkarılır, buna yükseltme denir.
+zorluk: zor
+sure: 14
+cozumluSoru:
+  soru: Geri beslemeli kuyrukta üç düzey var; dilimler üstten alta 2, 4 ve 8 ms. 10 ms çalışacak bir iş tek başına geliyor. İş hangi kuyrukta ne kadar çalışır ve hangi kuyrukta biter? 1 ms'lik bir iş ne olurdu?
+  adimlar:
+    - İş en üstte başlar ve 2 ms'lik dilimini doldurur, kalanı 8 ms olur ve ikinci kuyruğa iner.
+    - İkinci kuyrukta 4 ms'lik dilimini doldurur, kalanı 4 ms olur ve en alt kuyruğa iner.
+    - En alttaki dilim 8 ms'dir; iş kalan 4 ms'yi çalışıp burada biter.
+  cevap: İş üstte 2, ortada 4, altta 4 ms çalışır ve en alt kuyrukta biter. 1 ms'lik iş ise ilk dilimi dolmadan biter ve hiç inmez. Geri beslemeli kuyruk uzun işleri böyle aşağı iter, kısa işleri üstte tutar.
+sorular:
+  - soru: Sabit çok düzeyli kuyrukta alt kuyruktaki bir iş ne zaman çalışır?
+    secenekler:
+      - Üst kuyruklarda bekleyen iş kalmayınca
+      - Kendi dilimi her dolduğunda bir kez
+      - Geliş sırası en öne geldiği anda
+      - Beklerken önceliği bir düzey yükselince
+    dogru: 0
+    aciklama: Kuyruklar arasında sabit öncelik vardır. Üstte iş geldikçe alttaki iş kesilir ve bekler.
+  - soru: Geri beslemeli kuyrukta bir iş neden alt kuyruğa iner?
+    secenekler:
+      - Kuyruğa ötekilerden daha geç geldiği için
+      - Çalışma süresi kısa olduğu ve çabuk bittiği için
+      - Dilimini sonuna kadar kullandığı için
+      - Kullanıcı önceliğini düşürmek istediği için
+    dogru: 2
+    aciklama: Dilimini dolduran iş büyük olasılıkla uzun bir hesap işidir. Planlayıcı onu aşağı iter ve üst kuyruğu kısa işlere bırakır.
+  - soru: Bütün işleri belli aralıklarla en üste çıkaran yükseltme neyi önler?
+    secenekler:
+      - Bağlam değiştirmenin işlemci zamanını yemesini
+      - Alt kuyruktaki uzun işlerin açlık çekmesini
+      - Kısa işlerin üst kuyrukta uzun süre beklemesini
+      - Dilimlerin dolup işlerin aşağı inmesini
+    dogru: 1
+    aciklama: Kısa işler art arda gelse de uzun iş her yükseltmede bir dilim kazanır. Bedeli, kısa işlerin biraz daha beklemesidir.
+  - soru: Geri beslemeli kuyruk kısa, etkileşimli işlere neden hızlı yanıt verir?
+    secenekler:
+      - Kısa işler en alt kuyrukta durur ve orada hiç kesilmeden çalışır
+      - Kısa işlerin dilimi daha uzundur, bu yüzden tek seferde biterler
+      - Kısa işler kesilmez, geldikleri anda çalışan işin önüne geçerler
+      - Dilimi dolmadan işlemciyi bırakan iş üst kuyrukta kalır
+    dogru: 3
+    aciklama: Etkileşimli işler kısa çalışıp giriş çıkış bekler. Dilimlerini doldurmadıkları için en üstte kalırlar ve gelince hemen çalışırlar.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '5.3.5, 5.3.6'
+    baslik: Multilevel Queue Scheduling; Multilevel Feedback Queue Scheduling
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '8'
+    baslik: 'Scheduling: The Multi-Level Feedback Queue'
+cihazlar:
+  kuyruk:
+    ad: Hazır kuyrukları
+    rol: Üstte 3 ms, altta 4 ms dilimli iki kuyruk. Üstte iş varken alttaki çalışmaz; her satırda o kuyrukta bekleyen işler durur.
+  cpu:
+    ad: İşlemci
+    rol: O an çalışan iş, bulunduğu kuyruğun diliminden ne kadar kullandığı ve kalan süresi.
+  cizelge:
+    ad: Zaman çizelgesi
+    rol: Her iş için bir satır. Dolu hücre çalışma, kesik gri hücre bekleme, üçgen geliş anıdır. U'nun uzun gri şeridi açlığı gösterir.
+  tablo:
+    ad: Ölçüt tablosu
+    rol: Her işin gelişi, çalışma süresi, şimdiki kuyruğu, bitişi, beklemesi ve yanıtı. Kuyruk sütununda 0 üst, 1 alt kuyruktur.
+adimlar:
+  kurulum:
+    baslik: Bir toplu, üç etkileşimli iş
+    metin: U 6 ms süren toplu bir iş, K1, K2 ve K3 3 ms süren etkileşimli işler. Üst kuyruğun dilimi 3 ms, alttakinin 4 ms. Önce K'lar 2, 9 ve 16 ms anlarında seyrek geliyor.
+  sabit:
+    baslik: Sabit kuyruklar
+    metin: U toplu iş olduğu için alt kuyruktadır. K1 gelince U kesilir; K'lar seyrek geldiği için U aralarda çalışır. Sıra U > K1 > U > K2 > K3 olur, U yalnız 3 ms bekler.
+  aclik:
+    baslik: Açlık
+    metin: Bu kez K'lar 2, 5 ve 8 ms anlarında art arda geliyor. Üst kuyruk hiç boşalmadığı için U 9 ms bekler. Sıra U > K1 > K2 > K3 > U olur.
+  geri:
+    baslik: Geri besleme
+    metin: Şimdi herkes üstte başlar. U 3 ms'lik dilimini doldurur ve 3 ms anında alt kuyruğa iner; K'lar dilimlerinin içinde bittiği için hiç inmez. U yine 9 ms bekler.
+  yukseltme:
+    baslik: Yükseltme
+    metin: Her 4 ms'de bütün işler üst kuyruğa çıkar. U 4 ms anında yükselir, K1'den sonra çalışır ve yalnız 3 ms bekler. Sıra U > K1 > U > K2 > K3 olur; bedeli K'ların ortalama 3 ms beklemesidir.
+---

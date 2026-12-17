@@ -1,0 +1,84 @@
+---
+baslik: Multilevel queue
+terim: Multilevel queue
+karsilik: Çok düzeyli kuyruk
+tanim: In a multilevel queue the ready queue is split into several queues ordered by priority, and each queue has its own slice or method. The bottom queue runs only when the queues above are empty. In the fixed form a job is placed in a queue by its type and stays there; for example interactive jobs run at the top with round robin and batch jobs at the bottom. In the feedback form everyone starts at the top, a job that uses its whole slice moves one down and a job that gives up the CPU before its slice ends stays up. So the scheduler gives short jobs a fast response without knowing a job's type in advance. This rule can be gamed; a job that always gives up the CPU just before its slice ends stays at the top and keeps the others waiting. That is why some schedulers count the total time a job has spent in a queue. So that long jobs at the bottom do not starve, all jobs are moved to the top at regular intervals; this is called a priority boost.
+zorluk: zor
+sure: 14
+cozumluSoru:
+  soru: A feedback queue has three levels with slices of 2, 4 and 8 ms from top to bottom. A job that will run 10 ms arrives alone. How long does it run in each queue and where does it finish? What would happen to a 1 ms job?
+  adimlar:
+    - The job starts at the top and uses its whole 2 ms slice; 8 ms remain and it moves to the second queue.
+    - In the second queue it uses its whole 4 ms slice; 4 ms remain and it moves to the bottom queue.
+    - The bottom slice is 8 ms; the job runs its last 4 ms and finishes there.
+  cevap: The job runs 2 ms at the top, 4 ms in the middle and 4 ms at the bottom, and finishes in the bottom queue. A 1 ms job ends before its first slice is used up and never moves down. This is how a feedback queue pushes long jobs down and keeps short ones at the top.
+sorular:
+  - soru: In a fixed multilevel queue, when does a job in the bottom queue run?
+    secenekler:
+      - When no job is waiting in the upper queues
+      - Once at the end of every slice of the top queue
+      - As soon as its arrival turn comes up
+      - When its priority rises while it waits
+    dogru: 0
+    aciklama: There is a fixed priority between the queues. While jobs keep coming at the top, the job below is preempted and waits.
+  - soru: In a feedback queue, why does a job move to a lower queue?
+    secenekler:
+      - Because it arrived later than the others
+      - Because it is short and will finish soon
+      - Because it used its whole slice
+      - Because the user lowered its priority
+    dogru: 2
+    aciklama: A job that uses its whole slice is most likely a long computing job. The scheduler pushes it down and leaves the top queue to short jobs.
+  - soru: What does the priority boost, which moves all jobs to the top at regular intervals, prevent?
+    secenekler:
+      - Context switches eating up the CPU time
+      - Long jobs in the bottom queue starving
+      - Short jobs waiting long in the top queue
+      - Slices running out and jobs moving down
+    dogru: 1
+    aciklama: Even when short jobs come back to back, the long job wins a slice at every boost. The cost is that the short jobs wait a little longer.
+  - soru: Why does a feedback queue give short, interactive jobs a fast response?
+    secenekler:
+      - Short jobs sit in the bottom queue and run there without being preempted
+      - Short jobs get a longer slice, so each of them ends in a single turn
+      - Short jobs are never preempted and go ahead of the running job on arrival
+      - A job that gives up the CPU before its slice ends stays in the top queue
+    dogru: 3
+    aciklama: Interactive jobs run briefly and then wait for input or output. They never use up their slices, so they stay at the top and run as soon as they arrive.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '5.3.5, 5.3.6'
+    baslik: Multilevel Queue Scheduling; Multilevel Feedback Queue Scheduling
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '8'
+    baslik: 'Scheduling: The Multi-Level Feedback Queue'
+cihazlar:
+  kuyruk:
+    ad: Ready queues
+    rol: Two queues with a 3 ms slice at the top and 4 ms at the bottom. The bottom runs only when the top is empty; each row holds the jobs waiting in that queue.
+  cpu:
+    ad: CPU
+    rol: The job running now, how much of its queue's slice it has used and how much time it has left.
+  cizelge:
+    ad: Timeline
+    rol: One row per job. A filled cell is running, a dashed grey cell is waiting and a triangle is the arrival. U's long grey strip shows starvation.
+  tablo:
+    ad: Criteria table
+    rol: Each job's arrival, burst, current queue, finish, waiting and response. In the Queue column 0 is the top and 1 the bottom queue.
+adimlar:
+  kurulum:
+    baslik: One batch job, three interactive jobs
+    metin: U is a 6 ms batch job, K1, K2 and K3 are 3 ms interactive jobs. The top queue's slice is 3 ms, the bottom one's 4 ms. First the K jobs arrive spread out, at 2, 9 and 16 ms.
+  sabit:
+    baslik: Fixed queues
+    metin: U is a batch job, so it is in the bottom queue. When K1 arrives U is preempted; the K jobs are spread out, so U runs in the gaps. The order is U > K1 > U > K2 > K3 and U waits only 3 ms.
+  aclik:
+    baslik: Starvation
+    metin: This time the K jobs arrive back to back, at 2, 5 and 8 ms. The top queue is never empty, so U waits 9 ms. The order is U > K1 > K2 > K3 > U.
+  geri:
+    baslik: Feedback
+    metin: Now everyone starts at the top. U uses its whole 3 ms slice and moves down at 3 ms; the K jobs finish within their slices, so they never move down. U still waits 9 ms.
+  yukseltme:
+    baslik: Priority boost
+    metin: Every 4 ms all jobs move to the top queue. U moves up at 4 ms, runs after K1 and waits only 3 ms. The order is U > K1 > U > K2 > K3; the cost is that the K jobs wait 3 ms on average.
+---

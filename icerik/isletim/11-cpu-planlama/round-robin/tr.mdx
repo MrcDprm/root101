@@ -1,0 +1,87 @@
+---
+baslik: Round robin
+terim: Round robin
+karsilik: Round robin
+tanim: Round robin, hazır kuyruğundaki her işe sırayla zaman dilimi veren kesen planlama yöntemidir. Zamanlayıcı kesmesi dilim dolunca çalışan işi keser, iş kuyruğun sonuna döner ve sıradaki iş işlemciye çıkar. Dilimden kısa süren iş dilimi beklemeden bırakır. Bir iş bir sonraki dilimini en çok işlerin sayısı eksi bir dilim kadar bekler, bu yüzden yanıt süresi iyidir. Dilim çok uzunsa yöntem FCFS'ye döner, çok kısaysa işlemcinin büyük kısmı bağlam değiştirmeye gider. Yaygın kural, çalışma sürelerinin yaklaşık yüzde 80'inin bir dilimden kısa olmasıdır.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Üç iş 0 ms anında geliyor; P1 5 ms, P2 3 ms, P3 1 ms çalışacak. Dilim 2 ms. İşler hangi sırayla çalışır, ortalama bekleme ve yanıt nedir, kaç bağlam değişimi olur?
+  adimlar:
+    - P1 0 ile 2, P2 2 ile 4 arasında çalışır. P3 4 ile 5 arasında çalışıp biter. P1 5 ile 7, P2 7 ile 8 arasında çalışır ve P2 biter. Son olarak P1 8 ile 9 arasında çalışıp biter.
+    - Bitişler P1 9, P2 8, P3 5 ms'dir. Beklemeler dönüş eksi çalışma olarak 4, 5 ve 4 ms çıkar; ortalaması 4,33 ms olur.
+    - İlk çalışmalar 0, 2 ve 4 ms anındadır, ortalama yanıt 2 ms olur. İşlemci P1, P2, P3, P1, P2, P1 sırasıyla el değiştirir, yani 5 bağlam değişimi olur.
+  cevap: Sıra P1 P2 P3 P1 P2 P1 olur. Ortalama bekleme 4,33 ms, ortalama yanıt 2 ms'dir ve 5 bağlam değişimi olur. Aynı işler SJF ile çalışsaydı ortalama bekleme 1,67 ms olurdu; round robin beklemeyi değil yanıtı iyileştirir.
+sorular:
+  - soru: Dilim, en uzun işin çalışma süresinden de uzun seçilirse round robin hangi yönteme döner?
+    secenekler:
+      - SJF
+      - Öncelikli planlama
+      - FCFS
+      - SRTF
+    dogru: 2
+    aciklama: Hiçbir iş diliminin sonuna ulaşmaz, yani kimse kesilmez. İşler geliş sırasıyla biter.
+  - soru: Dilim çok kısa seçilirse ne olur?
+    secenekler:
+      - Bağlam değişimleri işlemci zamanının çoğunu yer
+      - İşler hiç kesilmez ve geliş sırasıyla biter
+      - Ortalama yanıt süresi uzar, işler geç başlar
+      - Kuyruk boş kalır ve işlemci çoğu zaman boşta bekler
+    dogru: 0
+    aciklama: Her dilimin sonunda bir geçiş olur. Dilim geçişin süresine yaklaştıkça işlemci iş yapmaktan çok iş değiştirir.
+  - soru: Round robin'de çalışan işi dilimin sonunda ne durdurur?
+    secenekler:
+      - İşin kendisi bir sistem çağrısıyla
+      - Kuyruktaki başka bir iş
+      - Disk kesmesi
+      - Zamanlayıcı kesmesi
+    dogru: 3
+    aciklama: Çekirdek her dilim için bir zamanlayıcı kurar. Süre dolunca kesme gelir ve planlayıcı çalışır.
+  - soru: Dilim uzunluğu için yaygın kural hangisidir?
+    secenekler:
+      - Dilim, bir bağlam değiştirme süresine eşit seçilmeli
+      - Çalışma sürelerinin yüzde 80 kadarı dilimden kısa olmalı
+      - Dilim, kuyruktaki en uzun işin süresinden uzun olmalı
+      - Dilim, hedef süre kuyruktaki iş sayısına bölünerek bulunmalı
+    dogru: 1
+    aciklama: Böylece çoğu iş tek dilimde biter ve gereksiz geçiş olmaz, uzun işler ise yine sırayla bölünür.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '5.3.3'
+    baslik: Round-Robin Scheduling
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '7.7'
+    baslik: Round Robin
+cihazlar:
+  kuyruk:
+    ad: Hazır kuyruğu
+    rol: Sırasını bekleyen işler ve kalan çalışma süreleri. Dilimi dolan iş en sona eklenir.
+  cpu:
+    ad: İşlemci
+    rol: O an çalışan iş, diliminden ne kadar kullandığı ve kalan süresi. Bağlam değiştirilirken gri ve kesik çizgilidir.
+  cizelge:
+    ad: Zaman çizelgesi
+    rol: Her iş için bir satır. Dolu hücre çalışma, kesik gri hücre bekleme, üçgen geliş anıdır. CPU satırındaki gri hücreler bağlam değişimidir.
+  tablo:
+    ad: Ölçüt tablosu
+    rol: Her işin gelişi, çalışma süresi, bitişi, dönüşü, beklemesi ve yanıtı. Bütün işler bitince altta ortalamalar çıkar.
+adimlar:
+  kurulum:
+    baslik: Dört iş, sırayla dilim
+    metin: A 6 ms, B 3 ms, C 1 ms, D 4 ms çalışacak. A ve B 0 ms'de, C 1 ms'de, D 2 ms'de geliyor. Her iş en çok 2 ms çalışıp kuyruğun sonuna döner.
+  dilim:
+    baslik: 2 ms'lik dilim
+    metin: İşler 14 ms'de biter ve 7 bağlam değişimi olur. Ortalama yanıt 2 ms, dönüş 9,5 ms olur.
+  kucuk:
+    baslik: Kısa dilim
+    metin: Dilim 1 ms'ye inince ortalama yanıt 1 ms'ye düşer ama bağlam değişimi 13'e çıkar. Geçiş bedelsiz sayıldığı için işler yine 14 ms'de biter.
+  buyuk:
+    baslik: Uzun dilim
+    metin: Dilim 8 ms, en uzun iş olan A'dan da uzun. Hiçbir iş kesilmez, round robin FCFS gibi çalışır ve ortalama yanıt 5,5 ms'ye çıkar.
+  bedel:
+    baslik: Geçişin bedeli
+    metin: Şimdi her geçiş 1 ms sürüyor. 1 ms'lik dilimde 13 geçiş 13 ms götürür; işler 27 ms'de biter ve işlemci yalnız %52 dolu kalır.
+  denge:
+    baslik: Dengeli dilim
+    metin: 4 ms'lik dilimde yalnız A kesilir ve 4 geçiş olur; işler 18 ms'de biter, işlemci %78 dolu. Dilim çoğu işten uzun, en uzun işten kısa seçilince yanıt ile geçiş bedeli dengelenir.
+---

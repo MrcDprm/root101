@@ -1,0 +1,84 @@
+---
+baslik: FCFS and SJF
+terim: FCFS and SJF
+karsilik: FCFS ve SJF
+tanim: FCFS, first come first served, is the simplest scheduling method; the ready queue is a plain line and a running job is never left before it ends. When a long job is in front, short jobs pile up behind it, which is called the convoy effect. SJF, shortest job first, picks the job with the shortest next CPU burst when the CPU is free and gives the smallest average waiting time for jobs that arrive together. Its preemptive form is SRTF, shortest remaining time first; it preempts the running job when a job with a shorter remaining time arrives. The problem is that the next burst is not known in advance. The operating system predicts it with an exponential average of past bursts, and long jobs may never run while short jobs keep coming.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: For a process the first guess is 10 ms and the weight α is 0.5. The process then ran 6 ms, 4 ms and 6 ms in a row. By exponential averaging, what is the guess for its next burst?
+  adimlar:
+    - The formula is new guess equals α times the last burst plus 1 minus α times the old guess.
+    - After the first burst the guess is 0.5 times 6 plus 0.5 times 10, that is 8 ms. After the second it is 0.5 times 4 plus 0.5 times 8, that is 6 ms.
+    - After the third it is 0.5 times 6 plus 0.5 times 6, that is 6 ms.
+  cevap: The next guess is 6 ms. A larger α weights the last burst more and the history less; with α 0 the guess would stay 10 ms, with α 1 it would equal the last burst.
+sorular:
+  - soru: What is the convoy effect?
+    secenekler:
+      - All jobs arriving and finishing at the same time
+      - Short jobs piling up behind one long job
+      - Jobs in the queue preempting each other in turn
+      - The CPU sitting idle between jobs
+    dogru: 1
+    aciklama: In FCFS the short jobs wait until the long job in front ends. This makes the average waiting time large.
+  - soru: When jobs arrive together, which criterion does SJF make best?
+    secenekler:
+      - CPU utilization
+      - The number of context switches
+      - The turnaround of the longest job
+      - Average waiting time
+    dogru: 3
+    aciklama: Moving a short job ahead of a long one cuts the short job's wait more than it adds to the long one's. That is why SJF is best for average waiting.
+  - soru: What makes SJF hard to apply exactly in a real operating system?
+    secenekler:
+      - The next burst is not known in advance, only predicted
+      - Sorting the queue again on every arrival is too slow
+      - It only gives correct results on a single core CPU
+      - It raises the number of context switches far above FCFS
+    dogru: 0
+    aciklama: The CPU cannot know how long a job will run. A guess is made from an exponential average of past bursts.
+  - soru: What sets SRTF apart from SJF?
+    secenekler:
+      - It puts long jobs first and leaves short ones to the end
+      - It runs jobs only in their arrival order and never preempts them
+      - It preempts when a job with a shorter remaining time arrives
+      - It gives every job an equal slice and runs them in turns
+    dogru: 2
+    aciklama: SRTF is preemptive SJF. A new short job does not wait, which cuts average waiting and response even more.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '5.3.1, 5.3.2'
+    baslik: First-Come, First-Served Scheduling; Shortest-Job-First Scheduling
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '7'
+    baslik: 'Scheduling: Introduction'
+cihazlar:
+  kuyruk:
+    ad: Ready queue
+    rol: Jobs waiting for the CPU with their remaining bursts. FCFS takes the one in front, SJF and SRTF the shortest.
+  cpu:
+    ad: CPU
+    rol: The job running now and its remaining time. In SRTF the running job goes back to the queue when a job with less time left arrives.
+  cizelge:
+    ad: Timeline
+    rol: One row per job. A filled cell is running, a dashed grey cell is waiting and a triangle is the arrival. The convoy effect shows as long grey strips.
+  tablo:
+    ad: Criteria table
+    rol: Each job's arrival, burst, finish, turnaround, waiting and response. When all jobs are done the averages appear below.
+adimlar:
+  kurulum:
+    baslik: One long job, three short ones
+    metin: A runs 8 ms, B 4 ms, C 1 ms and D 2 ms. All four arrive at 0 ms and A is at the front of the queue.
+  konvoy:
+    baslik: The convoy effect
+    metin: FCFS runs A first; C is only a 1 ms job yet waits 12 ms. The order is A > B > C > D, average waiting is 8.25 ms and turnaround 12 ms.
+  sjf:
+    baslik: Shortest job first
+    metin: SJF runs the same jobs in the order C > D > B > A. Average waiting drops to 2.75 ms and turnaround to 6.5 ms. All still finish at 15 ms.
+  gec:
+    baslik: When short jobs come late
+    metin: This time A arrives at 0 ms and the others one ms apart. SJF does not preempt A once it has started; the order is A > C > D > B and average waiting is 5.5 ms.
+  srtf:
+    baslik: Shortest remaining time first
+    metin: SRTF preempts A when B arrives and B when C arrives. The order is A > B > C > D > B > A; average waiting drops to 2.5 ms and every job gets the CPU the moment it arrives.
+---

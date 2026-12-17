@@ -1,0 +1,81 @@
+---
+baslik: Öncelikli planlama
+terim: Öncelikli planlama
+karsilik: Priority scheduling
+tanim: Öncelikli planlamada her işin bir öncelik sayısı vardır ve işlemci boşalınca en yüksek öncelikli iş seçilir; burada küçük sayı yüksek önceliktir. Eşit öncelikli işler geliş sırasıyla çalışır. Kesen sürümde daha yüksek öncelikli bir iş gelince çalışan iş kesilir. SJF de bir öncelikli planlamadır, önceliği tahmin edilen sonraki çalışma süresidir. En büyük sorun açlıktır; yüksek öncelikli işler gelmeye devam ettikçe düşük öncelikli iş hiç çalışamayabilir. Çözüm yaşlanmadır, yani uzun bekleyen işin önceliğini zamanla artırmak. Linux'ta nice değeri -20 ile 19 arasındadır ve küçük değer yine yüksek öncelik demektir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Dört iş 0 ms anında geliyor ve kesme yok. P1 4 ms öncelik 2, P2 2 ms öncelik 1, P3 3 ms öncelik 3, P4 1 ms öncelik 2. Küçük sayı yüksek önceliktir, eşitlikte kuyrukta önde olan seçilir. Sıra ve ortalama bekleme nedir?
+  adimlar:
+    - En yüksek öncelik 1'dir, önce P2 0 ile 2 arasında çalışır.
+    - Sonra öncelik 2'deki P1 ve P4 kalır. Eşitlikte kuyrukta önde olan P1 2 ile 6, P4 6 ile 7 arasında çalışır. En son P3 7 ile 10 arasında çalışır.
+    - Beklemeler P1 2, P2 0, P3 7, P4 6 ms'dir. Toplam 15 ms, ortalama 3,75 ms olur.
+  cevap: Sıra P2 P1 P4 P3, ortalama bekleme 3,75 ms'dir. P4 yalnız 1 ms'lik iş olduğu halde 6 ms bekler, çünkü planlayıcı süreye değil önceliğe bakar.
+sorular:
+  - soru: Öncelikli planlamada açlık nedir?
+    secenekler:
+      - Yüksek öncelikli işin her yeni gelişte kesilmesi
+      - Hazır kuyruğunun uzun süre boş kalması
+      - İşlemcinin iş varken boşta beklemesi
+      - Düşük öncelikli işin hiç çalışamadan beklemesi
+    dogru: 3
+    aciklama: Yüksek öncelikli işler gelmeye devam ettikçe düşük öncelikli iş sıra bulamaz. Yük azalana kadar bekler.
+  - soru: Açlığa karşı yaygın çözüm hangisidir?
+    secenekler:
+      - Bütün işlerin önceliğini aynı değere eşitlemek
+      - Bekleyen işin önceliğini zamanla artırmak
+      - Düşük öncelikli işleri belli bir süre sonra sonlandırmak
+      - Kesmeyi kapatıp işleri geliş sırasıyla çalıştırmak
+    dogru: 1
+    aciklama: Bekleyen iş zamanla yükselir ve sonunda en yüksek önceliğe ulaşır. Böylece her iş bir gün çalışır.
+  - soru: SJF hangi anlamda bir öncelikli planlamadır?
+    secenekler:
+      - Önceliği, tahmin edilen sonraki çalışma süresidir
+      - Önceliği, işin kuyruğa geliş sırasıdır
+      - Önceliği, kullanıcının nice ile seçtiği sayıdır
+      - Önceliği, hazır kuyruğundaki bekleyen iş sayısıdır
+    dogru: 0
+    aciklama: Kısa çalışma süresi yüksek öncelik demektir. Uzun işlerin açlık çekmesi de bu yüzden SJF'de görülür.
+  - soru: Kesen öncelikli planlamada yeni gelen iş çalışanı ne zaman keser?
+    secenekler:
+      - Her zaman, öncelikten bağımsız olarak
+      - Çalışma süresi çalışan işten kısaysa
+      - Önceliği çalışan işten yüksekse
+      - Çalışan işin dilimi dolunca
+    dogru: 2
+    aciklama: Eşit ya da düşük öncelikli iş kuyrukta bekler. Yalnız daha yüksek öncelik çalışanı keser.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '5.3.4'
+    baslik: Priority Scheduling
+cihazlar:
+  kuyruk:
+    ad: Hazır kuyruğu
+    rol: İşlemciyi bekleyen işler; her işin yanında şimdiki önceliği ö ile yazar. Planlayıcı en küçük sayıyı seçer.
+  cpu:
+    ad: İşlemci
+    rol: O an çalışan iş, önceliği ve kalan süresi. Kesen sürümde daha yüksek öncelikli bir iş gelirse çalışan iş kuyruğa döner.
+  cizelge:
+    ad: Zaman çizelgesi
+    rol: Her iş için bir satır. Dolu hücre çalışma, kesik gri hücre bekleme, üçgen geliş anıdır. B'nin uzun gri şeridi açlığı gösterir.
+  tablo:
+    ad: Ölçüt tablosu
+    rol: Her işin gelişi, çalışma süresi, şimdiki önceliği, bitişi, beklemesi ve yanıtı. Yaşlanmada öncelik sütunu değişir.
+adimlar:
+  kurulum:
+    baslik: Dört iş, dört öncelik
+    metin: A 3 ms, B 2 ms, C 3 ms, D 3 ms çalışacak. Öncelikleri A 1, B 3, C 0, D 0'dır; küçük sayı yüksek önceliktir. A ile B 0 ms'de, C 1 ms'de, D 4 ms'de geliyor.
+  kesmez:
+    baslik: Kesmeyen öncelik
+    metin: A bitene kadar çalışır, sonra C ile D çalışır. Sıra A > C > D > B olur; düşük öncelikli B 9 ms bekler.
+  kesen:
+    baslik: Kesen öncelik
+    metin: C gelince A kesilir. Sıra A > C > D > A > B olur; C ile D hiç beklemez ama B yine 9 ms, A 6 ms bekler. Yüksek öncelikli işler gelmeye devam etseydi B hiç çalışamazdı; buna açlık denir.
+  yaslanma:
+    baslik: Yaşlanma
+    metin: Kuyrukta her 2 ms bekleyen işin önceliği bir artar. B 6 ms anında öncelik 0'a ulaşır ve D'den önce çalışır. Sıra A > C > A > B > D olur, B'nin beklemesi 6 ms'ye iner.
+  kesmez-yaslanma:
+    baslik: Kesmeden yaşlanma
+    metin: Kesmeyen sürümde de yaşlanma B'yi D'nin önüne geçirir. Sıra A > C > B > D olur; B 6 ms bekler, ortalama bekleme 3 ms'ye iner.
+---
