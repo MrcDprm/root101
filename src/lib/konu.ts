@@ -637,6 +637,14 @@ export interface SanalTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sayfa değiştirme: FIFO, LRU ve OPT aynı diziyi çalıştırır.
+// Sahne ve oynatıcı bellek yönetimi ünitesinin ortak parçalarıdır.
+export interface DegistirmeTopic extends BaseTopic {
+  readonly kind: 'degistirme';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -713,6 +721,7 @@ export type NetworkTopic =
   | SayfalamaTopic
   | TlbTopic
   | SegmentTopic
-  | SanalTopic;
+  | SanalTopic
+  | DegistirmeTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

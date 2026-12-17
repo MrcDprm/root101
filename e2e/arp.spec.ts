@@ -5797,3 +5797,24 @@ test.describe('Sanal bellek', () => {
     await expect(page.locator('.aciklama p')).toContainText('12 erişimde 2 sayfa hatası oldu; ortalama erişim 16,83 µs.');
   });
 });
+
+test.describe('Sayfa değiştirme', () => {
+  test('beş adım: FIFO üç ve dört çerçeve, LRU, OPT; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'sayfa-degistirme',
+      'degistirme',
+      ['Başlangıç: henüz erişim yok.', 'Bitti: 12 başvuruda 9 sayfa hatası.', 'Bitti: 12 başvuruda 10 sayfa hatası.', 'Bitti: 12 başvuruda 8 sayfa hatası.', 'Bitti: 12 başvuruda 6 sayfa hatası.'],
+      info,
+    );
+    await checkTable(page, 'Sayfa hatası', 3, 0, ['9 hata', '10 hata']);
+    await checkPart(page, 'mmu', 'Karar tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: LRU üç çerçeveyle', async ({ page }) => {
+    await tryLevers(page, 'sayfa-degistirme', 'bellek', [['Algoritma', 'LRU']], 'Sayfa hatası: 10 hata.');
+    await expect(page.locator('.aciklama p')).toContainText('Aynı algoritma 3 çerçeveyle 10, 4 çerçeveyle 8 hata verir');
+  });
+});
