@@ -39,10 +39,10 @@ sorular:
     aciklama: Her iş kısa bir dilim sonra işlemciye çıkar, uzun bir işin bitmesini beklemez. Buna karşılık bağlam değişimi sayısı artar.
   - soru: Bağlam değiştirmenin bedeli arttıkça ne olur?
     secenekler:
-      - Ortalama yanıt süresi sıfıra iner
-      - İşlemci kullanımı düşer, çünkü geçiş sırasında hiçbir iş çalışmaz
-      - İşler daha kısa sürede biter
-      - Verim artar
+      - Ortalama yanıt süresi kısalır ve neredeyse sıfıra iner
+      - İşlemci kullanımı düşer, geçişte hiçbir iş çalışmaz
+      - İşler daha az bekler ve daha kısa sürede biter
+      - Birim zamanda biten iş sayısı, yani verim artar
     dogru: 1
     aciklama: Geçiş sırasında işlemci yalnız kayıtları saklayıp yükler. Bu süre hiçbir işin hesabına yazılmaz, bitiş uzar ve kullanım düşer.
 kaynaklar:

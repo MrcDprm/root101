@@ -15,34 +15,34 @@ cozumluSoru:
 sorular:
   - soru: Öncelikli planlamada açlık nedir?
     secenekler:
-      - Yüksek öncelikli işin kesilmesi
-      - Kuyruğun boş kalması
-      - İşlemcinin boşta beklemesi
+      - Yüksek öncelikli işin her yeni gelişte kesilmesi
+      - Hazır kuyruğunun uzun süre boş kalması
+      - İşlemcinin iş varken boşta beklemesi
       - Düşük öncelikli işin hiç çalışamadan beklemesi
     dogru: 3
     aciklama: Yüksek öncelikli işler gelmeye devam ettikçe düşük öncelikli iş sıra bulamaz. Yük azalana kadar bekler.
   - soru: Açlığa karşı yaygın çözüm hangisidir?
     secenekler:
-      - Bütün öncelikleri eşitlemek
-      - Yaşlanma, yani bekleyen işin önceliğini zamanla artırmak
-      - Düşük öncelikli işleri sonlandırmak
-      - Kesmeyi kapatmak
+      - Bütün işlerin önceliğini aynı değere eşitlemek
+      - Bekleyen işin önceliğini zamanla artırmak
+      - Düşük öncelikli işleri belli bir süre sonra sonlandırmak
+      - Kesmeyi kapatıp işleri geliş sırasıyla çalıştırmak
     dogru: 1
     aciklama: Bekleyen iş zamanla yükselir ve sonunda en yüksek önceliğe ulaşır. Böylece her iş bir gün çalışır.
   - soru: SJF hangi anlamda bir öncelikli planlamadır?
     secenekler:
       - Önceliği, tahmin edilen sonraki çalışma süresidir
-      - Önceliği, geliş sırasıdır
-      - Önceliği, kullanıcının seçtiği sayıdır
-      - Önceliği, kuyruktaki iş sayısıdır
+      - Önceliği, işin kuyruğa geliş sırasıdır
+      - Önceliği, kullanıcının nice ile seçtiği sayıdır
+      - Önceliği, hazır kuyruğundaki bekleyen iş sayısıdır
     dogru: 0
     aciklama: Kısa çalışma süresi yüksek öncelik demektir. Uzun işlerin açlık çekmesi de bu yüzden SJF'de görülür.
   - soru: Kesen öncelikli planlamada yeni gelen iş çalışanı ne zaman keser?
     secenekler:
-      - Her zaman
-      - Çalışma süresi daha kısaysa
+      - Her zaman, öncelikten bağımsız olarak
+      - Çalışma süresi çalışan işten kısaysa
       - Önceliği çalışan işten yüksekse
-      - Dilim dolunca
+      - Çalışan işin dilimi dolunca
     dogru: 2
     aciklama: Eşit ya da düşük öncelikli iş kuyrukta bekler. Yalnız daha yüksek öncelik çalışanı keser.
 kaynaklar:

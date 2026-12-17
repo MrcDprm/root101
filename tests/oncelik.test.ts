@@ -13,8 +13,8 @@ planTopicTests({
   params: ALL_PARAMS,
   simulate,
   answers: {
-    tr: ['hiç çalışamadan', 'Yaşlanma', 'tahmin edilen sonraki çalışma', 'Önceliği çalışan işten yüksekse'],
-    en: ['without ever running', 'Aging', 'predicted next burst', 'higher than the running'],
+    tr: ['hiç çalışamadan', 'önceliğini zamanla artırmak', 'tahmin edilen sonraki çalışma', 'Önceliği çalışan işten yüksekse'],
+    en: ['without ever running', 'priority over time', 'predicted next burst', 'higher than the running'],
   },
 });
 

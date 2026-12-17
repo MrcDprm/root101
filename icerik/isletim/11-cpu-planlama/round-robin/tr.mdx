@@ -23,10 +23,10 @@ sorular:
     aciklama: Hiçbir iş diliminin sonuna ulaşmaz, yani kimse kesilmez. İşler geliş sırasıyla biter.
   - soru: Dilim çok kısa seçilirse ne olur?
     secenekler:
-      - Bağlam değişimleri işlemci zamanının büyük kısmını yer
-      - İşler hiç kesilmez
-      - Ortalama yanıt süresi uzar
-      - Kuyruk boş kalır
+      - Bağlam değişimleri işlemci zamanının çoğunu yer
+      - İşler hiç kesilmez ve geliş sırasıyla biter
+      - Ortalama yanıt süresi uzar, işler geç başlar
+      - Kuyruk boş kalır ve işlemci çoğu zaman boşta bekler
     dogru: 0
     aciklama: Her dilimin sonunda bir geçiş olur. Dilim geçişin süresine yaklaştıkça işlemci iş yapmaktan çok iş değiştirir.
   - soru: Round robin'de çalışan işi dilimin sonunda ne durdurur?
@@ -39,10 +39,10 @@ sorular:
     aciklama: Çekirdek her dilim için bir zamanlayıcı kurar. Süre dolunca kesme gelir ve planlayıcı çalışır.
   - soru: Dilim uzunluğu için yaygın kural hangisidir?
     secenekler:
-      - Dilim bağlam değiştirme süresine eşit olmalı
-      - Çalışma sürelerinin yaklaşık yüzde 80'i bir dilimden kısa olmalı
-      - Dilim en uzun işten uzun olmalı
-      - Dilim iş sayısına bölünmeli
+      - Dilim, bir bağlam değiştirme süresine eşit seçilmeli
+      - Çalışma sürelerinin yüzde 80 kadarı dilimden kısa olmalı
+      - Dilim, kuyruktaki en uzun işin süresinden uzun olmalı
+      - Dilim, hedef süre kuyruktaki iş sayısına bölünerek bulunmalı
     dogru: 1
     aciklama: Böylece çoğu iş tek dilimde biter ve gereksiz geçiş olmaz, uzun işler ise yine sırayla bölünür.
 kaynaklar:

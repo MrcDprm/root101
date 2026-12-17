@@ -15,33 +15,33 @@ cozumluSoru:
 sorular:
   - soru: Sabit çok düzeyli kuyrukta alt kuyruktaki bir iş ne zaman çalışır?
     secenekler:
-      - Üst kuyruklar boşken
-      - Her dilimin sonunda
-      - Geliş sırası gelince
-      - Önceliği yükselince
+      - Üst kuyruklarda bekleyen iş kalmayınca
+      - Kendi dilimi her dolduğunda bir kez
+      - Geliş sırası en öne geldiği anda
+      - Beklerken önceliği bir düzey yükselince
     dogru: 0
     aciklama: Kuyruklar arasında sabit öncelik vardır. Üstte iş geldikçe alttaki iş kesilir ve bekler.
   - soru: Geri beslemeli kuyrukta bir iş neden alt kuyruğa iner?
     secenekler:
-      - Geç geldiği için
-      - Kısa olduğu için
+      - Kuyruğa ötekilerden daha geç geldiği için
+      - Çalışma süresi kısa olduğu ve çabuk bittiği için
       - Dilimini sonuna kadar kullandığı için
-      - Kullanıcı istediği için
+      - Kullanıcı önceliğini düşürmek istediği için
     dogru: 2
     aciklama: Dilimini dolduran iş büyük olasılıkla uzun bir hesap işidir. Planlayıcı onu aşağı iter ve üst kuyruğu kısa işlere bırakır.
   - soru: Bütün işleri belli aralıklarla en üste çıkaran yükseltme neyi önler?
     secenekler:
-      - Bağlam değiştirmeyi
+      - Bağlam değiştirmenin işlemci zamanını yemesini
       - Alt kuyruktaki uzun işlerin açlık çekmesini
-      - Kısa işlerin beklemesini
-      - Dilimlerin dolmasını
+      - Kısa işlerin üst kuyrukta uzun süre beklemesini
+      - Dilimlerin dolup işlerin aşağı inmesini
     dogru: 1
     aciklama: Kısa işler art arda gelse de uzun iş her yükseltmede bir dilim kazanır. Bedeli, kısa işlerin biraz daha beklemesidir.
   - soru: Geri beslemeli kuyruk kısa, etkileşimli işlere neden hızlı yanıt verir?
     secenekler:
-      - Kısa işler hep en alt kuyruktadır
-      - Kısa işlerin dilimi daha uzundur
-      - Kısa işler kesilmez
+      - Kısa işler en alt kuyrukta durur ve orada hiç kesilmeden çalışır
+      - Kısa işlerin dilimi daha uzundur, bu yüzden tek seferde biterler
+      - Kısa işler kesilmez, geldikleri anda çalışan işin önüne geçerler
       - Dilimi dolmadan işlemciyi bırakan iş üst kuyrukta kalır
     dogru: 3
     aciklama: Etkileşimli işler kısa çalışıp giriş çıkış bekler. Dilimlerini doldurmadıkları için en üstte kalırlar ve gelince hemen çalışırlar.

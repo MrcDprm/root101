@@ -14,7 +14,7 @@ planTopicTests({
   simulate,
   answers: {
     tr: ['kısa işlerin birikmesi', 'Ortalama bekleme', 'önceden bilinmez', 'çalışanı keser'],
-    en: ['Short jobs piling up', 'Average waiting', 'not known in advance', 'preempts the running job'],
+    en: ['Short jobs piling up', 'Average waiting', 'not known in advance', 'shorter remaining time arrives'],
   },
 });
 

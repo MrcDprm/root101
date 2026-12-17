@@ -15,34 +15,34 @@ cozumluSoru:
 sorular:
   - soru: How does CFS pick the next job?
     secenekler:
-      - It picks the one that came first
+      - It picks the one that arrived in the queue first
       - It picks the one with the smallest vruntime
-      - It picks the one with the shortest burst
-      - It picks at random
+      - It picks the one with the shortest burst left
+      - It picks a job from the tree at random
     dogru: 1
     aciklama: vruntime is run time adjusted by the job's weight. The job that seems to have run least is picked, so the shares balance out.
   - soru: What happens as a job's nice value grows?
     secenekler:
-      - Its weight grows and it gets a larger share
-      - Its slice gets longer
-      - Nothing changes
-      - Its weight shrinks, its vruntime grows faster and it gets a smaller share
+      - Its weight grows and it gets a larger CPU share
+      - Its slice gets longer and it runs longer each time
+      - Its share stays, only its place in the tree moves
+      - Its weight shrinks and it gets a smaller share
     dogru: 3
     aciklama: nice is how nice a job is to the others. A large nice is a low weight, and a low weight is a smaller share.
   - soru: In what structure does CFS keep the runnable jobs?
     secenekler:
-      - In a plain line
-      - In a separate queue per priority
+      - In a plain linked list in arrival order
+      - In a separate FIFO queue for each nice value
       - In a red-black tree ordered by vruntime
-      - In a hash table
+      - In a hash table keyed by the job number
     dogru: 2
     aciklama: Inserting into and removing from the tree grows with the logarithm of the number of jobs. The leftmost node is the smallest vruntime and is kept at hand.
   - soru: Why does a newcomer start with min_vruntime rather than zero?
     secenekler:
-      - Starting from zero it would keep the others away from the CPU for a long time
-      - Zero is not a valid vruntime
-      - New jobs always have a low priority
-      - The tree does not accept zero
+      - Starting from zero it would keep the others waiting long
+      - Zero is not a valid vruntime value in a red-black tree
+      - New jobs always count as low priority until they first run
+      - The tree does not accept a node whose key is zero
     dogru: 0
     aciklama: A job starting from zero stays the smallest until it catches up with the others and runs without a break. min_vruntime prevents this unfair head start.
 kaynaklar:

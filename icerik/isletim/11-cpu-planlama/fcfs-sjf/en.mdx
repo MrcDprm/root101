@@ -15,9 +15,9 @@ cozumluSoru:
 sorular:
   - soru: What is the convoy effect?
     secenekler:
-      - All jobs finishing at the same time
+      - All jobs arriving and finishing at the same time
       - Short jobs piling up behind one long job
-      - Jobs in the queue preempting each other
+      - Jobs in the queue preempting each other in turn
       - The CPU sitting idle between jobs
     dogru: 1
     aciklama: In FCFS the short jobs wait until the long job in front ends. This makes the average waiting time large.
@@ -31,18 +31,18 @@ sorular:
     aciklama: Moving a short job ahead of a long one cuts the short job's wait more than it adds to the long one's. That is why SJF is best for average waiting.
   - soru: What makes SJF hard to apply exactly in a real operating system?
     secenekler:
-      - The next burst is not known in advance and can only be predicted
-      - Sorting the queue is too slow
-      - It only works on one core
-      - It raises the number of context switches
+      - The next burst is not known in advance, only predicted
+      - Sorting the queue again on every arrival is too slow
+      - It only gives correct results on a single core CPU
+      - It raises the number of context switches far above FCFS
     dogru: 0
     aciklama: The CPU cannot know how long a job will run. A guess is made from an exponential average of past bursts.
   - soru: What sets SRTF apart from SJF?
     secenekler:
-      - It puts long jobs first
-      - It runs jobs in arrival order
-      - It preempts the running job when one with a shorter remaining time arrives
-      - It gives every job an equal slice
+      - It puts long jobs first and leaves short ones to the end
+      - It runs jobs only in their arrival order and never preempts them
+      - It preempts when a job with a shorter remaining time arrives
+      - It gives every job an equal slice and runs them in turns
     dogru: 2
     aciklama: SRTF is preemptive SJF. A new short job does not wait, which cuts average waiting and response even more.
 kaynaklar:

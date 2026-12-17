@@ -15,18 +15,18 @@ cozumluSoru:
 sorular:
   - soru: What is starvation in priority scheduling?
     secenekler:
-      - A high priority job being preempted
-      - The queue staying empty
-      - The CPU sitting idle
+      - A high priority job being preempted on every arrival
+      - The ready queue staying empty for a long time
+      - The CPU sitting idle while jobs are waiting
       - A low priority job waiting without ever running
     dogru: 3
     aciklama: While higher priority jobs keep arriving, a low priority job never gets its turn. It waits until the load drops.
   - soru: Which is the common fix for starvation?
     secenekler:
-      - Making all priorities equal
-      - Aging, which raises a waiting job's priority over time
-      - Killing low priority jobs
-      - Turning preemption off
+      - Setting every job's priority to the same value
+      - Raising a waiting job's priority over time
+      - Killing low priority jobs after a fixed time
+      - Turning preemption off and running in arrival order
     dogru: 1
     aciklama: A waiting job rises over time and in the end reaches the top priority. So every job runs some day.
   - soru: In what sense is SJF a priority scheduling method?
@@ -39,10 +39,10 @@ sorular:
     aciklama: A short burst means a high priority. That is also why long jobs can starve under SJF.
   - soru: In preemptive priority scheduling, when does a new job preempt the running one?
     secenekler:
-      - Always
-      - When its burst is shorter
+      - Always, as soon as it arrives, whatever its priority
+      - When its burst is shorter than the running job's
       - When its priority is higher than the running job's
-      - When the slice runs out
+      - When the running job's slice runs out
     dogru: 2
     aciklama: A job with equal or lower priority waits in the queue. Only a higher priority preempts the running job.
 kaynaklar:

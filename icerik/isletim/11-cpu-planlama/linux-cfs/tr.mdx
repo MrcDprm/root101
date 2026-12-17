@@ -15,34 +15,34 @@ cozumluSoru:
 sorular:
   - soru: CFS sıradaki işi nasıl seçer?
     secenekler:
-      - En önce geleni seçer
+      - Kuyruğa en önce gelmiş olanı seçer
       - vruntime'ı en küçük olanı seçer
-      - En kısa çalışma süreliyi seçer
-      - Rastgele seçer
+      - Kalan çalışma süresi en kısa olanı seçer
+      - Ağaçtan rastgele bir iş seçer
     dogru: 1
     aciklama: vruntime, işin ağırlığına göre düzeltilmiş çalışma süresidir. En az çalışmış görünen iş seçilir, böylece paylar dengelenir.
   - soru: Bir işin nice değeri büyüdükçe ne olur?
     secenekler:
-      - Ağırlığı büyür ve daha çok pay alır
-      - Dilimi uzar
-      - Hiçbir şey değişmez
-      - Ağırlığı küçülür, vruntime'ı daha hızlı artar ve daha az pay alır
+      - Ağırlığı büyür ve işlemciden daha çok pay alır
+      - Dilimi uzar ve her seçilişte daha uzun çalışır
+      - Payı değişmez, yalnız ağaçtaki yeri değişir
+      - Ağırlığı küçülür ve daha az pay alır
     dogru: 3
     aciklama: nice, ötekilere karşı ne kadar nazik olunduğudur. Büyük nice düşük ağırlık, düşük ağırlık da daha küçük pay demektir.
   - soru: CFS çalışmaya hazır işleri hangi yapıda tutar?
     secenekler:
-      - Düz bir sırada
-      - Öncelik başına ayrı kuyruklarda
+      - Geliş sırasına göre düz bir bağlı listede
+      - Her nice değeri için ayrı birer FIFO kuyruğunda
       - vruntime'a göre sıralı kırmızı-siyah ağaçta
-      - Bir karma tablosunda
+      - İş numarasına göre bir karma tablosunda
     dogru: 2
     aciklama: Ağaca ekleme ve çıkarma işlerin sayısının logaritmasıyla büyür. En soldaki düğüm en küçük vruntime'dır ve hazır tutulur.
   - soru: Yeni gelen iş neden vruntime'ı sıfırdan değil min_vruntime ile başlar?
     secenekler:
-      - Sıfırdan başlasaydı ötekileri uzun süre işlemciden uzak tutardı
-      - Sıfır geçersiz bir vruntime'dır
-      - Yeni işler hep düşük önceliklidir
-      - Ağaç sıfırı kabul etmez
+      - Sıfırdan başlasaydı ötekileri uzun süre bekletirdi
+      - Sıfır, kırmızı-siyah ağaçta geçerli bir vruntime sayılmaz
+      - Yeni gelen işler hep düşük öncelikli sayılır
+      - Ağaç, en küçük değeri sıfır olan bir düğümü kabul etmez
     dogru: 0
     aciklama: Sıfırdan başlayan iş, ötekilerin vruntime'ına yetişene kadar hep en küçük olur ve kesintisiz çalışır. min_vruntime bu haksız avantajı önler.
 kaynaklar:

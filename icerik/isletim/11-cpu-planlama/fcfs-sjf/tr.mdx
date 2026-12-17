@@ -15,10 +15,10 @@ cozumluSoru:
 sorular:
   - soru: Konvoy etkisi nedir?
     secenekler:
-      - İşlerin hepsinin aynı anda bitmesi
+      - İşlerin hepsinin aynı anda gelip aynı anda bitmesi
       - Uzun bir işin arkasında kısa işlerin birikmesi
-      - Kuyruktaki işlerin birbirini kesmesi
-      - İşlemcinin işler arasında boşta kalması
+      - Kuyruktaki işlerin birbirini sırayla kesmesi
+      - İşlemcinin iki iş arasında uzun süre boşta kalması
     dogru: 1
     aciklama: FCFS'de öndeki uzun iş bitene kadar kısa işler bekler. Bu ortalama beklemeyi büyütür.
   - soru: İşler aynı anda geldiğinde SJF hangi ölçütü en iyi yapar?
@@ -31,18 +31,18 @@ sorular:
     aciklama: Kısa bir işi uzun bir işin önüne almak kısa işin beklemesini uzun işin beklemesinden çok azaltır. Bu yüzden SJF ortalama beklemede en iyisidir.
   - soru: SJF'yi gerçek bir işletim sisteminde tam olarak uygulamayı ne zorlaştırır?
     secenekler:
-      - Sonraki çalışma süresi önceden bilinmez, ancak tahmin edilir
-      - Kuyruğu sıralamak çok yavaştır
-      - Yalnız tek çekirdekte çalışır
-      - Bağlam değişimi sayısını artırır
+      - Sonraki çalışma süresi önceden bilinmez, tahmin edilir
+      - Kuyruğu her gelişte yeniden sıralamak çok yavaş kalır
+      - Yalnız tek çekirdekli işlemcilerde doğru sonuç verir
+      - Bağlam değişimi sayısını FCFS'ye göre çok fazla artırır
     dogru: 0
     aciklama: İşlemci bir işin ne kadar çalışacağını bilemez. Geçmiş çalışmaların üstel ortalamasıyla tahmin yapılır.
   - soru: SRTF'yi SJF'den ayıran nedir?
     secenekler:
-      - Uzun işleri öne alır
-      - İşleri geliş sırasıyla çalıştırır
+      - Uzun işleri öne alır, kısa işleri en sona bırakır
+      - İşleri yalnız geliş sırasına göre, kesmeden çalıştırır
       - Kalan süresi daha kısa bir iş gelince çalışanı keser
-      - Her işe eşit dilim verir
+      - Her işe eşit bir dilim verip sırayla çalıştırır
     dogru: 2
     aciklama: SRTF kesen SJF'dir. Yeni gelen kısa iş beklemez, bu da ortalama beklemeyi ve yanıtı daha da azaltır.
 kaynaklar:

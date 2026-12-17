@@ -24,9 +24,9 @@ sorular:
   - soru: What happens if the slice is very short?
     secenekler:
       - Context switches eat a large part of the CPU time
-      - Jobs are never preempted
-      - Average response time grows
-      - The queue stays empty
+      - Jobs are never preempted and finish in arrival order
+      - Average response time grows and jobs start late
+      - The queue stays empty and the CPU mostly sits idle
     dogru: 0
     aciklama: There is a switch at the end of every slice. As the slice gets close to the switch time, the CPU spends more time changing jobs than running them.
   - soru: In round robin, what stops the running job at the end of its slice?
@@ -39,10 +39,10 @@ sorular:
     aciklama: The kernel sets a timer for each slice. When it fires the interrupt arrives and the scheduler runs.
   - soru: Which is the common rule for the slice length?
     secenekler:
-      - The slice should equal the context switch time
-      - About 80 percent of CPU bursts should be shorter than one slice
-      - The slice should be longer than the longest job
-      - The slice should be divided by the number of jobs
+      - The slice should equal the time of one context switch
+      - About 80 percent of bursts should be shorter than a slice
+      - The slice should be longer than the longest job in the queue
+      - The slice should be a target time divided by the number of jobs
     dogru: 1
     aciklama: Then most jobs finish in a single slice without needless switches, while long jobs are still split in turn.
 kaynaklar:

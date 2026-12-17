@@ -15,33 +15,33 @@ cozumluSoru:
 sorular:
   - soru: In a fixed multilevel queue, when does a job in the bottom queue run?
     secenekler:
-      - When the upper queues are empty
-      - At the end of every slice
-      - When its arrival turn comes
-      - When its priority rises
+      - When no job is waiting in the upper queues
+      - Once at the end of every slice of the top queue
+      - As soon as its arrival turn comes up
+      - When its priority rises while it waits
     dogru: 0
     aciklama: There is a fixed priority between the queues. While jobs keep coming at the top, the job below is preempted and waits.
   - soru: In a feedback queue, why does a job move to a lower queue?
     secenekler:
-      - Because it came late
-      - Because it is short
+      - Because it arrived later than the others
+      - Because it is short and will finish soon
       - Because it used its whole slice
-      - Because the user asked
+      - Because the user lowered its priority
     dogru: 2
     aciklama: A job that uses its whole slice is most likely a long computing job. The scheduler pushes it down and leaves the top queue to short jobs.
   - soru: What does the priority boost, which moves all jobs to the top at regular intervals, prevent?
     secenekler:
-      - Context switches
+      - Context switches eating up the CPU time
       - Long jobs in the bottom queue starving
-      - Short jobs waiting
-      - Slices running out
+      - Short jobs waiting long in the top queue
+      - Slices running out and jobs moving down
     dogru: 1
     aciklama: Even when short jobs come back to back, the long job wins a slice at every boost. The cost is that the short jobs wait a little longer.
   - soru: Why does a feedback queue give short, interactive jobs a fast response?
     secenekler:
-      - Short jobs are always in the bottom queue
-      - Short jobs have a longer slice
-      - Short jobs are never preempted
+      - Short jobs sit in the bottom queue and run there without being preempted
+      - Short jobs get a longer slice, so each of them ends in a single turn
+      - Short jobs are never preempted and go ahead of the running job on arrival
       - A job that gives up the CPU before its slice ends stays in the top queue
     dogru: 3
     aciklama: Interactive jobs run briefly and then wait for input or output. They never use up their slices, so they stay at the top and run as soon as they arrive.

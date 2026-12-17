@@ -39,10 +39,10 @@ sorular:
     aciklama: Every job gets the CPU after a short slice instead of waiting for a long job to end. In exchange the number of context switches grows.
   - soru: What happens as the cost of a context switch grows?
     secenekler:
-      - Average response time drops to zero
+      - Average response time shrinks until it nearly drops to zero
       - CPU utilization falls, because no job runs during a switch
-      - Jobs finish sooner
-      - Throughput rises
+      - Jobs wait less and finish in a shorter time
+      - More jobs finish per unit of time, so throughput rises
     dogru: 1
     aciklama: During a switch the CPU only saves and loads registers. That time counts for no job, so the finish moves later and utilization falls.
 kaynaklar:

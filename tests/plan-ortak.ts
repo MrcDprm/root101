@@ -102,13 +102,19 @@ export function planTopicTests<P extends Record<string, ParamValue>>(c: PlanTopi
         expect(STYLE.test(lesson.text[lang]), lang).toBe(false);
       }
     });
-    it('sorularda doğru cevap beklenen seçenek; seçenekler yazı ve doğru cevaplar farklı yerlerde', () => {
+    it('sorularda doğru cevap beklenen seçenek; seçenekler yazı ve doğru cevaplar farklı yerlerde, en uzun seçenek doğru değil', () => {
       for (const lang of LANGS) {
         const qs = lesson.front[lang].sorular;
         expect(qs).toHaveLength(c.answers[lang].length);
         qs.forEach((q, i) => expect(String(q.secenekler[q.dogru]), `${lang} ${i}`).toContain(c.answers[lang][i]!));
         for (const q of qs) for (const x of q.secenekler) expect(typeof x).toBe('string');
         expect(new Set(qs.map((q) => q.dogru)).size).toBeGreaterThan(2);
+        // Doğru seçenek uzunluğundan tahmin edilmesin: en uzun seçenek hiçbir soruda doğru seçenek değildir.
+        qs.forEach((q, i) => {
+          const len = q.secenekler.map((x) => String(x).length);
+          const others = len.filter((_, k) => k !== q.dogru);
+          expect(len[q.dogru]!, `${lang} ${i + 1}. soru`).toBeLessThan(Math.max(...others));
+        });
       }
     });
   });

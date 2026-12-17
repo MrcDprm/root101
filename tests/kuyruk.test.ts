@@ -13,8 +13,8 @@ planTopicTests({
   params: ALL_PARAMS,
   simulate,
   answers: {
-    tr: ['Üst kuyruklar boşken', 'Dilimini sonuna kadar', 'açlık', 'üst kuyrukta kalır'],
-    en: ['upper queues are empty', 'used its whole slice', 'starving', 'stays in the top queue'],
+    tr: ['bekleyen iş kalmayınca', 'Dilimini sonuna kadar', 'açlık', 'üst kuyrukta kalır'],
+    en: ['no job is waiting in the upper', 'used its whole slice', 'starving', 'stays in the top queue'],
   },
 });
 

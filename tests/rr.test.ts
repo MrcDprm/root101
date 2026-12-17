@@ -13,7 +13,7 @@ planTopicTests({
   params: ALL_PARAMS,
   simulate,
   answers: {
-    tr: ['FCFS', 'Bağlam değişimleri', 'Zamanlayıcı kesmesi', "yüzde 80'i"],
+    tr: ['FCFS', 'Bağlam değişimleri', 'Zamanlayıcı kesmesi', 'yüzde 80 kadarı'],
     en: ['FCFS', 'Context switches eat', 'A timer interrupt', 'About 80 percent'],
   },
 });
