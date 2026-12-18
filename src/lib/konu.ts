@@ -797,6 +797,14 @@ export interface HashTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// MAC ve HMAC'i anlatan konu; adımlar ve deney src/lib/hmac.ts
+// benzetiminden gelir.
+export interface HmacTopic extends BaseTopic {
+  readonly kind: 'hmac';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -893,6 +901,7 @@ export type NetworkTopic =
   | DhTopic
   | EgriTopic
   | YonetimTopic
-  | HashTopic;
+  | HashTopic
+  | HmacTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

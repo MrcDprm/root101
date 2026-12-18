@@ -1,0 +1,80 @@
+---
+baslik: MAC and HMAC
+terim: Message authentication code
+karsilik: Mesaj doğrulama kodu
+tanim: A message authentication code, MAC for short, is a short tag that proves a message did not change on the way and was sent by someone who knows the key. The sender computes the tag from the message and a shared secret key and puts it next to the message; the receiver does the same computation and compares. A plain digest does not achieve this, because an attacker who changes the message computes the new digest too. Putting the key in front of the message before hashing is not enough either; with Merkle-Damgård digests such as SHA-256 the attacker continues from the tag they have and finds the tag of a longer message without the key, which is called a length extension attack. That is why HMAC has two layers; the key is mixed with two different constants, the inner digest covers the message and the outer digest covers the inner one. HMAC-SHA256 is common in TLS, in JWT tokens and in signing API requests. Tags are compared in constant time; a comparison that stops at the first differing byte lets an attacker guess the tag from the time it takes. A MAC does not know how many times a message arrived; against replay, a sequence number, a timestamp or a one-time number is covered by the tag. Since both sides know the key, a MAC does not prove to a third person which side wrote the message; that needs a digital signature.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: If the tag is computed by writing the key and the message one after the other and hashing them with SHA-256, what can an attacker do?
+  adimlar:
+    - SHA-256 processes the message in 64-byte blocks; the digest is the internal state after the last block.
+    - The attacker knows the key length or tries a few lengths; they take the tag as the internal state and goes on processing a block of their own after the padding bytes.
+    - Without knowing the key, they find a valid tag for the message with text added to its end.
+  cevap: They produce a valid tag for a longer message; HMAC wraps the inner digest in a second digest, which closes this path.
+sorular:
+  - soru: Why does a plain SHA-256 digest not prove who sent a message?
+    secenekler:
+      - Its output is too short
+      - The message is not encrypted
+      - Anyone can compute the same digest
+      - SHA-256 is broken now and its collisions are well known
+    dogru: 2
+    aciklama: A digest needs no key; an attacker who changes the message computes the new digest as well.
+  - soru: Why does HMAC wrap the inner digest in a second digest?
+    secenekler:
+      - To block length extension attacks
+      - To make the computation faster
+      - To make the tag twice as long
+      - To make the key change with every message so it is never used again
+    dogru: 0
+    aciklama: Without the outer digest an attacker could continue from the tag and find the tag of a longer message.
+  - soru: In this lesson, why did the attacker who changed the HMAC message fail?
+    secenekler:
+      - Bora never read the message
+      - The message was encrypted and could not be changed
+      - The tag was too long
+      - Without K they could not compute the right tag
+    dogru: 3
+    aciklama: The right tag for 990 TL is ff588162; not knowing K, the attacker left the old tag 3189de63.
+  - soru: Why does HMAC not stop a replay attack?
+    secenekler:
+      - The key crosses the network
+      - The tag of an old message is still valid
+      - A replayed message is encrypted
+      - Bora pays every message twice and nobody ever notices it
+    dogru: 1
+    aciklama: Message and tag are unchanged, so the check passes; a value such as a sequence number must be covered by the tag.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '12'
+    baslik: Message Authentication Codes
+  - eser: RFC 2104
+    baslik: 'HMAC: Keyed-Hashing for Message Authentication'
+cihazlar:
+  adres:
+    ad: Computation
+    rol: The current operation; Ali computing the tag, the message on the network, the attacker's move or Bora's check.
+  mmu:
+    ad: Messages that reached Bora
+    rol: Every message Bora checked, with the tag it carried and the decision. The note says what the tag is computed with.
+  bellek:
+    ad: Who knows what
+    rol: The rows of Ali, the attacker and Bora. A new value is framed in blue and the attacker's move in red; the total Bora paid turns green for a real payment or a rejected attack, and red when the attacker got paid.
+  kayit:
+    ad: Events
+    rol: The tag, the sending, the attacker's move and Bora's decision, in order. The attacker's move and any acceptance of it are red.
+adimlar:
+  kurulum:
+    baslik: Payment order
+    metin: Ali will send Bora a payment order for 190 TL with a tag next to it. First the tag is the SHA-256 digest of the message.
+  ozet:
+    baslik: Digest without a key
+    metin: Ali's tag is f218a702. The attacker changed the message to 990 TL and computed the tag again as 1c945b85; Bora got the same and paid the fake order.
+  hmac:
+    baslik: HMAC
+    metin: With HMAC the tag for 190 TL is 3189de63. The attacker changed the message to 990 TL but could not find the right tag without K; Bora computed ff588162 for 990 TL and rejected the order.
+  tekrar:
+    baslik: Replay
+    metin: The attacker stored the 190 TL order with its tag 3189de63 and sent it again. The tag was valid, so Bora paid twice, 380 TL in total; the message needed a sequence number.
+---

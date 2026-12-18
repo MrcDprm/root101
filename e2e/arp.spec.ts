@@ -6135,3 +6135,23 @@ test.describe('Hash fonksiyonları', () => {
     await expect(page.locator('.aciklama p')).toContainText('ilk 32 bitten 16 tanesi değişti');
   });
 });
+
+test.describe('MAC ve HMAC', () => {
+  test('dört adım: düz özet, HMAC, tekrar; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'hmac',
+      'hmac',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: sahte 990 TL emri kabul edildi.', 'Bitti: değiştirilen mesaj reddedildi, ödeme yok.', 'Bitti: aynı emir iki kez ödendi, toplam 380 TL.'],
+      info,
+    );
+    await checkTable(page, "Bora'nın kararı", 2, 0, ['sahte kabul', 'iki kez ödendi']);
+    await checkPart(page, 'bellek', 'Kim ne biliyor');
+    await noViolations(page);
+  });
+
+  test('deney: HMAC, tekrar', async ({ page }) => {
+    await tryLevers(page, 'hmac', 'kayit', [['Etiket', 'HMAC'], ['Saldırgan', 'tekrar yollar']], "Bora'nın kararı: iki kez ödendi.");
+    await expect(page.locator('.aciklama p')).toContainText('sıra numarası ya da zaman damgası');
+  });
+});

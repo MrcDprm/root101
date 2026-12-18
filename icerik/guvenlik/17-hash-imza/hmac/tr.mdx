@@ -1,0 +1,80 @@
+---
+baslik: MAC ve HMAC
+terim: Message authentication code
+karsilik: Mesaj doğrulama kodu
+tanim: Mesaj doğrulama kodu, kısaca MAC, bir mesajın yolda değişmediğini ve anahtarı bilen biri tarafından gönderildiğini kanıtlayan kısa bir etikettir. Gönderen etiketi mesajdan ve ortak gizli anahtardan hesaplar, mesajın yanına koyar; alıcı aynı hesabı yapıp karşılaştırır. Düz bir özet bunu sağlamaz, çünkü mesajı değiştiren saldırgan yeni özeti kendisi hesaplar. Anahtarı özetin önüne eklemek de yetmez; SHA-256 gibi Merkle-Damgård yapılı özetlerde saldırgan eldeki etiketten devam edip uzatılmış mesajın etiketini anahtarsız bulur, buna uzunluk uzatma saldırısı denir. HMAC bu yüzden iki katmanlıdır; anahtar iki ayrı sabitle karıştırılır, iç özet mesajı, dış özet iç özeti işler. HMAC-SHA256 TLS'te, JWT jetonlarında ve API isteklerinin imzalanmasında yaygındır. Etiketler sabit sürede karşılaştırılır; ilk farklı baytta duran karşılaştırma, geçen süreden etiketin tahmin edilmesine yol açar. MAC mesajın kaç kez geldiğini bilmez; tekrar saldırısına karşı sıra numarası, zaman damgası ya da tek kullanımlık sayı etikete dahil edilir. Anahtarı iki taraf da bildiği için MAC, mesajı hangisinin yazdığını üçüncü bir kişiye kanıtlamaz; bunun için dijital imza gerekir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Etiket, anahtar ile mesaj arka arkaya yazılıp SHA-256'dan geçirilerek hesaplanırsa saldırgan ne yapabilir?
+  adimlar:
+    - SHA-256 mesajı 64 baytlık bloklarla işler; özet, son bloktan sonraki iç durumun kendisidir.
+    - Saldırgan anahtarın uzunluğunu bilir ya da birkaç uzunluğu dener; etiketi iç durum olarak alır, doldurma baytlarından sonra kendi eklediği bloğu işlemeye devam eder.
+    - Anahtarı bilmeden, sonuna metin eklenmiş mesajın geçerli etiketini bulur.
+  cevap: Uzatılmış mesaja geçerli etiket üretir; HMAC iç özeti ikinci bir özetle sardığı için bu yol kapanır.
+sorular:
+  - soru: Düz SHA-256 özeti neden mesajın kimden geldiğini kanıtlamaz?
+    secenekler:
+      - Çıktısı çok kısa olduğu için
+      - Mesaj şifrelenmediği için
+      - Herkes aynı özeti hesaplayabilir
+      - SHA-256 artık kırıldığı ve çarpışmaları bilindiği için
+    dogru: 2
+    aciklama: Özet için anahtar gerekmez; mesajı değiştiren saldırgan yeni özeti de hesaplar.
+  - soru: HMAC iç özeti neden ikinci bir özetle sarar?
+    secenekler:
+      - Uzunluk uzatma saldırısını kapatmak için
+      - Hesabı hızlandırmak için
+      - Etiketi iki kat uzatmak için
+      - Anahtarın her mesajda değişmesini ve yeniden kullanılmamasını sağlamak için
+    dogru: 0
+    aciklama: Dış özet olmadan saldırgan etiketten devam edip uzatılmış mesajın etiketini bulabilir.
+  - soru: Bu derste HMAC'li mesajı değiştiren saldırgan neden başarısız oldu?
+    secenekler:
+      - Bora mesajı hiç okumadı
+      - Mesaj şifreli gittiği için değiştiremedi
+      - Etiket çok uzundu
+      - K olmadan doğru etiketi hesaplayamadı
+    dogru: 3
+    aciklama: 990 TL için doğru etiket ff588162; saldırgan K'yi bilmediği için eski 3189de63 etiketini bıraktı.
+  - soru: HMAC tekrar saldırısını neden durdurmaz?
+    secenekler:
+      - Anahtar ağdan geçtiği için
+      - Eski mesajın etiketi yine doğrudur
+      - Tekrar edilen mesaj şifrelidir
+      - Bora her mesajı iki kez öder ve bunu kimse fark etmez
+    dogru: 1
+    aciklama: Mesaj ve etiket değişmediği için denetim geçer; sıra numarası gibi bir değer etikete katılmalıdır.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '12'
+    baslik: Message Authentication Codes
+  - eser: RFC 2104
+    baslik: 'HMAC: Keyed-Hashing for Message Authentication'
+cihazlar:
+  adres:
+    ad: Hesap
+    rol: Şu anki işlem; Ali'nin etiket hesabı, ağdaki mesaj, saldırganın hamlesi ya da Bora'nın denetimi.
+  mmu:
+    ad: Bora'ya ulaşan mesajlar
+    rol: Bora'nın denetlediği her mesaj, gelen etiketi ve kararı. Not, etiketin neyle hesaplandığını söyler.
+  bellek:
+    ad: Kim ne biliyor
+    rol: Ali, saldırgan ve Bora'nın satırları. Yeni hesaplanan mavi, saldırganın hamlesi kırmızı çerçevelidir; Bora'nın ödediği toplam, gerçek ödemede ya da reddedilen saldırıda yeşil, saldırgana ödemede kırmızı olur.
+  kayit:
+    ad: Olaylar
+    rol: Etiket, gönderim, saldırganın hamlesi ve Bora'nın kararı sırayla. Saldırganın hamlesi ve ona verilen kabul kırmızı.
+adimlar:
+  kurulum:
+    baslik: Ödeme emri
+    metin: Ali, Bora'ya 190 TL ödeme emri yollayacak ve yanına bir etiket koyacak. Etiket önce mesajın SHA-256 özeti olacak.
+  ozet:
+    baslik: Anahtarsız özet
+    metin: Ali'nin etiketi f218a702. Saldırgan mesajı 990 TL yaptı ve etiketi 1c945b85 olarak yeniden hesapladı; Bora da aynısını buldu ve sahte emri ödedi.
+  hmac:
+    baslik: HMAC
+    metin: Etiket HMAC olunca 190 TL için 3189de63 çıktı. Saldırgan mesajı 990 TL yaptı, ama K olmadan doğru etiketi bulamadı; Bora 990 TL için ff588162 hesapladı ve emri reddetti.
+  tekrar:
+    baslik: Tekrar
+    metin: Saldırgan 190 TL emrini 3189de63 etiketiyle kaydedip yeniden yolladı. Etiket doğru olduğu için Bora iki kez ödedi, toplam 380 TL; mesaja sıra numarası eklenmeliydi.
+---
