@@ -1,0 +1,83 @@
+---
+baslik: Birthday attack
+terim: Birthday attack
+karsilik: Doğum günü saldırısı
+tanim: The birthday attack relies on hash collisions being found in far fewer attempts than one would think. It takes its name from the birthday question; in a room of 23 people the chance that two share a birthday is over 50 percent, because what counts is not the 365 days but the 253 pairs the people form. For a hash with a b-bit output, finding a hash equal to a fixed target takes about 2 to the b attempts, while two messages with the same hash turn up after about 2 to the b/2. An attacker uses this against signatures; they prepare many versions of an honest contract and a fake one, with differences that do not change the meaning, such as spaces, commas or date formats. Once a pair with the same hash is found, they have the honest one signed; since the signature covers the hash, it also fits the fake version. That is why a hash needs at least 256 bits for 128-bit security. Collisions were found in MD5 in 2004 and a fake certificate authority certificate was made in 2008; the first SHA-1 collision was published in 2017. Neither is used for signatures any more; SHA-256 and SHA-3 are used.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: For a hash with a 64-bit output, about how many attempts does a collision take, and how long is that?
+  adimlar:
+    - A collision takes about 2 to the 64/2 = 2 to the 32 attempts.
+    - 2 to the 32 is about 4.3 billion.
+    - A computer that hashes 100 million messages a second finishes this in about 43 seconds.
+  cevap: About 2 to the 32, 4.3 billion attempts; it takes less than a minute, so 64 bits is not enough against collisions.
+sorular:
+  - soru: Why is finding a collision easier than matching a fixed target?
+    secenekler:
+      - The hash function runs slower and less reliably when collisions are sought
+      - The attacker knows the key
+      - The messages are shorter
+      - Each new hash is compared with all earlier ones
+    dogru: 3
+    aciklama: As attempts grow, the number of compared pairs grows with their square; with a fixed target each attempt looks at one value.
+  - soru: About how many attempts does a collision take for a 256-bit hash?
+    secenekler:
+      - 2 to the 256 tries
+      - 2 to the 128
+      - 256 tries
+      - 2 to the 512 tries
+    dogru: 1
+    aciklama: A collision takes 2 to the b/2 attempts; for 256 bits that is 2 to the 128, out of reach today.
+  - soru: In a birthday attack, what does the attacker have Ali sign?
+    secenekler:
+      - The 990 TL version
+      - Nothing, they sign it themselves
+      - The 190 TL version of the colliding pair
+      - Ali's private key and all of Ali's certificates
+    dogru: 2
+    aciklama: The honest version is signed; since the hash is the same, the signature also fits the fake version.
+  - soru: How many bits must a hash have at least for 128-bit security against collisions?
+    secenekler:
+      - 256 bits
+      - 128 bits is enough
+      - 64 bits
+      - 1024 bits or more
+    dogru: 0
+    aciklama: Against collisions a hash gives half its length in security; a 256-bit hash gives 128 bits.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '11'
+    baslik: Hash Functions
+  - eser: Stevens et al., CRYPTO 2017
+    baslik: The First Collision for Full SHA-1
+cihazlar:
+  adres:
+    ad: Attempt
+    rol: The message being hashed now, the first bits of its hash and what it is compared with; the number of hashes in the other group for a collision, the target's hash for a fixed target.
+  mmu:
+    ad: Latest attempts
+    rol: The last three messages and their hashes. When a match is found the matching message is written and the row turns red.
+  bellek:
+    ad: Hashes
+    rol: For a collision the last eight hashes of both groups, for a fixed target the target and the last eight attempts. A new hash is framed in blue and the matching pair in red; if the older hash of the pair is outside the window, it is moved to the start of its row.
+  kayit:
+    ad: Last 16 hashes
+    rol: The hashes of the last sixteen attempts. Below them, the number of attempts and the expected number.
+adimlar:
+  kurulum:
+    baslik: Versions
+    metin: The attacker prepares versions of the 190 TL and 990 TL messages; in practice with a space or comma changed, here with a sequence number. Only the first 8 bits of the hash are used, so there are 256 possible values.
+  carpisma:
+    baslik: Collision
+    metin: 'At attempt 14, 990 TL #7 and 190 TL #2 gave the same hash: c3. About 28 attempts are expected on average; 14 is an early result.'
+  ikinci:
+    baslik: Fixed target
+    metin: 'The target is fixed as f2, the hash of the signed 190 TL; 990 TL #332 matched only at attempt 332. The expected number is 2 to the 8, about 256.'
+  uzun-carpisma:
+    baslik: 12-bit collision
+    metin: 'With 12 bits, 190 TL #61 and 990 TL #8 collided at attempt 121: d2f. About 113 attempts are expected on average; an output 4 bits longer made this 4 times larger.'
+  uzun-ikinci:
+    baslik: 12-bit target
+    metin: The fixed target f21 took 4720 attempts; the expected number is 2 to the 12, about 4096. With the same 12 bits a collision was found in 121 attempts.
+---

@@ -1,0 +1,83 @@
+---
+baslik: Digital signature
+terim: Digital signature
+karsilik: Sayısal imza
+tanim: A digital signature proves to everyone who wrote a message and that it did not change. The signer hashes the message and signs the digest with their private key; anyone who knows the public key can check the signature. In RSA the signature is s = h to the d mod n, and the checker compares s to the e mod n with the digest of the message. The digest is signed rather than the whole message because it is short and of fixed length; that is why the collision resistance of the hash is directly tied to the security of the signature. Unlike a MAC, only the owner of the private key can sign; Ali cannot later deny a contract they signed, which is called non-repudiation. Real systems do not use textbook RSA; they use schemes with random padding such as RSA-PSS, or ECDSA, or Ed25519. ECDSA needs a new random number for every signature; if the same number is used twice, the private key can be computed. A signature proves who owns the public key; a certificate shows that the key really belongs to Ali. Software updates, app stores, electronic signatures and TLS certificates all rely on digital signatures.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: With the key n = 55, e = 3, d = 27, what is the signature of a message whose digest is h = 8, and how is it checked?
+  adimlar:
+    - Since 8 = 2 to the 3, 8 to the 27 = 2 to the 81.
+    - 2 to the 20 mod 55 = 1 and 81 = 4 × 20 + 1; so s = 2 to the 1 = 2.
+    - The checker computes 2 to the 3 mod 55 = 8, which equals the digest of the message.
+  cevap: The signature is s = 2; the public e = 3 gives back 8, so the signature is valid.
+sorular:
+  - soru: Who can sign, and who can check?
+    secenekler:
+      - The private key holder signs, anyone checks
+      - Anyone signs, only the receiver checks
+      - Both sides sign with a shared key
+      - Anyone who knows the public key signs and the private key holder checks
+    dogru: 0
+    aciklama: The signature is made with the secret d; anyone checks it with the public e.
+  - soru: In this lesson, why was the attacker who changed the message caught?
+    secenekler:
+      - The message was encrypted
+      - Bora never checked the signature
+      - The signature gave 549, the new hash 850
+      - The attacker forgot to use Ali's private key and the signature broke
+    dogru: 2
+    aciklama: The signature belonged to the digest of 190 TL; the digest of 990 TL is different, so the equality failed.
+  - soru: What can a signature do that a MAC cannot?
+    secenekler:
+      - Show that the message did not change
+      - Prove to anyone who wrote the message
+      - Encrypt the message and keep it secret
+      - Stop a replay attack on its own, even without a sequence number
+    dogru: 1
+    aciklama: Both sides know the MAC key; only the owner of the private key can sign.
+  - soru: What is needed against an attacker's fake public key?
+    secenekler:
+      - A longer digest
+      - Signing twice
+      - Tagging the message with HMAC as well and keeping the key secret
+      - Checking the key with a certificate
+    dogru: 3
+    aciklama: If the key in the directory is the attacker's, a fake signature passes; a certificate shows the key belongs to Ali.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '10'
+    baslik: Digital Signatures
+  - eser: NIST FIPS 186-5
+    baslik: Digital Signature Standard
+cihazlar:
+  adres:
+    ad: Computation
+    rol: The current operation; hashing, signing, sending, getting the public key or checking.
+  mmu:
+    ad: Public keys
+    rol: Ali's public key, and the attacker's if they swapped the key. The row Bora used is marked; the attacker's in red. The note says where the key came from.
+  bellek:
+    ad: Who computed what
+    rol: The values of Ali, the attacker and Bora. A new value is framed in blue and the attacker's work in red; Bora's result turns green for a real signature or a rejected attack, and red when a fake signature is accepted.
+  kayit:
+    ad: Steps
+    rol: The digest, the signature, the message sent, the n Bora used, the new digest and the decision, in order. The attacker's work is red.
+adimlar:
+  kurulum:
+    baslik: Keys
+    metin: Ali will sign the message 190 TL; the public key is n = 3233, e = 17 and the private key d = 2753. The digest is the first 16 bits of SHA-256 modulo n.
+  imza:
+    baslik: Signing and checking
+    metin: Ali hashed the message to h = 549 and made the signature s = 1525. Bora computed 1525 to the 17 mod 3233 and got 549, and the digest of the message is also 549; the signature is valid.
+  mesaj:
+    baslik: Changed message
+    metin: The attacker changed the message to 990 TL and kept the signature. The signature still gave 549, but the new message hashes to 850; Bora rejected it.
+  anahtar:
+    baslik: Fake key
+    metin: The attacker signed 990 TL with their own key, n = 2773, as s = 295, and put their key in the directory as Ali's. Bora compared 1770 with 1770 and accepted the fake signature.
+  sertifika:
+    baslik: Certificate
+    metin: With the key checked by a certificate, Bora used n = 3233. The attacker's signature gave 1832 and the digest of 990 TL gave 850; the signature was rejected.
+---

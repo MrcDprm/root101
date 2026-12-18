@@ -1,0 +1,83 @@
+---
+baslik: Dijital imza
+terim: Digital signature
+karsilik: Sayısal imza
+tanim: Dijital imza, bir mesajı kimin yazdığını ve mesajın değişmediğini herkese kanıtlar. İmzalayan mesajın özetini çıkarır ve gizli anahtarıyla imzalar; açık anahtarı bilen herkes imzayı denetler. RSA'da imza s = h üzeri d mod n olarak hesaplanır, denetleyen s üzeri e mod n değerini mesajın özetiyle karşılaştırır. Mesajın tamamı değil özeti imzalanır, çünkü özet kısadır ve sabit uzunluktadır; bu yüzden özetin çarpışma direnci imzanın güvenliğine doğrudan bağlıdır. MAC'ten farkı, imzayı yalnız gizli anahtarın sahibinin atabilmesidir; Ali imzaladığı bir sözleşmeyi sonradan inkar edemez, buna inkar edilemezlik denir. Gerçek sistemlerde ders kitabındaki düz RSA kullanılmaz; RSA-PSS gibi rastgele dolgulu şemalar, ECDSA ya da Ed25519 kullanılır. ECDSA'da her imzada yeni bir rastgele sayı gerekir; aynı sayı iki kez kullanılırsa gizli anahtar hesaplanır. İmza, açık anahtarın sahibini kanıtlar; anahtarın gerçekten Ali'ye ait olduğunu bir sertifika gösterir. Yazılım güncellemeleri, uygulama mağazaları, e-imza ve TLS sertifikaları dijital imzaya dayanır.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: n = 55, e = 3, d = 27 anahtarıyla özeti h = 8 olan bir mesajın imzası nedir ve nasıl denetlenir?
+  adimlar:
+    - 8 = 2 üzeri 3 olduğu için 8 üzeri 27 = 2 üzeri 81.
+    - 2 üzeri 20 mod 55 = 1 ve 81 = 4 × 20 + 1; bu yüzden s = 2 üzeri 1 = 2.
+    - Denetleyen 2 üzeri 3 mod 55 = 8 hesaplar; mesajın özetine eşittir.
+  cevap: İmza s = 2; açık e = 3 ile 8 geri gelir ve imza geçerlidir.
+sorular:
+  - soru: İmzayı kim atabilir, kim denetleyebilir?
+    secenekler:
+      - Gizli anahtarlı atar, herkes denetler
+      - Herkes atar, yalnız alıcı denetler
+      - İki taraf da ortak anahtarla atar
+      - Açık anahtarı bilen herkes atar ve gizli anahtarlı denetler
+    dogru: 0
+    aciklama: İmza gizli d ile atılır; açık e ile herkes denetler.
+  - soru: Bu derste mesajı değiştiren saldırgan neden yakalandı?
+    secenekler:
+      - Mesaj şifreliydi
+      - Bora imzayı hiç denetlemedi
+      - İmzadan 549, yeni özetten 850 çıktı
+      - Saldırgan Ali'nin gizli anahtarını kullanmayı unuttu ve imza bozuldu
+    dogru: 2
+    aciklama: İmza 190 TL'nin özetine aitti; 990 TL'nin özeti farklı olduğu için eşitlik bozuldu.
+  - soru: İmzanın yapıp MAC'in yapamadığı nedir?
+    secenekler:
+      - Mesajın değişmediğini göstermek
+      - Mesajı kimin yazdığını herkese kanıtlamak
+      - Mesajı şifreleyip gizli tutmak
+      - Tekrar saldırısını sıra numarası olmadan da kendiliğinden durdurmak
+    dogru: 1
+    aciklama: MAC anahtarını iki taraf da bilir; imzayı yalnız gizli anahtarın sahibi atabilir.
+  - soru: Saldırganın sahte açık anahtarına karşı ne gerekir?
+    secenekler:
+      - Daha uzun bir özet
+      - İmzayı iki kez atmak
+      - Mesajı HMAC ile de etiketlemek ve anahtarı gizli tutmak
+      - Anahtarı bir sertifikayla doğrulamak
+    dogru: 3
+    aciklama: Dizindeki anahtar saldırganınsa sahte imza geçer; sertifika anahtarın Ali'ye ait olduğunu gösterir.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '10'
+    baslik: Digital Signatures
+  - eser: NIST FIPS 186-5
+    baslik: Digital Signature Standard
+cihazlar:
+  adres:
+    ad: Hesap
+    rol: Şu anki işlem; özet, imza, gönderim, açık anahtarın alınması ya da denetim.
+  mmu:
+    ad: Açık anahtarlar
+    rol: Ali'nin ve saldırgan anahtar değiştirdiyse onun açık anahtarı. Bora'nın kullandığı satır işaretlenir; saldırganınki kırmızı. Not, anahtarın nereden geldiğini söyler.
+  bellek:
+    ad: Kim ne hesapladı
+    rol: Ali, saldırgan ve Bora'nın değerleri. Yeni hesaplanan mavi, saldırganın yaptığı kırmızı çerçevelidir; Bora'nın sonucu gerçek imzada ya da reddedilen saldırıda yeşil, sahte imzayı kabulde kırmızı olur.
+  kayit:
+    ad: Adımlar
+    rol: Özet, imza, gönderilen mesaj, Bora'nın kullandığı n, yeni özet ve karar sırayla. Saldırganın yaptığı kırmızı.
+adimlar:
+  kurulum:
+    baslik: Anahtarlar
+    metin: Ali 190 TL mesajını imzalayacak; açık anahtarı n = 3233, e = 17, gizli anahtarı d = 2753. Özet, SHA-256'nın ilk 16 bitinin n'ye göre kalanı.
+  imza:
+    baslik: İmza ve denetim
+    metin: Ali özeti h = 549 olarak çıkardı ve s = 1525 imzasını attı. Bora 1525 üzeri 17 mod 3233 ile 549 buldu, mesajın özeti de 549; imza geçerli.
+  mesaj:
+    baslik: Değişen mesaj
+    metin: Saldırgan mesajı 990 TL yaptı, imzayı bıraktı. İmzadan yine 549 çıktı, ama yeni mesajın özeti 850; Bora reddetti.
+  anahtar:
+    baslik: Sahte anahtar
+    metin: Saldırgan 990 TL'yi kendi anahtarıyla, n = 2773, s = 295 olarak imzaladı ve dizine kendi anahtarını Ali'ninmiş gibi koydu. Bora 1770 ile 1770'i karşılaştırdı ve sahte imzayı kabul etti.
+  sertifika:
+    baslik: Sertifika
+    metin: Bora anahtarı sertifikayla doğrulayınca n = 3233 kullandı. Saldırganın imzasından 1832, 990 TL'nin özetinden 850 çıktı; imza reddedildi.
+---

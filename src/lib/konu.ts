@@ -789,6 +789,38 @@ export interface YonetimTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Hash fonksiyonlarını anlatan konu; adımlar ve deney src/lib/hash.ts
+// benzetiminden gelir.
+export interface HashTopic extends BaseTopic {
+  readonly kind: 'hash';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// MAC ve HMAC'i anlatan konu; adımlar ve deney src/lib/hmac.ts
+// benzetiminden gelir.
+export interface HmacTopic extends BaseTopic {
+  readonly kind: 'hmac';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Dijital imzayı anlatan konu; adımlar ve deney src/lib/imza.ts
+// benzetiminden gelir.
+export interface ImzaTopic extends BaseTopic {
+  readonly kind: 'imza';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Doğum günü saldırısını anlatan konu; adımlar ve deney src/lib/dogum.ts
+// benzetiminden gelir.
+export interface DogumTopic extends BaseTopic {
+  readonly kind: 'dogum';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -884,6 +916,10 @@ export type NetworkTopic =
   | RsaTopic
   | DhTopic
   | EgriTopic
-  | YonetimTopic;
+  | YonetimTopic
+  | HashTopic
+  | HmacTopic
+  | ImzaTopic
+  | DogumTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -6109,3 +6109,101 @@ test.describe('Anahtar yönetimi', () => {
     await expect(page.locator('.aciklama p')).toContainText('Buna ileri gizlilik denir');
   });
 });
+
+test.describe('Hash fonksiyonları', () => {
+  test('beş adım: sağlama toplamı, çarpışma, SHA-256; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'hash',
+      'hash',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: özetin 32 bitinden 3 tanesi değişti.',
+        'Bitti: iki mesajın özeti aynı, 0000015a; çarpışma.',
+        'Bitti: özetin 32 bitinden 19 tanesi değişti.',
+        'Bitti: özetin 32 bitinden 16 tanesi değişti.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Özette değişen bit', 2, 0, ['3 bit', 'çarpışma']);
+    await checkPart(page, 'bellek', 'Özet baytları');
+    await noViolations(page);
+  });
+
+  test('deney: SHA-256, rakam yeri', async ({ page }) => {
+    await tryLevers(page, 'hash', 'kayit', [['Fonksiyon', 'SHA-256'], ['Değişiklik', 'rakam yeri']], 'Özette değişen: 16 bit.');
+    await expect(page.locator('.aciklama p')).toContainText('ilk 32 bitten 16 tanesi değişti');
+  });
+});
+
+test.describe('MAC ve HMAC', () => {
+  test('dört adım: düz özet, HMAC, tekrar; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'hmac',
+      'hmac',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: sahte 990 TL emri kabul edildi.', 'Bitti: değiştirilen mesaj reddedildi, ödeme yok.', 'Bitti: aynı emir iki kez ödendi, toplam 380 TL.'],
+      info,
+    );
+    await checkTable(page, "Bora'nın kararı", 2, 0, ['sahte kabul', 'iki kez ödendi']);
+    await checkPart(page, 'bellek', 'Kim ne biliyor');
+    await noViolations(page);
+  });
+
+  test('deney: HMAC, tekrar', async ({ page }) => {
+    await tryLevers(page, 'hmac', 'kayit', [['Etiket', 'HMAC'], ['Saldırgan', 'tekrar yollar']], "Bora'nın kararı: iki kez ödendi.");
+    await expect(page.locator('.aciklama p')).toContainText('sıra numarası ya da zaman damgası');
+  });
+});
+
+test.describe('Dijital imza', () => {
+  test('beş adım: imza, değişen mesaj, sahte anahtar, sertifika; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'dijital-imza',
+      'imza',
+      [
+        'Başlangıç: henüz işlem yok.',
+        "Bitti: Ali'nin imzası doğrulandı.",
+        'Bitti: imza tutmadı, mesaj reddedildi.',
+        "Bitti: sahte imza Ali'ninmiş gibi kabul edildi.",
+        'Bitti: imza tutmadı, mesaj reddedildi.',
+      ],
+      info,
+    );
+    await checkTable(page, "Bora'nın kararı", 3, 2, ['sahte kabul', 'reddedildi']);
+    await checkPart(page, 'mmu', 'Açık anahtarlar');
+    await noViolations(page);
+  });
+
+  test('deney: mesaj değişir, anahtar sertifikalı', async ({ page }) => {
+    await tryLevers(page, 'dijital-imza', 'kayit', [['Saldırı', 'mesajı değiştirir'], ['Açık anahtar', 'sertifikayla']], "Bora'nın kararı: reddedildi.");
+    await expect(page.locator('.aciklama p')).toContainText('İmzadan 549, yeni mesajın özetinden 850 çıktı');
+  });
+});
+
+test.describe('Doğum günü saldırısı', () => {
+  test('beş adım: 8 ve 12 bitte çarpışma ve sabit hedef; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'dogum-gunu-saldirisi',
+      'dogum',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: 14 denemede çarpışma, beklenen yaklaşık 28.',
+        'Bitti: 332 denemede hedef bulundu, beklenen yaklaşık 256.',
+        'Bitti: 121 denemede çarpışma, beklenen yaklaşık 113.',
+        'Bitti: 4720 denemede hedef bulundu, beklenen yaklaşık 4096.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Deneme sayısı', 2, 0, ['14', '332']);
+    await checkPart(page, 'kayit', 'Son 16 özet');
+    await noViolations(page);
+  });
+
+  test('deney: 12 bit, sabit hedef', async ({ page }) => {
+    await tryLevers(page, 'dogum-gunu-saldirisi', 'kayit', [['Çıktı', '12 bit'], ['Arama', 'sabit hedef']], 'Deneme sayısı: 4720.');
+    await expect(page.locator('.aciklama p')).toContainText('tek bir değere karşılaştırıldı');
+  });
+});
