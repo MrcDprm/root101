@@ -6008,3 +6008,18 @@ test.describe('XOR ve tek kullanımlık şerit', () => {
     await expect(page.locator('.aciklama p')).toContainText('CUMA 69 7F 67 6B oldu');
   });
 });
+
+test.describe('Akış şifreleri', () => {
+  test('dört adım: en uzun periyot, kısa döngü, başlangıç değeri; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'akis-sifreleri', 'akissifre', ['Başlangıç: henüz işlem yok.', 'Bitti: periyot 15.', 'Bitti: periyot 6.', 'Bitti: periyot 3.'], info);
+    await checkTable(page, 'Akışın periyodu', 2, 1, ['6', '3']);
+    await checkPart(page, 'adres', 'Üreteç');
+    await noViolations(page);
+  });
+
+  test('deney: b3 ⊕ b4 ve 0110', async ({ page }) => {
+    await tryLevers(page, 'akis-sifreleri', 'kayit', [['Geri besleme', 'b3 ⊕ b4'], ['Başlangıç', '0110']], 'Periyot: 15.');
+    await expect(page.locator('.aciklama p')).toContainText('Anahtar akışı 0110101111000100');
+  });
+});

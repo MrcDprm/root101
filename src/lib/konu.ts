@@ -717,6 +717,14 @@ export interface XorTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// LFSR ile akış şifrelerini anlatan konu; adımlar ve deney src/lib/akissifre.ts
+// benzetiminden gelir.
+export interface AkisSifreTopic extends BaseTopic {
+  readonly kind: 'akissifre';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -803,6 +811,7 @@ export type NetworkTopic =
   | DiskTopic
   | GunlukTopic
   | KlasikTopic
-  | XorTopic;
+  | XorTopic
+  | AkisSifreTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
