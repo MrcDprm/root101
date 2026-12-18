@@ -3,8 +3,14 @@ import type { Said, TopicDef } from './kol.ts';
 // Bellek yönetimi ünitesinin ortak sahne verisi. Her konu kendi benzetimini kurar ve her an için bu çerçeveyi üretir:
 // solda üstte işlemcinin ürettiği adres ve alanları, sağda üstte çeviri birimi ve tablosu, ortada fiziksel bellek ve
 // gerekirse disk, altta adım adım erişim kaydı. Yazılar ya düz metindir, ya da anahtarla gelir ve dili sahne seçer.
+// Dosya sistemi ünitesi de aynı dört kutulu sahneyi kendi yazılarıyla kullanır: istek, tablo, disk ve işlem kaydı.
 
 export type Txt = string | Said;
+// Sahne yazılarının her ünitede bulunan kısmı; geri kalan anahtarlar konudan konuya değişir.
+export interface SceneLabels {
+  readonly lang: 'tr' | 'en';
+  readonly start: string;
+}
 // Bir hücrenin ya da erişimin sonucu: başarılı, TLB'de bulundu, bulunamadı, sayfa hatası, tuzak, yeni yüklendi, çıkarıldı.
 export type Mark = 'ok' | 'hit' | 'miss' | 'fault' | 'trap' | 'new' | 'gone' | null;
 
@@ -28,6 +34,14 @@ export interface AddrField {
   // 0 sayfa ya da kesim numarası, 1 kayma, 2 düz adres.
   readonly tone: 0 | 1 | 2;
 }
+// Disk kafasının yolu: yatayda adımlar, dikeyde silindir; üstte 0, altta en büyük silindir. İlk nokta başlangıçtır.
+// jump, istek karşılamadan başa dönüşü gösterir ve kesik çizilir.
+export interface HeadChart {
+  readonly max: number;
+  // Bütün adımların sayısı, başlangıç dahil; grafik adım adım uzarken ölçek değişmez.
+  readonly slots: number;
+  readonly points: readonly { readonly at: number; readonly jump: boolean; readonly mark: Mark }[];
+}
 export interface MemFrame {
   readonly owners: readonly string[];
   readonly addr: { readonly title: Txt; readonly op: Txt | null; readonly fields: readonly AddrField[]; readonly result: Txt | null; readonly mark: Mark };
@@ -40,8 +54,10 @@ export interface MemFrame {
     readonly mark: Mark;
     readonly note: Txt | null;
   };
-  readonly memory: { readonly title: Txt; readonly rows: readonly MemRow[] };
-  readonly trace: { readonly slots: number; readonly items: readonly { readonly text: string; readonly mark: Mark }[]; readonly stats: readonly Txt[] };
+  // Satırlar yerine grafik de çizilebilir; o zaman satır verilmez.
+  readonly memory: { readonly title: Txt; readonly rows: readonly MemRow[]; readonly chart?: HeadChart };
+  // Kayıt kutularının yazısı çoğunlukla sayı ya da addır; dile göre değişecekse anahtarla gelir.
+  readonly trace: { readonly slots: number; readonly items: readonly { readonly text: Txt; readonly mark: Mark }[]; readonly stats: readonly Txt[] };
   readonly time: number;
   readonly event: Txt | null;
   readonly summary: Txt | null;
@@ -141,6 +157,18 @@ export function memoryGeometry(v: MemLayout, rows: number) {
   const rowH = Math.min(narrowOf(v) ? 24 : 32, (B[3] - v.pad - top - gap * Math.max(0, rows - 1)) / Math.max(1, rows));
   const rowTop = (r: number) => top + r * (rowH + gap);
   return { x, titleY, cellsX, cellsW, top, gap, rowH, rowTop };
+}
+// Kafa grafiği bellek kutusunda çizilir: solda ad sütununda silindir sınırları, noktaların üstünde silindir numarası.
+export function chartGeometry(v: MemLayout, slots: number) {
+  const g = memoryGeometry(v, 1);
+  const fs = v.font;
+  const top = g.top + fs - 2;
+  // Altta bir satırlık yer kalır: çukurdaki noktanın etiketi noktanın altına yazılır.
+  const bottom = v.memory[3] - v.pad - fs;
+  const stepW = g.cellsW / Math.max(1, slots);
+  const px = (i: number) => g.cellsX + (i + 0.5) * stepW;
+  const py = (at: number, max: number) => top + (at / Math.max(1, max)) * (bottom - top);
+  return { x: g.x, titleY: g.titleY, cellsX: g.cellsX, top, bottom, stepW, px, py };
 }
 // Erişim kaydı: üstte durum satırı, sonra her erişim bir kutu, altta sayaçlar.
 export function traceGeometry(v: MemLayout, slots: number) {

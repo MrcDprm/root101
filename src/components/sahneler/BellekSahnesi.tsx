@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { INK, Pick, type Selection } from '@root101/cizim';
-import { addrGeometry, memoryGeometry, mmuGeometry, traceGeometry, type Box, type Mark, type MemFrame, type MemLayout, type Txt } from '@/lib/bellek.ts';
-import type { MemSceneTexts } from '@/i18n/bellek-sahne.ts';
+import { addrGeometry, chartGeometry, memoryGeometry, mmuGeometry, traceGeometry, type Box, type Mark, type MemFrame, type MemLayout, type SceneLabels, type Txt } from '@/lib/bellek.ts';
 import { fill } from '@/i18n/ui.ts';
 import { localNumbers } from '@/lib/deney.ts';
 import { THREAD_COLOR } from './ParcacikSahnesi.tsx';
@@ -30,7 +29,7 @@ export const MARK_COLOR: Readonly<Record<Exclude<Mark, null>, { line: string; fi
 };
 
 // Anahtarı sahne yazılarında bulur: adres.baslik gibi noktalı yol. Ondalık sayılar Türkçede virgülle yazılır.
-export function sayMem(labels: MemSceneTexts, t: Txt): string {
+export function sayMem(labels: SceneLabels, t: Txt): string {
   if (typeof t === 'string') return t;
   const value = t.key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], labels);
   return typeof value === 'string' ? localNumbers(fill(value, t.vars ?? {}), labels.lang) : t.key;
@@ -53,7 +52,7 @@ export default function BellekSahnesi({
   selection: Selection;
   title: string;
   layout: MemLayout;
-  labels: MemSceneTexts;
+  labels: SceneLabels;
   foot: string;
 }) {
   const sel = selection.selected;
@@ -137,6 +136,37 @@ export default function BellekSahnesi({
     </>
   );
 
+  // Disk kafasının yolu: solda silindir sınırları, her noktanın üstünde silindir numarası; başa dönüş kesik çizgi.
+  const headChart = (c: NonNullable<MemFrame['memory']['chart']>) => {
+    const g = chartGeometry(v, c.slots);
+    const pts = c.points.map((p, i) => ({ ...p, x: g.px(i), y: g.py(p.at, c.max) }));
+    return (
+      <g pointerEvents="none">
+        {text(g.x, g.top + (fs - 3) / 3, 0, { size: fs - 3, color: MUTED, mono: true })}
+        {text(g.x, g.bottom + (fs - 3) / 3, c.max, { size: fs - 3, color: MUTED, mono: true })}
+        <line x1={g.cellsX} y1={g.top} x2={g.cellsX} y2={g.bottom} stroke={LINE} />
+        {pts.slice(1).map((p, i) => (
+          <line key={i} x1={pts[i]!.x} y1={pts[i]!.y} x2={p.x} y2={p.y} stroke={p.jump ? MUTED : INK} strokeWidth={1.4} strokeDasharray={p.jump ? '4 3' : undefined} />
+        ))}
+        {pts.map((p, i) => {
+          const m = markColor(p.mark);
+          const last = i === pts.length - 1;
+          // Komşuya giden çizgi etiketin yarı genişliğinde 4 pikselden çok yükseliyorsa etiketin üstünden geçer;
+          // komşulardan biri yukarıda, hiçbiri aşağıda değilse etiket noktanın altına yazılır.
+          const half = (String(p.at).length * (fs - 3) * 0.6) / 2 + 1;
+          const near = [pts[i - 1], pts[i + 1]].filter((q) => q !== undefined);
+          const below = near.some((q) => ((p.y - q.y) * half) / g.stepW > 4) && !near.some((q) => ((q.y - p.y) * half) / g.stepW > 4);
+          return (
+            <g key={i}>
+              <circle cx={p.x} cy={p.y} r={last ? 3.6 : 2.6} fill={m?.fill ?? '#fff'} stroke={m?.line ?? INK} strokeWidth={last ? 2 : 1.2} />
+              {text(p.x, below ? p.y + 5 + (fs - 3) * 0.8 : p.y - 5, p.at, { size: fs - 3, mono: true, anchor: 'middle', color: m?.line ?? MUTED })}
+            </g>
+          );
+        })}
+      </g>
+    );
+  };
+
   // Fiziksel bellek.
   const B = v.memory;
   const bg = memoryGeometry(v, f.memory.rows.length);
@@ -181,6 +211,7 @@ export default function BellekSahnesi({
           );
         })}
       </g>
+      {f.memory.chart ? headChart(f.memory.chart) : null}
       {ring('bellek', B)}
     </>
   );
@@ -212,7 +243,7 @@ export default function BellekSahnesi({
                 strokeWidth={current ? 2.2 : 1}
                 strokeDasharray={it ? undefined : '3 2'}
               />
-              {it ? text(x + tg.chipW / 2, tg.chipTop + tg.chipH / 2 + (fs - 2) / 3, it.text, { size: fs - 2, mono: true, anchor: 'middle', color: m?.line ?? INK, weight: 800 }) : null}
+              {it ? text(x + tg.chipW / 2, tg.chipTop + tg.chipH / 2 + (fs - 2) / 3, say(it.text), { size: fs - 2, mono: true, anchor: 'middle', color: m?.line ?? INK, weight: 800 }) : null}
             </g>
           );
         })}
