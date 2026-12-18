@@ -1,0 +1,87 @@
+---
+baslik: Disk planlama
+terim: Disk scheduling
+karsilik: Disk planlama
+tanim: Sabit diskte veri dönen plakalardaki izlerde durur; aynı yarıçaptaki izler bir silindir oluşturur. Bir okumanın en yavaş kısmı kafanın doğru silindire gitmesi, yani arama süresidir. Kuyrukta bekleyen isteklerin hangi sırayla karşılanacağını disk planlayıcısı seçer ve bu sıra kafanın toplam yolunu belirler. FCFS geliş sırasını izler; adildir ama kafa ileri geri gider. SSTF her seferinde en yakın isteği seçer ve yolu kısaltır, ama uzaktaki istekler uzun süre bekleyebilir. SCAN asansör gibi bir yönde uca kadar gidip döner. C-SCAN yalnız bir yönde karşılar ve uca varınca başa döner; böylece bekleme süreleri daha eşit olur. LOOK ve C-LOOK uca kadar gitmez, o yöndeki son istekte döner. SSD'lerde hareketli kafa olmadığı için arama süresi yoktur ve bu sıralamanın kazancı azdır.
+zorluk: orta
+sure: 15
+cozumluSoru:
+  soru: Kafa 50. silindirde, kuyrukta sırayla 10, 90 ve 30 istekleri var. FCFS ve SSTF toplam kaç silindir yol alır?
+  adimlar:
+    - FCFS sırayı izler; 50'den 10'a 40, 10'dan 90'a 80, 90'dan 30'a 60 silindir gider.
+    - SSTF önce en yakın 30'u alır, 20 silindir; sonra 10'u, 20 silindir; en sonda 90'ı, 80 silindir.
+    - Toplamlar FCFS için 40 + 80 + 60, SSTF için 20 + 20 + 80.
+  cevap: FCFS 180, SSTF 120 silindir yol alır.
+sorular:
+  - soru: Disk okumasında kafanın doğru silindire gitmesine ne denir?
+    secenekler:
+      - Dönme gecikmesi
+      - Arama süresi
+      - Aktarım
+      - Kuyruk gecikmesi
+    dogru: 1
+    aciklama: Arama süresinden sonra doğru sektörün kafanın altına gelmesi beklenir; buna dönme gecikmesi denir.
+  - soru: SSTF'nin zayıf yanı nedir?
+    secenekler:
+      - Her durumda FCFS'ten daha fazla yol alır
+      - Yalnız SSD'lerde çalışır
+      - Uzaktaki istekler uzun bekleyebilir
+      - Kafayı hep uca kadar götürür
+    dogru: 2
+    aciklama: Kafanın yakınına sürekli yeni istek gelirse uzaktaki istek sıra alamaz; buna açlık denir.
+  - soru: C-SCAN, SCAN'den nasıl ayrılır?
+    secenekler:
+      - Uca hiç gitmez
+      - En yakını seçer
+      - İki yönde de karşılar ve uçta durur
+      - Yalnız bir yönde karşılar
+    dogru: 3
+    aciklama: Uca varınca karşılamadan başa döner. Böylece iki uçtaki istekler de benzer süre bekler.
+  - soru: Bu derste en az kafa hareketini hangisi verdi?
+    secenekler:
+      - LOOK, önce 0 yönüne
+      - FCFS, geliş sırasıyla
+      - SCAN, 199 yönünde
+      - C-SCAN, 199 yönünde
+    dogru: 0
+    aciklama: LOOK 14'te döndü ve uca inmedi; toplam 208 silindir.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '11.2'
+    baslik: HDD Scheduling
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '37'
+    baslik: Hard Disk Drives
+cihazlar:
+  adres:
+    ad: Disk kafası
+    rol: Kafanın bulunduğu silindir, gideceği silindir ve aradaki yol. Altında o ana kadarki toplam yazar.
+  mmu:
+    ad: İstek kuyruğu
+    rol: Kuyruktaki istekler ve kafaya uzaklıkları; karşılanmış isteğin altında çizgi yazar.
+  bellek:
+    ad: Kafa grafiği
+    rol: Yatay eksen adımlar, dikey eksen silindir; üstte 0, altta 199. Karşılanan istekler yeşil, kesik çizgi başa dönüş.
+  kayit:
+    ad: Hareket kaydı
+    rol: Kafanın sırayla gittiği silindirler; yeşiller karşılanan istek, beyazlar uç ya da dönüş. Altında toplam hareket yazar.
+adimlar:
+  kurulum:
+    baslik: İstek kuyruğu
+    metin: Kafa 53. silindirde; kuyrukta sırayla 98, 183, 37, 122, 14, 124, 65, 67 istekleri var. Silindirler 0 ile 199 arasında. Grafikte yatay eksen adımlar, dikey eksen silindir.
+  fcfs:
+    baslik: FCFS
+    metin: FCFS sırayı izler; kafa 98'den 183'e, oradan 37'ye gidip gelir. Toplam 640 silindir.
+  sstf:
+    baslik: SSTF
+    metin: SSTF önce 65 ve 67'yi, sonra 37 ve 14'ü, en sonda büyükleri alır. Toplam 236 silindir; ama 183 en sona kaldı.
+  scan:
+    baslik: SCAN
+    metin: SCAN 0 yönünde 37 ve 14'ü alır, uca, yani 0'a kadar iner, sonra dönüp büyükleri alır. Toplam 236 silindir.
+  cscan:
+    baslik: C-SCAN
+    metin: C-SCAN 199 yönünde 65'ten 183'e kadar alır, uca gider, karşılamadan 0'a döner ve 14 ile 37'yi alır. Toplam 382 silindir; bunun 199'u başa dönüş.
+  look:
+    baslik: LOOK
+    metin: LOOK 0 yönünde 14'te döner, uca inmez. Toplam 208 silindir; bu kuyrukta en az hareket.
+---

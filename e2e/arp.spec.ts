@@ -5911,3 +5911,31 @@ test.describe('Kullanıcılar ve ayrıcalıklar', () => {
     await expect(page.locator('.aciklama p')).toContainText('kendi dosyası plan.md reddedildi');
   });
 });
+
+test.describe('Disk planlama', () => {
+  test('altı adım: FCFS, SSTF, SCAN, C-SCAN, LOOK; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(100_000);
+    await playSteps(
+      page,
+      'disk-planlama',
+      'disk',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: FCFS kafayı toplam 640 silindir oynattı.',
+        'Bitti: SSTF kafayı toplam 236 silindir oynattı.',
+        'Bitti: SCAN kafayı toplam 236 silindir oynattı.',
+        'Bitti: C-SCAN kafayı toplam 382 silindir oynattı.',
+        'Bitti: LOOK kafayı toplam 208 silindir oynattı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Toplam kafa hareketi', 5, 3, ['386 silindir', '382 silindir']);
+    await checkPart(page, 'mmu', 'İstek kuyruğu');
+    await noViolations(page);
+  });
+
+  test('deney: SCAN 199 yönünde', async ({ page }) => {
+    await tryLevers(page, 'disk-planlama', 'kayit', [['Algoritma', 'SCAN'], ['Başlangıç yönü', '199 yönü']], 'Toplam: 331 silindir.');
+    await expect(page.locator('.aciklama p')).toContainText('FCFS aynı kuyrukta 640 silindir oynatır');
+  });
+});

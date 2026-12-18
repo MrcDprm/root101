@@ -685,6 +685,14 @@ export interface AyricalikTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Disk planlama: aynı kuyruk FCFS, SSTF, SCAN, C-SCAN ve LOOK ile; toplam kafa hareketi.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi ve kafa grafiği, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface DiskTopic extends BaseTopic {
+  readonly kind: 'disk';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -767,6 +775,7 @@ export type NetworkTopic =
   | DizinTopic
   | InodeTopic
   | IzinTopic
-  | AyricalikTopic;
+  | AyricalikTopic
+  | DiskTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

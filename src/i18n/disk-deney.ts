@@ -1,0 +1,73 @@
+// Disk planlama deneyinin metinleri. Adım anahtarları src/lib/disk.ts'teki aşamalardan gelir.
+export const diskLabTexts = {
+  tr: {
+    and: 've',
+    hint: 'Kafaya, kuyruğa, grafiğe ya da kayda tıklayıp algoritmayı ve başlangıç yönünü değiştir. Yön yalnız SCAN, C-SCAN ve LOOK için önemlidir.',
+    names: {},
+    foot: {
+      hazir: 'İsteklerin sırası kafanın gideceği yolu belirler.',
+      calisma: 'Kafa her adımda bir silindire gider.',
+    },
+    controls: {
+      levers: {
+        algoritma: { label: 'Algoritma', options: { fcfs: 'FCFS', sstf: 'SSTF', scan: 'SCAN', cscan: 'C-SCAN', look: 'LOOK' } },
+        yon: { label: 'Başlangıç yönü', options: { asagi: '0 yönü', yukari: '199 yönü' } },
+      },
+      now: 'Toplam: {r}.',
+      table: 'Toplam kafa hareketi',
+      cells: { toplam: '{s} silindir' },
+    },
+    steps: {
+      'b-hazir': 'Hazırlık',
+      'b-calisma': 'Hareket',
+      hazir: 'Disk kafası {h}. silindirde; kuyrukta sırayla {list} istekleri var. Silindirler 0 ile {m} arasında.',
+      'hazir-fcfs': 'FCFS istekleri geliş sırasıyla karşılar.',
+      'hazir-sstf': 'SSTF her seferinde kafaya en yakın isteği seçer.',
+      'hazir-scan': 'SCAN asansör gibi bir yönde uca kadar gider, sonra döner.',
+      'hazir-cscan': 'C-SCAN yalnız bir yönde karşılar; uca varınca istek karşılamadan öbür uca döner.',
+      'hazir-look': 'LOOK, SCAN gibidir ama uca gitmez; o yöndeki son istekte döner.',
+      'hazir-yon-asagi': 'Kafa önce 0 yönüne gidecek.',
+      'hazir-yon-yukari': 'Kafa önce 199 yönüne gidecek.',
+      sonuc: '{a} kafayı toplam {s} silindir oynattı.',
+      'sonuc-donus': 'Bu toplamın {j} silindiri istek karşılamadan yapılan başa dönüş.',
+      'sonuc-sstf': 'SSTF kısa yol bulur ama uzaktaki istekleri bekletebilir; yakına sürekli yeni istek gelirse uzaktaki sıra alamaz.',
+      'sonuc-fcfs': 'FCFS aynı kuyrukta {f} silindir oynatır.',
+      'sonuc-en-iyi': 'Bu kuyrukta en az hareket bu; öbür ayarların hiçbiri daha azını vermiyor.',
+    },
+  },
+  en: {
+    and: 'and',
+    hint: 'Click the head, the queue, the chart or the log to change the algorithm and the starting direction. The direction matters only for SCAN, C-SCAN and LOOK.',
+    names: {},
+    foot: {
+      hazir: 'The order of the requests sets the path of the head.',
+      calisma: 'Each step moves the head to one cylinder.',
+    },
+    controls: {
+      levers: {
+        algoritma: { label: 'Algorithm', options: { fcfs: 'FCFS', sstf: 'SSTF', scan: 'SCAN', cscan: 'C-SCAN', look: 'LOOK' } },
+        yon: { label: 'Starting direction', options: { asagi: 'toward 0', yukari: 'toward 199' } },
+      },
+      now: 'Total: {r}.',
+      table: 'Total head movement',
+      cells: { toplam: '{s} cylinders' },
+    },
+    steps: {
+      'b-hazir': 'Setup',
+      'b-calisma': 'Movement',
+      hazir: 'The disk head is at cylinder {h}; the queue holds the requests {list} in this order. Cylinders run from 0 to {m}.',
+      'hazir-fcfs': 'FCFS serves the requests in the order they came.',
+      'hazir-sstf': 'SSTF always picks the request nearest to the head.',
+      'hazir-scan': 'SCAN moves like a lift to the end in one direction, then turns back.',
+      'hazir-cscan': 'C-SCAN serves in one direction only; at the end it returns to the other end without serving.',
+      'hazir-look': 'LOOK is like SCAN but does not go to the end; it turns at the last request that way.',
+      'hazir-yon-asagi': 'The head will go toward 0 first.',
+      'hazir-yon-yukari': 'The head will go toward 199 first.',
+      sonuc: '{a} moved the head {s} cylinders in all.',
+      'sonuc-donus': '{j} cylinders of this total are the return to the start, serving nothing.',
+      'sonuc-sstf': 'SSTF finds a short path but can keep far requests waiting; if new requests keep arriving nearby, a far one may never get its turn.',
+      'sonuc-fcfs': 'FCFS moves the head {f} cylinders on the same queue.',
+      'sonuc-en-iyi': 'This is the least movement for this queue; no other setting does better.',
+    },
+  },
+} as const;
