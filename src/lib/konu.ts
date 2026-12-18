@@ -693,6 +693,14 @@ export interface DiskTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Günlüklü dosya sistemi: çökmede günlük yok, tam günlük ve sıralı metaveri günlüğü.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface GunlukTopic extends BaseTopic {
+  readonly kind: 'gunluk';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -776,6 +784,7 @@ export type NetworkTopic =
   | InodeTopic
   | IzinTopic
   | AyricalikTopic
-  | DiskTopic;
+  | DiskTopic
+  | GunlukTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

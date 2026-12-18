@@ -5939,3 +5939,30 @@ test.describe('Disk planlama', () => {
     await expect(page.locator('.aciklama p')).toContainText('FCFS aynı kuyrukta 640 silindir oynatır');
   });
 });
+
+test.describe('Günlüklü dosya sistemi', () => {
+  test('beş adım: günlüksüz, erken ve geç çökme, sıralı günlük; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'gunluklu-dosya-sistemi',
+      'gunluk',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: dosya çöp veri gösteriyor ve kimse fark etmedi.',
+        'Bitti: ekleme kayboldu ama disk tutarlı.',
+        'Bitti: dosya yeni halinde, disk tutarlı.',
+        'Bitti: dosya yeni halinde, disk tutarlı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Kurtarmadan sonra disk', 3, 0, ['yeni hal', 'tam tarama', 'çöp veri']);
+    await checkPart(page, 'mmu', 'Blok tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: günlük yok, erken çökme', async ({ page }) => {
+    await tryLevers(page, 'gunluklu-dosya-sistemi', 'kayit', [['Günlük', 'yok'], ['Çökme', 'erken']], 'Sonuç: tam tarama.');
+    await expect(page.locator('.aciklama p')).toContainText('fsck onu ancak bütün diski tarayarak bulur');
+  });
+});
