@@ -1,0 +1,81 @@
+---
+baslik: inode ve bağlantılar
+terim: inodes and links
+karsilik: inode ve bağlantılar
+tanim: Her dosyanın diskte bir inode kaydı vardır. inode dosyanın türünü, boyunu, sahibini, izinlerini, zamanlarını, bağ sayısını ve veri bloklarının adreslerini tutar; dosyanın adını tutmaz. Ad dizindeki kayıttadır ve inode numarasını gösterir. Veri bloklarının adresleri birkaç doğrudan göstergede, büyük dosyalarda ise adres bloklarını gösteren dolaylı göstergelerde durur. Aynı inode'u gösteren ikinci bir ad sert bağlantıdır ve bağ sayısını bir artırır. Dosya silinirken aslında bir ad silinir ve bağ sayısı bir azalır; inode ve verisi ancak sayı sıfıra inince serbest kalır. Sembolik bağlantı ise içinde bir yol yazan ayrı bir dosyadır ve kendi inode numarası vardır; okunurken o yol yeniden çözülür. Gösterdiği ad silinir ya da taşınırsa bağlantı kırılır. Sert bağlantı başka bir dosya sistemine kurulamaz, çünkü inode numaraları dosya sistemine özeldir; sembolik bağlantı her yolu gösterebilir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir inode'da 12 doğrudan ve 1 tek dolaylı gösterge var. Blok 4 KB, bir gösterge 4 bayt. Bu göstergelerle en büyük dosya kaç KB olur?
+  adimlar:
+    - 12 doğrudan gösterge 12 × 4 = 48 KB veri gösterir.
+    - Dolaylı gösterge bir adres bloğunu gösterir; 4096 baytlık blokta 4096 / 4 = 1024 gösterge vardır ve bunlar 1024 × 4 = 4096 KB veri gösterir.
+    - Toplam 48 + 4096 = 4144 KB eder.
+  cevap: 4144 KB, yani 4 MB'tan biraz fazla. Daha büyük dosyalar için çift ve üçlü dolaylı göstergeler kullanılır.
+sorular:
+  - soru: Sert bağlantı asıl dosyayla neyi paylaşır?
+    secenekler:
+      - Yalnız dosyanın yolunu
+      - Verinin ayrı ve tam bir kopyasını
+      - Asıl dosyayla aynı inode'u
+      - Dizinin kendisini
+    dogru: 2
+    aciklama: İki ad aynı inode numarasını gösterir; veri tek kopyadır ve bağ sayısı ikidir.
+  - soru: Bağ sayısı 2 olan bir dosyanın bir adı silinirse ne olur?
+    secenekler:
+      - Bağ sayısı 1 olur, veri kalır
+      - Veri hemen serbest kalır
+      - Öbür ad da kırık bir bağlantıya döner
+      - Silme işlemi reddedilir
+    dogru: 0
+    aciklama: Veri ancak son ad da silinince ve dosyayı açık tutan süreç kalmayınca serbest kalır.
+  - soru: Sembolik bağlantı neden başka bir dosya sistemindeki dosyayı gösterebilir?
+    secenekler:
+      - Hedefin inode numarasını tuttuğu için
+      - Çekirdek bütün diskleri birleştirdiği için
+      - Hedefin verisini kopyaladığı için
+      - İçinde yalnız bir yol tuttuğu için
+    dogru: 3
+    aciklama: Yol her yerde çözülebilir. inode numarası ise yalnız kendi dosya sisteminde anlamlıdır.
+  - soru: Bu derste not.txt silindikten sonra sembolik kopya okununca ne oldu?
+    secenekler:
+      - İçerik merhaba okundu
+      - Yol bulunamadı, bağlantı kırık
+      - inode 12 boş haliyle yeniden oluştu
+      - kopya da kendiliğinden silindi
+    dogru: 1
+    aciklama: Sembolik bağlantı hedef silinince haber almaz; içindeki yol hiçbir şeyi göstermez olur.
+kaynaklar:
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '39'
+    baslik: 'Interlude: Files and Directories'
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '40'
+    baslik: File System Implementation
+cihazlar:
+  adres:
+    ad: Komut
+    rol: Bu adımda çalışan komut ve sonucu.
+  mmu:
+    ad: Dizin
+    rol: /home/ayse dizininin kayıtları; ad ve inode numarası. Komutun değiştirdiği ya da okuduğu kayıt işaretlidir.
+  bellek:
+    ad: inode tablosu
+    rol: Her inode bir satır; türü, bağ sayısı ve verisi. Değişen ya da okunan inode mavi, serbest kalan gri.
+  kayit:
+    ad: Komut kaydı
+    rol: Çalışan komutlar; başarısız okuma kırmızı. Altında inode 12'nin bağ sayısı yazar.
+adimlar:
+  kurulum:
+    baslik: Ad ve inode
+    metin: /home/ayse dizininde not.txt adı inode 12'yi gösteriyor ve bağ sayısı 1. inode dosyanın türünü, bağ sayısını ve veri bloklarının yerini tutar, adını tutmaz.
+  sert:
+    baslik: Sert bağlantı
+    metin: ln not.txt kopya dizine aynı inode'u gösteren ikinci bir ad ekler ve bağ sayısı 2 olur. not.txt silinince sayı 1'e iner; inode 12 ve verisi kopya adıyla durur ve kopya okunur.
+  sembolik:
+    baslik: Sembolik bağlantı
+    metin: ln -s not.txt kopya yeni bir dosya kurar, inode 15; içinde not.txt yolu yazar. kopya okunurken bu yol çözülür ve inode 12'nin verisine varılır. inode 12'nin bağ sayısı 1 kalır.
+  kirik:
+    baslik: Kırık bağlantı
+    metin: Bu kez not.txt silinir; inode 12'nin bağ sayısı 0 olur ve verisi serbest kalır. kopya not.txt yolunu tutmaya devam eder ama bu ad artık yok, bağlantı kırılır.
+---

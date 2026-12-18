@@ -661,6 +661,14 @@ export interface DizinTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// inode ve bağlantılar: sert ve sembolik bağlantı, asıl adın taşınması ya da silinmesi.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface InodeTopic extends BaseTopic {
+  readonly kind: 'inode';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -740,6 +748,7 @@ export type NetworkTopic =
   | SanalTopic
   | DegistirmeTopic
   | KorumaTopic
-  | DizinTopic;
+  | DizinTopic
+  | InodeTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

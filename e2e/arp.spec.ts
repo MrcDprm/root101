@@ -5854,3 +5854,18 @@ test.describe('Dosya ve dizin', () => {
     await expect(page.locator('.aciklama p')).toContainText('Aynı yol başka bir çalışma dizininde başka sonuç verir');
   });
 });
+
+test.describe('inode', () => {
+  test('dört adım: sert, sembolik, kırık bağlantı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'inode', 'inode', ['Başlangıç: henüz işlem yok.', 'Bitti: kopya okundu, içerik merhaba.', 'Bitti: kopya okundu, içerik merhaba.', 'Bitti: kopya kırık bir bağlantı.'], info);
+    await checkTable(page, 'kopya okunur mu', 2, 1, ['okundu', 'kırık bağlantı', 'kırık bağlantı']);
+    await checkPart(page, 'mmu', 'Dizin');
+    await noViolations(page);
+  });
+
+  test('deney: sembolik bağlantı, hedef taşınır', async ({ page }) => {
+    await tryLevers(page, 'inode', 'kayit', [['Bağlantı türü', 'sembolik'], ['Sonra', 'not.txt taşınır']], 'kopya: kırık bağlantı.');
+    await expect(page.locator('.aciklama p')).toContainText('yolu artık hiçbir dosyayı göstermiyor');
+  });
+});
