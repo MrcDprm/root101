@@ -1,0 +1,83 @@
+---
+baslik: Doğum günü saldırısı
+terim: Birthday attack
+karsilik: Doğum günü saldırısı
+tanim: Doğum günü saldırısı, özet çarpışmasının sanıldığından çok daha az denemede bulunmasına dayanır. Adını doğum günü sorusundan alır; 23 kişilik bir odada iki kişinin aynı gün doğmuş olma olasılığı yüzde 50'yi geçer, çünkü 365 güne değil, kişilerin birbiriyle oluşturduğu 253 çifte bakılır. Çıktısı b bit olan bir özette sabit bir hedefe eşit özet bulmak yaklaşık 2 üzeri b deneme ister, iki mesajın aynı özeti vermesi ise yaklaşık 2 üzeri b/2 denemede olur. Saldırgan bunu imzaya karşı kullanır; dürüst sözleşmenin ve sahte sözleşmenin pek çok sürümünü hazırlar, boşluk, virgül ya da tarih biçimi gibi anlamı değiştirmeyen farklarla. Aynı özeti veren bir çift bulunca dürüst olanı imzalatır; imza özete atıldığı için sahte sürüme de geçer. Bu yüzden 128 bit güvenlik için özet en az 256 bit olur. MD5'te 2004'te çarpışma bulundu, 2008'de sahte bir sertifika yetkilisi sertifikası üretildi; SHA-1'de ilk çarpışma 2017'de yayımlandı. İkisi de imza için artık kullanılmaz; SHA-256 ve SHA-3 kullanılır.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Çıktısı 64 bit olan bir özette çarpışma bulmak için yaklaşık kaç deneme gerekir ve bu ne kadar sürer?
+  adimlar:
+    - Çarpışma için yaklaşık 2 üzeri 64/2 = 2 üzeri 32 deneme gerekir.
+    - 2 üzeri 32 yaklaşık 4,3 milyardır.
+    - Saniyede 100 milyon özet hesaplayan bir bilgisayar bunu yaklaşık 43 saniyede bitirir.
+  cevap: Yaklaşık 2 üzeri 32, 4,3 milyar deneme; bir dakikadan kısa sürer, bu yüzden 64 bit çarpışmaya karşı yetmez.
+sorular:
+  - soru: Çarpışma bulmak neden sabit bir hedefe eşleşme bulmaktan kolaydır?
+    secenekler:
+      - Özet fonksiyonu çarpışma aranırken daha yavaş ve tutarsız çalışır
+      - Saldırgan anahtarı bilir
+      - Mesajlar daha kısadır
+      - Her yeni özet öncekilerin hepsiyle karşılaştırılır
+    dogru: 3
+    aciklama: Denemeler arttıkça karşılaştırılan çift sayısı karesiyle büyür; sabit hedefte her deneme tek bir değere bakar.
+  - soru: 256 bitlik bir özette çarpışma için yaklaşık kaç deneme gerekir?
+    secenekler:
+      - 2 üzeri 256 deneme
+      - 2 üzeri 128
+      - 256 deneme
+      - 2 üzeri 512 deneme
+    dogru: 1
+    aciklama: Çarpışma 2 üzeri b/2 deneme ister; 256 bit için 2 üzeri 128, bugün ulaşılamayacak bir sayı.
+  - soru: Doğum günü saldırısında saldırgan Ali'ye ne imzalatır?
+    secenekler:
+      - 990 TL sürümünü
+      - Hiçbir şey, imzayı kendisi atar
+      - Çarpışan çiftin 190 TL sürümünü
+      - Ali'nin gizli anahtarını ve bütün sertifikalarını
+    dogru: 2
+    aciklama: Dürüst sürüm imzalanır; özet aynı olduğu için imza sahte sürüme de geçer.
+  - soru: Çarpışmaya karşı 128 bit güvenlik için özet en az kaç bit olmalı?
+    secenekler:
+      - 256 bit
+      - 128 bit yeter
+      - 64 bit
+      - 1024 bit ya da daha fazlası
+    dogru: 0
+    aciklama: Çarpışma çıktının yarısı kadar bit güvenlik verir; 256 bit özet 128 bit güvenlik sağlar.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '11'
+    baslik: Hash Functions
+  - eser: Stevens ve diğerleri, CRYPTO 2017
+    baslik: The First Collision for Full SHA-1
+cihazlar:
+  adres:
+    ad: Deneme
+    rol: Şu an özetlenen mesaj, özetinin ilk bitleri ve karşılaştırıldığı şey; çarpışmada karşı gruptaki özet sayısı, sabit hedefte hedefin özeti.
+  mmu:
+    ad: Son denemeler
+    rol: Son üç mesaj ve özetleri. Eşleşme bulununca eşleşilen mesaj yazılır ve satır kırmızı olur.
+  bellek:
+    ad: Özetler
+    rol: Çarpışmada iki grubun son sekiz özeti, sabit hedefte hedef ve son sekiz deneme. Yeni özet mavi, eşleşen çift kırmızı çerçevelidir; eşleşilen eski özet pencerenin dışındaysa satırın başına alınır.
+  kayit:
+    ad: Son 16 özet
+    rol: Son on altı denemenin özeti. Altta deneme sayısı ve beklenen deneme sayısı yazar.
+adimlar:
+  kurulum:
+    baslik: Sürümler
+    metin: Saldırgan 190 TL ve 990 TL mesajlarının sürümlerini hazırlar; gerçekte boşluk ya da virgül farkıyla, burada bir sıra numarasıyla. Özetin yalnız ilk 8 biti kullanılıyor, 256 farklı değer var.
+  carpisma:
+    baslik: Çarpışma
+    metin: '14. denemede 990 TL #7 ile 190 TL #2 aynı özeti verdi: c3. Ortalama yaklaşık 28 deneme beklenir; 14 erken bir sonuç.'
+  ikinci:
+    baslik: Sabit hedef
+    metin: 'Hedef, imzalanmış 190 TL''nin özeti f2 olarak sabit; 990 TL #332 ancak 332. denemede eşleşti. Beklenen 2 üzeri 8, yaklaşık 256.'
+  uzun-carpisma:
+    baslik: 12 bit çarpışma
+    metin: '12 bitte 121. denemede 190 TL #61 ile 990 TL #8 çarpıştı: d2f. Ortalama yaklaşık 113 deneme beklenir; 4 bit daha uzun çıktı bu sayıyı 4 katına çıkardı.'
+  uzun-ikinci:
+    baslik: 12 bit hedef
+    metin: Sabit hedef f21 için 4720 deneme gerekti; beklenen 2 üzeri 12, yaklaşık 4096. Aynı 12 bitte çarpışma 121 denemede bulunmuştu.
+---

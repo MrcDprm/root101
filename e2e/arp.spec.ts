@@ -6181,3 +6181,29 @@ test.describe('Dijital imza', () => {
     await expect(page.locator('.aciklama p')).toContainText('İmzadan 549, yeni mesajın özetinden 850 çıktı');
   });
 });
+
+test.describe('Doğum günü saldırısı', () => {
+  test('beş adım: 8 ve 12 bitte çarpışma ve sabit hedef; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'dogum-gunu-saldirisi',
+      'dogum',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: 14 denemede çarpışma, beklenen yaklaşık 28.',
+        'Bitti: 332 denemede hedef bulundu, beklenen yaklaşık 256.',
+        'Bitti: 121 denemede çarpışma, beklenen yaklaşık 113.',
+        'Bitti: 4720 denemede hedef bulundu, beklenen yaklaşık 4096.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Deneme sayısı', 2, 0, ['14', '332']);
+    await checkPart(page, 'kayit', 'Son 16 özet');
+    await noViolations(page);
+  });
+
+  test('deney: 12 bit, sabit hedef', async ({ page }) => {
+    await tryLevers(page, 'dogum-gunu-saldirisi', 'kayit', [['Çıktı', '12 bit'], ['Arama', 'sabit hedef']], 'Deneme sayısı: 4720.');
+    await expect(page.locator('.aciklama p')).toContainText('tek bir değere karşılaştırıldı');
+  });
+});

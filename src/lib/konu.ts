@@ -813,6 +813,14 @@ export interface ImzaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Doğum günü saldırısını anlatan konu; adımlar ve deney src/lib/dogum.ts
+// benzetiminden gelir.
+export interface DogumTopic extends BaseTopic {
+  readonly kind: 'dogum';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -911,6 +919,7 @@ export type NetworkTopic =
   | YonetimTopic
   | HashTopic
   | HmacTopic
-  | ImzaTopic;
+  | ImzaTopic
+  | DogumTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
