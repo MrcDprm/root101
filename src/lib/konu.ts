@@ -741,6 +741,14 @@ export interface AesTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// ECB, CBC, CTR ve GCM kiplerini anlatan konu; adımlar ve deney src/lib/kipler.ts
+// benzetiminden gelir.
+export interface KiplerTopic extends BaseTopic {
+  readonly kind: 'kipler';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -830,6 +838,7 @@ export type NetworkTopic =
   | XorTopic
   | AkisSifreTopic
   | FeistelTopic
-  | AesTopic;
+  | AesTopic
+  | KiplerTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -6065,3 +6065,24 @@ test.describe('AES', () => {
     await expect(page.locator('.aciklama p')).toContainText('3 turdan sonra 4 bayt farklı');
   });
 });
+
+test.describe('Çalışma kipleri', () => {
+  test('beş adım: ECB, CBC, CTR, GCM; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'calisma-kipleri',
+      'kipler',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: çözülen metin EVET.', 'Bitti: çözülen metin E?DT.', 'Bitti: çözülen metin EWET.', 'Bitti: mesaj reddedildi, hiçbir blok çözülmedi.'],
+      info,
+    );
+    await checkTable(page, 'Alıcının elde ettiği', 4, 3, ['EVET', 'red']);
+    await checkPart(page, 'kayit', 'Gönderme kaydı');
+    await noViolations(page);
+  });
+
+  test('deney: ECB ve bit çevirme', async ({ page }) => {
+    await tryLevers(page, 'calisma-kipleri', 'adres', [['Kip', 'ECB'], ['Saldırı', 'bit çevirme']], 'Alıcı: E?ET.');
+    await expect(page.locator('.aciklama p')).toContainText('yalnız ikinci blok bozuldu');
+  });
+});
