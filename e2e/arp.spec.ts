@@ -6023,3 +6023,18 @@ test.describe('Akış şifreleri', () => {
     await expect(page.locator('.aciklama p')).toContainText('Anahtar akışı 0110101111000100');
   });
 });
+
+test.describe('Blok şifreler ve DES', () => {
+  test('dört adım: tek tur, dört tur, çözme; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'blok-sifreler', 'feistel', ['Başlangıç: henüz işlem yok.', 'Bitti: şifreli blok 14.', 'Bitti: şifreli blok C1.', 'Bitti: çözülen blok B4.'], info);
+    await checkTable(page, 'Çıkan blok', 2, 0, ['14', '61', 'C1']);
+    await checkPart(page, 'mmu', 'Tur tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: çöz, 2 tur', async ({ page }) => {
+    await tryLevers(page, 'blok-sifreler', 'kayit', [['Yön', 'çöz'], ['Tur', '2']], 'Çıktı: B4.');
+    await expect(page.locator('.aciklama p')).toContainText('Şifreli 61 bloğu 2 turla çözülünce B4 geri geldi');
+  });
+});

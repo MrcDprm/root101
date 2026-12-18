@@ -1,0 +1,81 @@
+---
+baslik: Block ciphers and DES
+terim: Block ciphers and DES
+karsilik: Blok şifreler ve DES
+tanim: A block cipher turns a fixed-length block, 64 or 128 bits for example, into another block of the same length under a key. Each key is a one-to-one mapping from blocks to blocks, and whoever knows the key can undo it. In a good block cipher a one-bit change in the input or the key changes about half of the output. Shannon asks for two things here; confusion, a complex link between the key and the output, and diffusion, the effect of one bit spreading over the whole block. A Feistel network does this in rounds. The block is split into two halves; in each round the right half goes through the function F with the round key, the result is XORed into the left half and the halves swap. F does not have to be invertible; decryption is the same circuit with the round keys in reverse order. DES became a standard in 1977; it uses a 64-bit block, a 56-bit key and 16 Feistel rounds, and the S-boxes inside F reduce 6 bits to 4. Its structure held up but its key was short; in 1998 a machine built by the EFF found a DES key in 56 hours. 3DES, applied three times in a row, filled the gap for a while, and AES became the standard in 2001.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: In a one-round Feistel network the block B4 is encrypted with the key 9. The F table maps 13 to A. What is the output?
+  adimlar:
+    - B4 is 1011 0100 in binary; the left half is L = 1011 and the right half R = 0100.
+    - R ⊕ K = 0100 ⊕ 1001 = 1101, that is 13; the F table gives A, that is 1010.
+    - The halves do not swap in the last round; the left half becomes L ⊕ F = 1011 ⊕ 1010 = 0001 and the right half stays 0100.
+  cevap: The output is 0001 0100, that is 14; the right half passed to the output unchanged.
+sorular:
+  - soru: How is decryption done in a Feistel network?
+    secenekler:
+      - The same circuit, round keys reversed
+      - By computing the inverse of F
+      - With a completely different algorithm and its own key
+      - By flipping the bits of the block
+    dogru: 0
+    aciklama: Each round adds only an XOR to one half; XORing the same F values again in reverse order undoes the rounds.
+  - soru: Why is DES no longer considered secure?
+    secenekler:
+      - Its 128-bit blocks make it far too slow
+      - Because the Feistel network can be reversed
+      - Its 56-bit key can be brute forced
+      - Its rounds are all the same
+    dogru: 2
+    aciklama: 2 to the 56 keys can be tried quickly with today's hardware; in 1998 a special machine did it in 56 hours.
+  - soru: In a one-round Feistel network, what passes to the output unchanged?
+    secenekler:
+      - The round key itself
+      - The right half, R
+      - The output of F itself
+      - No bit
+    dogru: 1
+    aciklama: In one round only the left half changes; the right half stays in plain view, which is why many rounds are needed.
+  - soru: In this lesson, what did the block B4 become after 4 rounds?
+    secenekler:
+      - '14'
+      - B4, unchanged
+      - 61, as with two rounds
+      - C1
+    dogru: 3
+    aciklama: With the four round keys 9, E, 3 and 7 the block B4 became C1; decrypting gave B4 back.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '3'
+    baslik: The Data Encryption Standard and Alternatives
+  - eser: Stallings, Cryptography and Network Security, 8th edition
+    bolum: '4'
+    baslik: Block Ciphers and the Data Encryption Standard
+cihazlar:
+  adres:
+    ad: Round
+    rol: The round number and key; the left half L, the right half R and the output of F. Below it, the result of the round.
+  mmu:
+    ad: Round table
+    rol: The key of each round and L and R after the round. When decrypting, the keys are in reverse order.
+  bellek:
+    ad: Block bits
+    rol: The 8 bits before the round, the left and right halves in different colors; below them the 4 bits of F and the 8 bits after the round. The half that changed is green.
+  kayit:
+    ad: Round outputs
+    rol: The hex value of the block after each round.
+adimlar:
+  kurulum:
+    baslik: Block and round keys
+    metin: The 8-bit block B4 is split into two halves, L = 1011 and R = 0100. The round keys are 9, E, 3 and 7. F passes the XOR of R and the key through a 4-bit table.
+  bir:
+    baslik: One round
+    metin: After one round B4 became 14. The right half 0100 passed to the output unchanged; an attacker reads half the block.
+  dort:
+    baslik: Four rounds
+    metin: In each round the half that changed moved to the other side, and after four rounds B4 became C1. Both halves changed.
+  coz:
+    baslik: Decryption
+    metin: C1 went through the same circuit with the round keys in reverse order, 7, 3, E and 9. B4 came back at the end, even though the F table is not invertible.
+---

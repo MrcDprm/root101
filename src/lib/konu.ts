@@ -725,6 +725,14 @@ export interface AkisSifreTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Feistel ağı ve DES'i anlatan konu; adımlar ve deney src/lib/feistel.ts
+// benzetiminden gelir.
+export interface FeistelTopic extends BaseTopic {
+  readonly kind: 'feistel';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -812,6 +820,7 @@ export type NetworkTopic =
   | GunlukTopic
   | KlasikTopic
   | XorTopic
-  | AkisSifreTopic;
+  | AkisSifreTopic
+  | FeistelTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

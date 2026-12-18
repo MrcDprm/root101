@@ -1,0 +1,81 @@
+---
+baslik: Blok şifreler ve DES
+terim: Block ciphers and DES
+karsilik: Blok şifreler ve DES
+tanim: Blok şifre sabit uzunlukta bir bloğu, örneğin 64 ya da 128 biti, anahtara göre aynı uzunlukta başka bir bloğa çevirir. Her anahtar, bloklar arasında bire bir eşleme kurar ve anahtarı bilen geri çevirebilir. İyi bir blok şifrede girdi ya da anahtardaki tek bitlik değişiklik çıktının yaklaşık yarısını değiştirir. Shannon bunun için iki şey ister; karıştırma, yani anahtarla çıktı arasındaki ilişkinin karmaşık olması, ve yayma, yani bir bitin etkisinin bütün bloğa dağılması. Feistel ağı bunu turlarla yapar. Blok iki yarıya bölünür; her turda sağ yarı tur anahtarıyla F fonksiyonundan geçer, sonuç sol yarıyla XOR'lanır ve yarılar yer değiştirir. F tersinir olmak zorunda değildir; çözme aynı devredir, tur anahtarları ters sırayla verilir. DES 1977'de standart oldu; 64 bitlik blok, 56 bitlik anahtar ve 16 Feistel turu kullanır, F içindeki S kutuları 6 biti 4 bite indirir. Yapısı sağlam kaldı ama anahtarı kısaydı; 1998'de EFF'in makinesi bir DES anahtarını 56 saatte buldu. Üç kez art arda uygulanan 3DES bir süre yerini tuttu, 2001'de AES standart oldu.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: Tek turluk Feistel ağında B4 bloğu 9 anahtarıyla şifreleniyor. F tablosu 13 için A verir. Çıktı nedir?
+  adimlar:
+    - B4 ikili 1011 0100 yazılır; sol yarı L = 1011, sağ yarı R = 0100.
+    - R ⊕ K = 0100 ⊕ 1001 = 1101, yani 13; F tablosundan A, yani 1010 çıkar.
+    - Son turda yarılar yer değiştirmez; sol yarı L ⊕ F = 1011 ⊕ 1010 = 0001 olur, sağ yarı 0100 kalır.
+  cevap: Çıktı 0001 0100, yani 14; sağ yarı olduğu gibi çıktıya geçti.
+sorular:
+  - soru: Feistel ağında çözme nasıl yapılır?
+    secenekler:
+      - Aynı devre, tur anahtarları ters sırayla
+      - F fonksiyonunun tersi hesaplanarak
+      - Bambaşka bir algoritma ve ayrı bir anahtarla yapılır
+      - Bloğun bitleri ters çevrilerek
+    dogru: 0
+    aciklama: Her tur bir yarıya yalnız bir XOR ekler; aynı F değeri ters sırayla yeniden XOR'lanınca turlar geri alınır.
+  - soru: DES neden bugün güvenli sayılmaz?
+    secenekler:
+      - Blokları 128 bit olduğu için çok yavaş
+      - Feistel ağı tersine çevrilebildiği için
+      - 56 bitlik anahtarı denenebilir
+      - Turları birbirinin aynısı
+    dogru: 2
+    aciklama: 2 üzeri 56 anahtar bugünkü donanımla kısa sürede denenir; 1998'de özel bir makine 56 saatte başardı.
+  - soru: Tek turluk Feistel ağında çıktıya ne olduğu gibi geçer?
+    secenekler:
+      - Tur anahtarının kendisi
+      - Sağ yarı, R
+      - F fonksiyonunun çıktısı
+      - Hiçbir bit
+    dogru: 1
+    aciklama: Bir turda yalnız sol yarı değişir; sağ yarı saldırganın gözü önünde kalır, bu yüzden çok tur gerekir.
+  - soru: Bu derste 4 turla şifrelenen B4 bloğu hangi bloğa dönüştü?
+    secenekler:
+      - '14'
+      - B4, değişmedi
+      - 61, iki turdaki gibi
+      - C1
+    dogru: 3
+    aciklama: Dört tur anahtarı 9, E, 3 ve 7 ile B4 bloğu C1 oldu; çözünce yine B4 geri geldi.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '3'
+    baslik: The Data Encryption Standard and Alternatives
+  - eser: Stallings, Cryptography and Network Security, 8. baskı
+    bolum: '4'
+    baslik: Block Ciphers and the Data Encryption Standard
+cihazlar:
+  adres:
+    ad: Tur
+    rol: Turun sırası ve anahtarı; sol yarı L, sağ yarı R ve F'nin çıktısı. Altında turun sonucu yazar.
+  mmu:
+    ad: Tur tablosu
+    rol: Her turun anahtarı ve turdan sonraki L ile R. Çözerken anahtarlar ters sıradadır.
+  bellek:
+    ad: Blok bitleri
+    rol: Turdan önceki 8 bit, sol yarı ve sağ yarı ayrı renkte; altında F'nin 4 biti ve turdan sonraki 8 bit. Değişen yarı yeşil.
+  kayit:
+    ad: Tur çıktıları
+    rol: Her turdan sonra bloğun onaltılık değeri.
+adimlar:
+  kurulum:
+    baslik: Blok ve tur anahtarları
+    metin: 8 bitlik B4 bloğu iki yarıya bölünüyor, L = 1011 ve R = 0100. Tur anahtarları 9, E, 3 ve 7. F, R ile anahtarın XOR'unu 4 bitlik bir tablodan geçirir.
+  bir:
+    baslik: Tek tur
+    metin: Tek turdan sonra B4, 14 oldu. Sağ yarı 0100 olduğu gibi çıktıya geçti; saldırgan bloğun yarısını okur.
+  dort:
+    baslik: Dört tur
+    metin: Her turda değişen yarı sırayla öbür yana geçti ve dört turdan sonra B4, C1 oldu. İki yarı da değişti.
+  coz:
+    baslik: Çözme
+    metin: C1 aynı devreden geçti, tur anahtarları ters sırayla verildi, 7, 3, E ve 9. Sonunda B4 geri geldi; F tablosu tersinir olmadığı halde.
+---
