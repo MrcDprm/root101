@@ -6038,3 +6038,30 @@ test.describe('Blok şifreler ve DES', () => {
     await expect(page.locator('.aciklama p')).toContainText('Şifreli 61 bloğu 2 turla çözülünce B4 geri geldi');
   });
 });
+
+test.describe('AES', () => {
+  test('beş adım: bir tur, iki tur, MixColumns ve ShiftRows olmadan; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'aes',
+      'aes',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: 1 turdan sonra 4/16 bayt farklı.',
+        'Bitti: 2 turdan sonra 16/16 bayt farklı.',
+        'Bitti: 2 turdan sonra 1/16 bayt farklı.',
+        'Bitti: 2 turdan sonra 4/16 bayt farklı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Farklı bayt', 3, 2, ['16/16', '4/16', '1/16']);
+    await checkPart(page, 'bellek', 'Durum');
+    await noViolations(page);
+  });
+
+  test('deney: 3 tur, ShiftRows yok', async ({ page }) => {
+    await tryLevers(page, 'aes', 'kayit', [['Tur', '3'], ['Katmanlar', 'ShiftRows yok']], 'Farklı bayt: 4/16.');
+    await expect(page.locator('.aciklama p')).toContainText('3 turdan sonra 4 bayt farklı');
+  });
+});

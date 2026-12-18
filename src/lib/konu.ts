@@ -733,6 +733,14 @@ export interface FeistelTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// AES'in katmanlarını ve farkın yayılmasını anlatan konu; adımlar ve deney src/lib/aes.ts
+// benzetiminden gelir; AES gerçek algoritmayla hesaplanır.
+export interface AesTopic extends BaseTopic {
+  readonly kind: 'aes';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -821,6 +829,7 @@ export type NetworkTopic =
   | KlasikTopic
   | XorTopic
   | AkisSifreTopic
-  | FeistelTopic;
+  | FeistelTopic
+  | AesTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
