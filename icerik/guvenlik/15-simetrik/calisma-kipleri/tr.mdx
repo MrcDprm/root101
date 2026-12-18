@@ -1,0 +1,85 @@
+---
+baslik: Çalışma kipleri, ECB, CBC, CTR ve GCM
+terim: Modes of operation
+karsilik: Çalışma kipleri
+tanim: Blok şifre tek bir bloğu şifreler; mesaj ise çok bloktur. Blokların nasıl bağlanacağını çalışma kipi belirler. ECB her bloğu ayrı şifreler; aynı düz blok her zaman aynı şifreli bloğu verir ve bir resmin ana hatları şifreli halinde de görünür, bu yüzden kullanılmaz. CBC her bloğu şifrelemeden önce bir önceki şifreli blokla XOR'lar, ilk blok için tahmin edilemez bir başlangıç vektörü, IV, kullanır. Aynı düz bloklar farklı şifreli bloklar verir; ama şifreleme sıralıdır ve son blok doldurma ister. Doldurmanın doğru olup olmadığını söyleyen bir sunucu, padding oracle saldırısına açıktır. CTR bir sayacı şifreler ve çıkan akışı mesajla XOR'lar; blok şifre akış şifresi gibi çalışır, bloklar paralel işlenir ve doldurma gerekmez. Aynı anahtarla aynı sayaç iki kez kullanılmamalıdır. Üç kip de yalnız gizlilik sağlar; şifreli metindeki bir değişikliği fark etmez. Saldırgan CTR'de bir biti çevirirse düz metnin aynı biti çevrilir. GCM, CTR'ye bir doğrulama etiketi ekler; etiket şifreli bloklardan Galois cisminde hesaplanır ve etiket tutmazsa alıcı mesajı hiç çözmeden reddeder. Bugün TLS 1.3'te kullanılan AES-GCM ve ChaCha20-Poly1305 bu tür doğrulamalı şifrelemedir.
+zorluk: orta
+sure: 15
+cozumluSoru:
+  soru: CBC kipinde saldırgan 2. şifreli bloğun bir bitini çeviriyor. Çözülen hangi bloklar etkilenir?
+  adimlar:
+    - CBC'de çözme P2 = D[C2] ⊕ C1'dir; değişmiş C2 blok şifreden geçtiği için P2'nin tamamı bozulur.
+    - P3 = D[C3] ⊕ C2'dir; C2'deki çevrilmiş bit XOR ile P3'ün aynı bitini çevirir.
+    - P4 = D[C4] ⊕ C3; C3 ve C4 değişmediği için P4 sağlamdır.
+  cevap: 2. blok tamamen bozulur, 3. blokta aynı bit çevrilir, 4. blok sağlam kalır.
+sorular:
+  - soru: ECB kipinin temel zayıflığı nedir?
+    secenekler:
+      - Şifreleme çok yavaştır ve paralel çalışmaz
+      - Aynı düz blok aynı şifreli bloğu verir
+      - Anahtarı her blokta değiştirmek gerekir
+      - IV gizli tutulmazsa çöker
+    dogru: 1
+    aciklama: Bloklar birbirinden bağımsız şifrelendiği için düz metindeki tekrar şifreli metinde olduğu gibi görünür.
+  - soru: CTR kipinde şifreli metnin bir biti çevrilince ne olur?
+    secenekler:
+      - Düz metnin yalnız aynı biti değişir
+      - Bütün mesaj çözülemez hale gelir
+      - O blok ve sonraki blok tamamen bozulur
+      - Hiçbir şey, CTR değişikliği fark eder
+    dogru: 0
+    aciklama: Şifreli bit akışla XOR'lanarak çözülür; çevrilen bit düz metinde aynı yerde çevrilmiş olarak çıkar.
+  - soru: GCM, CTR kipine ne ekler?
+    secenekler:
+      - Blokları birbirine zincirleyen bir IV
+      - Daha uzun ve rastgele bir anahtar
+      - Sıkıştırma adımı
+      - Değişikliği yakalayan bir etiket
+    dogru: 3
+    aciklama: Etiket şifreli bloklardan hesaplanır; tek bir bit değişse etiket tutmaz ve mesaj reddedilir.
+  - soru: Bu derste CBC'de 2. şifreli bloğun biti çevrilince alıcı ne çözdü?
+    secenekler:
+      - EVET, değişiklik fark edilmedi
+      - EWET
+      - E?DT
+      - Hiçbir şey, mesaj reddedildi
+    dogru: 2
+    aciklama: İkinci blok tamamen bozuldu; üçüncü bloğun son biti çevrildi ve E, D oldu.
+kaynaklar:
+  - eser: NIST SP 800-38A
+    baslik: Recommendation for Block Cipher Modes of Operation, Methods and Techniques
+  - eser: NIST SP 800-38D
+    baslik: 'Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode and GMAC'
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '5'
+    baslik: More About Block Ciphers
+cihazlar:
+  adres:
+    ad: Blok
+    rol: Kip, şifrelenen ya da çözülen bloğun sırası, blok şifreye giren değer ve çıkan bayt. GCM'de etiket denetimi de burada.
+  mmu:
+    ad: Blok tablosu
+    rol: Her blok için blok şifreye giren değer, gönderilen şifreli bayt ve yolda değişmişse alıcıya gelen bayt.
+  bellek:
+    ad: Mesaj
+    rol: EVET mesajının harfleri, şifreli bloklar ve çözülen harfler. Tekrar eden şifreli bloklar sarı çerçeveli, değişen ya da bozuk çözülenler kırmızı çerçeveli.
+  kayit:
+    ad: Gönderme kaydı
+    rol: Önce şifreli bloklar, sonra çözülen harfler sırayla; GCM'de arada etiket denetimi.
+adimlar:
+  kurulum:
+    baslik: Mesaj ve blok şifre
+    metin: EVET mesajının her harfi bir bloktur; blok şifre Feistel konusundaki 4 turluk şifredir. Mesaj şifrelenip gönderilecek ve alıcı tarafından çözülecek.
+  ecb:
+    baslik: ECB
+    metin: ECB bloklarını BD BF BD 09 olarak gönderdi. Birinci ve üçüncü blok aynı, çünkü ikisi de E; tekrar şifreli metinde görünüyor.
+  cbc:
+    baslik: CBC ve bit çevirme
+    metin: CBC bloklarını 33 44 60 C6 olarak zincirledi ve tekrar kayboldu. Saldırgan ikinci bloğun son bitini çevirince alıcı mesajı E?DT olarak çözdü; ikinci blok bozuldu, üçüncü bloğun bir biti çevrildi.
+  ctr:
+    baslik: CTR ve bit çevirme
+    metin: CTR'de aynı saldırı yalnız ikinci harfin son bitini çevirdi ve alıcı mesajı EWET olarak çözdü. Saldırgan düz metni bit bit, istediği yerde değiştirebilir.
+  gcm:
+    baslik: GCM ve etiket
+    metin: GCM aynı şifreli blokları ve bir etiket gönderdi. Bit çevrilince alıcının hesapladığı etiket gelenle tutmadı ve mesaj hiç çözülmeden reddedildi.
+---

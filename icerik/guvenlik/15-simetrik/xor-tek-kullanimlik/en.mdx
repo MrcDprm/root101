@@ -1,0 +1,80 @@
+---
+baslik: XOR and one-time pad
+terim: XOR and one-time pad
+karsilik: XOR ve tek kullanımlık şerit
+tanim: XOR compares two bits; it gives 1 if they differ and 0 if they are equal. When a byte is XORed with a key byte, the plain bit flips wherever the key bit is 1. XORing once more with the same key flips those bits back, because K ⊕ K = 0; encryption and decryption are the same operation. In a one-time pad the key is random, as long as the message and used only once. When all three hold, the ciphertext fits every plaintext of the same length with equal probability and an attacker learns nothing, even with unlimited computing power; Shannon proved this in 1949. The price is the key; each message needs as much fresh random key, delivered safely to both sides. If the key is short and repeats, the attacker tries every key. If the same key is used for two messages, the XOR of the two ciphertexts equals the XOR of the two plaintexts and the key cancels out; if one message is guessed, the other can be read. Stream ciphers and CTR mode use the same XOR, so never reusing a keystream is a rule for them too.
+zorluk: kolay
+sure: 12
+cozumluSoru:
+  soru: The plain byte is 41 and the key byte is 2A. What is the cipher byte, and what comes out when the cipher byte is XORed with the same key again?
+  adimlar:
+    - 41 is 0100 0001 in binary and 2A is 0010 1010.
+    - XOR bit by bit; differing bits give 1, equal bits 0, which gives 0110 1011, that is 6B.
+    - XORing 6B with 2A again flips back the bits the key flipped, and 41 comes back.
+  cevap: The cipher byte is 6B; 6B ⊕ 2A = 41, so the letter A comes back.
+sorular:
+  - soru: For a one-time pad to be unbreakable, what must the key be like?
+    secenekler:
+      - Shorter than the message and easy to remember
+      - Random, message long and used once
+      - A fixed byte sequence that everyone knows
+      - Short, but changed very often
+    dogru: 1
+    aciklama: All three conditions are needed together; if one is missing, either every key can be tried or the XOR of two messages leaks.
+  - soru: If two messages are encrypted with the same key, what does the attacker get from C1 ⊕ C2?
+    secenekler:
+      - The key itself, directly
+      - The difference in message length
+      - Random bytes that are of no use at all
+      - P1 ⊕ P2, the XOR of the plaintexts
+    dogru: 3
+    aciklama: C1 ⊕ C2 = P1 ⊕ K ⊕ P2 ⊕ K, and since K ⊕ K is zero, P1 ⊕ P2 remains.
+  - soru: If the cipher byte is 6B and the key byte is 2A, what is the plain byte?
+    secenekler:
+      - 41, the letter A
+      - 95, their sum
+      - 2A, the key itself
+      - 6B, it stays
+    dogru: 0
+    aciklama: Decryption is also an XOR; 6B ⊕ 2A = 41.
+  - soru: In this lesson, why was the attacker's job easy with the one-byte key 2A?
+    secenekler:
+      - The ciphertext equals the plaintext
+      - XOR cannot be undone
+      - The key has only 256 values
+      - The message is only four bytes long
+    dogru: 2
+    aciklama: The attacker tries all 256 keys and picks the one that gives readable text.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '2'
+    baslik: Stream Ciphers
+  - eser: Shannon, Bell System Technical Journal, 1949
+    baslik: Communication Theory of Secrecy Systems
+cihazlar:
+  adres:
+    ad: Byte
+    rol: The message being encrypted, the position and letter of the byte; the plain byte P, the key byte K and the cipher byte C.
+  mmu:
+    ad: Byte table
+    rol: Key bytes and cipher bytes, one row per message. The row being computed is highlighted.
+  bellek:
+    ad: Bits
+    rol: The P, K and C bits of the current byte. Places where the key bit is 1, that is where the plain bit flips, are blue. If the key is used twice, C1 ⊕ C2 is below.
+  kayit:
+    ad: Cipher bytes
+    rol: The cipher bytes sent, in order; bytes of the second message are amber.
+adimlar:
+  kurulum:
+    baslik: Message and key
+    metin: The four bytes of the message SALI, Turkish for Tuesday, will be XORed with the random key 3C A1 5F 92, as long as the message.
+  tek:
+    baslik: Used once
+    metin: SALI became 6F E0 13 DB. Because the key is random and used once, these bytes fit every four-letter text with equal probability.
+  iki:
+    baslik: Key used twice
+    metin: CUMA, Turkish for Friday, was also sent with the same key and became 7F F4 12 D3. XORing the two ciphertexts, the attacker found 10 14 01 08; this is SALI ⊕ CUMA, the key cancelled out.
+  kisa:
+    baslik: Short key
+    metin: With the one-byte key 2A, SALI became 79 6B 66 63. The key has only 256 values; the attacker tries them all.
+---

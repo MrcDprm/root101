@@ -1,0 +1,84 @@
+---
+baslik: Classical ciphers
+terim: Classical ciphers
+karsilik: Klasik şifreler
+tanim: Classical ciphers work on letters and were used by hand long before computers. The Caesar cipher shifts every letter by the same amount; with the key D, A becomes D. A 26-letter alphabet has only 25 useful shifts, and an attacker tries them all in minutes. The bigger problem is frequency; the same plain letter always goes to the same cipher letter, so the most common letter of the language is also the most common letter of the ciphertext. The Vigenère cipher writes a key word under the text again and again and shifts each letter by the key letter under it. The same letter goes to different letters in different places and the frequencies flatten. But if the gap between two repeats is a multiple of the key length, they meet the same key letter and give the same cipher letter again. The Kasiski method looks at letter groups that repeat in the ciphertext; the common divisor of their gaps gives away the key length. The text is then split into as many Caesar ciphers as the key length and each one falls to frequency analysis. These ciphers protect nothing today; they show why modern ciphers need confusion and diffusion.
+zorluk: kolay
+sure: 12
+cozumluSoru:
+  soru: The text EVET, Turkish for yes, goes through the Vigenère cipher with the key AB. What is the ciphertext, and why do both E letters map to the same letter?
+  adimlar:
+    - The key is written under the text again and again; A B A B sits under E V E T.
+    - A is a shift of zero and B of one; E stays E, V becomes W, E stays E and T becomes U.
+    - The two E letters are two places apart; the key has two letters, so both fall under A.
+  cevap: EWEU; the gap between the two E letters is a multiple of the key length, so both stay E.
+sorular:
+  - soru: How many useful keys does the Caesar cipher have with a 26-letter alphabet?
+    secenekler:
+      - 26 times 26 different keys
+      - Two to the power 56
+      - Only 25 useful keys
+      - As many as you like
+    dogru: 2
+    aciklama: A shift of zero leaves the text unchanged; shifts from 1 to 25 remain and all of them can be tried.
+  - soru: Why does ANANAS become DQDQDV under the Caesar cipher, and what does this give away?
+    secenekler:
+      - Equal letters map alike, so frequency stays
+      - The key is longer than the text, so letters moved
+      - The cipher compressed the text and exposed repeats
+      - Each letter got its own key
+    dogru: 0
+    aciklama: Every A becomes D and every N becomes Q; the repeat pattern of the plaintext shows in the ciphertext as it is.
+  - soru: In the Vigenère cipher, when do two equal letters still map to the same cipher letter?
+    secenekler:
+      - When the key starts with a vowel
+      - When the letters sit side by side at the start
+      - Always, when the text is shorter than the key
+      - If the gap is a multiple of the key length
+    dogru: 3
+    aciklama: After as many letters as the key length the same key letter comes back; if the gap is a multiple, both letters get the same shift.
+  - soru: In this lesson, encrypting SALDIRIONDA with the key KOD, how many repeats still went to the same letter?
+    secenekler:
+      - None
+      - Two repeats, A and D
+      - Three repeats, A, D and I
+      - One repeat, only I
+    dogru: 1
+    aciklama: The two A letters are 9 apart and the two D letters 6 apart; both are multiples of 3. The two I letters are 2 apart and went to different letters.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '1'
+    baslik: Introduction to Cryptography and Data Security
+  - eser: Stallings, Cryptography and Network Security, 8th edition
+    bolum: '3'
+    baslik: Classical Encryption Techniques
+cihazlar:
+  adres:
+    ad: Operation
+    rol: The letter being encrypted, the key letter under it and the shift. Below it, the calculation of the result.
+  mmu:
+    ad: Key table
+    rol: Each letter of the key and its shift. The letter in use is highlighted.
+  bellek:
+    ad: Text
+    rol: The plaintext, the key written again under it and the ciphertext. Repeats that went to the same letter are amber.
+  kayit:
+    ad: Cipher letters
+    rol: The cipher letters in order; places where a repeated plain letter went to the same letter again are amber.
+adimlar:
+  kurulum:
+    baslik: Text and key
+    metin: The text SALDIRIONDA, Turkish for attack at ten, will be encrypted letter by letter. The key is D; A is a shift of zero, D of three.
+  sezar:
+    baslik: Caesar cipher
+    metin: Every letter shifted by three and the text became VDOGLULRQGD. The two A, two D and two I letters went to the same letters again; the repeat pattern is still in the ciphertext.
+  tekrar:
+    baslik: Frequency leaks
+    metin: ANANAS became DQDQDV. Every A is D and every N is Q; an attacker can guess the text from the most common letter.
+  vigenere:
+    baslik: Vigenère cipher
+    metin: With the key KOD, ANANAS became KBDXOV. The three A letters went to three different letters; the frequency pattern is gone.
+  aralik:
+    baslik: Gap between repeats
+    metin: With KOD, SALDIRIONDA became COONWUSCQNO. The two A letters are 9 apart and the two D letters 6 apart; both are multiples of 3, so they went to the same letters. In a long text the gaps between repeated letter groups also come out as multiples of 3, and the attacker guesses the key length from them.
+---

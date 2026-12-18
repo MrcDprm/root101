@@ -1,0 +1,81 @@
+---
+baslik: Stream ciphers
+terim: Stream ciphers
+karsilik: Akış şifreleri
+tanim: A stream cipher is the practical form of the one-time pad. Instead of carrying a random key as long as the message, the two sides share a short key; a generator turns it into a long keystream and the message is XORed with the stream bit by bit. The receiver produces the same stream from the same key and decrypts with the same XOR. Security rests entirely on the stream being unpredictable. The simplest generator is the linear feedback shift register, LFSR. At each step the rightmost bit goes out to the stream and the XOR of chosen bits comes in on the left. An n-bit register goes through at most 2 to the n minus 1 different states; when a state repeats, the stream repeats from the start. A well chosen feedback gives the longest period, a poor one gives short cycles. An LFSR alone is insecure; because it is linear, knowing 2n bits of the stream reveals the feedback and the start value. Today's stream ciphers, ChaCha20 for example, use nonlinear operations and take a number used once, a nonce, next to the key for each message. If the same key and nonce are used for two messages, the same stream comes out and C1 ⊕ C2 leaks, just like a one-time pad used twice. Older stream ciphers such as RC4 are no longer used because of biases in their stream.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: What are the first four output bits of a 4-bit LFSR that starts at 1000 with feedback b3 ⊕ b4?
+  adimlar:
+    - In state 1000, b4 is 0 and goes out to the stream; b3 ⊕ b4 = 0 comes in on the left and the state becomes 0100.
+    - In 0100, 0 goes out and 0 comes in; the state becomes 0010.
+    - In 0010, 0 goes out and b3 ⊕ b4 = 1 ⊕ 0 = 1 comes in; the state becomes 1001.
+    - In 1001, 1 goes out and 0 ⊕ 1 = 1 comes in; the state becomes 1100.
+  cevap: The first four bits are 0001; the register reaches 1100.
+sorular:
+  - soru: How does a stream cipher encrypt a message?
+    secenekler:
+      - It splits the message into blocks and mixes each one
+      - It shifts the letters by a fixed amount
+      - It compresses the message along with the key
+      - It turns a short key into a stream and XORs it in
+    dogru: 3
+    aciklama: The keystream is XORed with the message bit by bit; the receiver produces the same stream and applies the same XOR.
+  - soru: At most how many steps does a 4-bit LFSR take to return to its start?
+    secenekler:
+      - 16 steps, every state
+      - 15 steps, all but zero
+      - 4 steps, one per bit of the register
+      - 8 steps
+    dogru: 1
+    aciklama: In state 0000 the feedback always gives 0 and the register stays there; 15 states remain.
+  - soru: In this lesson, what did the period depend on with feedback b2 ⊕ b4?
+    secenekler:
+      - The length of the message
+      - The value of the first bit out
+      - Its start value, the seed
+      - The shift speed and the clock
+    dogru: 2
+    aciklama: This feedback splits the states into separate cycles; 1000 stayed in a 6-step cycle and 0110 in a 3-step cycle.
+  - soru: What happens if two messages are encrypted with the same key and the same nonce?
+    secenekler:
+      - The same stream comes out; C1 ⊕ C2 leaks
+      - The stream changes at random every time
+      - The second message is not encrypted at all
+      - The register locks up and stops
+    dogru: 0
+    aciklama: The generator gives the same stream for the same input; in the XOR of the two ciphertexts the stream cancels out.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '2'
+    baslik: Stream Ciphers
+  - eser: RFC 8439
+    baslik: ChaCha20 and Poly1305 for IETF Protocols
+cihazlar:
+  adres:
+    ad: Generator
+    rol: The shift number, the previous state of the register, the bit coming in and the bit going out. Below it, the new state.
+  mmu:
+    ad: Shift table
+    rol: The state before and after and the bit out for the last four shifts. The note shows the start value.
+  bellek:
+    ad: Register and stream
+    rol: The four bits of the register, with the feedback bits in blue; below them the stream produced, the 16 bits of the message OK and the cipher bits.
+  kayit:
+    ad: States
+    rol: The state after each shift as one hex digit. The step that returns to the start value is amber.
+adimlar:
+  kurulum:
+    baslik: Register and feedback
+    metin: The 4-bit register starts at 1000 and the feedback is b3 ⊕ b4. The register will shift 16 times and the stream will be XORed with the 16 bits of the message OK.
+  tam:
+    baslik: Longest period
+    metin: The stream is 0001001101011110 and the register returned to its start after 15 steps. All 15 nonzero states were visited; 4 bits cannot give a longer period.
+  kisa:
+    baslik: Short cycle
+    metin: With feedback b2 ⊕ b4 the register returned to its start after 6 steps. The stream is 0001010001010001; because the same piece repeats, two parts of the message were encrypted with the same keystream.
+  tohum:
+    baslik: Start value
+    metin: With the same feedback, the start 0110 returned after 3 steps and the stream repeated the piece 011. With this feedback the period depends on the start value.
+---

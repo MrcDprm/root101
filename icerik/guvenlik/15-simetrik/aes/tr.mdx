@@ -1,0 +1,83 @@
+---
+baslik: AES
+terim: AES, Advanced Encryption Standard
+karsilik: Gelişmiş şifreleme standardı
+tanim: AES, NIST'in açık bir yarışmayla seçtiği ve 2001'de standart yaptığı blok şifredir; asıl adı Rijndael'dir. Blok 128 bittir, anahtar 128, 192 ya da 256 bit olabilir ve buna göre 10, 12 ya da 14 tur yapılır. DES gibi Feistel ağı değildir; her turda bloğun tamamı değişir. 16 bayt 4 x 4 bir durum tablosu olarak tutulur. Önce ilk tur anahtarı XOR'lanır, sonra her tur dört katmandan geçer. SubBytes her baytı S kutusundan geçirir; S kutusu baytın GF 2 üzeri 8 cisminde çarpmaya göre tersini alıp sabit bir afin dönüşüm uygular ve şifrenin doğrusal olmayan tek parçasıdır. ShiftRows satır r'yi r bayt sola kaydırır; bir sütunun baytları dört ayrı sütuna dağılır. MixColumns her sütunun dört baytını birbirine katar; bir bayttaki değişiklik sütunun dört baytına yayılır. AddRoundKey o turun anahtarını XOR'lar; tur anahtarları asıl anahtardan anahtar genişletmeyle üretilir. Son turda MixColumns yoktur. ShiftRows ile MixColumns birlikte iki turda tek bir bitlik farkı 16 baytın hepsine yayar. AES'e karşı pratik bir saldırı bilinmez; gerçek saldırılar uygulamadaki zamanlama gibi yan kanalları hedefler. Bugünkü işlemcilerde AES için ayrı komutlar vardır.
+zorluk: orta
+sure: 15
+cozumluSoru:
+  soru: Birinci turdan sonra iki durum tek bir sütunun 4 baytında farklı. İkinci turda ShiftRows ve MixColumns sonrası kaç bayt farklı olur?
+  adimlar:
+    - SubBytes baytları tek tek değiştirir; farklı baytlar yine aynı 4 yerdedir.
+    - ShiftRows satır r'yi r bayt kaydırır; aynı sütundaki 4 bayt 4 ayrı sütuna gider.
+    - MixColumns her sütunda bir farklı baytı o sütunun 4 baytına yayar; 4 sütun çarpı 4 bayt.
+  cevap: 16 baytın hepsi farklı olur.
+sorular:
+  - soru: AES-128 kaç tur yapar?
+    secenekler:
+      - 16 tur, DES gibi
+      - 12 tur
+      - 10 tur
+      - 14 tur, anahtarın uzunluğu kadar
+    dogru: 2
+    aciklama: 128 bitlik anahtarla 10, 192 bitle 12, 256 bitle 14 tur yapılır.
+  - soru: MixColumns olmasa ne olurdu?
+    secenekler:
+      - Şifreleme daha güvenli ve hızlı olurdu
+      - Anahtar genişletme çalışmaz, şifre durur
+      - Durum tablosu 4 x 4 olmaktan çıkardı
+      - Bir bayttaki fark tek baytta kalırdı
+    dogru: 3
+    aciklama: Öbür üç katman baytları tek tek işler ya da taşır; baytları birbirine katan tek katman MixColumns'tur.
+  - soru: ShiftRows ne işe yarar?
+    secenekler:
+      - Her baytı S kutusundan geçirir
+      - Baytları başka sütunlara taşır
+      - Tur anahtarını duruma ekler
+      - Sütun içindeki baytları birbirine katar
+    dogru: 1
+    aciklama: Satırlar farklı miktarda kaydığı için bir sütunun baytları dört sütuna dağılır; MixColumns de farkı oradan yayar.
+  - soru: Bu derste iki tam turdan sonra kaç bayt farklıydı?
+    secenekler:
+      - 16 baytın hepsi
+      - Yalnız 1 bayt
+      - 4 bayt, bir sütun
+      - 8 bayt, yarısı
+    dogru: 0
+    aciklama: Bir tur farkı bir sütuna, ikinci tur bütün duruma yaydı.
+kaynaklar:
+  - eser: NIST FIPS 197
+    baslik: Advanced Encryption Standard
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '4'
+    baslik: The Advanced Encryption Standard
+cihazlar:
+  adres:
+    ad: Katman
+    rol: Turun sırası, şu an çalışan katman ve iki durum arasındaki farklı bayt sayısı. Altında katmanın yaptığı iş yazar.
+  mmu:
+    ad: Tur tablosu
+    rol: Girişte ve her turun sonunda farklı bayt sayısı. Notta hangi katmanların çalıştığı yazar.
+  bellek:
+    ad: Durum
+    rol: Birinci düz metnin 4 x 4 durumu, sütun sütun. İkinci metinden farklı baytlar kırmızı çerçeveli, bu adımda yeni farklılaşanlar mavi çerçeveli.
+  kayit:
+    ad: Katman kaydı
+    rol: Sırayla çalışan katmanlar; farkı büyütenler mavi, atlananlar gri.
+adimlar:
+  kurulum:
+    baslik: İki düz metin
+    metin: FIPS-197 örneğinin düz metni ve ilk baytının son biti çevrilmiş kopyası aynı anahtarla şifrelenecek. Her katmandan sonra iki durumda kaç baytın farklı olduğuna bakılacak.
+  bir:
+    baslik: Bir tur
+    metin: Fark SubBytes ve ShiftRows sonrası tek baytta kaldı, MixColumns onu sütunun dört baytına yaydı. Bir turdan sonra 4/16 bayt farklı.
+  iki:
+    baslik: İki tur
+    metin: İkinci turda ShiftRows bu dört baytı dört ayrı sütuna taşıdı, MixColumns her sütunda yaydı. İki turdan sonra 16/16 bayt farklı.
+  karistirmasiz:
+    baslik: MixColumns olmadan
+    metin: MixColumns atlanınca iki turdan sonra yalnız 1/16 bayt farklı. Fark tek baytta kaldı; saldırgan her baytı ayrı çözebilirdi.
+  kaydirmasiz:
+    baslik: ShiftRows olmadan
+    metin: ShiftRows atlanınca fark sütunun içinde yayıldı ama sütundan çıkamadı. İki turdan sonra 4/16 bayt farklı.
+---

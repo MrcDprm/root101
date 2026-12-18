@@ -5966,3 +5966,123 @@ test.describe('Günlüklü dosya sistemi', () => {
     await expect(page.locator('.aciklama p')).toContainText('fsck onu ancak bütün diski tarayarak bulur');
   });
 });
+
+test.describe('Klasik şifreler', () => {
+  test('beş adım: Sezar, tekrar, Vigenère, aralık; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'klasik-sifreler',
+      'klasik',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: şifreli metin VDOGLULRQGD.', 'Bitti: şifreli metin DQDQDV.', 'Bitti: şifreli metin KBDXOV.', 'Bitti: şifreli metin COONWUSCQNO.'],
+      info,
+    );
+    await checkTable(page, 'Şifreli metin', 3, 1, ['COONWUSCQNO', 'KBDXOV']);
+    await checkPart(page, 'mmu', 'Anahtar tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: LIMON ve ANANAS', async ({ page }) => {
+    await tryLevers(page, 'klasik-sifreler', 'kayit', [['Anahtar', 'LIMON'], ['Metin', 'ANANAS']], 'Şifreli metin: LVMBND.');
+    await expect(page.locator('.aciklama p')).toContainText('ANANAS şifrelenince LVMBND oldu');
+  });
+});
+
+test.describe('XOR ve tek kullanımlık şerit', () => {
+  test('dört adım: tek kullanım, iki kez, kısa anahtar; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'xor-tek-kullanimlik',
+      'xor',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: her anahtar eşit olasılıklı; mesaj gizli.', 'Bitti: C1 ⊕ C2 = 10 14 01 08, anahtar aradan çıktı.', 'Bitti: anahtar tek bayt; 256 deneme yeter.'],
+      info,
+    );
+    await checkTable(page, 'Saldırganın elde ettiği', 2, 0, ['hiçbir şey', 'P1 ⊕ P2']);
+    await checkPart(page, 'bellek', 'Bitler');
+    await noViolations(page);
+  });
+
+  test('deney: tek bayt, iki kez', async ({ page }) => {
+    await tryLevers(page, 'xor-tek-kullanimlik', 'kayit', [['Anahtar', 'tek bayt'], ['Kullanım', 'iki kez']], 'Saldırganın elde ettiği: deneyerek düz metin.');
+    await expect(page.locator('.aciklama p')).toContainText('CUMA 69 7F 67 6B oldu');
+  });
+});
+
+test.describe('Akış şifreleri', () => {
+  test('dört adım: en uzun periyot, kısa döngü, başlangıç değeri; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'akis-sifreleri', 'akissifre', ['Başlangıç: henüz işlem yok.', 'Bitti: periyot 15.', 'Bitti: periyot 6.', 'Bitti: periyot 3.'], info);
+    await checkTable(page, 'Akışın periyodu', 2, 1, ['6', '3']);
+    await checkPart(page, 'adres', 'Üreteç');
+    await noViolations(page);
+  });
+
+  test('deney: b3 ⊕ b4 ve 0110', async ({ page }) => {
+    await tryLevers(page, 'akis-sifreleri', 'kayit', [['Geri besleme', 'b3 ⊕ b4'], ['Başlangıç', '0110']], 'Periyot: 15.');
+    await expect(page.locator('.aciklama p')).toContainText('Anahtar akışı 0110101111000100');
+  });
+});
+
+test.describe('Blok şifreler ve DES', () => {
+  test('dört adım: tek tur, dört tur, çözme; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'blok-sifreler', 'feistel', ['Başlangıç: henüz işlem yok.', 'Bitti: şifreli blok 14.', 'Bitti: şifreli blok C1.', 'Bitti: çözülen blok B4.'], info);
+    await checkTable(page, 'Çıkan blok', 2, 0, ['14', '61', 'C1']);
+    await checkPart(page, 'mmu', 'Tur tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: çöz, 2 tur', async ({ page }) => {
+    await tryLevers(page, 'blok-sifreler', 'kayit', [['Yön', 'çöz'], ['Tur', '2']], 'Çıktı: B4.');
+    await expect(page.locator('.aciklama p')).toContainText('Şifreli 61 bloğu 2 turla çözülünce B4 geri geldi');
+  });
+});
+
+test.describe('AES', () => {
+  test('beş adım: bir tur, iki tur, MixColumns ve ShiftRows olmadan; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'aes',
+      'aes',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: 1 turdan sonra 4/16 bayt farklı.',
+        'Bitti: 2 turdan sonra 16/16 bayt farklı.',
+        'Bitti: 2 turdan sonra 1/16 bayt farklı.',
+        'Bitti: 2 turdan sonra 4/16 bayt farklı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Farklı bayt', 3, 2, ['16/16', '4/16', '1/16']);
+    await checkPart(page, 'bellek', 'Durum');
+    await noViolations(page);
+  });
+
+  test('deney: 3 tur, ShiftRows yok', async ({ page }) => {
+    await tryLevers(page, 'aes', 'kayit', [['Tur', '3'], ['Katmanlar', 'ShiftRows yok']], 'Farklı bayt: 4/16.');
+    await expect(page.locator('.aciklama p')).toContainText('3 turdan sonra 4 bayt farklı');
+  });
+});
+
+test.describe('Çalışma kipleri', () => {
+  test('beş adım: ECB, CBC, CTR, GCM; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'calisma-kipleri',
+      'kipler',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: çözülen metin EVET.', 'Bitti: çözülen metin E?DT.', 'Bitti: çözülen metin EWET.', 'Bitti: mesaj reddedildi, hiçbir blok çözülmedi.'],
+      info,
+    );
+    await checkTable(page, 'Alıcının elde ettiği', 4, 3, ['EVET', 'red']);
+    await checkPart(page, 'kayit', 'Gönderme kaydı');
+    await noViolations(page);
+  });
+
+  test('deney: ECB ve bit çevirme', async ({ page }) => {
+    await tryLevers(page, 'calisma-kipleri', 'adres', [['Kip', 'ECB'], ['Saldırı', 'bit çevirme']], 'Alıcı: E?ET.');
+    await expect(page.locator('.aciklama p')).toContainText('yalnız ikinci blok bozuldu');
+  });
+});

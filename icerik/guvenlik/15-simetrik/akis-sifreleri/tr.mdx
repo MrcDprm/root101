@@ -1,0 +1,81 @@
+---
+baslik: Akış şifreleri
+terim: Stream ciphers
+karsilik: Akış şifreleri
+tanim: Akış şifresi tek kullanımlık şeridin pratik halidir. Mesaj kadar rastgele anahtar taşımak yerine iki taraf kısa bir anahtarı paylaşır; bir üreteç bu anahtardan uzun bir anahtar akışı üretir ve mesaj bit bit bu akışla XOR'lanır. Alıcı aynı anahtarla aynı akışı üretir ve aynı XOR ile çözer. Güvenlik tamamen akışın tahmin edilemez olmasına bağlıdır. En basit üreteç doğrusal geri beslemeli kaydırma yazmacıdır, LFSR. Her adımda en sağdaki bit akışa çıkar, seçilen bitlerin XOR'u sola girer. n bitlik bir yazmaç en fazla 2 üzeri n eksi 1 farklı durumdan geçer; durum tekrar edince akış da baştan tekrar eder. Geri besleme iyi seçilirse periyot en uzun olur, kötü seçilirse kısa döngüler çıkar. Tek başına LFSR güvensizdir; doğrusal olduğu için akışın 2n biti bilinirse geri besleme ve başlangıç değeri hesaplanır. Bugünkü akış şifreleri, örneğin ChaCha20, doğrusal olmayan işlemler kullanır ve her mesaj için anahtarın yanına tek kullanımlık bir sayı, nonce, alır. Aynı anahtar ve aynı nonce iki mesajda kullanılırsa aynı akış çıkar ve tek kullanımlık şeridin iki kez kullanılması gibi C1 ⊕ C2 sızar. RC4 gibi eski akış şifreleri akıştaki sapmalar yüzünden artık kullanılmaz.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: 1000 ile başlayan, geri beslemesi b3 ⊕ b4 olan 4 bitlik LFSR'nin ilk dört çıkış biti nedir?
+  adimlar:
+    - 1000 durumunda b4 0'dır ve akışa çıkar; b3 ⊕ b4 = 0 sola girer, durum 0100 olur.
+    - 0100'de çıkan 0, giren 0; durum 0010 olur.
+    - 0010'da çıkan 0, b3 ⊕ b4 = 1 ⊕ 0 = 1 sola girer; durum 1001 olur.
+    - 1001'de çıkan 1, giren 0 ⊕ 1 = 1; durum 1100 olur.
+  cevap: İlk dört bit 0001; yazmaç 1100 durumuna gelir.
+sorular:
+  - soru: Akış şifresi mesajı nasıl şifreler?
+    secenekler:
+      - Mesajı bloklara bölüp her bloğu ayrı karıştırır
+      - Harfleri sabit bir sayı kadar kaydırır
+      - Mesajı anahtarla birlikte sıkıştırır
+      - Kısa anahtardan akış üretip mesajla XOR'lar
+    dogru: 3
+    aciklama: Üretilen anahtar akışı mesajla bit bit XOR'lanır; alıcı aynı akışı üretip aynı XOR'u alır.
+  - soru: 4 bitlik bir LFSR en fazla kaç adımda başa döner?
+    secenekler:
+      - 16 adımda, bütün durumlar
+      - 15 adımda, sıfır hariç
+      - 4 adımda, bit sayısı kadar
+      - 8 adımda
+    dogru: 1
+    aciklama: 0000 durumunda geri besleme hep 0 verir ve yazmaç orada kalır; geriye 15 durum kalır.
+  - soru: Bu derste b2 ⊕ b4 geri beslemesinde periyot neye bağlıydı?
+    secenekler:
+      - Mesajın uzunluğuna
+      - Çıkan ilk bitin değerine
+      - Başlangıç değerine
+      - Kaydırma hızına ve saate
+    dogru: 2
+    aciklama: Bu geri besleme durumları ayrı döngülere böler; 1000 6 adımlık döngüde, 0110 3 adımlık döngüde kaldı.
+  - soru: Aynı anahtar ve aynı nonce ile iki mesaj şifrelenirse ne olur?
+    secenekler:
+      - Aynı akış çıkar, C1 ⊕ C2 sızar
+      - Akış her seferinde rastgele değişir
+      - İkinci mesaj hiç şifrelenmez
+      - Yazmaç kilitlenir ve durur
+    dogru: 0
+    aciklama: Üreteç aynı girdiyle aynı akışı verir; iki şifreli metnin XOR'unda akış aradan çıkar.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '2'
+    baslik: Stream Ciphers
+  - eser: RFC 8439
+    baslik: ChaCha20 and Poly1305 for IETF Protocols
+cihazlar:
+  adres:
+    ad: Üreteç
+    rol: Kaydırmanın sırası, yazmacın önceki durumu, sola giren ve akışa çıkan bit. Altında yeni durum yazar.
+  mmu:
+    ad: Kaydırma tablosu
+    rol: Son dört kaydırmada yazmacın önceki ve sonraki durumu ile çıkan bit. Notta başlangıç değeri yazar.
+  bellek:
+    ad: Yazmaç ve akış
+    rol: Yazmacın dört biti, geri beslemeye giren bitler mavi; altında üretilen akış, OK mesajının 16 biti ve şifreli bitler.
+  kayit:
+    ad: Durumlar
+    rol: Her kaydırmadan sonraki durum, onaltılık tek basamakla. Başlangıç değerine dönülen adım sarı.
+adimlar:
+  kurulum:
+    baslik: Yazmaç ve geri besleme
+    metin: 4 bitlik yazmaç 1000 ile başlıyor, geri besleme b3 ⊕ b4. Yazmaç 16 kez kaydırılacak ve çıkan akış OK mesajının 16 bitiyle XOR'lanacak.
+  tam:
+    baslik: En uzun periyot
+    metin: Akış 0001001101011110 oldu ve yazmaç 15 adımda başa döndü. Sıfırdan farklı 15 durumun hepsi dolaşıldı; 4 bitle bundan uzun periyot olmaz.
+  kisa:
+    baslik: Kısa döngü
+    metin: Geri besleme b2 ⊕ b4 olunca yazmaç 6 adımda başa döndü. Akış 0001010001010001; aynı parça tekrar ettiği için mesajın iki parçası aynı anahtar akışıyla şifrelendi.
+  tohum:
+    baslik: Başlangıç değeri
+    metin: Aynı geri beslemeyle 0110 başlangıcı 3 adımda başa döndü ve akış 011 parçasını tekrar etti. Bu geri beslemede periyot başlangıç değerine göre değişiyor.
+---

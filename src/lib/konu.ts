@@ -701,6 +701,54 @@ export interface GunlukTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sezar ve Vigenère şifreleriyle harf harf şifrelemeyi anlatan konu; adımlar ve deney
+// src/lib/klasik.ts benzetiminden gelir.
+export interface KlasikTopic extends BaseTopic {
+  readonly kind: 'klasik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// XOR ve tek kullanımlık şeridi anlatan konu; adımlar ve deney src/lib/xor.ts
+// benzetiminden gelir.
+export interface XorTopic extends BaseTopic {
+  readonly kind: 'xor';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// LFSR ile akış şifrelerini anlatan konu; adımlar ve deney src/lib/akissifre.ts
+// benzetiminden gelir.
+export interface AkisSifreTopic extends BaseTopic {
+  readonly kind: 'akissifre';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Feistel ağı ve DES'i anlatan konu; adımlar ve deney src/lib/feistel.ts
+// benzetiminden gelir.
+export interface FeistelTopic extends BaseTopic {
+  readonly kind: 'feistel';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// AES'in katmanlarını ve farkın yayılmasını anlatan konu; adımlar ve deney src/lib/aes.ts
+// benzetiminden gelir; AES gerçek algoritmayla hesaplanır.
+export interface AesTopic extends BaseTopic {
+  readonly kind: 'aes';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// ECB, CBC, CTR ve GCM kiplerini anlatan konu; adımlar ve deney src/lib/kipler.ts
+// benzetiminden gelir.
+export interface KiplerTopic extends BaseTopic {
+  readonly kind: 'kipler';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -785,6 +833,12 @@ export type NetworkTopic =
   | IzinTopic
   | AyricalikTopic
   | DiskTopic
-  | GunlukTopic;
+  | GunlukTopic
+  | KlasikTopic
+  | XorTopic
+  | AkisSifreTopic
+  | FeistelTopic
+  | AesTopic
+  | KiplerTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -1,0 +1,83 @@
+---
+baslik: AES
+terim: AES, Advanced Encryption Standard
+karsilik: Gelişmiş şifreleme standardı
+tanim: AES is the block cipher NIST chose in an open competition and made a standard in 2001; its original name is Rijndael. The block is 128 bits, the key can be 128, 192 or 256 bits, and 10, 12 or 14 rounds are run accordingly. Unlike DES it is not a Feistel network; the whole block changes in every round. The 16 bytes are kept as a 4 x 4 state table. First the initial round key is XORed in, then every round goes through four layers. SubBytes passes each byte through the S-box; the S-box takes the multiplicative inverse of the byte in the field GF 2 to the 8 and applies a fixed affine map, and it is the only nonlinear part of the cipher. ShiftRows shifts row r left by r bytes; the bytes of one column spread over four columns. MixColumns combines the four bytes of each column; a change in one byte spreads to all four bytes of the column. AddRoundKey XORs in the key of that round; the round keys are derived from the main key by key expansion. The last round has no MixColumns. Together, ShiftRows and MixColumns spread a one-bit difference to all 16 bytes in two rounds. No practical attack on AES is known; real attacks target side channels of an implementation, such as timing. Today's processors have dedicated instructions for AES.
+zorluk: orta
+sure: 15
+cozumluSoru:
+  soru: After the first round the two states differ in the 4 bytes of a single column. How many bytes differ after ShiftRows and MixColumns in the second round?
+  adimlar:
+    - SubBytes changes bytes one by one; the differing bytes stay in the same 4 places.
+    - ShiftRows shifts row r by r bytes; the 4 bytes of the same column go to 4 different columns.
+    - MixColumns spreads the one differing byte in each column to all 4 bytes of that column; 4 columns times 4 bytes.
+  cevap: All 16 bytes differ.
+sorular:
+  - soru: How many rounds does AES-128 run?
+    secenekler:
+      - 16 rounds, like DES
+      - 12 rounds
+      - 10 rounds
+      - 14 rounds, as many as the key length
+    dogru: 2
+    aciklama: A 128-bit key gives 10 rounds, 192 bits 12 and 256 bits 14.
+  - soru: What would happen without MixColumns?
+    secenekler:
+      - Encryption would be both safer and faster
+      - Key expansion would fail and the cipher stop
+      - The state would no longer be a 4 x 4 table
+      - One-byte differences would stay in one byte
+    dogru: 3
+    aciklama: The other three layers handle or move bytes one by one; MixColumns is the only layer that combines bytes.
+  - soru: What does ShiftRows do?
+    secenekler:
+      - It passes each byte through the S-box
+      - It moves the bytes into other columns
+      - It adds the round key to the state
+      - It combines the bytes inside each column
+    dogru: 1
+    aciklama: Rows shift by different amounts, so the bytes of one column spread over four columns; MixColumns then spreads the difference from there.
+  - soru: In this lesson, how many bytes differed after two full rounds?
+    secenekler:
+      - All 16 bytes
+      - Only 1 byte
+      - 4 bytes, one column
+      - 8 bytes, half
+    dogru: 0
+    aciklama: One round spread the difference over a column, the second round over the whole state.
+kaynaklar:
+  - eser: NIST FIPS 197
+    baslik: Advanced Encryption Standard
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '4'
+    baslik: The Advanced Encryption Standard
+cihazlar:
+  adres:
+    ad: Layer
+    rol: The round number, the layer running now and how many bytes differ between the two states. Below it, what the layer does.
+  mmu:
+    ad: Round table
+    rol: How many bytes differ at the input and at the end of each round. The note says which layers run.
+  bellek:
+    ad: State
+    rol: The 4 x 4 state of the first plaintext, column by column. Bytes that differ from the second text are framed in red, those that started to differ in this step in blue.
+  kayit:
+    ad: Layer log
+    rol: The layers in the order they run; those that grew the difference blue, skipped ones grey.
+adimlar:
+  kurulum:
+    baslik: Two plaintexts
+    metin: The plaintext of the FIPS-197 example and a copy with the last bit of its first byte flipped will be encrypted with the same key. After each layer we count how many bytes differ between the two states.
+  bir:
+    baslik: One round
+    metin: After SubBytes and ShiftRows the difference stayed in one byte, and MixColumns spread it to the four bytes of the column. After one round 4/16 bytes differ.
+  iki:
+    baslik: Two rounds
+    metin: In the second round ShiftRows moved these four bytes into four columns and MixColumns spread each one. After two rounds 16/16 bytes differ.
+  karistirmasiz:
+    baslik: Without MixColumns
+    metin: With MixColumns skipped, only 1/16 bytes differ after two rounds. The difference stayed in one byte; an attacker could solve each byte alone.
+  kaydirmasiz:
+    baslik: Without ShiftRows
+    metin: With ShiftRows skipped, the difference spread inside the column but could not leave it. After two rounds 4/16 bytes differ.
+---

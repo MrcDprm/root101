@@ -1,0 +1,85 @@
+---
+baslik: Modes of operation, ECB, CBC, CTR and GCM
+terim: Modes of operation
+karsilik: Çalışma kipleri
+tanim: A block cipher encrypts a single block; a message has many. The mode of operation decides how the blocks are linked. ECB encrypts each block on its own; the same plain block always gives the same cipher block, and the outline of an image still shows when it is encrypted, so ECB is not used. CBC XORs each block with the previous cipher block before encryption and uses an unpredictable initialization vector, IV, for the first block. Equal plain blocks give different cipher blocks; but encryption is sequential and the last block needs padding. A server that tells whether the padding is correct is open to a padding oracle attack. CTR encrypts a counter and XORs the output stream with the message; the block cipher works like a stream cipher, blocks are processed in parallel and no padding is needed. The same counter must never be used twice with the same key. All three modes give confidentiality only; they do not notice a change in the ciphertext. If an attacker flips a bit under CTR, the same bit of the plaintext flips. GCM adds an authentication tag to CTR; the tag is computed from the cipher blocks in a Galois field, and if the receiver cannot match it, the message is rejected without being decrypted. AES-GCM and ChaCha20-Poly1305, used in TLS 1.3 today, are this kind of authenticated encryption.
+zorluk: orta
+sure: 15
+cozumluSoru:
+  soru: In CBC mode an attacker flips one bit of the second cipher block. Which decrypted blocks are affected?
+  adimlar:
+    - In CBC decryption P2 = D[C2] ⊕ C1; the changed C2 goes through the block cipher, so all of P2 is corrupted.
+    - P3 = D[C3] ⊕ C2; the flipped bit in C2 flips the same bit of P3 through the XOR.
+    - P4 = D[C4] ⊕ C3; C3 and C4 did not change, so P4 is intact.
+  cevap: Block 2 is fully corrupted, the same bit flips in block 3, and block 4 stays intact.
+sorular:
+  - soru: What is the main weakness of ECB mode?
+    secenekler:
+      - It is very slow and cannot run in parallel
+      - Equal plain blocks, equal cipher blocks
+      - The key must change for every single block
+      - It breaks if the IV is not secret
+    dogru: 1
+    aciklama: Blocks are encrypted independently, so repeats in the plaintext show in the ciphertext as they are.
+  - soru: In CTR mode, what happens when one bit of the ciphertext is flipped?
+    secenekler:
+      - Only the same plaintext bit changes
+      - The whole message can no longer be read
+      - That block and the next one are fully corrupted
+      - Nothing, CTR notices the change
+    dogru: 0
+    aciklama: The cipher bit is decrypted by XOR with the stream; the flipped bit comes out flipped in the same place of the plaintext.
+  - soru: What does GCM add to CTR mode?
+    secenekler:
+      - An IV that chains the blocks to each other
+      - A longer and more random key
+      - A compression step
+      - A tag that catches any change
+    dogru: 3
+    aciklama: The tag is computed from the cipher blocks; if a single bit changes, the tag does not match and the message is rejected.
+  - soru: In this lesson, what did the receiver decrypt under CBC when a bit of the second cipher block was flipped?
+    secenekler:
+      - EVET, the change went unnoticed
+      - EWET
+      - E?DT
+      - Nothing, the message was rejected
+    dogru: 2
+    aciklama: The second block was fully corrupted; the last bit of the third block flipped and E became D.
+kaynaklar:
+  - eser: NIST SP 800-38A
+    baslik: Recommendation for Block Cipher Modes of Operation, Methods and Techniques
+  - eser: NIST SP 800-38D
+    baslik: 'Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode and GMAC'
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '5'
+    baslik: More About Block Ciphers
+cihazlar:
+  adres:
+    ad: Block
+    rol: The mode, the number of the block being encrypted or decrypted, the value going into the block cipher and the byte coming out. Under GCM the tag check is here too.
+  mmu:
+    ad: Block table
+    rol: For each block, the value going into the block cipher, the cipher byte sent and the byte that reached the receiver if it changed on the way.
+  bellek:
+    ad: Message
+    rol: The letters of the message EVET, the cipher blocks and the decrypted letters. Repeated cipher blocks are framed in amber, changed or corrupted ones in red.
+  kayit:
+    ad: Sending log
+    rol: First the cipher blocks, then the decrypted letters in order; under GCM the tag check sits between them.
+adimlar:
+  kurulum:
+    baslik: Message and block cipher
+    metin: Each letter of the message EVET, Turkish for yes, is one block; the block cipher is the 4-round cipher from the Feistel topic. The message will be encrypted, sent and decrypted by the receiver.
+  ecb:
+    baslik: ECB
+    metin: ECB sent its blocks as BD BF BD 09. The first and third blocks are equal because both are E; the repeat shows in the ciphertext.
+  cbc:
+    baslik: CBC and a bit flip
+    metin: CBC chained its blocks into 33 44 60 C6 and the repeat disappeared. When the attacker flipped the last bit of the second block, the receiver got E?DT; the second block was corrupted and one bit of the third block flipped.
+  ctr:
+    baslik: CTR and a bit flip
+    metin: Under CTR the same attack flipped only the last bit of the second letter and the receiver got EWET. The attacker can change the plaintext bit by bit, wherever they like.
+  gcm:
+    baslik: GCM and the tag
+    metin: GCM sent the same cipher blocks and a tag. With the bit flipped, the tag the receiver computed did not match the one received, and the message was rejected without being decrypted.
+---
