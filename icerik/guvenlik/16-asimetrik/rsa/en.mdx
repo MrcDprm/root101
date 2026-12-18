@@ -1,0 +1,80 @@
+---
+baslik: RSA
+terim: RSA
+karsilik: RSA
+tanim: RSA is the public-key cipher published by Rivest, Shamir and Adleman in 1977. The receiver picks two large primes, p and q, and computes n = p × q and φ = p - 1 times q - 1. They choose an e that shares no divisor other than 1 with φ, usually 65537, and find the d with e × d mod φ = 1. n and e are the public key and are given to everyone; d is the private key and stays with the receiver. The sender encrypts the message m as c = m to the e mod n, and the receiver decrypts with m = c to the d mod n. This works because e × d is one more than a multiple of φ, and by Euler's theorem m to the e × d mod n is m again. Security rests on how hard it is to factor n; once p and q are found, anyone can compute φ and d. Today n has at least 2048 bits. Textbook RSA always turns the same message into the same ciphertext and gives away guessable messages, so in practice random padding is added, OAEP for encryption. The same key pair also works in the other direction for signatures; a value signed with d is verified by anyone with e. RSA is hundreds of times slower than symmetric ciphers; instead of encrypting bulk data it carries a short session key and makes signatures.
+zorluk: orta
+sure: 15
+cozumluSoru:
+  soru: If p = 3, q = 11 and e = 3, what are n, φ and d, and how is m = 4 encrypted?
+  adimlar:
+    - n = 3 × 11 = 33 and φ = 2 × 10 = 20.
+    - 3 × 7 = 21 and 21 mod 20 = 1, so d = 7.
+    - c = 4 to the 3 mod 33 = 64 mod 33 = 31.
+  cevap: n = 33, φ = 20, d = 7 and c = 31; 31 to the 7 mod 33 gives 4 again.
+sorular:
+  - soru: Which is the public key in RSA?
+    secenekler:
+      - n and e, given to everyone
+      - d, only at the receiver
+      - p and q, the factors of n
+      - φ, computed from the factors
+    dogru: 0
+    aciklama: With n and e anyone can encrypt; the d needed to decrypt is secret.
+  - soru: In this lesson, how did the attacker find d?
+    secenekler:
+      - By dividing c by n
+      - By guessing e without inverting anything
+      - By breaking into the receiver's machine
+      - By factoring n into its primes
+    dogru: 3
+    aciklama: Once p and q are found, φ follows, and d is the inverse of e mod φ.
+  - soru: What does the condition e × d mod φ = 1 ensure?
+    secenekler:
+      - That the ciphertext always comes out short
+      - That n is a prime
+      - That c to the d gives m back
+      - That d is larger than e
+    dogru: 2
+    aciklama: m to the e × d mod n is m again; encryption and decryption cancel each other.
+  - soru: In the lesson 16 divisions were enough for n = 3233. Why can real RSA not be broken this way?
+    secenekler:
+      - Real RSA does not use primes
+      - n has 2048 bits, far too many tries
+      - Computers cannot perform division
+      - e is secretly changed for every message, nobody knows it
+    dogru: 1
+    aciklama: The number of primes to try grows with the square root of n; for a 2048-bit n it has about 300 digits.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '7'
+    baslik: The RSA Cryptosystem
+  - eser: RFC 8017
+    baslik: PKCS 1, RSA Cryptography Specifications Version 2.2
+cihazlar:
+  adres:
+    ad: Computation
+    rol: The current computation; p, q, φ, e and d during key setup, m, e and c during encryption, the divisor tried and its remainder during the attack.
+  mmu:
+    ad: Keys
+    rol: The key values computed so far and who holds them. n and e are with everyone, φ and d with the receiver; with the attacker too once they get them.
+  bellek:
+    ad: Who knows what
+    rol: The receiver's secrets, the public values and, in attack mode, the values the attacker found. A newly computed value is framed in blue, what the attacker got in red.
+  kayit:
+    ad: Steps
+    rol: The values computed in turn; during the attack, every divisor tried. A divisor that does not divide is amber; the one that divides and everything taken after it are red.
+adimlar:
+  kurulum:
+    baslik: Two primes
+    metin: The receiver chose two primes, p = 5 and q = 11; the public exponent is e = 3. The sender will send the message 8.
+  anahtar:
+    baslik: Key and message
+    metin: n = 5 × 11 = 55 and φ = 4 × 10 = 40. Since 3 × 27 mod 40 = 1, d = 27. The sender sent c = 17 using 8 to the 3 mod 55, and the receiver got 8 back with 17 to the 27 mod 55.
+  kucuk:
+    baslik: Small n
+    metin: The attacker saw only n = 55, e = 3 and c = 17. 2 and 3 did not divide, 5 did; after 3 divisions p = 5 and q = 11 were found. The attacker computed φ = 40 and d = 27 and decrypted the message as 8.
+  buyuk:
+    baslik: Larger n
+    metin: With n = 3233 the attacker tried 16 primes from 2 to 53; 53 divided and q = 61 came out. With d = 2753 they decrypted c = 2557 as 42. Every extra digit adds tries, and for a 2048-bit n this road is closed.
+---

@@ -6,7 +6,7 @@ import KolOynatici, { type KolPlayerProps } from './KolOynatici.tsx';
 
 export type KriptoPlayerProps = KolPlayerProps;
 
-// Simetrik şifreleme konularının ortak oynatıcısı: iki kollu oynatıcıyı bellek ünitesinin dört kutulu sahnesiyle ve
+// Şifreleme konularının ortak oynatıcısı: iki kollu oynatıcıyı bellek ünitesinin dört kutulu sahnesiyle ve
 // şifreleme yazılarıyla çağırır.
 export default function KriptoOynatici<P extends Record<string, ParamValue>>({
   def,

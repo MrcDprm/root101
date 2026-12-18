@@ -1,0 +1,84 @@
+---
+baslik: Modular arithmetic
+terim: Modular arithmetic
+karsilik: Modüler aritmetik
+tanim: Modular arithmetic computes with the remainders of numbers divided by a modulus n; the result is always between 0 and n - 1. A clock is the everyday example; 5 hours after 10 o'clock it is 3 o'clock, because 15 mod 12 = 3. Addition, subtraction and multiplication take the remainder at every step, so the numbers never grow. Division is replaced by the modular inverse; the x with a × x mod n = 1 is the inverse of a. The inverse exists only if a and n share no divisor other than 1; if n is prime, every nonzero number has an inverse. Powers are computed with remainders too. By Fermat's little theorem, if p is prime and a is not divisible by p, a to the p - 1 is 1 mod p. A base that visits every nonzero residue is called a generator. Large powers are computed by square and multiply; the exponent is written in binary, at each bit the result is squared, and if the bit is 1 it is also multiplied by the base. For a 2048-bit exponent about 3000 multiplications are enough. The reverse direction is hard; finding x when g, n and g to the x mod n are known is called the discrete logarithm, and for large moduli no known method solves it in reasonable time. RSA, Diffie-Hellman and elliptic curves rest on these operations that are easy forward and hard backward.
+zorluk: kolay
+sure: 12
+cozumluSoru:
+  soru: How is 5 to the 13 mod 11 computed by square and multiply?
+  adimlar:
+    - 13 is 1101 in binary, so 13 = 8 + 4 + 1.
+    - The squares are taken in turn; 5 to the 2 = 25 ≡ 3, 5 to the 4 ≡ 3 × 3 = 9, 5 to the 8 ≡ 9 × 9 = 81 ≡ 4.
+    - The powers whose bit is 1 are multiplied; 4 × 9 × 5 = 180 and 180 mod 11 = 4.
+  cevap: 5 to the 13 mod 11 = 4; five multiplications were enough instead of twelve.
+sorular:
+  - soru: What is 17 mod 5?
+    secenekler:
+      - 12, the difference
+      - 3, the quotient itself
+      - 5, the modulus itself
+      - 2, the remainder left
+    dogru: 3
+    aciklama: 17 = 3 × 5 + 2; the mod operation drops the quotient and keeps the remainder.
+  - soru: In this lesson, what did we see for the powers of 2 mod the prime 11?
+    secenekler:
+      - No power became 1
+      - They visited every residue
+      - Only even residues came out
+      - The same residue repeated at every step
+    dogru: 1
+    aciklama: 2, 4, 8, 5, 10, 9, 7, 3, 6, 1; every residue from 1 to 10 came once, so 2 is a generator.
+  - soru: Why does 3 have no inverse mod 15?
+    secenekler:
+      - 3 and 15 share the divisor 3
+      - Because 15 is a prime number itself
+      - Because 3 is an odd number
+      - Its powers grew too fast
+    dogru: 0
+    aciklama: 3 × x mod 15 is always a multiple of 3; it comes out as 0, 3, 6, 9 or 12, never 1.
+  - soru: If p is prime and a is not divisible by p, what is a to the p - 1 mod p?
+    secenekler:
+      - 0, always
+      - a itself
+      - 1, for every such a
+      - p - 1, one less than the modulus
+    dogru: 2
+    aciklama: Fermat's little theorem; in the lesson 2 to the 10 mod 11 also came out as 1.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '6'
+    baslik: Introduction to Public-Key Cryptography
+  - eser: Menezes, van Oorschot and Vanstone, Handbook of Applied Cryptography
+    bolum: '2'
+    baslik: Mathematical Background
+cihazlar:
+  adres:
+    ad: Power
+    rol: The power being computed; the previous residue, its product with the base and the remainder mod the modulus.
+  mmu:
+    ad: Latest powers
+    rol: The last three powers; their index, the product and the residue. The current row is marked, and the note below tells the common divisor of the base and the modulus.
+  bellek:
+    ad: Residues
+    rol: Every nonzero residue. A residue that has been seen is coloured, 1 in its own colour; the power it first came at is written below it. A new residue is framed in blue; if the power returned to a residue seen before, in amber, and if it returned to 1, in green.
+  kayit:
+    ad: Residue order
+    rol: The residue of each power in turn; 1 is green, a residue seen before is amber.
+adimlar:
+  kurulum:
+    baslik: Base and modulus
+    metin: The powers of the base 2 will be computed mod the prime 11. At each step the previous residue is multiplied by 2 and the remainder mod 11 is taken.
+  uretec:
+    baslik: Generator
+    metin: The residues came in the order 2, 4, 8, 5, 10, 9, 7, 3, 6, 1. At power 10 it became 1 and every residue from 1 to 10 appeared; 2 is a generator mod 11.
+  alt:
+    baslik: Short cycle
+    metin: With base 3 the residues were 3, 9, 5, 4, 1 and it returned to 1 at power 5, then the same five residues repeated. 3 visits only half of the ten residues.
+  bilesik:
+    baslik: Composite modulus
+    metin: Mod the composite 15, the powers of 2 were 2, 4, 8, 1 and returned to 1 at power 4. 2 and 15 share no divisor other than 1, so 2 has an inverse mod 15; it is 8, because 2 × 8 = 16 ≡ 1.
+  ortak:
+    baslik: Common divisor
+    metin: With base 3 the residues were 3, 9, 12, 6 and never became 1. 3 and 15 share the divisor 3; 3 has no inverse mod 15.
+---

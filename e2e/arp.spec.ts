@@ -6086,3 +6086,108 @@ test.describe('Çalışma kipleri', () => {
     await expect(page.locator('.aciklama p')).toContainText('yalnız ikinci blok bozuldu');
   });
 });
+
+test.describe('Modüler aritmetik', () => {
+  test('beş adım: üreteç, kısa döngü, bileşik modül, ortak bölen; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'moduler-aritmetik',
+      'moduler',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: 10. kuvvette 1, 10 kalanın hepsi görüldü.',
+        'Bitti: 5. kuvvette 1, 10 kalanın 5 tanesi görüldü.',
+        'Bitti: 4. kuvvette 1, 14 kalanın 4 tanesi görüldü.',
+        'Bitti: kuvvet hiç 1 olmadı; 3 sayısının tersi yok.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Kuvvetlerin döngüsü', 2, 1, ['4 adımda 1', '1 olmaz']);
+    await checkPart(page, 'bellek', 'Kalanlar');
+    await noViolations(page);
+  });
+
+  test('deney: 15 ve 3', async ({ page }) => {
+    await tryLevers(page, 'moduler-aritmetik', 'kayit', [['Modül', '15, bileşik'], ['Taban', '3']], 'Sonuç: 1 olmaz.');
+    await expect(page.locator('.aciklama p')).toContainText('Kalanlar sırayla: 3, 9, 12, 6');
+  });
+});
+
+test.describe('RSA', () => {
+  test('dört adım: anahtar, küçük n, büyük n; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'rsa',
+      'rsa',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: m = 8 geri geldi.', 'Bitti: 3 bölmede n çarpanlarına ayrıldı, m = 8.', 'Bitti: 16 bölmede n çarpanlarına ayrıldı, m = 42.'],
+      info,
+    );
+    await checkTable(page, 'Mesaja kim ulaştı', 2, 1, ['alıcı d ile çözdü', '16 bölmede kırıldı']);
+    await checkPart(page, 'mmu', 'Anahtarlar');
+    await noViolations(page);
+  });
+
+  test('deney: büyük n, alıcı', async ({ page }) => {
+    await tryLevers(page, 'rsa', 'kayit', [['Anahtar', 'n = 3233'], ['Bakan', 'alıcı']], 'Sonuç: alıcı d ile çözdü.');
+    await expect(page.locator('.aciklama p')).toContainText('c = 2557 olarak gitti');
+  });
+});
+
+test.describe('Diffie-Hellman', () => {
+  test('dört adım: dinleyen, ortadaki adam, imza; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'diffie-hellman',
+      'dh',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: ortak anahtar 2; saldırgan yalnız A ile B\'yi gördü.', 'Bitti: Ali 9, Bora 10 buldu; ikisi de saldırganda.', 'Bitti: imza tutmadı, anahtar kurulmadı.'],
+      info,
+    );
+    await checkTable(page, 'Ortak anahtarın durumu', 2, 1, ['saldırganda', 'saldırı fark edildi']);
+    await checkPart(page, 'mmu', 'Ağdaki mesajlar');
+    await noViolations(page);
+  });
+
+  test('deney: dinleyen saldırgan, imzalı değerler', async ({ page }) => {
+    await tryLevers(page, 'diffie-hellman', 'kayit', [['Saldırgan', 'dinler'], ['Doğrulama', 'imza']], 'Ortak anahtar: gizli kaldı.');
+    await expect(page.locator('.aciklama p')).toContainText('ikisi de 2 buldu');
+  });
+});
+
+test.describe('Eliptik eğri kriptografisi', () => {
+  test('dört adım: tek tek ekleme, ikiye katlama, k = 16; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'eliptik-egri', 'egri', ['Başlangıç: henüz işlem yok.', 'Bitti: 11P = 13, 10; 10 işlem.', 'Bitti: 11P = 13, 10; 5 işlem.', 'Bitti: 16P = 10, 11; 4 işlem.'], info);
+    await checkTable(page, 'kP kaç işlemde bulundu', 2, 0, ['10 işlem', '15 işlem']);
+    await checkPart(page, 'bellek', 'Katlar');
+    await noViolations(page);
+  });
+
+  test('deney: tek tek, k = 16', async ({ page }) => {
+    await tryLevers(page, 'eliptik-egri', 'kayit', [['Yöntem', 'tek tek ekle'], ['Gizli k', '16']], 'kP için: 15 işlem.');
+    await expect(page.locator('.aciklama p')).toContainText('16P bulundu, yani x = 10 ve y = 11');
+  });
+});
+
+test.describe('Anahtar yönetimi', () => {
+  test('dört adım: RSA ile taşıma, yenileme, ileri gizlilik; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'anahtar-yonetimi',
+      'yonetim',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: kayıtlı 6 oturumdan 6 tanesi okunur.', 'Bitti: kayıtlı 6 oturumdan 3 tanesi okunur.', 'Bitti: kayıtlı 6 oturumdan 0 tanesi okunur.'],
+      info,
+    );
+    await checkTable(page, 'Sızıntıdan sonra okunan oturum', 2, 0, ['6 oturum', '3 oturum']);
+    await checkPart(page, 'kayit', 'Kayıtlı oturumlar');
+    await noViolations(page);
+  });
+
+  test('deney: geçici DH, yenileme', async ({ page }) => {
+    await tryLevers(page, 'anahtar-yonetimi', 'kayit', [['Oturum anahtarı', 'geçici DH'], ['Yenileme', '3 oturumda bir']], 'Sızıntıdan sonra: 0 oturum.');
+    await expect(page.locator('.aciklama p')).toContainText('Buna ileri gizlilik denir');
+  });
+});

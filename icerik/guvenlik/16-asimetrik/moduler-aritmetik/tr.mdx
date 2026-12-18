@@ -1,0 +1,84 @@
+---
+baslik: Modüler aritmetik
+terim: Modular arithmetic
+karsilik: Modüler aritmetik
+tanim: Modüler aritmetik sayıları bir n modülüne bölümden kalanlarıyla hesaplar; sonuç her zaman 0 ile n - 1 arasındadır. Saat bunun günlük örneğidir; saat 10'dan 5 saat sonra saat 3'tür, çünkü 15 mod 12 = 3. Toplama, çıkarma ve çarpma her adımda kalan alınarak yapılır, bu yüzden sayılar büyümez. Bölmenin yerini modüler ters alır; a × x mod n = 1 olan x, a sayısının tersidir. Ters ancak a ile n'nin 1 dışında ortak böleni yoksa vardır; n asalsa sıfır dışındaki her sayının tersi vardır. Kuvvetler de kalanla hesaplanır. Fermat'nın küçük teoremine göre p asalsa ve a, p'ye bölünmüyorsa a üzeri p - 1, mod p 1'dir. Bütün sıfır olmayan kalanları dolaşan tabana üreteç denir. Büyük kuvvetler kare alıp çarparak hesaplanır; üs ikili yazılır, her bitte sonucun karesi alınır, bit 1 ise tabanla da çarpılır. 2048 bitlik bir üs için yaklaşık 3000 çarpma yeter. Ters yön zordur; g, n ve g üzeri x mod n bilinirken x'i bulmaya ayrık logaritma denir ve büyük modüllerde bilinen hiçbir yöntemle makul sürede çözülemez. RSA, Diffie-Hellman ve eliptik eğriler bu kolay ileri, zor geri işlemlere dayanır.
+zorluk: kolay
+sure: 12
+cozumluSoru:
+  soru: 5 üzeri 13 mod 11, kare alıp çarparak nasıl hesaplanır?
+  adimlar:
+    - 13 ikili 1101 yazılır, yani 13 = 8 + 4 + 1.
+    - Kareler sırayla alınır; 5 üzeri 2 = 25 ≡ 3, 5 üzeri 4 ≡ 3 × 3 = 9, 5 üzeri 8 ≡ 9 × 9 = 81 ≡ 4.
+    - Biti 1 olan kuvvetler çarpılır; 4 × 9 × 5 = 180 ve 180 mod 11 = 4.
+  cevap: 5 üzeri 13 mod 11 = 4; on iki çarpma yerine beş çarpma yetti.
+sorular:
+  - soru: 17 mod 5 kaçtır?
+    secenekler:
+      - 12, aradaki fark
+      - 3, bölümün kendisi
+      - 5, modülün kendisi
+      - 2, bölümden kalan
+    dogru: 3
+    aciklama: 17 = 3 × 5 + 2; mod işlemi bölümü atar, kalanı tutar.
+  - soru: Bu derste asal 11 modülünde 2 tabanının kuvvetleri için ne gördük?
+    secenekler:
+      - Hiçbir kuvvet 1 olmadı
+      - Kalanların hepsini dolaştı
+      - Yalnız çift kalanlar çıktı
+      - Her adımda aynı kalan tekrar etti
+    dogru: 1
+    aciklama: 2, 4, 8, 5, 10, 9, 7, 3, 6, 1; 1 ile 10 arasındaki her kalan bir kez geldi, yani 2 bir üreteç.
+  - soru: 3 sayısının mod 15 tersi neden yok?
+    secenekler:
+      - 3 ile 15'in ortak böleni 3
+      - 15 asal bir sayı olduğu için
+      - 3 tek bir sayı olduğu için
+      - Kuvvetleri çok hızlı büyüdü
+    dogru: 0
+    aciklama: 3 × x mod 15 her zaman 3'ün katıdır; 0, 3, 6, 9 ya da 12 çıkar, 1 hiç çıkmaz.
+  - soru: p asal ve a, p'ye bölünmüyorsa a üzeri p - 1, mod p nedir?
+    secenekler:
+      - 0, her zaman
+      - a sayısının kendisi
+      - 1, her a için
+      - p - 1, modülden bir eksik
+    dogru: 2
+    aciklama: Fermat'nın küçük teoremi; derste 2 üzeri 10 mod 11 de 1 çıktı.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '6'
+    baslik: Introduction to Public-Key Cryptography
+  - eser: Menezes, van Oorschot ve Vanstone, Handbook of Applied Cryptography
+    bolum: '2'
+    baslik: Mathematical Background
+cihazlar:
+  adres:
+    ad: Kuvvet
+    rol: Hesaplanan kuvvet; önceki kalan, tabanla çarpımı ve modüle bölümden kalan.
+  mmu:
+    ad: Son kuvvetler
+    rol: Son üç kuvvet; sırası, çarpım ve kalan. Şu anki satır işaretlidir, alttaki not taban ile modülün ortak bölenini söyler.
+  bellek:
+    ad: Kalanlar
+    rol: Sıfır dışındaki bütün kalanlar. Görülen kalan renklenir, 1 ayrı renkte; altında ilk geldiği kuvvet yazar. Yeni kalan mavi, daha önce görülmüş bir kalana dönüldüyse sarı, 1'e dönüldüyse yeşil çerçevelidir.
+  kayit:
+    ad: Kalan sırası
+    rol: Her kuvvetin kalanı sırayla; 1 yeşil, daha önce görülmüş kalan sarı.
+adimlar:
+  kurulum:
+    baslik: Taban ve modül
+    metin: 2 tabanının kuvvetleri asal 11 modülünde hesaplanacak. Her adımda önceki kalan 2 ile çarpılır ve 11'e bölümden kalan alınır.
+  uretec:
+    baslik: Üreteç
+    metin: Kalanlar 2, 4, 8, 5, 10, 9, 7, 3, 6, 1 sırasıyla geldi. 10. kuvvette 1 oldu ve 1 ile 10 arasındaki bütün kalanlar göründü; 2, mod 11 için bir üreteç.
+  alt:
+    baslik: Kısa döngü
+    metin: 3 tabanında kalanlar 3, 9, 5, 4, 1 oldu ve 5. kuvvette 1'e döndü, sonra aynı beş kalan tekrar etti. 3, on kalanın yalnız yarısını dolaşır.
+  bilesik:
+    baslik: Bileşik modül
+    metin: Bileşik 15 modülünde 2'nin kuvvetleri 2, 4, 8, 1 oldu ve 4. kuvvette 1'e döndü. 2 ile 15'in 1 dışında ortak böleni yok, bu yüzden 2'nin mod 15 tersi var; 8, çünkü 2 × 8 = 16 ≡ 1.
+  ortak:
+    baslik: Ortak bölen
+    metin: 3 tabanında kalanlar 3, 9, 12, 6 oldu ve hiç 1 olmadı. 3 ile 15'in ortak böleni 3; 3'ün mod 15 tersi yok.
+---

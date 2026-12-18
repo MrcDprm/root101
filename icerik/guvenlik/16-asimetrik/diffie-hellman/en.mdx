@@ -1,0 +1,80 @@
+---
+baslik: Diffie-Hellman
+terim: Diffie-Hellman key exchange
+karsilik: Diffie-Hellman anahtar değişimi
+tanim: Diffie-Hellman lets two parties who have never met set up a shared secret key over a network that everyone can listen to; Diffie and Hellman published it in 1976. A large prime p and a base g are public. Ali chooses a secret a and sends A = g to the a mod p; Bora chooses a secret b and sends B = g to the b mod p. Ali computes B to the a and Bora computes A to the b; both get g to the a × b mod p. A listening attacker sees p, g, A and B, but finding a from A is the discrete logarithm problem and cannot be solved in reasonable time for a large p. The exchange does not authenticate anyone; an attacker in the middle who catches A and B and sends their own value sets up a separate key with each side and reads all the traffic in between. That is why the values are signed with a long-term key and the signature is checked against a certificate. If a new a and b are chosen for every connection, past sessions cannot be decrypted even if the long-term key is stolen later; this is called forward secrecy. In a full handshake, TLS 1.3 accepts only this ephemeral exchange. Today p has at least 2048 bits; the same idea works on elliptic curves with much shorter keys, as ECDH.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: If p = 23, g = 5, a = 3 and b = 7, what is the shared key?
+  adimlar:
+    - A = 5 to the 3 mod 23 = 125 mod 23 = 10.
+    - B = 5 to the 7 mod 23 = 78125 mod 23 = 17.
+    - Ali finds 17 to the 3 mod 23 = 14, Bora finds 10 to the 7 mod 23 = 14.
+  cevap: The shared key is 14; only 10 and 17 crossed the network.
+sorular:
+  - soru: What crosses the network in Diffie-Hellman?
+    secenekler:
+      - The secret exponents a and b
+      - The shared key s, in encrypted form
+      - A and B, which are powers of g
+      - Nothing, the key is known in advance
+    dogru: 2
+    aciklama: The secret exponents are never sent; each side computes the shared key on its own.
+  - soru: Why can a listening attacker not find the shared key?
+    secenekler:
+      - Finding a from A is a discrete log
+      - A and B are sent encrypted
+      - The attacker does not know p and g
+      - The shared key changes every second and nobody can catch it
+    dogru: 0
+    aciklama: A and B are public; the hard part is getting the secret exponents back from them.
+  - soru: In this lesson, what did the attacker in the middle get from the unsigned exchange?
+    secenekler:
+      - Only the values A and B
+      - Separate keys with Ali and with Bora
+      - Nothing, the exchange broke down
+      - The long-term signing keys of Ali and Bora
+    dogru: 1
+    aciklama: Ali set up the key 9 with the attacker, Bora the key 10; the attacker knows both.
+  - soru: What is needed against a man in the middle?
+    secenekler:
+      - A larger base g
+      - Sending the secret exponents across too
+      - Reusing the same a in every session
+      - Checking the values with signatures
+    dogru: 3
+    aciklama: A fake value does not carry the sender's signature; the receiver checks it and drops the connection.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '8'
+    baslik: Public-Key Cryptosystems Based on the Discrete Logarithm Problem
+  - eser: Diffie and Hellman, IEEE Transactions on Information Theory, 1976
+    baslik: New Directions in Cryptography
+cihazlar:
+  adres:
+    ad: Computation
+    rol: The current operation; one side's power, a value crossing the network or the signature check.
+  mmu:
+    ad: Messages on the network
+    rol: The public p and g, and the values crossing the network; what was sent and what arrived. If the attacker swapped a value, its row is red.
+  bellek:
+    ad: Who knows what
+    rol: What Ali, Bora and the attacker know. A newly computed value is framed in blue, the place where both sides found the same key in green, what the attacker got in red.
+  kayit:
+    ad: Values
+    rol: The values computed and sent, in turn. The value the attacker put in and the keys set up with it are red, the shared key green.
+adimlar:
+  kurulum:
+    baslik: Public values
+    metin: The public values are p = 23 and g = 5. Ali will choose the secret a = 6, Bora the secret b = 15; the attacker is listening to the network.
+  dinler:
+    baslik: Listening attacker
+    metin: Ali sent A = 5 to the 6 mod 23 = 8, Bora sent B = 19. Ali computed 19 to the 6, Bora 8 to the 15, and both found 2. The attacker saw 8 and 19, but without a or b cannot reach 2.
+  araya:
+    baslik: Man in the middle
+    metin: The attacker caught A and sent their own E = 11 to Bora, then caught B and sent 11 to Ali as well. Ali set up the key 9 with the attacker, Bora the key 10; the attacker reads what both sides say.
+  imza:
+    baslik: Signed values
+    metin: With signed values, Bora checked the signature of the received 11 with Ali's public key; it did not match and Bora dropped the connection. No key was set up, but the attack was detected.
+---

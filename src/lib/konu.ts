@@ -749,6 +749,46 @@ export interface KiplerTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Modüler aritmetiği anlatan konu; adımlar ve deney src/lib/moduler.ts
+// benzetiminden gelir.
+export interface ModulerTopic extends BaseTopic {
+  readonly kind: 'moduler';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// RSA'yı anlatan konu; adımlar ve deney src/lib/rsa.ts benzetiminden
+// gelir.
+export interface RsaTopic extends BaseTopic {
+  readonly kind: 'rsa';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Diffie-Hellman anahtar değişimini anlatan konu; adımlar ve deney
+// src/lib/dh.ts benzetiminden gelir.
+export interface DhTopic extends BaseTopic {
+  readonly kind: 'dh';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Eliptik eğri kriptografisini anlatan konu; adımlar ve deney
+// src/lib/egri.ts benzetiminden gelir.
+export interface EgriTopic extends BaseTopic {
+  readonly kind: 'egri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Anahtar yönetimini ve ileri gizliliği anlatan konu; adımlar ve deney
+// src/lib/yonetim.ts benzetiminden gelir.
+export interface YonetimTopic extends BaseTopic {
+  readonly kind: 'yonetim';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -839,6 +879,11 @@ export type NetworkTopic =
   | AkisSifreTopic
   | FeistelTopic
   | AesTopic
-  | KiplerTopic;
+  | KiplerTopic
+  | ModulerTopic
+  | RsaTopic
+  | DhTopic
+  | EgriTopic
+  | YonetimTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

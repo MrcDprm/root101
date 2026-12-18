@@ -1,0 +1,80 @@
+---
+baslik: Anahtar yönetimi
+terim: Key management
+karsilik: Anahtar yönetimi
+tanim: Anahtar yönetimi, bir anahtarın üretiminden imhasına kadar geçen her şeydir; şifrenin gücü, anahtarın korunduğu kadardır. Anahtarlar güvenilir bir rastgele sayı üretecinden çıkar, kaynak kodda ya da düz metin dosyalarda durmaz; donanım güvenlik modülünde ya da bulutun anahtar yönetim servisinde saklanır. Açık anahtarlı şifreler yavaş olduğu için karma şifreleme kullanılır; veri her oturumda ya da her dosyada yeni bir AES anahtarıyla şifrelenir, bu kısa anahtar alıcının RSA açık anahtarıyla taşınır ya da Diffie-Hellman ile kurulur. Aynı fikir katmanlı da kullanılır; veriyi şifreleyen anahtarlar bir ana anahtarla şifrelenip verinin yanında saklanır, ana anahtar hiç dışarı çıkmaz. Her anahtarın tek bir işi olur; imza anahtarı şifrelemede kullanılmaz. Anahtarın bir kullanım süresi vardır ve süre dolunca yenilenir; yenileme, bir sızıntının açabileceği veriyi sınırlar. Oturum anahtarları her bağlantıda yeni, geçici Diffie-Hellman ile kurulup iş bitince silinirse, uzun süreli anahtar sonradan çalınsa bile kaydedilmiş geçmiş trafik çözülemez; buna ileri gizlilik denir. Çalınan ya da artık güvenilmeyen anahtar iptal edilir ve bu bilgi sertifika altyapısıyla herkese duyurulur.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: 1 GB'lık bir dosya, alıcının RSA açık anahtarıyla nasıl gönderilir?
+  adimlar:
+    - Gönderen rastgele 256 bitlik, yani 32 baytlık bir AES anahtarı üretir.
+    - Dosya bu anahtarla AES-GCM kipinde şifrelenir; büyük veri hızlı simetrik şifreden geçer.
+    - AES anahtarı alıcının RSA açık anahtarıyla OAEP dolgusuyla şifrelenir ve şifreli dosyayla birlikte gönderilir.
+  cevap: RSA yalnız 32 baytlık anahtarı şifreler, 1 GB'ı AES şifreler; alıcı önce d ile anahtarı, sonra dosyayı açar. Buna karma şifreleme denir.
+sorular:
+  - soru: Bir oturumun verisi neden RSA ile değil AES ile şifrelenir?
+    secenekler:
+      - RSA veri şifreleyemez
+      - AES açık anahtarlıdır
+      - RSA'nın anahtarı herkese açık olduğu için veri de herkese açılır
+      - RSA çok yavaş, AES hızlı
+    dogru: 3
+    aciklama: RSA yalnız kısa bir anahtarı taşır; büyük veriyi simetrik şifre yüzlerce kat hızlı şifreler.
+  - soru: Bu derste RSA ile taşımada uzun süreli anahtar çalınınca ne oldu?
+    secenekler:
+      - Kayıtlı oturumların hepsi çözüldü
+      - Hiçbir oturum çözülmedi
+      - Yalnız son oturum çözüldü
+      - Saldırgan yalnız gelecekteki oturumların başlangıç saatini öğrendi
+    dogru: 0
+    aciklama: Her oturum anahtarı aynı U1 ile şifrelenmişti; U1 hepsini açtı.
+  - soru: İleri gizlilik neyi sağlar?
+    secenekler:
+      - Anahtarın hiç çalınamamasını
+      - Mesajların daha hızlı gitmesini
+      - Çalınan anahtarın geçmişi açmamasını
+      - Sunucunun her mesajı iki kez imzalamasını ve saklamasını
+    dogru: 2
+    aciklama: Oturum anahtarları geçici Diffie-Hellman ile kurulup silindiği için uzun süreli anahtar onlara götürmez.
+  - soru: Uzun süreli anahtarı düzenli yenilemek ne kazandırır?
+    secenekler:
+      - Şifrelemeyi hızlandırır
+      - Sızıntının zararını sınırlar
+      - Anahtarı daha kısa yapmayı sağlar
+      - Saldırganın trafiği kaydetmesini engeller
+    dogru: 1
+    aciklama: Derste yenileme sayesinde çalınan U2 yalnız son 3 oturumu açtı.
+kaynaklar:
+  - eser: NIST SP 800-57 Part 1 Rev. 5
+    baslik: Recommendation for Key Management
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '13'
+    baslik: Key Establishment
+cihazlar:
+  adres:
+    ad: Oturum
+    rol: Şu anki oturumun anahtarı ve onu taşıyan; sonda çalınan uzun süreli anahtar ve açtığı oturum sayısı.
+  mmu:
+    ad: Son oturumlar
+    rol: Son üç oturum, anahtarları ve taşıyanları. Alttaki not oturum anahtarının nasıl kurulduğunu söyler.
+  bellek:
+    ad: Anahtarlar
+    rol: Her oturumun anahtarı ve altında taşıyan uzun süreli anahtar; U1 ve U2 ayrı renkte. Şu anki oturum mavi, sızıntıdan sonra çalınan anahtarla açılan yerler kırmızı çerçevelidir.
+  kayit:
+    ad: Kayıtlı oturumlar
+    rol: Saldırganın kaydettiği oturumlar sırayla, en sonda sızıntı. Çözülebilen oturumlar kırmızı; hiçbiri çözülemezse sızıntı yeşil.
+adimlar:
+  kurulum:
+    baslik: Oturumlar
+    metin: Altı oturumun her biri kendi rastgele AES anahtarıyla şifrelenecek. Saldırgan bütün trafiği kaydediyor ve sonunda sunucunun uzun süreli gizli anahtarını çalacak. Oturum anahtarı RSA ile taşınacak.
+  rsa:
+    baslik: RSA ile taşıma
+    metin: Oturum anahtarları 3FA1'den E2C9'a kadar hep U1 ile şifrelenip gönderildi. U1 çalınınca saldırgan kayıtlı 6 oturumun 6'sını da çözdü.
+  yenileme:
+    baslik: Yenileme
+    metin: Uzun süreli anahtar 4. oturumda U2 oldu ve U1 silindi. Çalınan U2 yalnız son 3 oturumun anahtarını açtı; ilk 3 oturum güvende.
+  dh:
+    baslik: İleri gizlilik
+    metin: Oturum anahtarları geçici Diffie-Hellman ile kuruldu, U1 yalnız imza attı. U1 çalındığında 0 oturum çözüldü; geçici anahtarlar silinmişti.
+---

@@ -1,0 +1,80 @@
+---
+baslik: Diffie-Hellman
+terim: Diffie-Hellman key exchange
+karsilik: Diffie-Hellman anahtar değişimi
+tanim: Diffie-Hellman, daha önce hiç buluşmamış iki tarafın herkesin dinlediği bir ağ üzerinden ortak gizli anahtar kurmasını sağlar; Diffie ve Hellman 1976'da yayımladı. Büyük bir p asalı ve g tabanı herkese açıktır. Ali gizli bir a seçer ve A = g üzeri a mod p değerini yollar; Bora gizli bir b seçer ve B = g üzeri b mod p değerini yollar. Ali B üzeri a, Bora A üzeri b hesaplar; ikisi de g üzeri a × b mod p sonucunu bulur. Dinleyen saldırgan p, g, A ve B'yi görür, ama A'dan a'yı bulmak ayrık logaritma problemidir ve büyük p için makul sürede çözülemez. Değişim kimlik doğrulamaz; araya giren saldırgan A ile B'yi tutup kendi değerini yollarsa iki tarafla ayrı ayrı anahtar kurar ve aradan bütün trafiği okur. Bu yüzden değerler uzun süreli bir anahtarla imzalanır ve imza bir sertifikayla doğrulanır. Her bağlantıda yeni a ve b seçilirse, sonradan uzun süreli anahtar çalınsa bile geçmiş oturumlar çözülemez; buna ileri gizlilik denir. TLS 1.3 tam el sıkışmada yalnız bu geçici değişimi kabul eder. Bugün p için en az 2048 bit kullanılır; aynı fikir eliptik eğrilerde çok daha kısa anahtarlarla ECDH olarak çalışır.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: p = 23, g = 5, a = 3 ve b = 7 ise ortak anahtar nedir?
+  adimlar:
+    - A = 5 üzeri 3 mod 23 = 125 mod 23 = 10.
+    - B = 5 üzeri 7 mod 23 = 78125 mod 23 = 17.
+    - Ali 17 üzeri 3 mod 23 = 14, Bora 10 üzeri 7 mod 23 = 14 bulur.
+  cevap: Ortak anahtar 14; ağdan yalnız 10 ve 17 geçti.
+sorular:
+  - soru: Diffie-Hellman'da ağdan ne geçer?
+    secenekler:
+      - Gizli a ve b üsleri
+      - Ortak anahtar s, şifrelenmiş olarak
+      - A ve B, yani g'nin kuvvetleri
+      - Hiçbir şey, anahtar önceden bilinir
+    dogru: 2
+    aciklama: Gizli üsler hiç gönderilmez; ortak anahtar iki tarafta ayrı ayrı hesaplanır.
+  - soru: Dinleyen saldırgan neden ortak anahtarı bulamaz?
+    secenekler:
+      - A'dan a'yı bulmak ayrık logaritmadır
+      - A ve B şifreli gönderilir
+      - Saldırgan p ile g'yi bilmez
+      - Ortak anahtar her saniye değişir ve kimse onu yakalayamaz
+    dogru: 0
+    aciklama: A ve B açıktır; zor olan, onlardan gizli üsleri geri bulmaktır.
+  - soru: Bu derste araya giren saldırgan imzasız değişimde ne elde etti?
+    secenekler:
+      - Yalnız A ve B değerlerini
+      - Ali ve Bora ile ayrı anahtarları
+      - Hiçbir şey, değişim bozuldu
+      - Ali ile Bora'nın uzun süreli imza anahtarlarını
+    dogru: 1
+    aciklama: Ali saldırganla 9, Bora saldırganla 10 anahtarını kurdu; saldırgan iki anahtarı da biliyor.
+  - soru: Ortadaki adam saldırısına karşı ne gerekir?
+    secenekler:
+      - Daha büyük bir g tabanı
+      - Gizli üsleri de ağdan göndermek
+      - Aynı a değerini her oturumda yeniden kullanmak
+      - Değerleri imzayla doğrulamak
+    dogru: 3
+    aciklama: Sahte değer gönderenin imzasını taşımaz; alıcı imzayı denetleyip bağlantıyı keser.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '8'
+    baslik: Public-Key Cryptosystems Based on the Discrete Logarithm Problem
+  - eser: Diffie ve Hellman, IEEE Transactions on Information Theory, 1976
+    baslik: New Directions in Cryptography
+cihazlar:
+  adres:
+    ad: Hesap
+    rol: Şu anki işlem; bir tarafın kuvvet hesabı, ağdan geçen değer ya da imza denetimi.
+  mmu:
+    ad: Ağdaki mesajlar
+    rol: Açık p ve g ile ağdan geçen değerler; gönderilen ve karşıya ulaşan. Saldırgan değiştirdiyse satır kırmızı.
+  bellek:
+    ad: Kim neyi biliyor
+    rol: Ali, Bora ve saldırganın bildikleri. Yeni hesaplanan mavi, iki tarafın aynı anahtarı bulduğu yer yeşil, saldırganın ele geçirdiği kırmızı çerçevelidir.
+  kayit:
+    ad: Değerler
+    rol: Hesaplanan ve ağdan geçen değerler sırayla. Saldırganın koyduğu değer ve onunla kurulan anahtar kırmızı, ortak anahtar yeşil.
+adimlar:
+  kurulum:
+    baslik: Açık değerler
+    metin: Açık değerler p = 23 ve g = 5. Ali gizli a = 6, Bora gizli b = 15 seçecek; saldırgan ağı dinliyor.
+  dinler:
+    baslik: Dinleyen saldırgan
+    metin: Ali A = 5 üzeri 6 mod 23 = 8, Bora B = 19 yolladı. Ali 19 üzeri 6, Bora 8 üzeri 15 hesapladı ve ikisi de 2 buldu. Saldırgan 8 ve 19'u gördü, ama a ya da b olmadan 2'ye ulaşamaz.
+  araya:
+    baslik: Ortadaki adam
+    metin: Saldırgan A'yı tutup Bora'ya kendi E = 11 değerini, B'yi tutup Ali'ye yine 11 yolladı. Ali saldırganla 9, Bora saldırganla 10 anahtarını kurdu; saldırgan iki tarafın konuşmasını okur.
+  imza:
+    baslik: İmzalı değerler
+    metin: Değerler imzalı olunca Bora gelen 11'in imzasını Ali'nin açık anahtarıyla denetledi; tutmadı ve bağlantıyı kesti. Anahtar kurulmadı ama saldırı fark edildi.
+---
