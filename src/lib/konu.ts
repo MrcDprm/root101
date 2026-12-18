@@ -781,6 +781,14 @@ export interface EgriTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Anahtar yönetimini ve ileri gizliliği anlatan konu; adımlar ve deney
+// src/lib/yonetim.ts benzetiminden gelir.
+export interface YonetimTopic extends BaseTopic {
+  readonly kind: 'yonetim';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -875,6 +883,7 @@ export type NetworkTopic =
   | ModulerTopic
   | RsaTopic
   | DhTopic
-  | EgriTopic;
+  | EgriTopic
+  | YonetimTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -1,0 +1,80 @@
+---
+baslik: Key management
+terim: Key management
+karsilik: Anahtar yönetimi
+tanim: Key management is everything a key goes through from creation to destruction; a cipher is only as strong as the protection of its key. Keys come from a trusted random number generator and never sit in source code or plain text files; they are kept in a hardware security module or in a cloud key management service. Public-key ciphers are slow, so hybrid encryption is used; data is encrypted with a new AES key for every session or file, and that short key is carried with the receiver's RSA public key or set up with Diffie-Hellman. The same idea is used in layers; the keys that encrypt data are themselves encrypted with a master key and stored next to the data, while the master key never leaves its store. Each key has a single job; a signing key is not used for encryption. A key has a period of use and is rotated when it ends; rotation limits the data a leak can open. If session keys are set up with a new, ephemeral Diffie-Hellman on every connection and deleted when the work is done, recorded past traffic cannot be decrypted even if the long-term key is stolen later; this is called forward secrecy. A key that was stolen or is no longer trusted is revoked, and the certificate infrastructure tells everyone.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: How is a 1 GB file sent with the receiver's RSA public key?
+  adimlar:
+    - The sender generates a random 256-bit, that is 32-byte, AES key.
+    - The file is encrypted with this key in AES-GCM mode; bulk data goes through the fast symmetric cipher.
+    - The AES key is encrypted with the receiver's RSA public key using OAEP padding and sent along with the encrypted file.
+  cevap: RSA encrypts only the 32-byte key and AES encrypts the 1 GB; the receiver first opens the key with d, then the file. This is called hybrid encryption.
+sorular:
+  - soru: Why is the data of a session encrypted with AES rather than RSA?
+    secenekler:
+      - RSA cannot encrypt data
+      - AES is a public-key cipher
+      - Since the RSA key is public, the data would be open to everyone too
+      - RSA is too slow, AES is fast
+    dogru: 3
+    aciklama: RSA carries only a short key; a symmetric cipher encrypts bulk data hundreds of times faster.
+  - soru: In this lesson, what happened when the long-term key was stolen with RSA transport?
+    secenekler:
+      - Every recorded session was decrypted
+      - No session was decrypted
+      - Only the last session was decrypted
+      - The attacker only learned when future sessions would start, nothing more
+    dogru: 0
+    aciklama: Every session key had been wrapped with the same U1; U1 opened them all.
+  - soru: What does forward secrecy give?
+    secenekler:
+      - A key that can never be stolen
+      - Messages that travel faster
+      - A stolen key that cannot open the past
+      - A server that signs and stores every message twice for safety
+    dogru: 2
+    aciklama: Session keys were set up with ephemeral Diffie-Hellman and deleted, so the long-term key does not lead to them.
+  - soru: What does rotating the long-term key regularly gain?
+    secenekler:
+      - It speeds up encryption
+      - It limits the damage of a leak
+      - It allows a shorter key
+      - It stops the attacker from recording traffic
+    dogru: 1
+    aciklama: In the lesson, thanks to rotation, the stolen U2 opened only the last 3 sessions.
+kaynaklar:
+  - eser: NIST SP 800-57 Part 1 Rev. 5
+    baslik: Recommendation for Key Management
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '13'
+    baslik: Key Establishment
+cihazlar:
+  adres:
+    ad: Session
+    rol: The key of the current session and its carrier; at the end, the stolen long-term key and how many sessions it opened.
+  mmu:
+    ad: Latest sessions
+    rol: The last three sessions, their keys and carriers. The note below tells how the session key is set up.
+  bellek:
+    ad: Keys
+    rol: Each session's key with the long-term key that carried it below; U1 and U2 in their own colours. The current session is framed in blue, and after the leak, the places the stolen key opened in red.
+  kayit:
+    ad: Recorded sessions
+    rol: The sessions the attacker recorded, in turn, with the leak at the end. Sessions that can be decrypted are red; if none can, the leak is green.
+adimlar:
+  kurulum:
+    baslik: Sessions
+    metin: Each of six sessions will be encrypted with its own random AES key. The attacker records all the traffic and at the end will steal the server's long-term private key. The session key will be carried by RSA.
+  rsa:
+    baslik: RSA transport
+    metin: The session keys from 3FA1 to E2C9 were all wrapped with U1 and sent. Once U1 was stolen, the attacker decrypted all 6 recorded sessions.
+  yenileme:
+    baslik: Rotation
+    metin: The long-term key became U2 at session 4 and U1 was deleted. The stolen U2 opened only the keys of the last 3 sessions; the first 3 sessions are safe.
+  dh:
+    baslik: Forward secrecy
+    metin: The session keys were set up with ephemeral Diffie-Hellman, and U1 only signed. When U1 was stolen, 0 sessions were decrypted; the ephemeral keys had been deleted.
+---

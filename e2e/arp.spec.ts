@@ -6170,3 +6170,24 @@ test.describe('Eliptik eğri kriptografisi', () => {
     await expect(page.locator('.aciklama p')).toContainText('16P bulundu, yani x = 10 ve y = 11');
   });
 });
+
+test.describe('Anahtar yönetimi', () => {
+  test('dört adım: RSA ile taşıma, yenileme, ileri gizlilik; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'anahtar-yonetimi',
+      'yonetim',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: kayıtlı 6 oturumdan 6 tanesi okunur.', 'Bitti: kayıtlı 6 oturumdan 3 tanesi okunur.', 'Bitti: kayıtlı 6 oturumdan 0 tanesi okunur.'],
+      info,
+    );
+    await checkTable(page, 'Sızıntıdan sonra okunan oturum', 2, 0, ['6 oturum', '3 oturum']);
+    await checkPart(page, 'kayit', 'Kayıtlı oturumlar');
+    await noViolations(page);
+  });
+
+  test('deney: geçici DH, yenileme', async ({ page }) => {
+    await tryLevers(page, 'anahtar-yonetimi', 'kayit', [['Oturum anahtarı', 'geçici DH'], ['Yenileme', '3 oturumda bir']], 'Sızıntıdan sonra: 0 oturum.');
+    await expect(page.locator('.aciklama p')).toContainText('Buna ileri gizlilik denir');
+  });
+});
