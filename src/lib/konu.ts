@@ -653,6 +653,14 @@ export interface KorumaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Dosya ve dizin: yol bileşen bileşen çözülür; mutlak, göreli ve .. ile başlayan yollar.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface DizinTopic extends BaseTopic {
+  readonly kind: 'dizin';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -731,6 +739,7 @@ export type NetworkTopic =
   | SegmentTopic
   | SanalTopic
   | DegistirmeTopic
-  | KorumaTopic;
+  | KorumaTopic
+  | DizinTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

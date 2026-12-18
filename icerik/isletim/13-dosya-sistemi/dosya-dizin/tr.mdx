@@ -1,0 +1,84 @@
+---
+baslik: Dosya ve dizin
+terim: Files and directories
+karsilik: Dosya ve dizin
+tanim: Dosya sistemi verileri dosyalarda, dosyaları da dizinlerde düzenler. Dizin, ad ve inode numarası çiftlerinden oluşan özel bir dosyadır; dosyanın adı dosyanın kendisinde değil, onu gösteren dizin kaydındadır. Dizinler iç içe geçerek kökü / olan bir ağaç kurar. Yol, bu ağaçta sırayla gidilecek adların / ile ayrılmış listesidir. / ile başlayan mutlak yol kök dizinden, öbürleri sürecin çalışma dizininden başlar. Her dizinde iki özel kayıt bulunur; . dizinin kendisini, .. üst dizini gösterir. Kökün üstü olmadığı için kökteki .. yine kökü gösterir. Çekirdek bir dosyayı açarken yoldaki her ad için bir dizin okur; çözülen adlar bu yüzden bellekte bir önbellekte tutulur.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Çalışma dizini /home/ali. ../ayse/./not.txt yolu çözülürken kaç dizin okuması yapılır ve sonuç ne olur?
+  adimlar:
+    - Yol / ile başlamadığı için /home/ali dizininden başlanır; buradaki .. kaydı /home dizinini, inode 5'i gösterir.
+    - /home içinde ayse bulunur, inode 8. Oradaki . kaydı yine aynı dizini gösterir.
+    - /home/ayse içinde not.txt bulunur, inode 12. Dört ad için dört dizin okuması yapılır; /home/ayse iki kez okunur.
+  cevap: Dört dizin okuması yapılır ve yol inode 12'ye, yani /home/ayse/not.txt dosyasına varır.
+sorular:
+  - soru: Bir dosyanın adı nerede tutulur?
+    secenekler:
+      - Dosyanın kendi inode kaydında
+      - Onu gösteren dizin kaydında
+      - Dosyanın ilk veri bloğunda
+      - Diskin süper bloğunda
+    dogru: 1
+    aciklama: inode adı bilmez; ad, dizindeki kayıttadır. Bu yüzden bir dosyanın birden çok adı olabilir.
+  - soru: Çalışma dizini /home/ayse iken ../ali yolu hangi dizine varır?
+    secenekler:
+      - /home/ayse/ali
+      - /home/ali/ayse
+      - /ali
+      - /home/ali
+    dogru: 3
+    aciklama: .. üst dizin olan /home dizinine çıkar, ali orada aranır.
+  - soru: Kök dizindeki .. kaydı neyi gösterir?
+    secenekler:
+      - Kökün kendisini gösterir
+      - Hiçbir şeyi, kayıt boştur
+      - Son açılan dizini
+      - Çalışma dizinini
+    dogru: 0
+    aciklama: Kökün üstü yoktur; kökte . ve .. aynı inode numarasını, 2'yi gösterir.
+  - soru: Bu derste /home/ali/plan.md çözülürken kaç dizin okundu?
+    secenekler:
+      - Bir, yalnız ali
+      - İki, home ve ali
+      - Üç, kök, home ve ali
+      - Dört, plan.md de sayılır
+    dogru: 2
+    aciklama: Her ad bir önceki dizinde aranır. plan.md, ali dizininde bulunur; kendisi okunmaz.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '13.3'
+    baslik: Directory Structure
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '39'
+    baslik: 'Interlude: Files and Directories'
+cihazlar:
+  adres:
+    ad: Yol
+    rol: Çözülen yol, bu adımda okunan dizin ve aranan ad. Altında bulunan inode ya da hata yazar.
+  mmu:
+    ad: Dizin kayıtları
+    rol: Bu adımda okunan dizinin kayıtları; ad, inode numarası ve tür. Bulunan kayıt yeşil işaretlidir.
+  bellek:
+    ad: inode tablosu
+    rol: Diskteki dosya ve dizinler inode numaralarıyla. Okunan dizinler yeşil, o an okunan mavi.
+  kayit:
+    ad: Arama kaydı
+    rol: Sırayla aranan adlar; bulunanlar yeşil, bulunamayan kırmızı. Altında okunan dizin sayısı yazar.
+adimlar:
+  kurulum:
+    baslik: Yol ve çalışma dizini
+    metin: Çalışma dizini /home/ayse. Çekirdek bir yolu soldan sağa, her seferinde bir dizinin kayıtlarını okuyarak çözer. İlk yol /home/ali/plan.md; / ile başladığı için kök dizinden, yani inode 2'den başlanır.
+  mutlak:
+    baslik: Mutlak yol
+    metin: Kökte home, home içinde ali, ali içinde plan.md aranır. 3 dizin okunur ve sonuç inode 14 olur; çalışma dizini sonucu değiştirmez.
+  goreli:
+    baslik: Göreli yol
+    metin: not.txt / ile başlamadığı için çalışma dizini /home/ayse içinde aranır. 1 dizin okunur ve sonuç inode 12 olur.
+  ust:
+    baslik: Üst dizin
+    metin: ../ali/plan.md önce /home/ayse içindeki .. kaydını okur; bu kayıt üst dizini, inode 5'i gösterir. Sonra ali ve plan.md bulunur; 3 dizin okunur ve sonuç yine inode 14.
+  kok:
+    baslik: Kökten yukarı
+    metin: Aynı yol / içinden çözülürse .. kökün kendisini gösterir, çünkü kökün üstü yoktur. Kökte ali adında kayıt olmadığı için çözümleme durur ve dosya yok hatası döner.
+---

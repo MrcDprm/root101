@@ -1,0 +1,84 @@
+---
+baslik: Files and directories
+terim: Files and directories
+karsilik: Dosya ve dizin
+tanim: A file system keeps data in files and arranges files in directories. A directory is a special file made of pairs of a name and an inode number; the name of a file is not in the file itself but in the directory entry that points to it. Directories nest into a tree whose root is /. A path is the list of names to follow in this tree, separated by /. An absolute path starts with / and begins at the root directory; any other path begins at the working directory of the process. Every directory has two special entries; . points to the directory itself and .. to its parent. The root has no parent, so .. in the root points to the root again. To open a file the kernel reads one directory for each name in the path; that is why resolved names are kept in a cache in memory.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: The working directory is /home/ali. How many directory reads does it take to resolve ../ayse/./not.txt, and what is the result?
+  adimlar:
+    - The path does not start with /, so the lookup begins at /home/ali; its .. entry points to /home, inode 5.
+    - In /home, ayse is found, inode 8. Its . entry points to the same directory again.
+    - In /home/ayse, not.txt is found, inode 12. Four names take four directory reads; /home/ayse is read twice.
+  cevap: Four directory reads are made and the path leads to inode 12, the file /home/ayse/not.txt.
+sorular:
+  - soru: Where is the name of a file kept?
+    secenekler:
+      - In the inode of the file itself
+      - In the directory entry for it
+      - In the first data block of the file
+      - In the superblock of the disk
+    dogru: 1
+    aciklama: An inode does not know its name; the name is in the directory entry. That is why a file can have more than one name.
+  - soru: With /home/ayse as the working directory, which directory does ../ali lead to?
+    secenekler:
+      - /home/ayse/ali
+      - /home/ali/ayse
+      - /ali
+      - /home/ali
+    dogru: 3
+    aciklama: .. goes up to the parent, /home, and ali is looked up there.
+  - soru: What does the .. entry in the root directory point to?
+    secenekler:
+      - It points to the root itself
+      - Nothing at all, the entry is empty
+      - The directory opened last
+      - The working directory
+    dogru: 0
+    aciklama: The root has no parent; in the root . and .. hold the same inode number, 2.
+  - soru: How many directories were read to resolve /home/ali/plan.md in this lesson?
+    secenekler:
+      - One, only ali
+      - Two, home and ali
+      - Three, root, home and ali
+      - Four, plan.md counts as well
+    dogru: 2
+    aciklama: Each name is looked up in the directory before it. plan.md is found in ali; the file itself is not read.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '13.3'
+    baslik: Directory Structure
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '39'
+    baslik: 'Interlude: Files and Directories'
+cihazlar:
+  adres:
+    ad: Path
+    rol: The path being resolved, the directory read in this step and the name looked up. Below it the inode found or the error.
+  mmu:
+    ad: Directory entries
+    rol: The entries of the directory read in this step; name, inode number and type. The entry found is marked green.
+  bellek:
+    ad: inode table
+    rol: The files and directories on the disk with their inode numbers. Directories read are green, the one being read is blue.
+  kayit:
+    ad: Lookup log
+    rol: The names looked up in order; found ones green, the missing one red. Below it the number of directories read.
+adimlar:
+  kurulum:
+    baslik: Path and working directory
+    metin: The working directory is /home/ayse. The kernel resolves a path from left to right, reading the entries of one directory at a time. The first path is /home/ali/plan.md; it starts with /, so the lookup begins at the root directory, inode 2.
+  mutlak:
+    baslik: Absolute path
+    metin: home is looked up in the root, ali in home, plan.md in ali. 3 directories are read and the result is inode 14; the working directory does not change it.
+  goreli:
+    baslik: Relative path
+    metin: not.txt does not start with /, so it is looked up in the working directory, /home/ayse. 1 directory is read and the result is inode 12.
+  ust:
+    baslik: Parent directory
+    metin: ../ali/plan.md first reads the .. entry in /home/ayse; it points to the parent, inode 5. Then ali and plan.md are found; 3 directories are read and the result is again inode 14.
+  kok:
+    baslik: Above the root
+    metin: If the same path is resolved from /, .. points to the root itself, as the root has no parent. There is no entry named ali in the root, so the lookup stops and returns a no such file error.
+---

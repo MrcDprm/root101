@@ -5833,3 +5833,24 @@ test.describe('Bellek koruması', () => {
     await expect(page.locator('.aciklama p')).toContainText('saldırganın bildiği 0x7F00 hiçbir bölgede değil');
   });
 });
+
+test.describe('Dosya ve dizin', () => {
+  test('beş adım: mutlak, göreli, üst dizin, kökten; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'dosya-dizin',
+      'dizin',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: yol çözüldü, inode 14; 3 dizin okundu.', 'Bitti: yol çözüldü, inode 12; 1 dizin okundu.', 'Bitti: yol çözüldü, inode 14; 3 dizin okundu.', 'Bitti: ali bulunamadı, dosya yok hatası.'],
+      info,
+    );
+    await checkTable(page, 'Yolun sonucu', 3, 1, ['inode 12', 'bulunamadı', 'bulunamadı']);
+    await checkPart(page, 'mmu', 'Dizin kayıtları');
+    await noViolations(page);
+  });
+
+  test('deney: göreli yol başka çalışma dizininde', async ({ page }) => {
+    await tryLevers(page, 'dosya-dizin', 'kayit', [['Yol', 'not.txt'], ['Çalışma dizini', '/home/ali']], 'Sonuç: bulunamadı.');
+    await expect(page.locator('.aciklama p')).toContainText('Aynı yol başka bir çalışma dizininde başka sonuç verir');
+  });
+});
