@@ -6155,3 +6155,29 @@ test.describe('MAC ve HMAC', () => {
     await expect(page.locator('.aciklama p')).toContainText('sıra numarası ya da zaman damgası');
   });
 });
+
+test.describe('Dijital imza', () => {
+  test('beş adım: imza, değişen mesaj, sahte anahtar, sertifika; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'dijital-imza',
+      'imza',
+      [
+        'Başlangıç: henüz işlem yok.',
+        "Bitti: Ali'nin imzası doğrulandı.",
+        'Bitti: imza tutmadı, mesaj reddedildi.',
+        "Bitti: sahte imza Ali'ninmiş gibi kabul edildi.",
+        'Bitti: imza tutmadı, mesaj reddedildi.',
+      ],
+      info,
+    );
+    await checkTable(page, "Bora'nın kararı", 3, 2, ['sahte kabul', 'reddedildi']);
+    await checkPart(page, 'mmu', 'Açık anahtarlar');
+    await noViolations(page);
+  });
+
+  test('deney: mesaj değişir, anahtar sertifikalı', async ({ page }) => {
+    await tryLevers(page, 'dijital-imza', 'kayit', [['Saldırı', 'mesajı değiştirir'], ['Açık anahtar', 'sertifikayla']], "Bora'nın kararı: reddedildi.");
+    await expect(page.locator('.aciklama p')).toContainText('İmzadan 549, yeni mesajın özetinden 850 çıktı');
+  });
+});

@@ -805,6 +805,14 @@ export interface HmacTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Dijital imzayı anlatan konu; adımlar ve deney src/lib/imza.ts
+// benzetiminden gelir.
+export interface ImzaTopic extends BaseTopic {
+  readonly kind: 'imza';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -902,6 +910,7 @@ export type NetworkTopic =
   | EgriTopic
   | YonetimTopic
   | HashTopic
-  | HmacTopic;
+  | HmacTopic
+  | ImzaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
