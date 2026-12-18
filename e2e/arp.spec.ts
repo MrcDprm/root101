@@ -3,6 +3,13 @@ import { expect, test, type Page } from '@playwright/test';
 
 const STEPS = 7;
 
+// Sahne animasyonları requestAnimationFrame ve performance.now ile ilerler. Sahte saat kurulunca
+// testler animasyonun bitmesini gerçek zamanda beklemez, clock.runFor ile o kadar ileri sarar.
+// CSS geçişleri bu saate bağlı değildir; ekran görüntüleri bu yüzden animasyonlar kapalı alınır.
+test.beforeEach(async ({ page }) => {
+  await page.clock.install();
+});
+
 // Oynatıcı ekrana girince yüklenir; testler yüklenmesini bekler.
 async function openPlayer(page: Page) {
   await page.goto('/arp/');
@@ -24,12 +31,12 @@ async function closeSheet(page: Page) {
 
 test('her adımın görüntüsü kaydedilir', async ({ page }, info) => {
   await openPlayer(page);
-  await page.screenshot({ path: `ekran/${info.project.name}/sayfa.png`, fullPage: true });
+  await page.screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/sayfa.png`, fullPage: true });
   const bar = page.locator('.adim-cubugu button');
   for (let i = 0; i < STEPS; i++) {
     await bar.nth(i).click();
     await expect(page.locator('.sayac')).toContainText(`${i + 1} / ${STEPS}`);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/adim-${i + 1}.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/adim-${i + 1}.png` });
   }
 });
 
@@ -43,7 +50,9 @@ test('klavyeyle adım değişir ve oynatma başlar', async ({ page }) => {
   await expect(page.locator('.sayac')).toContainText(`1 / ${STEPS}`);
   await page.keyboard.press(' ');
   await expect(page.locator('.oynat')).toHaveText('Durdur');
-  await expect(page.locator('.sayac')).toContainText(`2 / ${STEPS}`, { timeout: 8_000 });
+  // Bekleme 2800 ms, adım geçişi en çok 900 ms. Kısa zaman aşımı, ileri sarma çalışmazsa testi düşürür.
+  await page.clock.runFor(3800);
+  await expect(page.locator('.sayac')).toContainText(`2 / ${STEPS}`, { timeout: 1_000 });
 });
 
 test('sayfa yatayda taşmıyor', async ({ page }) => {
@@ -111,7 +120,7 @@ test('sahnedeki parçaya tıklayınca bilgi kartı açılır, klavyeyle de seçi
   await page.locator('[data-id="paket-b"] circle[data-hit]').click();
   await expect(card.locator('h3')).toHaveText('ARP isteği');
   await expect(card).toContainText('Address Resolution Protocol (request)');
-  await page.locator('.oynatici').screenshot({ path: `ekran/${test.info().project.name}/secim.png` });
+  await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${test.info().project.name}/secim.png` });
 });
 
 test.describe('CIDR', () => {
@@ -123,7 +132,7 @@ test.describe('CIDR', () => {
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cidr-${i + 1}.png` });
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/cidr-${i + 1}.png` });
     }
     await expect(page.locator('.bit-deger')).toHaveText(['192.168.10.77', '255.255.255.192', '192.168.10.64', '192.168.10.127']);
     await expect(page.locator('.panel.formul')).toContainText('= 62');
@@ -184,7 +193,7 @@ test.describe('Link state ve Dijkstra', () => {
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dijkstra-${i + 1}.png` });
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/dijkstra-${i + 1}.png` });
     }
     await expect(page.locator('.tablo-paneli tbody tr')).toHaveCount(6);
     await expect(page.locator('.aciklama')).toContainText('u → x → y → z');
@@ -259,8 +268,8 @@ test.describe('TCP bağlantısı', () => {
     await expect(bar).toHaveCount(9);
     for (let i = 0; i < 9; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(150);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tcp-${i + 1}.png` });
+      await page.clock.runFor(150);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/tcp-${i + 1}.png` });
     }
     // El sıkışmanın ikinci adımı: SYN, ACK segmenti 58 bayt, sıra numarası gerçek değeriyle.
     await bar.nth(2).click();
@@ -335,8 +344,8 @@ test.describe('IP başlığı ve parçalama', () => {
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(150);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ip-${i + 1}.png` });
+      await page.clock.runFor(150);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/ip-${i + 1}.png` });
     }
     await bar.nth(3).click();
     await expect(page.locator('.tablo-paneli tbody tr')).toHaveCount(2);
@@ -410,8 +419,8 @@ test.describe('OSI modeli', () => {
     await expect(bar).toHaveCount(14);
     for (let i = 0; i < 14; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(150);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/osi-${i + 1}.png` });
+      await page.clock.runFor(150);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/osi-${i + 1}.png` });
     }
     const blocks = page.locator('.sahne [data-id^="blok-"]');
     await bar.nth(1).click();
@@ -452,10 +461,10 @@ test.describe('OSI modeli', () => {
     await page.getByRole('button', { name: 'IPv6 kullan' }).click();
     await expect(card.locator('h3')).toHaveText('IPv6 başlığı');
     await noViolations(page);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/osi-deney-kart.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/osi-deney-kart.png` });
     await card.locator('.kapat').click();
     await expect(page.locator('.wireshark h3')).toContainText('153 bayt');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/osi-deney.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/osi-deney.png` });
 
     await bar.nth(1).click();
     await expect(page.locator('.aciklama p')).toContainText('Adres http ile başladığı için istek şifrelenmez');
@@ -484,8 +493,8 @@ test.describe('CSMA/CD', () => {
     await expect(rows).toHaveCount(1);
     for (let i = 0; i < 8; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(150);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csma-cd-${i + 1}.png` });
+      await page.clock.runFor(150);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/csma-cd-${i + 1}.png` });
     }
     await expect(page.locator('.sahne [data-odak] text')).toHaveText('t = 1076');
     // Şema 1076'da kesilir ama son adım bitince B'nin bitişi ve C'nin alışı da tabloya girer.
@@ -518,11 +527,11 @@ test.describe('CSMA/CD', () => {
     await expect(page.locator('.adim-karti .sayac')).toHaveText('Adım 4 / 6');
     await expect(card).toContainText('Çerçeve 16 bayt, göndermesi 128 bit süresi sürer.');
     await noViolations(page);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csma-cd-deney-kart.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/csma-cd-deney-kart.png` });
     await card.locator('.kapat').click();
     await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('A çakışmayı hiç duymaz');
     await expect(page.locator('.aciklama p')).toContainText('en az 2 tau, bu kabloda 250 bit süresi, yani 32 bayt');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csma-cd-deney.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/csma-cd-deney.png` });
 
     await page.locator('.sahne [data-id="istasyon-b"]').click();
     await page.getByRole('radio', { name: '500 m', exact: true }).click();
@@ -532,7 +541,7 @@ test.describe('CSMA/CD', () => {
     await bar.nth(5).click();
     await expect(page.locator('.aciklama p')).toContainText('A ile B aynı k\'yi seçtiği için');
     await expect(page.locator('.sahne polygon.carpisma')).toHaveCount(2);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csma-cd-yine.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/csma-cd-yine.png` });
 
     await page.getByRole('button', { name: 'Derse dön' }).click();
     await expect(page.locator('.deney-notu')).toHaveCount(0);
@@ -554,8 +563,8 @@ test.describe('VLAN ve trunk', () => {
     await expect(bar).toHaveCount(9);
     for (let i = 0; i < 9; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(1600);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/vlan-${i + 1}.png` });
+      await page.clock.runFor(1600);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/vlan-${i + 1}.png` });
     }
     // Trunk'taki yayın: 802.1Q etiketiyle 46 bayt, etiketsiz hali 42 bayt.
     await bar.nth(2).click();
@@ -582,14 +591,14 @@ test.describe('VLAN ve trunk', () => {
     await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
     await expect(bar).toHaveCount(4);
     await noViolations(page);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/vlan-deney-kart.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/vlan-deney-kart.png` });
     await card.locator('.kapat').click();
     await bar.nth(2).click();
     await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText("Çerçeve başka VLAN'a sızar");
     await bar.nth(3).click();
     await expect(page.locator('.aciklama p')).toContainText('Yayını alanlar: Router ve D.');
-    await page.waitForTimeout(1600);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/vlan-sizinti.png` });
+    await page.clock.runFor(1600);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/vlan-sizinti.png` });
 
     // Trunk yalnızca VLAN 10 taşıyınca B'den D'ye ping SW1'de durur.
     await page.locator('.sahne [data-id="trunk"]').click({ position: { x: 20, y: 8 } });
@@ -623,8 +632,8 @@ test.describe('Spanning Tree', () => {
     await expect(bar).toHaveCount(9);
     for (let i = 0; i < 9; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(1600);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/stp-${i + 1}.png` });
+      await page.clock.runFor(1600);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/stp-${i + 1}.png` });
     }
     // İlk turda her switch bütün switch portlarından BPDU gönderir: beş kablo, iki yön.
     await bar.nth(1).click();
@@ -650,12 +659,12 @@ test.describe('Spanning Tree', () => {
     await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
     await expect(card).toContainText('Kablo kopuk.');
     await noViolations(page);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/stp-deney-kart.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/stp-deney-kart.png` });
     await card.locator('.kapat').click();
     await bar.last().click();
     await expect(page.locator('.aciklama p')).toContainText('B onu tek kopya olarak aldı');
-    await page.waitForTimeout(1600);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/stp-kopuk.png` });
+    await page.clock.runFor(1600);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/stp-kopuk.png` });
 
     // S4'ün önceliği 4096 olunca root S4 olur.
     await page.locator('.sahne [data-id="s4"]').click();
@@ -670,8 +679,8 @@ test.describe('Spanning Tree', () => {
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(7);
     await bar.nth(4).click();
-    await page.waitForTimeout(1600);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/stp-firtina.png` });
+    await page.clock.runFor(1600);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/stp-firtina.png` });
     await bar.last().click();
     await expect(page.locator('.aciklama p')).toContainText('yayın fırtınası');
     await expect(page.locator('.terminal').first()).toContainText('No spanning tree instance exists.');
@@ -695,12 +704,12 @@ test.describe('Kablosuz LAN ve CSMA/CA', () => {
     await expect(bar).toHaveCount(10);
     for (let i = 0; i < 10; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(1700);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csmaca-${i + 1}.png` });
+      await page.clock.runFor(1700);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/csmaca-${i + 1}.png` });
     }
     // A'nın el sıkışması: RTS ve CTS çizelgede, Wireshark'ta CTS'in Duration alanı.
     await bar.nth(2).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.sahne [data-id^="cerceve-"]')).toHaveCount(2);
     await openTab(page, 'Wireshark');
     await expect(page.locator('.wireshark h3')).toContainText('10 bayt');
@@ -731,10 +740,10 @@ test.describe('Kablosuz LAN ve CSMA/CA', () => {
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(13);
     await bar.nth(2).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('A ve C');
     await expect(page.locator('.aciklama p')).toContainText('Gizli istasyon sorunu budur.');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csmaca-carpisma.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/csmaca-carpisma.png` });
     await noViolations(page);
     await bar.last().click();
     await expect(page.locator('.aciklama p')).toContainText('toplam süre 3000 µs');
@@ -745,17 +754,17 @@ test.describe('Kablosuz LAN ve CSMA/CA', () => {
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(7);
     await bar.nth(2).click();
-    await page.waitForTimeout(1700);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csmaca-yakin.png` });
+    await page.clock.runFor(1700);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/csmaca-yakin.png` });
 
     // A'nın ilk ACK'i bozulur: A yeniden dener, AP kopyayı tanır.
     await page.locator('.sahne [data-id="a"]').click();
     await page.getByRole('radio', { name: 'Kaybolur' }).click();
     await card.locator('.kapat').click();
     await bar.nth(2).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama p')).toContainText('ACK A istasyonuna bozuk ulaştı');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/csmaca-ack.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/csmaca-ack.png` });
     await bar.nth(4).click();
     await expect(page.locator('.aciklama p')).toContainText('kopyayı atar');
 
@@ -778,12 +787,12 @@ test.describe('BGP', () => {
     await expect(bar).toHaveCount(8);
     for (let i = 0; i < 8; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(1700);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bgp-${i + 1}.png` });
+      await page.clock.runFor(1700);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/bgp-${i + 1}.png` });
     }
     // İkinci turda iki UPDATE gider; Wireshark AS_PATH ve NLRI alanlarını gösterir.
     await bar.nth(2).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.sahne [data-id^="paket-"]')).toHaveCount(2);
     await openTab(page, 'Wireshark');
     await expect(page.locator('.wireshark h3')).toContainText('105 bayt');
@@ -821,7 +830,7 @@ test.describe('BGP', () => {
     await bar.nth(4).click();
     await expect(page.locator('.aciklama p')).toContainText('Önce LOCAL_PREF karşılaştırılır');
     await bar.last().click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('Ping AS64500 ağına varır');
 
     // AS64502 öneki /25 ile duyurur; ping ona gider.
@@ -831,10 +840,10 @@ test.describe('BGP', () => {
     // Dar önek dört turda önek sahibine kadar yayılır: başlangıç, üç tur, dört tur, seçim ve iki ping adımı.
     await expect(bar).toHaveCount(11);
     await bar.last().click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('Ping AS64502 ağına kaçırıldı');
     await expect(page.locator('.aciklama p')).toContainText('RPKI');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bgp-ele-gecirme.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/bgp-ele-gecirme.png` });
     await noViolations(page);
 
     // AS64501 ile AS64503 arasındaki bağlantı yakınsamadan sonra kopar.
@@ -843,12 +852,12 @@ test.describe('BGP', () => {
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(12);
     await bar.nth(4).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('AS64501 ile AS64503 arasındaki bağlantı kopar');
     await bar.nth(5).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama p')).toContainText('AS64503, 203.0.113.0/24 önekini geri çeker');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bgp-kopma.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/bgp-kopma.png` });
 
     await page.getByRole('button', { name: 'Derse dön' }).click();
     await expect(page.locator('.deney-notu')).toHaveCount(0);
@@ -863,12 +872,12 @@ test.describe("IPv6'ya geçiş", () => {
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(1700);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ipv6-gecis-${i + 1}.png` });
+      await page.clock.runFor(1700);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/ipv6-gecis-${i + 1}.png` });
     }
     // Tüneldeki paket: dış IPv4 başlığının protokolü 41, iç Hop Limit 63'te kalır.
     await bar.nth(4).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama p')).toContainText('protokol alanı 41');
     await openTab(page, 'Wireshark');
     await expect(page.locator('.wireshark h3')).toContainText('98 bayt');
@@ -877,7 +886,7 @@ test.describe("IPv6'ya geçiş", () => {
     await expect(page.locator('.ws-agac')).toContainText('Hop Limit: 63');
     await closeSheet(page);
     await bar.last().click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await openTab(page, 'Terminal');
     await expect(page.locator('.terminal')).toContainText('* Connected to example.com (2001:db8:b::80) port 443');
     await closeSheet(page);
@@ -899,7 +908,7 @@ test.describe("IPv6'ya geçiş", () => {
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(7);
     await bar.nth(4).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama p')).toContainText('192.0.2.5');
 
     await page.locator('.sahne [data-id="sunucu"]').click();
@@ -907,15 +916,15 @@ test.describe("IPv6'ya geçiş", () => {
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(8);
     await bar.nth(6).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('Happy Eyeballs');
     await bar.last().click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await openTab(page, 'Terminal');
     await expect(page.locator('.terminal')).toContainText('*   Trying 203.0.113.80:443...');
     await expect(page.locator('.terminal')).toContainText('* Connected to example.com (203.0.113.80) port 443');
     await closeSheet(page);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ipv6-gecis-happy-eyeballs.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/ipv6-gecis-happy-eyeballs.png` });
     await noViolations(page);
 
     await page.getByRole('button', { name: 'Derse dön' }).click();
@@ -934,12 +943,12 @@ test.describe("IPv6'ya geçiş", () => {
     await page.getByRole('radio', { name: 'Yalnız IPv6, NAT64 ile' }).click();
     await card.locator('.kapat').click();
     await bar.last().click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await openTab(page, 'Terminal');
     await expect(page.locator('.terminal')).toContainText('* IPv6: 64:ff9b::cb00:7150');
     await expect(page.locator('.terminal')).toContainText('* Connected to example.com (64:ff9b::cb00:7150) port 443');
     await closeSheet(page);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ipv6-gecis-nat64.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/ipv6-gecis-nat64.png` });
 
     // Çift yığınlı istemci ve derslik ağ: 1500 baytlık paket tünele sığmaz.
     await page.getByRole('button', { name: 'Derse dön' }).click();
@@ -948,17 +957,17 @@ test.describe("IPv6'ya geçiş", () => {
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(10);
     await bar.nth(7).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.sahne')).toContainText('1520 bayt');
     await bar.nth(8).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama h2, .aciklama h3').first()).toContainText('Packet Too Big');
     await openTab(page, 'Wireshark');
     await expect(page.locator('.ws-agac')).toContainText('Internet Control Message Protocol v6');
     await closeSheet(page);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ipv6-gecis-ptb.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/ipv6-gecis-ptb.png` });
     await bar.last().click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await openTab(page, 'Terminal');
     await expect(page.locator('.terminal')).toContainText('mtu 1480');
     await closeSheet(page);
@@ -973,24 +982,24 @@ test.describe('Port ve çoğullama', () => {
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(1700);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/port-cogullama-${i + 1}.png` });
+      await page.clock.runFor(1700);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/port-cogullama-${i + 1}.png` });
     }
     // B de 50412 portundan bağlanır; sunucuda 443 portunda iki ESTAB soketi olur.
     await bar.nth(3).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.sahne')).toContainText('ESTAB B:50412');
     await openTab(page, 'Terminal');
     await expect(page.locator('.terminal')).toContainText('198.51.100.20:50412');
     await expect(page.locator('.terminal')).toContainText('198.51.100.10:50412');
     await closeSheet(page);
     await bar.nth(5).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await openTab(page, 'Wireshark');
     await expect(page.locator('.ws-agac')).toContainText('Flags: 0x014 (RST, ACK)');
     await closeSheet(page);
     await bar.last().click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await openTab(page, 'Wireshark');
     await expect(page.locator('.ws-agac')).toContainText('Type: Destination unreachable (3)');
     await closeSheet(page);
@@ -1015,16 +1024,16 @@ test.describe('Port ve çoğullama', () => {
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(4);
     await bar.nth(2).click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama p')).toContainText('Cannot assign requested address');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/port-cogullama-tek-port.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/port-cogullama-tek-port.png` });
 
     await page.locator('.sahne [data-id="nginx"]').click();
     await page.getByRole('radio', { name: 'Durduruldu' }).click();
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(3);
     await bar.last().click();
-    await page.waitForTimeout(1700);
+    await page.clock.runFor(1700);
     await expect(page.locator('.aciklama p')).toContainText('RST,ACK');
     await expect(page.locator('.sahne')).toContainText('durduruldu');
     await noViolations(page);
@@ -1048,8 +1057,8 @@ test.describe('TCP/IP modeli', () => {
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(150);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tcp-ip-${i + 1}.png` });
+      await page.clock.runFor(150);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/tcp-ip-${i + 1}.png` });
     }
     await expect(page.locator('.sahne [data-id^="osi-"]')).toHaveCount(7);
     await expect(page.locator('.sahne [data-id^="tcpip-"]')).toHaveCount(4);
@@ -1077,12 +1086,12 @@ test.describe('TCP/IP modeli', () => {
     await expect(card).toContainText('Bu işte bu katmanda ayrı bir protokol çalışmaz.');
     await expect(page.locator('.sahne [data-id="tcpip-tasima"] rect').first()).toHaveAttribute('stroke-dasharray', '5 4');
     await noViolations(page);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tcp-ip-deney-kart.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/tcp-ip-deney-kart.png` });
     await card.locator('.kapat').click();
     await expect(page.locator('.aciklama p')).toContainText('Bu işte taşıma katmanı boş kalır');
     await expect(page.locator('.wireshark h3')).toContainText('98 bayt');
     await expect(page.locator('.ws-agac')).toContainText('Internet Control Message Protocol');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tcp-ip-deney.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/tcp-ip-deney.png` });
     await bar.nth(3).click();
     await expect(page.locator('.aciklama p')).toContainText('Protocol alanı 1');
 
@@ -1113,8 +1122,8 @@ test.describe('Kapsülleme', () => {
     await expect(bar).toHaveCount(10);
     for (let i = 0; i < 10; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(150);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kapsulleme-${i + 1}.png` });
+      await page.clock.runFor(150);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/kapsulleme-${i + 1}.png` });
     }
     const blocks = page.locator('.sahne [data-id^="blok-"]');
     await bar.nth(0).click();
@@ -1177,12 +1186,12 @@ test.describe('Kapsülleme', () => {
     await expect(card).toContainText('40 bayt');
     await expect(page.locator('.sahne [data-id="blok-ip6"]')).toBeVisible();
     await noViolations(page);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kapsulleme-deney-kart.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/kapsulleme-deney-kart.png` });
     await expect(page.locator('.wireshark h3')).toContainText('91 bayt');
     await expect(page.locator('.ws-agac')).toContainText('Internet Protocol Version 6, Src: 2001:db8:1::10, Dst: 2001:db8:1::50');
     await card.locator('.kapat').click();
     await expect(page.locator('.aciklama p')).toContainText('Çerçeve 95 bayt oldu, bunun 29 baytı veri. Wireshark FCS');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kapsulleme-deney.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/kapsulleme-deney.png` });
 
     await bar.nth(7).click();
     await expect(page.locator('.aciklama p')).toContainText('Next Header alanı 17, yani UDP dediği için');
@@ -1218,8 +1227,8 @@ test.describe('Hat kodlama', () => {
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(150);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/hat-${i + 1}.png` });
+      await page.clock.runFor(150);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/hat-${i + 1}.png` });
     }
     await bar.nth(0).click();
     await expect(page.locator('.sinyal-sahne polyline')).toHaveCount(1);
@@ -1287,8 +1296,8 @@ test.describe('Tıkanıklık kontrolü', () => {
     await expect(bar).toHaveCount(8);
     for (let i = 0; i < 8; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(150);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tikaniklik-${i + 1}.png` });
+      await page.clock.runFor(150);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/tikaniklik-${i + 1}.png` });
     }
     const dots = page.locator('.grafik-sahne circle.nokta');
     await bar.nth(0).click();
@@ -1364,8 +1373,8 @@ test.describe('DHCP', () => {
     await expect(bar).toHaveCount(8);
     for (let i = 0; i < 8; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(150);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dhcp-${i + 1}.png` });
+      await page.clock.runFor(150);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/dhcp-${i + 1}.png` });
     }
     await bar.nth(1).click();
     await expect(page.locator('.ws-agac')).toContainText('Src: 0.0.0.0, Dst: 255.255.255.255');
@@ -1418,8 +1427,8 @@ test.describe('UDP', () => {
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(150);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/udp-${i + 1}.png` });
+      await page.clock.runFor(150);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/udp-${i + 1}.png` });
     }
     await bar.nth(1).click();
     await expect(page.locator('.ws-agac')).toContainText('User Datagram Protocol, Src Port: 53211, Dst Port: 53');
@@ -1460,8 +1469,8 @@ async function shootSteps(page: Page, prefix: string, count: number, project: st
   await expect(bar).toHaveCount(count);
   for (let i = 0; i < count; i++) {
     await bar.nth(i).click();
-    await page.waitForTimeout(150);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${project}/${prefix}-${i + 1}.png` });
+    await page.clock.runFor(150);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${project}/${prefix}-${i + 1}.png` });
   }
   return bar;
 }
@@ -2176,8 +2185,10 @@ test.describe('Deney masası', () => {
     await page.locator('.deney').getByRole('button', { name: 'Sunucu', exact: true }).click();
     await expect(page.locator('.deney-notu')).toBeVisible();
     expect(await bar.count()).toBeGreaterThan(8);
-    await page.waitForTimeout(400);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/deney-1.png` });
+    // Yeni zaman çizelgesi oynatıcıya bir effect içinde geçer; bir kare beklenir ki ileri sarma onu kapsasın.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    await page.clock.runFor(400);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/deney-1.png` });
     await lastStep(page);
     await openTab(page, 'Terminal Router');
     await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('64 bytes from 192.168.1.50');
@@ -2204,8 +2215,8 @@ test.describe('Deney masası', () => {
     // Giriş, gönderim ve çakışma adımları.
     await bar.nth(3).click();
     await expect(page.locator('.aciklama h2')).toHaveText('Çakışma');
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/deney-cakisma.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/deney-cakisma.png` });
     await lastStep(page);
     await expect(page.locator('.aciklama h2')).toHaveText('Ping başarılı');
     expect(total).toBeGreaterThan(10);
@@ -2218,8 +2229,8 @@ test.describe('Deney masası', () => {
     await page.locator('.deney').getByRole('button', { name: 'Bilgisayar B', exact: true }).click();
     await lastStep(page);
     await expect(page.locator('.aciklama h2')).toHaveText('Cevap yok');
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/deney-kablo.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/deney-kablo.png` });
   });
 
   test('kasa hub ile switch arasında değiştirilir', async ({ page }, info) => {
@@ -2230,8 +2241,8 @@ test.describe('Deney masası', () => {
     await expect(page.locator('[data-device="switch"]')).toHaveAttribute('data-model', 'hub');
     // Telefonda adım değişince kart kapanır; aynı parçaya bir kez dokunmak kartı yeniden açar.
     if (info.project.name === 'telefon') await pick(page, 'switch');
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/deney-kasa.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/deney-kasa.png` });
     await expect(page.getByRole('radio', { name: 'Hub' })).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -2262,8 +2273,8 @@ test.describe('Sıra şeması deneyi', () => {
     await page.locator('.deney').getByRole('radio', { name: 'Selective Repeat' }).click();
     await bar.last().click();
     await expect(page.locator('.aciklama h2')).toHaveText('Hepsi onaylandı');
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sira-deney-sr.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/sira-deney-sr.png` });
     await page.getByRole('button', { name: 'Derse dön' }).click();
     await expect(bar).toHaveCount(lessonSteps);
   });
@@ -2285,8 +2296,8 @@ test.describe('Sıra şeması deneyi', () => {
     expect(labels.some((l) => l.includes('Hızlı yeniden gönderim'))).toBe(true);
     const i = labels.findIndex((l) => l.includes('Hızlı yeniden gönderim'));
     await bar.nth(i).click();
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sira-deney-tcp.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/sira-deney-tcp.png` });
     await openTab(page, 'Wireshark');
     await expect(page.locator('.ws-agac')).toContainText('Transmission Control Protocol');
   });
@@ -2325,8 +2336,8 @@ test.describe('TCP ve UDP deneyi', () => {
     const i = labels.findIndex((l) => l.includes('TIME-WAIT işe yarar'));
     expect(i).toBeGreaterThan(0);
     await bar.nth(i).click();
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tcp-deney.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/tcp-deney.png` });
   });
 
   test('UDP kapalı porta ICMP port unreachable döner', async ({ page }, info) => {
@@ -2335,8 +2346,8 @@ test.describe('TCP ve UDP deneyi', () => {
     await page.locator('.deney').getByRole('radiogroup', { name: 'Router üzerinde port 53' }).getByRole('radio', { name: 'Kapalı' }).click();
     const bar = page.locator('.adim-cubugu button');
     await bar.last().click();
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/udp-deney.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/udp-deney.png` });
     await openTab(page, 'Terminal dig');
     await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('connection refused');
   });
@@ -2353,8 +2364,8 @@ test('akış kontrolü: uygulama hemen okuyunca pencere sıfırlanmaz, tampon k�
   expect(labels.some((l) => l.includes('Pencere sıfır'))).toBe(false);
   await bar.last().click();
   await expect(page.locator('.aciklama h2')).toHaveText('Hepsi ulaştı');
-  await page.waitForTimeout(200);
-  await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/akis-deney.png` });
+  await page.clock.runFor(200);
+  await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/akis-deney.png` });
 });
 
 test.describe('DHCP ve NAT deneyi', () => {
@@ -2373,8 +2384,8 @@ test.describe('DHCP ve NAT deneyi', () => {
     await page.locator('.deney').getByRole('radiogroup', { name: 'Yenilemede sunucu' }).getByRole('radio', { name: 'NAK verir' }).click();
     await page.locator('.adim-cubugu button').last().click();
     await expect(page.locator('.aciklama h2')).toHaveText('Adres alındı');
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dhcp-deney.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/dhcp-deney.png` });
     await openTab(page, 'Terminal dhclient');
     await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('bound to 192.168.1.57');
   });
@@ -2385,8 +2396,8 @@ test.describe('DHCP ve NAT deneyi', () => {
     await page.locator('.deney').getByRole('radiogroup', { name: 'Port 22 yönlendirmesi' }).getByRole('radio', { name: 'Var' }).click();
     await page.locator('.adim-cubugu button').last().click();
     await expect(page.locator('.aciklama h2')).toHaveText('Port yönlendirme');
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/nat-deney.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/nat-deney.png` });
   });
 });
 
@@ -2406,8 +2417,8 @@ test.describe('traceroute ve HTTP deneyi', () => {
     await page.locator('.deney').getByRole('radio', { name: 'Sessiz kalır' }).click();
     await page.locator('.adim-cubugu button').last().click();
     await expect(page.locator('.aciklama h2')).toHaveText('Hedefe varıldı');
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/trace-deney.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/trace-deney.png` });
     await openTab(page, 'Terminal traceroute');
     await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('1  *');
   });
@@ -2419,8 +2430,8 @@ test.describe('traceroute ve HTTP deneyi', () => {
     const labels = await page.locator('.adim-cubugu button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
     expect(labels.some((l) => l.includes('Yeni bağlantı'))).toBe(true);
     await page.locator('.adim-cubugu button').last().click();
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/http-deney.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/http-deney.png` });
   });
 });
 
@@ -2440,8 +2451,8 @@ test.describe('e-posta ve soket deneyi', () => {
     await page.locator('.deney').getByRole('radiogroup', { name: 'Alıcı adresi sunucuda' }).getByRole('radio', { name: 'Yok' }).click();
     await page.locator('.adim-cubugu button').last().click();
     await expect(page.locator('.aciklama h2')).toHaveText('Geri dönüş iletisi');
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/eposta-deney.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/eposta-deney.png` });
   });
 
   test('UDP soketinde sunucu çalışmıyorsa istemci zaman aşımına düşer', async ({ page }, info) => {
@@ -2452,8 +2463,8 @@ test.describe('e-posta ve soket deneyi', () => {
     await page.locator('.deney').getByRole('radio', { name: 'Çalışmıyor' }).click();
     await page.locator('.adim-cubugu button').last().click();
     await expect(page.locator('.aciklama h2')).toHaveText('Zaman aşımı');
-    await page.waitForTimeout(200);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/soket-deney.png` });
+    await page.clock.runFor(200);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/soket-deney.png` });
     await openTab(page, 'Terminal client.py');
     await expect(page.locator('.sekme-icerigi:not([hidden]) .terminal')).toContainText('TimeoutError');
   });
@@ -2466,18 +2477,18 @@ test.describe('Haberleşme modeli', () => {
     await expect(bar).toHaveCount(8);
     for (let i = 0; i < 8; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(2300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/haberlesme-modeli-${i + 1}.png` });
+      await page.clock.runFor(2300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/haberlesme-modeli-${i + 1}.png` });
     }
     await bar.nth(6).click();
-    await page.waitForTimeout(2300);
+    await page.clock.runFor(2300);
     await expect(page.locator('.sahne')).toContainText('K 0x4B');
     await openTab(page, 'Terminal');
     await expect(page.locator('.terminal')).toContainText("$ printf 'OK' | xxd -b");
     await expect(page.locator('.terminal')).toContainText('00000000: 01001111 01001011');
     await closeSheet(page);
     await bar.last().click();
-    await page.waitForTimeout(2300);
+    await page.clock.runFor(2300);
     await expect(page.locator('.sahne')).toContainText('J 0x4A');
     // Alıcı seçilince terminal alıcıdaki baytları gösterir.
     await page.locator('.sahne [data-id="alici"]').click();
@@ -2509,9 +2520,9 @@ test.describe('Haberleşme modeli', () => {
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(7);
     await bar.last().click();
-    await page.waitForTimeout(2300);
+    await page.clock.runFor(2300);
     await expect(page.locator('.aciklama p')).toContainText('Hedef Hi yerine');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/haberlesme-modeli-guclu.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/haberlesme-modeli-guclu.png` });
   });
 });
 
@@ -2522,8 +2533,8 @@ test.describe('Analog ve sayısal', () => {
     await expect(bar).toHaveCount(8);
     for (let i = 0; i < 8; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(2300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/analog-sayisal-${i + 1}.png` });
+      await page.clock.runFor(2300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/analog-sayisal-${i + 1}.png` });
     }
     await expect(page.locator('.sahne')).toContainText('011');
     await expect(page.locator('.aciklama p')).toContainText('sayısal yolun ortalama hatası 65 mV');
@@ -2548,7 +2559,7 @@ test.describe('Analog ve sayısal', () => {
     await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(2300);
+    await page.clock.runFor(2300);
     await expect(page.locator('.aciklama p')).toContainText('3 kHz tonu için bu yavaş');
     await page.locator('.sahne [data-id="adc"]').click();
     await page.getByRole('radio', { name: '16 kHz' }).click();
@@ -2560,9 +2571,9 @@ test.describe('Analog ve sayısal', () => {
     await card.locator('.kapat').click();
     await expect(bar).toHaveCount(8);
     await bar.last().click();
-    await page.waitForTimeout(2300);
+    await page.clock.runFor(2300);
     await expect(page.locator('.aciklama p')).toContainText('Gürültü toplam 4 biti bozdu');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/analog-sayisal-guclu.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/analog-sayisal-guclu.png` });
     await openTab(page, 'Ölçümler');
     await expect(page.locator('.tablo-paneli tbody tr')).toHaveCount(16);
     await expect(page.locator('.tablo-paneli tbody tr').nth(1)).toContainText('62,5');
@@ -2571,15 +2582,13 @@ test.describe('Analog ve sayısal', () => {
 
 test.describe('Bant genişliği, veri hızı ve gecikme', () => {
   test('sekiz adım: altı olay zaman sırasıyla, uydu büyük mesajda önde; süreler tablosu dolar', async ({ page }, info) => {
-    // Sekiz adımın her biri oynayıp bitsin diye beklenir; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'bant-genisligi');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(8);
     for (let i = 0; i < 8; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(2500);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bant-genisligi-${i + 1}.png` });
+      await page.clock.runFor(2500);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/bant-genisligi-${i + 1}.png` });
     }
     await expect(page.locator('.sahne')).toContainText('810 ms');
     await expect(page.locator('.aciklama p')).toContainText('uyduda 20 Mbit/s, fiberde 9,9 Mbit/s');
@@ -2608,11 +2617,11 @@ test.describe('Bant genişliği, veri hızı ve gecikme', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.last().click();
-    await page.waitForTimeout(2500);
+    await page.clock.runFor(2500);
     await expect(page.locator('.aciklama p')).toContainText('Fiber daha yavaş olduğu halde önde');
     await expect(page.locator('.aciklama p')).toContainText('241,6 ms');
     await expect(page.locator('.sahne')).toContainText('241,6 ms');
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bant-genisligi-kucuk.png` });
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/bant-genisligi-kucuk.png` });
     await page.locator('.sahne [data-id="hat-fiber"]').click();
     await page.getByRole('radio', { name: '100 Mbit/s' }).click();
     await card.locator('.kapat').click();
@@ -2620,15 +2629,13 @@ test.describe('Bant genişliği, veri hızı ve gecikme', () => {
     await page.getByRole('radio', { name: '100 Mbit/s' }).click();
     await card.locator('.kapat').click();
     await bar.last().click();
-    await page.waitForTimeout(2500);
+    await page.clock.runFor(2500);
     await expect(page.locator('.aciklama p')).toContainText('İki bağlantının hızı aynı');
   });
 });
 
 test.describe('Ağ türleri', () => {
   test('dokuz adım: dört ölçek, Frankfurt yolu ve özet; yol tablosu dolar, ölçeğin parçaları seçilir', async ({ page }, info) => {
-    // Her adımın yakınlaşması oynayıp bitsin diye beklenir; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'ag-turleri');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(9);
@@ -2639,8 +2646,8 @@ test.describe('Ağ türleri', () => {
     await page.locator('.panel.bilgi .kapat').click();
     for (let i = 0; i < 9; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(2800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ag-turleri-${i + 1}.png` });
+      await page.clock.runFor(2800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/ag-turleri-${i + 1}.png` });
     }
     await expect(page.locator('.aciklama p')).toContainText('LAN, MAN, WAN ve LAN');
     await expect(page.locator('.aciklama p')).toContainText('12,62 ms');
@@ -2690,15 +2697,13 @@ test.describe('Ağ türleri', () => {
 
 test.describe('Topolojiler', () => {
   test('on bir adım: beş biçim ve kesikler; karşılaştırma tablosu dolu, anahtar seçilir', async ({ page }, info) => {
-    // Her adımda bilgisayarlar yer değiştirir ve mesaj gider; süre varsayılan sınırı aşar.
-    test.setTimeout(70_000);
     await openTopic(page, 'topolojiler');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(11);
     for (let i = 0; i < 11; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3200);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/topolojiler-${i + 1}.png` });
+      await page.clock.runFor(3200);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/topolojiler-${i + 1}.png` });
       // Veri yolu kesilince sinyal yansır ve mesaj ulaşmaz.
       if (i === 2) await expect(page.locator('.sahne')).toContainText('yansıma');
       if (i === 6) await expect(page.locator('.sahne')).toContainText('ulaşmadı');
@@ -2746,15 +2751,13 @@ test.describe('Topolojiler', () => {
 
 test.describe('İstemci sunucu ve eşler arası', () => {
   test('altı adım: tek istemci, istemci sunucu, eşler arası ve grafik; süreler tablosu dolu, süre çubuğu seçilir', async ({ page }, info) => {
-    // Her adımda dağıtım saatle oynar; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'istemci-sunucu');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3400);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/istemci-sunucu-${i + 1}.png` });
+      await page.clock.runFor(3400);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/istemci-sunucu-${i + 1}.png` });
       if (i === 2) await expect(page.locator('.sahne')).toContainText('1000 s, bitti');
       if (i === 3) await expect(page.locator('.sahne')).toContainText('333 s, bitti');
       if (i === 4) await expect(page.locator('.sahne')).toContainText('F bölü u = 500 s');
@@ -2794,15 +2797,13 @@ test.describe('İstemci sunucu ve eşler arası', () => {
 
 test.describe('Paket ve devre anahtarlama', () => {
   test('altı adım: kurulum, devre, paketler ve dağılım; tablolar dolu, süre çubuğu seçilir', async ({ page }, info) => {
-    // Her adımda gönderim saatle oynar; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'paket-devre-anahtarlama');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/paket-devre-anahtarlama-${i + 1}.png` });
+      await page.clock.runFor(3800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/paket-devre-anahtarlama-${i + 1}.png` });
       if (i === 1) await expect(page.locator('.sahne')).toContainText('0,5 s, bitti');
       if (i === 2) await expect(page.locator('.sahne')).toContainText('10,5 s, bitti');
       if (i === 3) await expect(page.locator('.sahne')).toContainText('1,5 s, bitti');
@@ -2849,15 +2850,13 @@ test.describe('Paket ve devre anahtarlama', () => {
 
 test.describe('Gecikme türleri', () => {
   test('yedi adım: dört gecikme sırayla, toplam ve yoğunluk eğrisi; tablo dolu, gecikme adı seçilir', async ({ page }, info) => {
-    // Her adımda paket saatle ilerler; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'gecikme-turleri');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/gecikme-turleri-${i + 1}.png` });
+      await page.clock.runFor(3800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/gecikme-turleri-${i + 1}.png` });
       if (i === 1) await expect(page.locator('.sahne')).toContainText('t = 0,02 ms');
       if (i === 3) await expect(page.locator('.sahne')).toContainText('t = 4,82 ms');
       if (i === 4) await expect(page.locator('.sahne')).toContainText('9,82 ms, vardı');
@@ -2901,15 +2900,13 @@ test.describe('Gecikme türleri', () => {
 
 test.describe('İnternet mimarisi', () => {
   test('yedi adım: erişim ağları, doğrudan bağlantı, hiyerarşi, çoklu bağlantı, IXP ve içerik ağı; tablo dolu, IXP seçilir', async ({ page }, info) => {
-    // Her adımda paket yolu saatle izler; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'internet-mimarisi');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/internet-mimarisi-${i + 1}.png` });
+      await page.clock.runFor(3800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/internet-mimarisi-${i + 1}.png` });
       if (i === 1) await expect(page.locator('.sahne')).toContainText('Doğrudan bağlansalar 6 hat');
       if (i === 2) await expect(page.locator('.sahne')).toContainText('4 bağlantı');
       if (i === 3) await expect(page.locator('.sahne')).toContainText('5 bağlantı');
@@ -2953,15 +2950,13 @@ test.describe('İnternet mimarisi', () => {
 
 test.describe('İletim ortamları', () => {
   test('yedi adım: dört ortam, zayıflama grafiği ve parazit; tablo dolu, ortam seçilir', async ({ page }, info) => {
-    // Her adımda sinyal saatle ilerler; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'iletim-ortamlari');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/iletim-ortamlari-${i + 1}.png` });
+      await page.clock.runFor(3800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/iletim-ortamlari-${i + 1}.png` });
       if (i === 1) await expect(page.locator('.sahne')).toContainText('Kayıp 20 dB');
       if (i === 4) await expect(page.locator('.sahne')).toContainText('Kayıp 80,1 dB');
       if (i === 5) await expect(page.locator('.sahne')).toContainText('kablolu alıcının sınırı');
@@ -3006,15 +3001,13 @@ test.describe('İletim ortamları', () => {
 
 test.describe('Seri ve paralel iletim', () => {
   test('altı adım: paralel, seri, kayma, hızlı seri yol ve karşılaştırma; teller tablosu dolu, parça seçilir', async ({ page }, info) => {
-    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'seri-paralel');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/seri-paralel-${i + 1}.png` });
+      await page.clock.runFor(3800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/seri-paralel-${i + 1}.png` });
       if (i === 1) await expect(page.locator('.sahne')).toContainText('Mesaj 200 ns');
       if (i === 2) await expect(page.locator('.sahne')).toContainText('Mesaj 1,6 µs');
       if (i === 3) await expect(page.locator('.sahne')).toContainText('0x0B');
@@ -3071,15 +3064,13 @@ test.describe('Seri ve paralel iletim', () => {
 
 test.describe('Senkron ve asenkron iletim', () => {
   test('yedi adım: asenkron çerçeve, kayma, senkron blok, saat kurtarma ve verim; baytlar tablosu dolu, parça seçilir', async ({ page }, info) => {
-    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'senkron-asenkron');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/senkron-asenkron-${i + 1}.png` });
+      await page.clock.runFor(3800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/senkron-asenkron-${i + 1}.png` });
       if (i === 1 || i === 2 || i === 5) await expect(page.locator('.sahne')).toContainText('Okunan NET');
       if (i === 4) await expect(page.locator('.sahne')).toContainText('11 bit yanlış');
       if (i === 6) await expect(page.locator('.sahne')).toContainText('%99,9');
@@ -3122,15 +3113,13 @@ test.describe('Senkron ve asenkron iletim', () => {
 
 test.describe('Modülasyon', () => {
   test('yedi adım: taşıyıcı, ASK, FSK, BPSK, QPSK, 16-QAM ve gürültü; semboller tablosu dolu, parça seçilir', async ({ page }, info) => {
-    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'modulasyon');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/modulasyon-${i + 1}.png` });
+      await page.clock.runFor(3800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/modulasyon-${i + 1}.png` });
       if (i === 0) await expect(page.locator('.sahne')).toContainText('Taşıyıcı dalga');
       if (i === 1) await expect(page.locator('.sahne')).toContainText('ASK, genlik kaydırma');
       if (i === 5) await expect(page.locator('.sahne')).toContainText('Hız 4 Mbit/s');
@@ -3184,15 +3173,13 @@ test.describe('Modülasyon', () => {
 
 test.describe('İletim modları', () => {
   test('altı adım: tek yönlü, yarım çift yönlü, çakışma, tam çift yönlü ve karşılaştırma; çerçeveler tablosu dolu, parça seçilir', async ({ page }, info) => {
-    // Her adımda zaman imleci saatle ilerler; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'iletim-modlari');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/iletim-modlari-${i + 1}.png` });
+      await page.clock.runFor(3800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/iletim-modlari-${i + 1}.png` });
       if (i === 1) await expect(page.locator('.sahne')).toContainText('4 çerçeve gönderilemez');
       if (i === 2) await expect(page.locator('.sahne')).toContainText('Bitiş 9,5 ms, 3 yön değişimi');
       if (i === 3) await expect(page.locator('.sahne')).toContainText('çerçeve bozuldu');
@@ -3238,15 +3225,13 @@ test.describe('İletim modları', () => {
 
 test.describe('Kanal kapasitesi', () => {
   test('altı adım: Nyquist sınırı, daha çok seviye, gürültü, Shannon sınırı ve aşılamayan sınır; sınırlar tablosu dolu, parça seçilir', async ({ page }, info) => {
-    // Her adımda sinyal saatle çizilir; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'kanal-kapasitesi');
     const bar = page.locator('.adim-cubugu button');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kanal-kapasitesi-${i + 1}.png` });
+      await page.clock.runFor(3800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/kanal-kapasitesi-${i + 1}.png` });
       if (i === 1) await expect(page.locator('.sahne')).toContainText('Nyquist, 2 seviye, 6 kbit/s');
       if (i === 2) await expect(page.locator('.sahne')).toContainText('Nyquist, 16 seviye, 24 kbit/s');
       if (i === 3) await expect(page.locator('.sahne')).toContainText('SNR 30 dB');
@@ -3293,16 +3278,14 @@ test.describe('Kanal kapasitesi', () => {
 
 test.describe('Gizlilik, bütünlük, erişilebilirlik', () => {
   test('yedi adım: üç saldırı önlemsiz, sonra şifreleme, bütünlük kodu ve yedek sunucu; tablo dolu, parça seçilir', async ({ page }, info) => {
-    // Her adımda kayıt saatle yol alır; süre varsayılan sınırı aşar.
-    test.setTimeout(60_000);
     await openTopic(page, 'gizlilik-butunluk-erisilebilirlik');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(4200);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/gizlilik-butunluk-erisilebilirlik-${i + 1}.png` });
+      await page.clock.runFor(4200);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/gizlilik-butunluk-erisilebilirlik-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Doktor doğru kaydı aldı.');
       if (i === 1) await expect(scene).toContainText('Okudu: Doz 5 mg');
       if (i === 2) await expect(scene).toContainText('Doktor 8 mg yazan kaydı aldı, fark etmedi.');
@@ -3350,15 +3333,14 @@ test.describe('Gizlilik, bütünlük, erişilebilirlik', () => {
 
 test.describe('Tehdit, zafiyet ve risk', () => {
   test('yedi adım: tehdit, zafiyet, risk, matris, önlemler ve karar; bant tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'tehdit-zafiyet-risk');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(3900);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/tehdit-zafiyet-risk-${i + 1}.png` });
+      await page.clock.runFor(3900);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/tehdit-zafiyet-risk-${i + 1}.png` });
       if (i === 2) await expect(scene).toContainText('Zafiyet: Yamasız sunucu');
       if (i === 3) await expect(scene).toContainText('Risk = olasılık × etki');
       if (i === 5) {
@@ -3406,15 +3388,14 @@ test.describe('Tehdit, zafiyet ve risk', () => {
 
 test.describe('Kimlik doğrulama ve yetkilendirme', () => {
   test('yedi adım: parola, çalınan parola, ikinci adım, yetki ve girişsiz istek; rol tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'kimlik-dogrulama');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(4300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kimlik-dogrulama-${i + 1}.png` });
+      await page.clock.runFor(4300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/kimlik-dogrulama-${i + 1}.png` });
       if (i === 2) {
         await expect(scene).toContainText('Parola: çalıntı');
         await expect(scene).toContainText('Oturum açıldı');
@@ -3456,7 +3437,7 @@ test.describe('Kimlik doğrulama ve yetkilendirme', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(4300);
+    await page.clock.runFor(4300);
     await expect(scene).toContainText('200 İzin verildi');
     await expect(page.locator('.aciklama p')).toContainText('işlemi aslında saldırgan yapmıştır');
     await bar.nth(0).click();
@@ -3466,15 +3447,14 @@ test.describe('Kimlik doğrulama ve yetkilendirme', () => {
 
 test.describe('Erişim kontrol modelleri', () => {
   test('yedi adım: DAC, paylaşım, MAC, RBAC, ABAC ve ortam; karşılaştırma tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'erisim-kontrol-modelleri');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(4300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/erisim-kontrol-modelleri-${i + 1}.png` });
+      await page.clock.runFor(4300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/erisim-kontrol-modelleri-${i + 1}.png` });
       if (i === 1) await expect(scene).toContainText('Can: yok');
       if (i === 2) await expect(scene).toContainText('Can: oku');
       if (i === 3) {
@@ -3512,7 +3492,7 @@ test.describe('Erişim kontrol modelleri', () => {
     await expect(card).toContainText('Bu modelde 2 kişi okur, 2 kişi yazar.');
     await noViolations(page);
     await card.locator('.kapat').click();
-    await page.waitForTimeout(4300);
+    await page.clock.runFor(4300);
     await expect(page.locator('.aciklama p')).toContainText('Ece okur, yazar; muhasebeci rolü okuma ve yazma hakkı taşır.');
     await bar.nth(0).click();
     await expect(page.locator('.aciklama p')).toContainText('Ece stajyerlikten muhasebeci rolüne geçti.');
@@ -3520,6 +3500,7 @@ test.describe('Erişim kontrol modelleri', () => {
 });
 test.describe('Parola saklama', () => {
   test('altı adım: düz metin, hash, tuz, yavaş hash ve güçlü parola; değerler hesaplanır, parça seçilir', async ({ page }, info) => {
+    // Yavaş hash adımı tarayıcıda gerçekten 600000 tur PBKDF2 hesaplar; sahte saat bunu kısaltmaz.
     test.setTimeout(60_000);
     await openTopic(page, 'parola-saklama');
     const bar = page.locator('.adim-cubugu button');
@@ -3527,8 +3508,8 @@ test.describe('Parola saklama', () => {
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(4300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/parola-saklama-${i + 1}.png` });
+      await page.clock.runFor(4300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/parola-saklama-${i + 1}.png` });
       if (i === 1) await expect(scene).toContainText('galatasaray1905');
       if (i === 2) {
         // 123456'nın SHA-256'sı tarayıcıda Web Crypto ile hesaplanır.
@@ -3572,15 +3553,14 @@ test.describe('Parola saklama', () => {
 });
 test.describe('Güvenlik standartları', () => {
   test('yedi adım: planla, uygula, olay, kontrol et, önlem al ve belge; standartlar tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'guvenlik-standartlari');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(4300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/guvenlik-standartlari-${i + 1}.png` });
+      await page.clock.runFor(4300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/guvenlik-standartlari-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Kayıt yok');
       if (i === 1) await expect(scene).toContainText('Seçilmedi');
       if (i === 3) await expect(scene).toContainText('Kayıp dizüstü');
@@ -3613,7 +3593,7 @@ test.describe('Güvenlik standartları', () => {
     await card.locator('.kapat').click();
     await expect(page.locator('.aciklama p')).toContainText('6.3 Farkındalık zararı yalnızca sınırlar.');
     await expect(page.locator('.aciklama p')).toContainText('Bu olayın zararını asıl önleyen kontrol 8.13 Yedekleme');
-    await page.waitForTimeout(4300);
+    await page.clock.runFor(4300);
     await expect(page.locator('.sahne')).toContainText('Azaltır');
     await bar.nth(0).click();
     await expect(page.locator('.aciklama p')).toContainText('Fidye yazılımı ortak klasördeki dosyaları şifreler.');
@@ -3622,15 +3602,14 @@ test.describe('Güvenlik standartları', () => {
 
 test.describe('İşletim sistemi ne yapar', () => {
   test('yedi adım: soyutlama, sürücü, paylaşım, koruma ve işletim sistemi olmadan; iş tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'isletim-sistemi-nedir');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(4300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/isletim-sistemi-nedir-${i + 1}.png` });
+      await page.clock.runFor(4300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/isletim-sistemi-nedir-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Uygulamalar donanıma işletim sistemi üzerinden ulaşır.');
       if (i === 1) await expect(scene).toContainText('notlar.txt kaydet');
       if (i === 3) await expect(scene).toContainText('Sonuç: Paylaşıldı');
@@ -3662,7 +3641,7 @@ test.describe('İşletim sistemi ne yapar', () => {
     await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
     await expect(bar).toHaveCount(2);
     await expect(card).toContainText('notlar.txt kaydet: Doğrudan yapıldı.');
-    await page.waitForTimeout(4300);
+    await page.clock.runFor(4300);
     await expect(scene).toContainText('Sonuç: Doğrudan yapıldı');
     await page.getByRole('checkbox', { name: 'Var', exact: true }).click();
     await page.getByRole('radiogroup', { name: 'İstek' }).getByRole('radio', { name: 'şarkıyı çal', exact: true }).click();
@@ -3671,7 +3650,7 @@ test.describe('İşletim sistemi ne yapar', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(4300);
+    await page.clock.runFor(4300);
     await expect(page.locator('.aciklama p')).toContainText('Ses kartının sürücüsü');
     await bar.nth(0).click();
     await expect(page.locator('.aciklama p')).toContainText('donanımın üstünde işletim sistemi var');
@@ -3680,15 +3659,14 @@ test.describe('İşletim sistemi ne yapar', () => {
 
 test.describe('Çekirdek ve kullanıcı kipi', () => {
   test('altı adım: sıradan komut, ayrıcalıklı komut, çekirdek belleği, sistem çağrısı ve çekirdekte; komut tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'cekirdek-kullanici-kipi');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(4800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cekirdek-kullanici-kipi-${i + 1}.png` });
+      await page.clock.runFor(4800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/cekirdek-kullanici-kipi-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Kip: kullanıcı, halka 3');
       if (i === 2) {
         await expect(scene).toContainText('Tuzak: genel koruma hatası');
@@ -3725,7 +3703,7 @@ test.describe('Çekirdek ve kullanıcı kipi', () => {
     await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
     await expect(bar).toHaveCount(2);
     await expect(card).toContainText('Kesmeleri kapat: Çalışır.');
-    await page.waitForTimeout(4800);
+    await page.clock.runFor(4800);
     await expect(scene).toContainText('Çalıştı');
     await page.getByRole('radiogroup', { name: 'Komut' }).getByRole('radio', { name: 'Sistem çağrısı', exact: true }).click();
     await page.getByRole('radiogroup', { name: 'Çalıştıran' }).getByRole('radio', { name: 'Uygulama', exact: true }).click();
@@ -3733,7 +3711,7 @@ test.describe('Çekirdek ve kullanıcı kipi', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(4800);
+    await page.clock.runFor(4800);
     await expect(scene).toContainText("sysret ile halka 3'e döndü");
     await expect(page.locator('.aciklama p')).toContainText("sysret ile halka 3'e döner");
     await bar.nth(0).click();
@@ -3743,15 +3721,14 @@ test.describe('Çekirdek ve kullanıcı kipi', () => {
 
 test.describe('Kesmeler', () => {
   test('sekiz adım: yoklama, kesmenin beş evresi ve zamanlayıcı; aygıt tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(75_000);
     await openTopic(page, 'kesmeler');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(8);
     for (let i = 0; i < 8; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(4800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kesmeler-${i + 1}.png` });
+      await page.clock.runFor(4800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/kesmeler-${i + 1}.png` });
       if (i === 1) await expect(scene).toContainText('Boşa giden soru: 995');
       if (i === 3) {
         await expect(scene).toContainText('RFLAGS 0x246');
@@ -3785,7 +3762,7 @@ test.describe('Kesmeler', () => {
     await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
     await expect(bar).toHaveCount(2);
     await expect(card).toContainText('IRQ 14, vektör 46: disk_isleyici.');
-    await page.waitForTimeout(4800);
+    await page.clock.runFor(4800);
     await expect(scene).toContainText('Blok hazır, süreç uyandı');
     await page.getByRole('radiogroup', { name: 'Aygıt' }).getByRole('radio', { name: 'Zamanlayıcı', exact: true }).click();
     await page.getByRole('radiogroup', { name: 'Bildirme yolu' }).getByRole('radio', { name: 'Yoklama', exact: true }).click();
@@ -3793,7 +3770,7 @@ test.describe('Kesmeler', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(4800);
+    await page.clock.runFor(4800);
     await expect(scene).toContainText('Boşa giden soru: 750');
     await expect(page.locator('.aciklama p')).toContainText('kesme gerekir');
   });
@@ -3801,15 +3778,14 @@ test.describe('Kesmeler', () => {
 
 test.describe('Sistem çağrıları', () => {
   test('dokuz adım: write çağrısı altı parçada, sonra izin hatası ve root; çağrı tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'sistem-cagrilari');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(9);
     for (let i = 0; i < 9; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(5300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sistem-cagrilari-${i + 1}.png` });
+      await page.clock.runFor(5300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/sistem-cagrilari-${i + 1}.png` });
       if (i === 2) await expect(scene).toContainText('rdx 7');
       if (i === 4) await expect(scene).toContainText('sys_write()');
       if (i === 5) await expect(scene).toContainText('Tampon geçerli: evet');
@@ -3845,7 +3821,7 @@ test.describe('Sistem çağrıları', () => {
     await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
     await expect(bar).toHaveCount(2);
     await expect(card).toContainText('write, numara 1: -1, EBADF.');
-    await page.waitForTimeout(5300);
+    await page.clock.runFor(5300);
     await expect(scene).toContainText('Tanıtıcı açık: hayır');
     await expect(scene).toContainText('errno: EBADF');
     await page.getByRole('radiogroup', { name: 'Çağrı' }).getByRole('radio', { name: 'getpid', exact: true }).click();
@@ -3853,7 +3829,7 @@ test.describe('Sistem çağrıları', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(5300);
+    await page.clock.runFor(5300);
     await expect(scene).toContainText('Denetim gerekmez');
     await expect(page.locator('.aciklama p')).toContainText('program 4242 değerini alır');
   });
@@ -3861,15 +3837,14 @@ test.describe('Sistem çağrıları', () => {
 
 test.describe('Çekirdek mimarileri', () => {
   test('beş adım: iki mimaride okuma ve çökme; karşılaştırma tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'cekirdek-mimarileri');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(5800);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cekirdek-mimarileri-${i + 1}.png` });
+      await page.clock.runFor(5800);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/cekirdek-mimarileri-${i + 1}.png` });
       if (i === 1) await expect(scene).toContainText('Kip geçişi: 2');
       if (i === 2) {
         await expect(scene).toContainText('Kip geçişi: 8');
@@ -3907,7 +3882,7 @@ test.describe('Çekirdek mimarileri', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(5800);
+    await page.clock.runFor(5800);
     await expect(scene).toContainText('Paket gönderildi');
     await expect(page.locator('.aciklama p')).toContainText('toplam 8 kip geçişi olur');
   });
@@ -3915,15 +3890,14 @@ test.describe('Çekirdek mimarileri', () => {
 
 test.describe('Önyükleme', () => {
   test('dokuz adım: altı aşama, imza hatası ve Güvenli Önyükleme kapalı; sonuç tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'onyukleme');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(9);
     for (let i = 0; i < 9; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(5300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/onyukleme-${i + 1}.png` });
+      await page.clock.runFor(5300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/onyukleme-${i + 1}.png` });
       if (i === 2) await expect(scene).toContainText('GRUB: imza geçerli');
       if (i === 5) await expect(scene).toContainText('systemd PID 1 olarak başladı');
       if (i === 7) {
@@ -3956,7 +3930,7 @@ test.describe('Önyükleme', () => {
     await expect(page.locator('.deney-notu')).toContainText('Kendi deneyin oynuyor.');
     await expect(bar).toHaveCount(2);
     await expect(card).toContainText('Sonuç: önyüklenebilir aygıt yok.');
-    await page.waitForTimeout(5300);
+    await page.clock.runFor(5300);
     await expect(scene).toContainText('Önyüklenebilir aygıt yok');
     await page.getByRole('radiogroup', { name: 'Önyükleyici' }).getByRole('radio', { name: 'İmzalı', exact: true }).click();
     await page.getByRole('radiogroup', { name: 'Güvenli Önyükleme' }).getByRole('radio', { name: 'Kapalı', exact: true }).click();
@@ -3964,7 +3938,7 @@ test.describe('Önyükleme', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(5300);
+    await page.clock.runFor(5300);
     await expect(scene).toContainText('GRUB: denetlenmedi');
     await expect(page.locator('.aciklama p')).toContainText('giriş ekranı gelir');
   });
@@ -3972,15 +3946,14 @@ test.describe('Önyükleme', () => {
 
 test.describe('Sızma testi nedir', () => {
   test('beş adım: tarama, kara, gri ve beyaz kutu; sonuç tablosu dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'sizma-testi-nedir');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sizma-testi-nedir-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/sizma-testi-nedir-${i + 1}.png` });
       if (i === 1) {
         await expect(scene).toContainText('Yanlış alarm');
         await expect(scene).toContainText('Raporda yanlış alarm: 1');
@@ -4018,7 +3991,7 @@ test.describe('Sızma testi nedir', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(scene).toContainText('Raporda yanlış alarm: 1');
     await expect(page.locator('.aciklama p')).toContainText('SQL injection belirtisini bulur');
   });
@@ -4026,15 +3999,14 @@ test.describe('Sızma testi nedir', () => {
 
 test.describe('Kapsam, izin ve kurallar', () => {
   test('beş adım: izinli, kapsam dışı, yasak ve saat dışı; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'kapsam-izin');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(5300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kapsam-izin-${i + 1}.png` });
+      await page.clock.runFor(5300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/kapsam-izin-${i + 1}.png` });
       if (i === 1) await expect(scene).toContainText('Devam edilir');
       if (i === 2) {
         await expect(scene).toContainText('Ödeme kuruluşu izin vermeli');
@@ -4071,7 +4043,7 @@ test.describe('Kapsam, izin ve kurallar', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(5300);
+    await page.clock.runFor(5300);
     await expect(page.locator('.sahne')).toContainText('Test saati beklenir');
     await expect(page.locator('.aciklama p')).toContainText('Hafta içi 09.00 beklenir');
   });
@@ -4079,15 +4051,14 @@ test.describe('Kapsam, izin ve kurallar', () => {
 
 test.describe('Metodolojiler, PTES ve OWASP', () => {
   test('beş adım: tam, liste yok, bilgi toplama ve sömürü sonrası atlanır; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(70_000);
     await openTopic(page, 'metodolojiler');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(7300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/metodolojiler-${i + 1}.png` });
+      await page.clock.runFor(7300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/metodolojiler-${i + 1}.png` });
       if (i === 1) await expect(scene).toContainText('5 bulgu, en ağırı Kritik');
       if (i === 2) {
         await expect(scene).toContainText('Kaçtı, listede yoktu');
@@ -4121,14 +4092,14 @@ test.describe('Metodolojiler, PTES ve OWASP', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(7300);
+    await page.clock.runFor(7300);
     await expect(scene).toContainText('İzin yok, test başlamadı');
     await expect(page.locator('.aciklama p')).toContainText('Test başlamaz');
     await page.locator('.sahne [data-id="rapor"]').press('Enter');
     await page.getByRole('radiogroup', { name: 'Atlanan aşama' }).getByRole('radio', { name: 'Raporlama', exact: true }).click();
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(7300);
+    await page.clock.runFor(7300);
     await expect(scene).toContainText('Rapor yazılmadı');
     await expect(scene).toContainText('Rapor yok, Kritik');
   });
@@ -4136,15 +4107,14 @@ test.describe('Metodolojiler, PTES ve OWASP', () => {
 
 test.describe('Pasif keşif', () => {
   test('beş adım: iki pasif kaynak iz bırakmaz, port tarama uyarı verir, joker sertifika gizler; tablo dolu', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'pasif-kesif');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(5300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/pasif-kesif-${i + 1}.png` });
+      await page.clock.runFor(5300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/pasif-kesif-${i + 1}.png` });
       if (i === 1) {
         await expect(scene).toContainText('test.ornek.example, unutulmuş bir sunucu');
         await expect(scene).toContainText('Yeni satır yok');
@@ -4181,7 +4151,7 @@ test.describe('Pasif keşif', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(5300);
+    await page.clock.runFor(5300);
     await expect(scene).toContainText('192.0.2.66 GET /robots.txt');
     await expect(page.locator('.aciklama p')).toContainText('3 satır düşer');
     await page.locator('.sahne [data-id="defter"]').press('Enter');
@@ -4189,7 +4159,7 @@ test.describe('Pasif keşif', () => {
     await page.getByRole('radiogroup', { name: 'Şirketin önlemi' }).getByRole('radio', { name: 'İz küçültülmüş', exact: true }).click();
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(5300);
+    await page.clock.runFor(5300);
     await expect(scene).toContainText('İletişim bilgisi gizli');
     await expect(scene).toContainText('Yeni satır yok');
   });
@@ -4197,15 +4167,14 @@ test.describe('Pasif keşif', () => {
 
 test.describe('DNS keşfi', () => {
   test('beş adım: açık ve kapalı aktarım, sözlük ve joker; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'dns-kesfi');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dns-kesfi-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/dns-kesfi-${i + 1}.png` });
       if (i === 1) {
         await expect(scene).toContainText('12 kayıt');
         await expect(scene).toContainText('İç adres sızdı');
@@ -4244,7 +4213,7 @@ test.describe('DNS keşfi', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.sahne')).toContainText('ns1 sorgu yok');
     await expect(page.locator('.aciklama p')).toContainText('Ad sunucusuna hiç sorgu gitmez.');
   });
@@ -4252,15 +4221,14 @@ test.describe('DNS keşfi', () => {
 
 test.describe('Port tarama', () => {
   test('beş adım: SYN, bağlantı, düşüren duvar ve UDP; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'port-tarama');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/port-tarama-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/port-tarama-${i + 1}.png` });
       if (i === 1) {
         await expect(scene).toContainText('Açık 4, kapalı 1');
         await expect(scene).toContainText('Zaman aşımı yok');
@@ -4296,22 +4264,21 @@ test.describe('Port tarama', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('Filtreli: 123; duvar ICMP yönetimsel yasak cevabı döner.');
   });
 });
 
 test.describe('Servis ve sürüm tespiti', () => {
   test('beş adım: port tablosu, karşılama satırı, sondalar ve gizli sürüm; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'servis-surum-tespiti');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/servis-surum-tespiti-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/servis-surum-tespiti-${i + 1}.png` });
       if (i === 1) {
         await expect(scene).toContainText('Doğru servis 3 / 4');
         await expect(scene).toContainText('Hedefe bağlanılmadı');
@@ -4344,22 +4311,21 @@ test.describe('Servis ve sürüm tespiti', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('Ayarla gizlenen sürümler: vsftpd ve nginx');
   });
 });
 
 test.describe('İşletim sistemi tespiti', () => {
   test('beş adım: TTL, değişen TTL, aktif ve pasif parmak izi; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'isletim-sistemi-tespiti');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/isletim-sistemi-tespiti-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/isletim-sistemi-tespiti-${i + 1}.png` });
       if (i === 1) await expect(scene).toContainText('Doğru tahmin 3 / 3');
       if (i === 2) await expect(scene).toContainText('Yanlış tahmin 1');
       if (i === 3) {
@@ -4395,22 +4361,21 @@ test.describe('İşletim sistemi tespiti', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('Yönlendirici izleme süresince trafik göndermez');
   });
 });
 
 test.describe('Zafiyet tarama', () => {
   test('beş adım: kimliksiz, yanlış alarm, kimlikli ve güvenli kontroller kapalı; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'zafiyet-tarama');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/zafiyet-tarama-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/zafiyet-tarama-${i + 1}.png` });
       if (i === 1) {
         await expect(scene).toContainText('Doğru bulgu 2');
         await expect(scene).toContainText('Kaçan zafiyet 2');
@@ -4447,7 +4412,7 @@ test.describe('Zafiyet tarama', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('Doğru bulgu sayısı 1; TLS 1.0.');
     await expect(page.locator('.sahne')).toContainText('Çalışıyor');
   });
@@ -4455,15 +4420,14 @@ test.describe('Zafiyet tarama', () => {
 
 test.describe('CVE ve CVSS', () => {
   test('beş adım: uzaktan, giriş, yerel ve Log4Shell; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'cve-cvss');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cve-cvss-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/cve-cvss-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Hesaptan sonra');
       if (i === 1) {
         await expect(scene).toContainText('9,8');
@@ -4504,7 +4468,7 @@ test.describe('CVE ve CVSS', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('Kapsam değişir');
     await expect(page.locator('.sahne')).toContainText('Kendi vektörün');
   });
@@ -4512,15 +4476,14 @@ test.describe('CVE ve CVSS', () => {
 
 test.describe('DNS', () => {
   test('beş adım: boş önbellek, önbellekten cevap, süresi dolan cevap ve olmayan ad; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'dns');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/dns-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/dns-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Önbellek boş');
       if (i === 1) {
         await expect(scene).toContainText('Mesaj 8');
@@ -4561,7 +4524,7 @@ test.describe('DNS', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('com sunucusuna sorar');
     await expect(page.locator('.sahne')).toContainText('Doldu');
     await expect(page.locator('.sahne')).toContainText('NXDOMAIN');
@@ -4570,15 +4533,14 @@ test.describe('DNS', () => {
 
 test.describe('Süreç durumları', () => {
   test('altı adım: kabul, disk isteği, süre dolması, çıkış ve iki çekirdek; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(75_000);
     await openTopic(page, 'surec');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/surec-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/surec-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Süreçler kabul bekliyor');
       if (i === 2) {
         await expect(scene).toContainText('G/Ç isteği: A');
@@ -4617,7 +4579,7 @@ test.describe('Süreç durumları', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('toplam 110 ms boş kalır');
     await expect(page.locator('.sahne')).toContainText('Bitiş: A 100 ms, B 30 ms, C 40 ms');
   });
@@ -4625,15 +4587,14 @@ test.describe('Süreç durumları', () => {
 
 test.describe('Bağlam değiştirme', () => {
   test('yedi adım: tetik, kaydetme, seçim, yükleme, devam ve iş parçacıkları; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(75_000);
     await openTopic(page, 'baglam-degistirme');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(7);
     for (let i = 0; i < 7; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(5300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/baglam-${i + 1}.png` });
+      await page.clock.runFor(5300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/baglam-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Çalışan: P1');
       if (i === 1) {
         await expect(scene).toContainText('Çekirdek kipi');
@@ -4673,7 +4634,7 @@ test.describe('Bağlam değiştirme', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(5300);
+    await page.clock.runFor(5300);
     await expect(page.locator('.aciklama p')).toContainText('CR3 değişmez');
     await expect(page.locator('.sahne')).toContainText('T1 disk okumasını bekliyor.');
   });
@@ -4681,15 +4642,14 @@ test.describe('Bağlam değiştirme', () => {
 
 test.describe('fork ve exec', () => {
   test('sekiz adım: fork, exec, wait, exit, toplama, zombi ve yazınca kopyalama; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'fork-exec');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(8);
     for (let i = 0; i < 8; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(5300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/fork-${i + 1}.png` });
+      await page.clock.runFor(5300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/fork-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Çocuk yok');
       if (i === 1) {
         await expect(scene).toContainText('fork dönüşü: 101');
@@ -4734,7 +4694,7 @@ test.describe('fork ve exec', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(5300);
+    await page.clock.runFor(5300);
     await expect(page.locator('.aciklama p')).toContainText('zombi olarak kalır');
     await expect(page.locator('.sahne')).toContainText('101 zombi olarak tabloda kalıyor.');
   });
@@ -4742,15 +4702,14 @@ test.describe('fork ve exec', () => {
 
 test.describe('İş parçacıkları', () => {
   test('beş adım: tek iş parçacığı, dört iş parçacığı ve tek çekirdek; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'is-parcaciklari');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/parcacik-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/parcacik-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Süreç, PID 500');
       if (i === 1) await expect(scene).toContainText('Süre 160 ms; hızlanma 1');
       if (i === 2) await expect(scene).toContainText('T4');
@@ -4786,7 +4745,7 @@ test.describe('İş parçacıkları', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('4 iş parçacığı 2 çekirdeği sırayla paylaşır');
     await expect(page.locator('.sahne')).toContainText('Süre 80 ms; hızlanma 2');
   });
@@ -4794,15 +4753,14 @@ test.describe('İş parçacıkları', () => {
 
 test.describe('Süreçler arası iletişim', () => {
   test('beş adım: boru, dolan arabellek, semaforlu ve kilitsiz paylaşılan bellek; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'surecler-arasi-iletisim');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/ipc-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/ipc-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Aktarım başlamadı.');
       if (i === 1) await expect(scene).toContainText('Çekirdeğin kopyaladığı: 8 KiB; Yazıcının beklemesi: 0');
       if (i === 2) {
@@ -4838,7 +4796,7 @@ test.describe('Süreçler arası iletişim', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('32 KiB yeni, 32 KiB eski veri alır');
     await expect(page.locator('.sahne')).toContainText('Okuyucu 32 KiB yeni, 32 KiB eski veri aldı.');
   });
@@ -4846,15 +4804,14 @@ test.describe('Süreçler arası iletişim', () => {
 
 test.describe('Sinyaller', () => {
   test('beş adım: varsayılan eylem, işleyici, yok sayma ve SIGKILL; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'sinyaller');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sinyaller-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/sinyaller-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Sinyal henüz gönderilmedi.');
       if (i === 1) {
         await expect(scene).toContainText('Kabuk çıkış durumunu görür: 130 = 128 + 2');
@@ -4894,7 +4851,7 @@ test.describe('Sinyaller', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('süreci işleyiciye atlatır');
     await expect(page.locator('.sahne')).toContainText('sigaction, SIGTERM: kabul edildi');
   });
@@ -4902,15 +4859,14 @@ test.describe('Sinyaller', () => {
 
 test.describe('Yarış durumu', () => {
   test('beş adım: sırayla, LOAD sonrası geçiş, iki çekirdek, kritik bölge; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'yaris-durumu');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/yaris-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/yaris-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('İki iş parçacığı da sayac++ çalıştıracak.');
       if (i === 1) await expect(scene).toContainText('Beklenen 43, sonuç 43: doğru.');
       if (i === 2 || i === 3) await expect(scene).toContainText('Beklenen 43, sonuç 42: bir artış kayboldu.');
@@ -4950,7 +4906,7 @@ test.describe('Yarış durumu', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('5 adım boyunca girişte bekler');
     await expect(page.locator('.sahne')).toContainText('Beklenen 43, sonuç 43: doğru.');
   });
@@ -4958,15 +4914,14 @@ test.describe('Yarış durumu', () => {
 
 test.describe('Kilit ve mutex', () => {
   test('beş adım: bayrak bozulur, dönen kilit, tek çekirdekte dönme, mutex; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'mutex');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/mutex-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/mutex-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('İki iş parçacığı da kritik bölgeye girmek istiyor.');
       if (i === 1) await expect(scene).toContainText('İkisi aynı anda kritik bölgeye girdi.');
       if (i === 2) await expect(scene).toContainText('İkisi de 8 adımda bitti; 4 adım dönerek geçti.');
@@ -5006,7 +4961,7 @@ test.describe('Kilit ve mutex', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('uyur ve işlemciyi hemen bırakır');
     await expect(page.locator('.sahne')).toContainText('İkisi de 10 adımda bitti');
   });
@@ -5014,15 +4969,14 @@ test.describe('Kilit ve mutex', () => {
 
 test.describe('Semafor', () => {
   test('beş adım: sayan, ikili, unutulan ve fazladan signal; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(60_000);
     await openTopic(page, 'semafor');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(6300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/semafor-${i + 1}.png` });
+      await page.clock.runFor(6300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/semafor-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Dört iş parçacığı da bağlantı isteyecek.');
       if (i === 1) await expect(scene).toContainText('Hepsi 7 adımda bitti; S yine 2.');
       if (i === 2) await expect(scene).toContainText('Hepsi 13 adımda bitti; S yine 1.');
@@ -5062,7 +5016,7 @@ test.describe('Semafor', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(6300);
+    await page.clock.runFor(6300);
     await expect(page.locator('.aciklama p')).toContainText('bir bağlantı kalıcı olarak kaybolmuştur');
     await expect(page.locator('.sahne')).toContainText('Hepsi bitti ama S 2 kaldı; bir bağlantı kayboldu.');
   });
@@ -5070,15 +5024,14 @@ test.describe('Semafor', () => {
 
 test.describe('Monitör', () => {
   test('beş adım: wait ve signal, if ile hata, while, broadcast; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(70_000);
     await openTopic(page, 'monitor');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(7300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/monitor-${i + 1}.png` });
+      await page.clock.runFor(7300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/monitor-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Kuyruk boş; iki tüketici iş bekliyor.');
       if (i === 1) await expect(scene).toContainText('Bitti: işi İP1 aldı.');
       if (i === 2) await expect(scene).toContainText('Hata: İP1 boş kuyruktan iş almaya çalıştı.');
@@ -5119,7 +5072,7 @@ test.describe('Monitör', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(7300);
+    await page.clock.runFor(7300);
     await expect(page.locator('.aciklama p')).toContainText('broadcast iki tüketiciyi de uyandırır');
     await expect(page.locator('.sahne')).toContainText('Hata: İP2 boş kuyruktan iş almaya çalıştı.');
   });
@@ -5127,15 +5080,14 @@ test.describe('Monitör', () => {
 
 test.describe('Üretici tüketici', () => {
   test('beş adım: eşit hız, hızlı üretici, büyük tampon, ters sıra; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(75_000);
     await openTopic(page, 'uretici-tuketici');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(8300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/uretici-${i + 1}.png` });
+      await page.clock.runFor(8300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/uretici-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Üretici 6 öğe üretecek, tüketici hepsini işleyecek.');
       if (i === 1) await expect(scene).toContainText('6 öğe 21 adımda işlendi.');
       if (i === 2) await expect(scene).toContainText('Bekleme: üretici 8 adım, tüketici 2 adım');
@@ -5176,7 +5128,7 @@ test.describe('Üretici tüketici', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(8300);
+    await page.clock.runFor(8300);
     await expect(page.locator('.aciklama p')).toContainText('6 öğeden yalnız 1 tanesi işlenmiştir');
     await expect(page.locator('.sahne')).toContainText('Kilitlenme: ikisi de sonsuza kadar birbirini bekliyor.');
   });
@@ -5184,15 +5136,14 @@ test.describe('Üretici tüketici', () => {
 
 test.describe('Yemek yiyen filozoflar', () => {
   test('altı adım: saf çözüm kilitlenir, zamanlama, sıra, garson, iki çatal; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'yemek-yiyen-filozoflar');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(7300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/filozof-${i + 1}.png` });
+      await page.clock.runFor(7300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/filozof-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Beş filozof acıkacak; her biri bir kez yiyecek.');
       if (i === 1) await expect(scene).toContainText('Kilitlenme: herkes bir çatal tutup ötekini bekliyor.');
       if (i === 2) await expect(scene).toContainText('Beşi de 10 adımda yedi; en uzun bekleme 3 adım.');
@@ -5232,7 +5183,7 @@ test.describe('Yemek yiyen filozoflar', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(7300);
+    await page.clock.runFor(7300);
     await expect(page.locator('.aciklama p')).toContainText('F5 sol çatalını değil 1 numaralı çatalı ister');
     await expect(page.locator('.sahne')).toContainText('Beşi de 11 adımda yedi; en uzun bekleme 4 adım.');
   });
@@ -5240,15 +5191,14 @@ test.describe('Yemek yiyen filozoflar', () => {
 
 test.describe('Kilitlenme', () => {
   test('altı adım: döngü, zincir, tut ve bekle, el koyma, kaynak sırası; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'kilitlenme');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(7300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kilit-${i + 1}.png` });
+      await page.clock.runFor(7300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/kilit-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Üç süreç aynı anda başlıyor; her biri kaynaklarını isteyecek.');
       if (i === 1) {
         await expect(scene).toContainText('Kilitlenme: P1, P2, P3 bir döngüde birbirini bekliyor.');
@@ -5288,7 +5238,7 @@ test.describe('Kilitlenme', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(7300);
+    await page.clock.runFor(7300);
     await expect(page.locator('.aciklama p')).toContainText('Süreçler toplam 2 kez elindekini bırakır');
     await expect(page.locator('.sahne')).toContainText('El koyma yok');
     await expect(page.locator('.sahne')).toContainText('kırıldı');
@@ -5297,15 +5247,14 @@ test.describe('Kilitlenme', () => {
 
 test.describe('Bankacı algoritması', () => {
   test('altı adım: denetim, güvenli istek, güvensiz istek, denetimsiz verme, yetersiz kaynak; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'bankaci-algoritmasi');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(7300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/bankaci-${i + 1}.png` });
+      await page.clock.runFor(7300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/bankaci-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('Her süreç en çok ne isteyeceğini baştan bildirdi.');
       if (i === 1) {
         await expect(scene).toContainText('Sıra: P2 > P3 > P4 > P1');
@@ -5347,7 +5296,7 @@ test.describe('Bankacı algoritması', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(7300);
+    await page.clock.runFor(7300);
     await expect(page.locator('.aciklama p')).toContainText('Süreçler P3 > P2 > P4 > P1 sırasıyla biter.');
     await expect(page.locator('.sahne')).toContainText('Bütün süreçler bitti.');
   });
@@ -5355,15 +5304,14 @@ test.describe('Bankacı algoritması', () => {
 
 test.describe('Planlama ölçütleri', () => {
   test('beş adım: FCFS, SJF, round robin ve bedelli geçiş; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'planlama-olcutleri');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(8300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/olcut-${i + 1}.png` });
+      await page.clock.runFor(8300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/olcut-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('t = 0 ms');
       if (i === 1) await expect(scene).toContainText('Bitti: 13 ms, işlemci %100 dolu, 3 bağlam değişimi.');
       if (i === 2) await expect(scene).toContainText('4,75');
@@ -5398,7 +5346,7 @@ test.describe('Planlama ölçütleri', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(8300);
+    await page.clock.runFor(8300);
     await expect(page.locator('.aciklama p')).toContainText('4 iş 16 ms sonra biter; verim ms başına 0,25 iş, işlemci %81 dolu.');
     await expect(page.locator('.sahne')).toContainText('Bitti: 16 ms, işlemci %81 dolu, 3 bağlam değişimi.');
   });
@@ -5406,15 +5354,14 @@ test.describe('Planlama ölçütleri', () => {
 
 test.describe('FCFS ve SJF', () => {
   test('beş adım: konvoy etkisi, SJF, geç gelen kısa işler, SRTF; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'fcfs-sjf');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(8300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/sjf-${i + 1}.png` });
+      await page.clock.runFor(8300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/sjf-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('t = 0 ms');
       if (i === 1) await expect(scene).toContainText('8,25');
       if (i === 2) await expect(scene).toContainText('2,75');
@@ -5449,22 +5396,21 @@ test.describe('FCFS ve SJF', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(8300);
+    await page.clock.runFor(8300);
     await expect(page.locator('.aciklama p')).toContainText('Sıra A > B > C > D > B > A olur; ortalama bekleme 2,5 ms, dönüş 6,25 ms. Çalışan iş 2 kez kesildi; ortalama yanıt 0 ms.');
   });
 });
 
 test.describe('Round robin', () => {
   test('altı adım: 2 ms dilim, kısa ve uzun dilim, geçişin bedeli, dengeli dilim; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(90_000);
     await openTopic(page, 'round-robin');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(6);
     for (let i = 0; i < 6; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(8300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/rr-${i + 1}.png` });
+      await page.clock.runFor(8300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/rr-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('t = 0 ms');
       if (i === 1) await expect(scene).toContainText('Bitti: 14 ms, işlemci %100 dolu, 7 bağlam değişimi.');
       if (i === 2) await expect(scene).toContainText('Bitti: 14 ms, işlemci %100 dolu, 13 bağlam değişimi.');
@@ -5500,22 +5446,21 @@ test.describe('Round robin', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(8300);
+    await page.clock.runFor(8300);
     await expect(page.locator('.aciklama p')).toContainText('Hepsi 17 ms sonra biter; 3 bağlam değişimi oldu. Ortalama yanıt 7 ms, dönüş 10,5 ms; işlemci %82 dolu. Dilim en uzun işten de uzun olduğu için hiçbir iş kesilmedi; round robin FCFS gibi çalıştı.');
   });
 });
 
 test.describe('Öncelikli planlama', () => {
   test('beş adım: kesmeyen ve kesen öncelik, yaşlanma; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'oncelikli-planlama');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(8300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/oncelik-${i + 1}.png` });
+      await page.clock.runFor(8300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/oncelik-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('t = 0 ms');
       if (i === 1) await expect(scene).toContainText('Bitti: 11 ms, işlemci %100 dolu, 3 bağlam değişimi.');
       if (i === 2) await expect(scene).toContainText('Bitti: 11 ms, işlemci %100 dolu, 4 bağlam değişimi.');
@@ -5550,22 +5495,21 @@ test.describe('Öncelikli planlama', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(8300);
+    await page.clock.runFor(8300);
     await expect(page.locator('.aciklama p')).toContainText('Sıra A > C > A > B > D olur; B 6 ms bekler, ortalama bekleme 3,25 ms. Çalışan iş 1 kez kesildi. B 6 ms anında en yüksek önceliğe ulaştı.');
   });
 });
 
 test.describe('Çok düzeyli kuyruk', () => {
   test('beş adım: sabit kuyruk, açlık, geri besleme, yükseltme; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'cok-duzeyli-kuyruk');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(8300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/kuyruk-${i + 1}.png` });
+      await page.clock.runFor(8300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/kuyruk-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('t = 0 ms');
       if (i === 1) await expect(scene).toContainText('Bitti: 19 ms, işlemci %79 dolu, 4 bağlam değişimi.');
       if (i > 1) await expect(scene).toContainText('Bitti: 15 ms, işlemci %100 dolu, 4 bağlam değişimi.');
@@ -5598,22 +5542,21 @@ test.describe('Çok düzeyli kuyruk', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(8300);
+    await page.clock.runFor(8300);
     await expect(page.locator('.aciklama p')).toContainText("Sıra U > K1 > U > K2 > K3 olur; U 3 ms, K'lar ortalama 3 ms bekler. U 3 ms anında alt kuyruğa indi. U 4 ms anında yeniden üst kuyruğa çıktı.");
   });
 });
 
 test.describe('Linux CFS', () => {
   test('beş adım: eşit ağırlık, nice 5, nice -5, sıfırdan başlayan iş; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await openTopic(page, 'linux-cfs');
     const bar = page.locator('.adim-cubugu button');
     const scene = page.locator('.sahne');
     await expect(bar).toHaveCount(5);
     for (let i = 0; i < 5; i++) {
       await bar.nth(i).click();
-      await page.waitForTimeout(8300);
-      await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/cfs-${i + 1}.png` });
+      await page.clock.runFor(8300);
+      await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/cfs-${i + 1}.png` });
       if (i === 0) await expect(scene).toContainText('t = 0 ms');
       if (i === 1) await expect(scene).toContainText('24 ms, gelişten beri paylar: A %42, B %42, C %33.');
       if (i === 2) await expect(scene).toContainText('24 ms, gelişten beri paylar: A %54, B %17, C %58.');
@@ -5648,7 +5591,7 @@ test.describe('Linux CFS', () => {
     await noViolations(page);
     await card.locator('.kapat').click();
     await bar.nth(1).click();
-    await page.waitForTimeout(8300);
+    await page.clock.runFor(8300);
     await expect(page.locator('.aciklama p')).toContainText("24 ms sonunda, geldiklerinden beri aldıkları paylar A %42, B %13 ve C %92 olur. Son vruntime'lar A 10, B 9,17, C 11. C gelince 9 ms boyunca kesintisiz çalıştı.");
   });
 });
@@ -5662,8 +5605,8 @@ async function playSteps(page: Page, slug: string, short: string, texts: readonl
   await expect(bar).toHaveCount(texts.length);
   for (let i = 0; i < texts.length; i++) {
     await bar.nth(i).click();
-    await page.waitForTimeout(8300);
-    await page.locator('.oynatici').screenshot({ path: `ekran/${info.project.name}/${short}-${i + 1}.png` });
+    await page.clock.runFor(8300);
+    await page.locator('.oynatici').screenshot({ animations: 'disabled', path: `ekran/${info.project.name}/${short}-${i + 1}.png` });
     await expect(scene).toContainText(texts[i]!);
   }
 }
@@ -5692,12 +5635,11 @@ async function tryLevers(page: Page, slug: string, part: string, levers: readonl
   await noViolations(page);
   await card.locator('.kapat').click();
   await bar.nth(1).click();
-  await page.waitForTimeout(8300);
+  await page.clock.runFor(8300);
 }
 
 test.describe('Mantıksal ve fiziksel adres', () => {
   test('dört adım: kurulum, P1, P2, sınırsız; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(page, 'adres-uzayi', 'adres', ['Başlangıç: henüz erişim yok.', 'Bitti: tuzak, P1 durduruldu.', 'Bitti: tuzak, P2 durduruldu.', 'Bitti: P2 sürecinin belleği bozuldu.'], info);
     await checkTable(page, 'Son erişim', 2, 0, ['850 tuzağa düştü', '850, P2 belleğinde']);
     await checkPart(page, 'mmu', 'MMU yazmaçları');
@@ -5713,7 +5655,6 @@ test.describe('Mantıksal ve fiziksel adres', () => {
 
 test.describe('Bitişik bellek', () => {
   test('beş adım: üç yöntem ve sıkıştırma; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(90_000);
     await playSteps(
       page,
       'bitisik-bellek',
@@ -5734,7 +5675,6 @@ test.describe('Bitişik bellek', () => {
 
 test.describe('Sayfalama', () => {
   test('dört adım: 1024, ikili, 2048; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(
       page,
       'sayfalama',
@@ -5755,7 +5695,6 @@ test.describe('Sayfalama', () => {
 
 test.describe('TLB', () => {
   test('dört adım: yerel iki ve dört kayıt, dağınık dört kayıt; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(page, 'tlb', 'tlb', ['Başlangıç: henüz erişim yok.', 'Bitti: isabet %42, ortalama 158,33 ns.', 'Bitti: isabet %75, ortalama 125 ns.', 'Bitti: isabet %8, ortalama 191,67 ns.'], info);
     await checkTable(page, 'İsabet ve süre', 2, 0, ['%42, 158,33 ns', '%75, 125 ns']);
     await checkPart(page, 'mmu', 'TLB');
@@ -5770,7 +5709,6 @@ test.describe('TLB', () => {
 
 test.describe('Segmentasyon', () => {
   test('dört adım: P1, P2 ve izin denetimi olmadan; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(page, 'segmentasyon', 'segment', ['Başlangıç: henüz erişim yok.', 'Bitti: tuzak, P1 durduruldu.', 'Bitti: tuzak, P2 durduruldu.', 'Bitti: ortak kod bozuldu, sonra P1 tuzağa düştü.'], info);
     await checkTable(page, 'Sonuç', 2, 1, ['izin tuzağı', 'kod bozuk']);
     await checkPart(page, 'mmu', 'Kesim tablosu');
@@ -5785,7 +5723,6 @@ test.describe('Segmentasyon', () => {
 
 test.describe('Sanal bellek', () => {
   test('dört adım: yerel, geniş, SSD; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(page, 'sanal-bellek', 'sanal', ['Başlangıç: henüz erişim yok.', 'Bitti: 2 sayfa hatası, ortalama 1333,5 µs.', 'Bitti: 6 sayfa hatası, ortalama 4000,1 µs.', 'Bitti: 6 sayfa hatası, ortalama 50,1 µs.'], info);
     await checkTable(page, 'Hata ve ortalama', 2, 0, ['2 hata, 1333,5 µs', '2 hata, 16,83 µs']);
     await checkPart(page, 'mmu', 'Erişim süresi');
@@ -5800,7 +5737,6 @@ test.describe('Sanal bellek', () => {
 
 test.describe('Sayfa değiştirme', () => {
   test('beş adım: FIFO üç ve dört çerçeve, LRU, OPT; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(90_000);
     await playSteps(
       page,
       'sayfa-degistirme',
@@ -5821,7 +5757,6 @@ test.describe('Sayfa değiştirme', () => {
 
 test.describe('Bellek koruması', () => {
   test('dört adım: saldırı, NX, ASLR; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(page, 'bellek-korumasi', 'koruma', ['Başlangıç: henüz erişim yok.', 'Bitti: saldırgan süreci ele geçirdi.', 'Bitti: NX tuzak kurdu, süreç durdu.', 'Bitti: süreç çöktü, saldırı kodu çalışmadı.'], info);
     await checkTable(page, 'Saldırının sonucu', 2, 1, ['çökme', 'saldırı başarılı']);
     await checkPart(page, 'mmu', 'Sayfa izinleri');
@@ -5836,7 +5771,6 @@ test.describe('Bellek koruması', () => {
 
 test.describe('Dosya ve dizin', () => {
   test('beş adım: mutlak, göreli, üst dizin, kökten; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(90_000);
     await playSteps(
       page,
       'dosya-dizin',
@@ -5857,7 +5791,6 @@ test.describe('Dosya ve dizin', () => {
 
 test.describe('inode', () => {
   test('dört adım: sert, sembolik, kırık bağlantı; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(page, 'inode', 'inode', ['Başlangıç: henüz işlem yok.', 'Bitti: kopya okundu, içerik merhaba.', 'Bitti: kopya okundu, içerik merhaba.', 'Bitti: kopya kırık bir bağlantı.'], info);
     await checkTable(page, 'kopya okunur mu', 2, 1, ['okundu', 'kırık bağlantı', 'kırık bağlantı']);
     await checkPart(page, 'mmu', 'Dizin');
@@ -5872,7 +5805,6 @@ test.describe('inode', () => {
 
 test.describe('Dosya izinleri', () => {
   test('beş adım: sahip, grup, diğer, sınıf sırası; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(90_000);
     await playSteps(
       page,
       'dosya-izinleri',
@@ -5893,7 +5825,6 @@ test.describe('Dosya izinleri', () => {
 
 test.describe('Kullanıcılar ve ayrıcalıklar', () => {
   test('dört adım: normal, setuid root, setuid ayse; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(
       page,
       'kullanicilar-ayricaliklar',
@@ -5914,7 +5845,6 @@ test.describe('Kullanıcılar ve ayrıcalıklar', () => {
 
 test.describe('Disk planlama', () => {
   test('altı adım: FCFS, SSTF, SCAN, C-SCAN, LOOK; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(100_000);
     await playSteps(
       page,
       'disk-planlama',
@@ -5942,7 +5872,6 @@ test.describe('Disk planlama', () => {
 
 test.describe('Günlüklü dosya sistemi', () => {
   test('beş adım: günlüksüz, erken ve geç çökme, sıralı günlük; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(90_000);
     await playSteps(
       page,
       'gunluklu-dosya-sistemi',
@@ -5969,7 +5898,6 @@ test.describe('Günlüklü dosya sistemi', () => {
 
 test.describe('Klasik şifreler', () => {
   test('beş adım: Sezar, tekrar, Vigenère, aralık; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(90_000);
     await playSteps(
       page,
       'klasik-sifreler',
@@ -5990,7 +5918,6 @@ test.describe('Klasik şifreler', () => {
 
 test.describe('XOR ve tek kullanımlık şerit', () => {
   test('dört adım: tek kullanım, iki kez, kısa anahtar; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(
       page,
       'xor-tek-kullanimlik',
@@ -6011,7 +5938,6 @@ test.describe('XOR ve tek kullanımlık şerit', () => {
 
 test.describe('Akış şifreleri', () => {
   test('dört adım: en uzun periyot, kısa döngü, başlangıç değeri; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(page, 'akis-sifreleri', 'akissifre', ['Başlangıç: henüz işlem yok.', 'Bitti: periyot 15.', 'Bitti: periyot 6.', 'Bitti: periyot 3.'], info);
     await checkTable(page, 'Akışın periyodu', 2, 1, ['6', '3']);
     await checkPart(page, 'adres', 'Üreteç');
@@ -6026,7 +5952,6 @@ test.describe('Akış şifreleri', () => {
 
 test.describe('Blok şifreler ve DES', () => {
   test('dört adım: tek tur, dört tur, çözme; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(page, 'blok-sifreler', 'feistel', ['Başlangıç: henüz işlem yok.', 'Bitti: şifreli blok 14.', 'Bitti: şifreli blok C1.', 'Bitti: çözülen blok B4.'], info);
     await checkTable(page, 'Çıkan blok', 2, 0, ['14', '61', 'C1']);
     await checkPart(page, 'mmu', 'Tur tablosu');
@@ -6041,7 +5966,6 @@ test.describe('Blok şifreler ve DES', () => {
 
 test.describe('AES', () => {
   test('beş adım: bir tur, iki tur, MixColumns ve ShiftRows olmadan; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(90_000);
     await playSteps(
       page,
       'aes',
@@ -6068,7 +5992,6 @@ test.describe('AES', () => {
 
 test.describe('Çalışma kipleri', () => {
   test('beş adım: ECB, CBC, CTR, GCM; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(90_000);
     await playSteps(
       page,
       'calisma-kipleri',
@@ -6089,7 +6012,6 @@ test.describe('Çalışma kipleri', () => {
 
 test.describe('Modüler aritmetik', () => {
   test('beş adım: üreteç, kısa döngü, bileşik modül, ortak bölen; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(90_000);
     await playSteps(
       page,
       'moduler-aritmetik',
@@ -6116,7 +6038,6 @@ test.describe('Modüler aritmetik', () => {
 
 test.describe('RSA', () => {
   test('dört adım: anahtar, küçük n, büyük n; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(
       page,
       'rsa',
@@ -6137,7 +6058,6 @@ test.describe('RSA', () => {
 
 test.describe('Diffie-Hellman', () => {
   test('dört adım: dinleyen, ortadaki adam, imza; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(
       page,
       'diffie-hellman',
@@ -6158,7 +6078,6 @@ test.describe('Diffie-Hellman', () => {
 
 test.describe('Eliptik eğri kriptografisi', () => {
   test('dört adım: tek tek ekleme, ikiye katlama, k = 16; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(page, 'eliptik-egri', 'egri', ['Başlangıç: henüz işlem yok.', 'Bitti: 11P = 13, 10; 10 işlem.', 'Bitti: 11P = 13, 10; 5 işlem.', 'Bitti: 16P = 10, 11; 4 işlem.'], info);
     await checkTable(page, 'kP kaç işlemde bulundu', 2, 0, ['10 işlem', '15 işlem']);
     await checkPart(page, 'bellek', 'Katlar');
@@ -6173,7 +6092,6 @@ test.describe('Eliptik eğri kriptografisi', () => {
 
 test.describe('Anahtar yönetimi', () => {
   test('dört adım: RSA ile taşıma, yenileme, ileri gizlilik; tablo dolu, parça seçilir', async ({ page }, info) => {
-    test.setTimeout(80_000);
     await playSteps(
       page,
       'anahtar-yonetimi',

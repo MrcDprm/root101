@@ -31,17 +31,16 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  # Testler sekiz parçaya bölünüp aynı anda çalışır. Parçalar test sırasıyla bölündüğü için yavaş
-  # sahne testleri dört parçada toplanıyordu ve iki parça 30 dakika sınırına dayandı; sekiz parçada
-  # her yavaş parça yaklaşık yarı yükle kalır.
+  # Testler dört parçaya bölünüp aynı anda çalışır. Sahne animasyonları testlerde sahte saatle ileri
+  # sarıldığı için her parça birkaç dakika sürer.
   e2e-parca:
-    name: e2e parça ${{ matrix.parca }}/8
+    name: e2e parça ${{ matrix.parca }}/4
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        parca: [1, 2, 3, 4, 5, 6, 7, 8]
+        parca: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,7 +49,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.parca }}/8
+      - run: npm run test:e2e -- --shard=${{ matrix.parca }}/4
       # Başarısız olursa rapor ve ekran görüntüleri indirilebilir; geçerse saklanmaz.
       - uses: actions/upload-artifact@v4
         if: failure()
