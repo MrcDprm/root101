@@ -1,0 +1,81 @@
+---
+baslik: Kullanıcılar ve ayrıcalıklar
+terim: Users and privileges
+karsilik: Kullanıcılar ve ayrıcalıklar
+tanim: Çok kullanıcılı bir sistemde her hesabın bir kullanıcı numarası, yani uid, ve bir ya da daha çok grubu vardır. Kullanıcı numarası 0 olan root okuma ve yazma denetimlerine takılmaz ve sistemin her yerini değiştirebilir. Her sürecin iki kimliği vardır; gerçek kullanıcı süreci başlatandır, etkin kullanıcı ise izin denetiminde kullanılandır. Genelde ikisi aynıdır. Program dosyasının setuid biti açıksa süreç dosya sahibinin kimliğiyle çalışır. passwd böyle çalışır ve sıradan bir kullanıcının yalnız root'un yazabildiği parola dosyasında kendi satırını değiştirmesini sağlar. Bu güç tehlikelidir; setuid root bir programdaki hata saldırgana root yetkisi verir. En az ayrıcalık ilkesi bir sürecin yalnız işinin gerektirdiği yetkiyle çalışmasıdır. sudo gibi araçlar root yetkisini yalnız tek bir komut için ve kayıt tutarak verir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: passwd programının sahibi root ve modu rwsr-xr-x. ali bu programı çalıştırınca süreç /etc/shadow dosyasına kimin kimliğiyle yazar ve neden?
+  adimlar:
+    - Sahibin x biti yerine s yazıyor; setuid biti açık.
+    - Süreç başlarken gerçek kullanıcı ali kalır, etkin kullanıcı dosyanın sahibi root olur.
+    - İzin denetimi etkin kullanıcıyla yapıldığı için yazma root olarak geçer. passwd kendi kodunda yalnız ali'nin satırını değiştirmeye izin verir.
+  cevap: Gerçek kullanıcı ali, etkin kullanıcı root; dosyaya root olarak yazılır.
+sorular:
+  - soru: İzin denetiminde hangi kimlik kullanılır?
+    secenekler:
+      - Süreci başlatan gerçek kullanıcı
+      - Dosyanın grubundaki ilk kullanıcı
+      - Her zaman root
+      - Sürecin etkin kullanıcısı
+    dogru: 3
+    aciklama: Gerçek kullanıcı kimin başlattığını gösterir; denetim etkin kullanıcıyla yapılır.
+  - soru: setuid biti açık bir program çalışınca ne olur?
+    secenekler:
+      - Program yalnız root tarafından çalıştırılabilir
+      - Süreç dosya sahibinin kimliğiyle çalışır
+      - Programın dosyası salt okunur olur
+      - Süreç her zaman root olarak çalışır
+    dogru: 1
+    aciklama: Sahip root ise süreç root olur; sahip başka biriyse onun kimliğini alır.
+  - soru: En az ayrıcalık ilkesi neyi söyler?
+    secenekler:
+      - Her kullanıcının en az bir grubu bulunmalı
+      - root hesabı hiç kullanılmamalı
+      - Süreç yalnız gereken yetkiyle çalışmalı
+      - Parolalar en az 8 karakter olmalı
+    dogru: 2
+    aciklama: Fazla yetki, bir hata ya da saldırı olduğunda zararı büyütür.
+  - soru: Bu derste setuid açık ve sahip ayse iken ali'nin kendi dosyası neden okunamadı?
+    secenekler:
+      - Etkin kullanıcı ayse olduğu için
+      - Dosya silindiği için
+      - root bu dosyaya erişimi kapattığı için
+      - ali gruptan çıkarıldığı için
+    dogru: 0
+    aciklama: Süreç ayse olarak çalıştı; plan.md'nin sahibi ali ve dosya başkalarına kapalı.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '17'
+    baslik: Protection
+  - eser: Kerrisk, The Linux Programming Interface
+    bolum: '9'
+    baslik: Process Credentials
+cihazlar:
+  adres:
+    ad: Süreç
+    rol: yedekle sürecinin gerçek ve etkin kullanıcısı. Altında okunan ya da reddedilen dosya yazar.
+  mmu:
+    ad: Dosyalar
+    rol: Okunacak üç dosyanın sahibi ve izinleri. Denetlenen dosya işaretlidir; altında hangi bitlere bakıldığı yazar.
+  bellek:
+    ad: Program ve kimlik
+    rol: Program dosyasının sahibi ve modu, sürecin gerçek ve etkin kullanıcı numarası. Açık setuid biti ve değişen etkin kullanıcı mavidir.
+  kayit:
+    ad: Okuma kaydı
+    rol: Okunmak istenen dosyalar; okunanlar yeşil, reddedilenler kırmızı.
+adimlar:
+  kurulum:
+    baslik: Gerçek ve etkin kullanıcı
+    metin: ali, sahibi root olan yedekle programını çalıştıracak. Program shadow, not.txt ve plan.md dosyalarını okumak isteyecek; shadow root'un, not.txt ayse'nin, plan.md ali'nin ve üçü de başkalarına kapalı.
+  normal:
+    baslik: setuid kapalı
+    metin: Gerçek ve etkin kullanıcı ali. Yalnız ali'nin kendi dosyası plan.md okunur, 1 dosya; öbür ikisi reddedilir.
+  setuid:
+    baslik: setuid root
+    metin: setuid açılınca etkin kullanıcı programın sahibi root olur. root denetime takılmaz ve 3 dosyanın hepsi okunur. Programdaki bir hata saldırgana bu yetkiyi verir.
+  sahip:
+    baslik: Sahibin kimliği
+    metin: Programın sahibi ayse olunca süreç ayse olarak çalışır. not.txt okunur ama ali'nin kendi dosyası plan.md reddedilir; yine 1 dosya okunur. setuid root yetkisi değil, dosya sahibinin kimliğini verir.
+---

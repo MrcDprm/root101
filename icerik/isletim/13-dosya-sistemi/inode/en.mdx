@@ -1,0 +1,81 @@
+---
+baslik: inodes and links
+terim: inodes and links
+karsilik: inode ve bağlantılar
+tanim: Every file has an inode on the disk. The inode holds the type of the file, its size, owner, permissions, times, link count and the addresses of its data blocks; it does not hold the name. The name is in a directory entry, which points to the inode number. Block addresses sit in a few direct pointers, and for large files in indirect pointers that point to blocks of addresses. A second name pointing to the same inode is a hard link and raises the link count by one. Removing a file really removes a name and lowers the link count by one; the inode and its data are freed only when the count reaches zero. A symbolic link is a separate file holding a path and has an inode of its own; reading it resolves that path again. If the name it points to is removed or moved, the link breaks. A hard link cannot cross into another file system, because inode numbers belong to one file system; a symbolic link can point to any path.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: An inode has 12 direct pointers and 1 single indirect pointer. A block is 4 KB and a pointer is 4 bytes. How many KB can the largest file be with these pointers?
+  adimlar:
+    - The 12 direct pointers reach 12 × 4 = 48 KB of data.
+    - The indirect pointer points to a block of addresses; a 4096 byte block holds 4096 / 4 = 1024 pointers, which reach 1024 × 4 = 4096 KB of data.
+    - In total 48 + 4096 = 4144 KB.
+  cevap: 4144 KB, a little over 4 MB. Larger files use double and triple indirect pointers.
+sorular:
+  - soru: What does a hard link share with the first file?
+    secenekler:
+      - Only the path of the file
+      - A separate copy of the data
+      - The same inode as the file
+      - The directory itself
+    dogru: 2
+    aciklama: Both names point to the same inode number; the data has one copy and the link count is two.
+  - soru: A file has a link count of 2. What happens when one of its names is removed?
+    secenekler:
+      - The count drops to 1, data stays
+      - The data is freed at once
+      - The other name turns into a broken link as well
+      - The removal is refused
+    dogru: 0
+    aciklama: The data is freed only when the last name is removed and no process keeps the file open.
+  - soru: Why can a symbolic link point to a file on another file system?
+    secenekler:
+      - Because it stores the inode number of the target
+      - Because the kernel merges all disks into one
+      - Because it copies the target data
+      - Because it holds nothing but a path
+    dogru: 3
+    aciklama: A path can be resolved anywhere. An inode number makes sense only in its own file system.
+  - soru: In this lesson, what happened when the symbolic kopya was read after not.txt was removed?
+    secenekler:
+      - The content hello was read
+      - Path not found, the link is broken
+      - inode 12 came back as an empty file
+      - kopya was removed by itself as well
+    dogru: 1
+    aciklama: A symbolic link is not told when its target is removed; the path inside it simply points to nothing.
+kaynaklar:
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '39'
+    baslik: 'Interlude: Files and Directories'
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '40'
+    baslik: File System Implementation
+cihazlar:
+  adres:
+    ad: Command
+    rol: The command run in this step and its result.
+  mmu:
+    ad: Directory
+    rol: The entries of /home/ayse; name and inode number. The entry the command changes or reads is marked.
+  bellek:
+    ad: inode table
+    rol: One row per inode; its type, link count and data. The inode changed or read is blue, a freed one grey.
+  kayit:
+    ad: Command log
+    rol: The commands run; a failed read is red. Below it the link count of inode 12.
+adimlar:
+  kurulum:
+    baslik: Name and inode
+    metin: In /home/ayse the name not.txt points to inode 12, with a link count of 1. The inode holds the type, link count and data of the file, not its name.
+  sert:
+    baslik: Hard link
+    metin: ln not.txt kopya adds a second name for the same inode to the directory and the link count becomes 2. When not.txt is removed the count drops to 1; inode 12 and its data live on as kopya and kopya is read.
+  sembolik:
+    baslik: Symbolic link
+    metin: ln -s not.txt kopya makes a new file, inode 15, holding the path not.txt. Reading kopya resolves this path and reaches the data of inode 12. The link count of inode 12 stays at 1.
+  kirik:
+    baslik: Broken link
+    metin: This time not.txt is removed; the link count of inode 12 drops to 0 and its data is freed. kopya still holds the path not.txt, but that name is gone and the link breaks.
+---

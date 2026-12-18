@@ -1,0 +1,84 @@
+---
+baslik: Günlüklü dosya sistemi
+terim: Journaling file system
+karsilik: Günlüklü dosya sistemi
+tanim: Bir dosyaya blok eklemek diskte üç ayrı yazma ister; veri bitmap'i, inode ve veri bloğu. Disk bunları tek hamlede yazamaz ve araya bir güç kesintisi girerse dosya sistemi tutarsız kalır. Bitmap yazılıp inode yazılmadıysa kimsenin kullanmadığı dolu bir blok sızar; inode yazılıp veri yazılmadıysa dosya çöp veri gösterir. Eskiden çökmeden sonra fsck bütün diski tarayıp sayıları karşılaştırırdı; büyük disklerde bu saatler sürer ve çöp veriyi yine de bulamaz. Günlüklü dosya sistemi değişikliği önce diskteki ayrı bir alana, günlüğe yazar ve sonuna bir kesinleşme kaydı ekler. Bloklar ancak bundan sonra yerlerine yazılır. Çökmeden sonra günlükte kesinleşmiş işlem varsa yeniden oynatılır, yoksa atılır; bütün disk yerine yalnız küçük günlük okunduğu için kurtarma saniyeler sürer. Tam günlük veriyi de günlüğe yazar ve her bloğu iki kez yazar. ext4'ün varsayılanı olan sıralı metaveri günlüğü veriyi önce yerine yazar, günlüğe yalnız bitmap ile inode'u koyar.
+zorluk: orta
+sure: 15
+cozumluSoru:
+  soru: Bir dosyaya blok eklemek tam günlükte kaç yazma ister, sıralı metaveri günlüğünde kaç?
+  adimlar:
+    - Tam günlük TxB, I, B, D ve TxE kayıtlarını günlüğe yazar; 5 yazma. Sonra I, B ve D'yi yerine yazar; 3 yazma.
+    - Sıralı metaveri günlüğü önce D'yi yerine yazar; 1 yazma. Sonra TxB, I, B ve TxE'yi günlüğe yazar; 4 yazma.
+    - Son olarak yalnız I ile B yerine yazılır; 2 yazma.
+  cevap: Tam günlük 8, sıralı metaveri günlüğü 7 yazma yapar.
+sorular:
+  - soru: Günlüklü dosya sisteminde bir işlem ne zaman kesinleşmiş sayılır?
+    secenekler:
+      - Bloklar yerlerine yazılınca
+      - TxB kaydı yazılınca
+      - TxE günlüğe yazılınca
+      - fsck diski tarayınca
+    dogru: 2
+    aciklama: TxE yazılmadan çökme olursa günlükteki kayıtlar geçersiz sayılır ve atılır.
+  - soru: Günlük yokken inode yazılıp veri bloğu yazılmadan güç kesilirse ne olur?
+    secenekler:
+      - Disk kendiliğinden eski haline döner
+      - fsck sızan bloğu bulup boşaltır
+      - Dosya tümüyle silinir
+      - Dosya çöp veri gösterir
+    dogru: 3
+    aciklama: inode ve bitmap birbiriyle tutarlı olduğu için fsck bir sorun görmez; blokta eski içerik durur.
+  - soru: Sıralı metaveri günlüğü veri bloğunu neden önce yerine yazar?
+    secenekler:
+      - Kesinleşen inode çöpü göstermesin diye
+      - Disk verileri yalnız sırayla yazabildiği için
+      - Günlük küçük olduğu için
+      - TxB kaydı veriyi beklediği için
+    dogru: 0
+    aciklama: Veri önce yerine yazıldığı için inode kesinleştiğinde gerçek veriyi gösterir. Veri günlüğe hiç girmediği için de iki kez yazılmaz.
+  - soru: Bu derste tam günlükte güç TxE'den önce kesilince ne oldu?
+    secenekler:
+      - İşlem günlükten yeniden oynatıldı
+      - İşlem atıldı, eski hal kaldı
+      - fsck bütün diski taradı
+      - inode çöp veriyi gösterdi
+    dogru: 1
+    aciklama: Kesinleşmemiş işlem atılır; ekleme kaybolur ama disk tutarlı kalır.
+kaynaklar:
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '42'
+    baslik: 'Crash Consistency: FSCK and Journaling'
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '14.7'
+    baslik: Recovery
+cihazlar:
+  adres:
+    ad: İşlem
+    rol: Günlük türü, yazılan blok ve nereye yazıldığı. Çökmede kırmızı, kurtarmadan sonra sonucu yazar.
+  mmu:
+    ad: Blok tablosu
+    rol: Bitmap B, inode I, veri D ve kesinleşme kaydı TxE; her biri yerinde eski mi yeni mi, günlükte var mı.
+  bellek:
+    ad: Disk
+    rol: Üstte blokların yerindeki hali, altta günlüğe sırayla yazılan kayıtlar. Atılan günlük soluk görünür.
+  kayit:
+    ad: Yazma kaydı
+    rol: Diske sırayla yapılan yazmalar; günlüğe yazılanlar mavi, yerine yazılanlar yeşil. Çökme ve onarım da burada.
+adimlar:
+  kurulum:
+    baslik: Üç yazma
+    metin: not.txt dosyasına bir blok eklenecek; bunun için bitmap B, inode I ve veri D yazılmalı. Güç bu yazmaların arasında kesilebilir.
+  gunluksuz:
+    baslik: Günlük yokken
+    metin: B ile I yerine yazıldı, 2 yazma, D yazılmadan güç kesildi. fsck bütün diski taradı ama bir sorun görmedi; dosya çöp veri gösteriyor.
+  erken:
+    baslik: Kesinleşmeden önce
+    metin: Tam günlük TxB, I, B ve D'yi günlüğe yazdı, 4 yazma, TxE'den önce güç kesildi. Kesinleşme olmadığı için işlem atıldı; ekleme kayboldu ama disk tutarlı.
+  gec:
+    baslik: Kesinleşmeden sonra
+    metin: Günlüğe 5 yazma yapıldı ve TxE yazıldı; yerine 1 yazmadan sonra güç kesildi. Kurtarma günlüğü yeniden oynattı ve dosya yeni halinde.
+  meta:
+    baslik: Sıralı metaveri günlüğü
+    metin: D önce yerine yazıldı, sonra günlüğe 4 kayıt girdi; yerine toplam 2 yazmadan sonra güç kesildi. TxE yazıldığı için işlem oynatıldı ve dosya yeni halinde.
+---

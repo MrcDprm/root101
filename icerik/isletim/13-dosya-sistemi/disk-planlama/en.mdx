@@ -1,0 +1,87 @@
+---
+baslik: Disk scheduling
+terim: Disk scheduling
+karsilik: Disk planlama
+tanim: On a hard disk, data sits in tracks on spinning platters; the tracks at the same radius form a cylinder. The slowest part of a read is moving the head to the right cylinder, the seek time. The disk scheduler picks the order in which the waiting requests are served, and that order sets the total path of the head. FCFS follows the order of arrival; it is fair but the head swings back and forth. SSTF always picks the nearest request and shortens the path, but far requests can wait a long time. SCAN moves like a lift to the end in one direction and turns back. C-SCAN serves in one direction only and returns to the start at the end, so waiting times are more even. LOOK and C-LOOK do not go to the end; they turn at the last request that way. SSDs have no moving head, so there is no seek time and this ordering gains little.
+zorluk: orta
+sure: 15
+cozumluSoru:
+  soru: The head is at cylinder 50 and the queue holds 10, 90 and 30 in this order. How many cylinders do FCFS and SSTF move in total?
+  adimlar:
+    - FCFS follows the order; from 50 to 10 is 40, from 10 to 90 is 80, from 90 to 30 is 60 cylinders.
+    - SSTF first takes the nearest, 30, 20 cylinders; then 10, 20 cylinders; last 90, 80 cylinders.
+    - The totals are 40 + 80 + 60 for FCFS and 20 + 20 + 80 for SSTF.
+  cevap: FCFS moves 180 and SSTF 120 cylinders.
+sorular:
+  - soru: What is the time for the head to reach the right cylinder called?
+    secenekler:
+      - Rotational delay
+      - Seek time
+      - Transfer
+      - Queueing delay
+    dogru: 1
+    aciklama: After the seek, the right sector still has to come under the head; that wait is the rotational delay.
+  - soru: What is the weak side of SSTF?
+    secenekler:
+      - It always moves farther than FCFS does
+      - It only works on SSDs
+      - Far requests can wait a long time
+      - It always takes the head to the end
+    dogru: 2
+    aciklama: If new requests keep arriving near the head, a far request never gets its turn; this is called starvation.
+  - soru: How does C-SCAN differ from SCAN?
+    secenekler:
+      - It never goes to the end
+      - It picks the nearest
+      - It serves both ways and stops at the end
+      - It serves in one direction only
+    dogru: 3
+    aciklama: At the end it returns to the start without serving. So requests at both ends wait about as long.
+  - soru: In this lesson, which gave the least head movement?
+    secenekler:
+      - LOOK, toward 0 first
+      - FCFS, in arrival order
+      - SCAN, toward 199
+      - C-SCAN, toward 199
+    dogru: 0
+    aciklama: LOOK turned at 14 and did not go down to the end; 208 cylinders in all.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '11.2'
+    baslik: HDD Scheduling
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '37'
+    baslik: Hard Disk Drives
+cihazlar:
+  adres:
+    ad: Disk head
+    rol: The cylinder of the head, the cylinder it goes to and the distance between. Below it the total so far.
+  mmu:
+    ad: Request queue
+    rol: The requests in the queue and their distance to the head; a request already served shows a dash.
+  bellek:
+    ad: Head chart
+    rol: Steps run across, cylinders down; 0 at the top, 199 at the bottom. Served requests are green, a dashed line is the return to the start.
+  kayit:
+    ad: Movement log
+    rol: The cylinders the head went to in turn; green ones are served requests, white ones an edge or a return. Below it the total movement.
+adimlar:
+  kurulum:
+    baslik: The request queue
+    metin: The head is at cylinder 53; the queue holds 98, 183, 37, 122, 14, 124, 65, 67 in this order. Cylinders run from 0 to 199. In the chart steps run across and cylinders down.
+  fcfs:
+    baslik: FCFS
+    metin: FCFS follows the order; the head swings from 98 to 183, then back to 37 and so on. 640 cylinders in all.
+  sstf:
+    baslik: SSTF
+    metin: SSTF takes 65 and 67 first, then 37 and 14, and the large ones last. 236 cylinders in all; but 183 was left to the very end.
+  scan:
+    baslik: SCAN
+    metin: SCAN takes 37 and 14 toward 0, goes down to the end, 0, then turns and takes the large ones. 236 cylinders in all.
+  cscan:
+    baslik: C-SCAN
+    metin: C-SCAN takes 65 up to 183 toward 199, goes to the end, returns to 0 without serving and takes 14 and 37. 382 cylinders in all; 199 of them are the return.
+  look:
+    baslik: LOOK
+    metin: LOOK turns at 14 toward 0 and does not go down to the end. 208 cylinders in all; the least movement for this queue.
+---

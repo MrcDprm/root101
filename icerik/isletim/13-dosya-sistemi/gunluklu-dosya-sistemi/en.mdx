@@ -1,0 +1,84 @@
+---
+baslik: Journaling file system
+terim: Journaling file system
+karsilik: Günlüklü dosya sistemi
+tanim: Appending a block to a file takes three separate writes on disk; the data bitmap, the inode and the data block. The disk cannot write them in one go, and if the power goes in between, the file system is left inconsistent. If the bitmap is written but not the inode, a used block nobody owns leaks; if the inode is written but not the data, the file shows junk. In the past fsck scanned the whole disk after a crash and compared the counts; on large disks this takes hours and still cannot find junk data. A journaling file system first writes the change to a separate area on disk, the journal, and ends it with a commit record. Only then are the blocks written in place. After a crash a committed transaction in the journal is replayed and an uncommitted one is dropped; only the small journal is read instead of the whole disk, so recovery takes seconds. Full data journaling also writes the data to the journal and so writes every block twice. Ordered metadata journaling, the ext4 default, writes the data in place first and puts only the bitmap and the inode in the journal.
+zorluk: orta
+sure: 15
+cozumluSoru:
+  soru: How many writes does appending a block take with full data journaling, and how many with ordered metadata journaling?
+  adimlar:
+    - Full journaling writes TxB, I, B, D and TxE to the journal; 5 writes. Then it writes I, B and D in place; 3 writes.
+    - Ordered metadata journaling first writes D in place; 1 write. Then it writes TxB, I, B and TxE to the journal; 4 writes.
+    - Last, only I and B are written in place; 2 writes.
+  cevap: Full journaling takes 8 writes, ordered metadata journaling 7.
+sorular:
+  - soru: In a journaling file system, when is a transaction committed?
+    secenekler:
+      - When the blocks are written in place
+      - When TxB is written
+      - When TxE hits the journal
+      - When fsck scans the disk
+    dogru: 2
+    aciklama: If the crash comes before TxE is written, the records in the journal count as invalid and are dropped.
+  - soru: With no journal, what happens if the power goes after the inode is written but before the data block?
+    secenekler:
+      - The disk returns to its old state
+      - fsck finds and frees a leaked block
+      - The file is deleted
+      - The file shows junk data
+    dogru: 3
+    aciklama: The inode and the bitmap agree with each other, so fsck sees no problem; the block holds old content.
+  - soru: Why does ordered metadata journaling write the data block in place first?
+    secenekler:
+      - So a committed inode never points to junk
+      - Because the disk can only write data in order
+      - Because the journal is small
+      - Because TxB waits for the data
+    dogru: 0
+    aciklama: As the data is written in place first, a committed inode points to real data. As the data never enters the journal, it is not written twice either.
+  - soru: In this lesson, what happened when the power went before TxE with full journaling?
+    secenekler:
+      - It was replayed from the journal
+      - It was dropped, old state kept
+      - fsck scanned the whole disk
+      - The inode showed junk
+    dogru: 1
+    aciklama: An uncommitted transaction is dropped; the append is lost but the disk stays consistent.
+kaynaklar:
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '42'
+    baslik: 'Crash Consistency: FSCK and Journaling'
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '14.7'
+    baslik: Recovery
+cihazlar:
+  adres:
+    ad: Operation
+    rol: The journal type, the block being written and where it goes. Red on a crash, the result after recovery.
+  mmu:
+    ad: Block table
+    rol: Bitmap B, inode I, data D and the commit record TxE; whether each is old or new in place, and whether it is in the journal.
+  bellek:
+    ad: Disk
+    rol: Above, the blocks in place; below, the records written to the journal in turn. A dropped journal looks faded.
+  kayit:
+    ad: Write log
+    rol: The writes made to disk in turn; journal writes blue, writes in place green. The crash and the repair are here too.
+adimlar:
+  kurulum:
+    baslik: Three writes
+    metin: A block will be appended to not.txt; that takes writing the bitmap B, the inode I and the data D. The power can go between these writes.
+  gunluksuz:
+    baslik: With no journal
+    metin: B and I were written in place, 2 writes, and the power went before D. fsck scanned the whole disk but saw no problem; the file shows junk.
+  erken:
+    baslik: Before the commit
+    metin: Full journaling wrote TxB, I, B and D to the journal, 4 writes, and the power went before TxE. With no commit the transaction was dropped; the append was lost but the disk is consistent.
+  gec:
+    baslik: After the commit
+    metin: 5 writes went to the journal, TxE among them; the power went after 1 write in place. Recovery replayed the journal and the file is in its new state.
+  meta:
+    baslik: Ordered metadata journaling
+    metin: D went in place first, then 4 records entered the journal; the power went after 2 writes in place in all. TxE was written, so the transaction was replayed and the file is in its new state.
+---

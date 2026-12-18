@@ -653,6 +653,54 @@ export interface KorumaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Dosya ve dizin: yol bileşen bileşen çözülür; mutlak, göreli ve .. ile başlayan yollar.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface DizinTopic extends BaseTopic {
+  readonly kind: 'dizin';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// inode ve bağlantılar: sert ve sembolik bağlantı, asıl adın taşınması ya da silinmesi.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface InodeTopic extends BaseTopic {
+  readonly kind: 'inode';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Dosya izinleri: sahip, grup ve diğer sınıflarının r, w ve x bitleri; çekirdek tek bir sınıfa bakar.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface IzinTopic extends BaseTopic {
+  readonly kind: 'izin';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Kullanıcılar ve ayrıcalıklar: gerçek ve etkin kullanıcı, setuid biti ve root.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface AyricalikTopic extends BaseTopic {
+  readonly kind: 'ayricalik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Disk planlama: aynı kuyruk FCFS, SSTF, SCAN, C-SCAN ve LOOK ile; toplam kafa hareketi.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi ve kafa grafiği, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface DiskTopic extends BaseTopic {
+  readonly kind: 'disk';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Günlüklü dosya sistemi: çökmede günlük yok, tam günlük ve sıralı metaveri günlüğü.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface GunlukTopic extends BaseTopic {
+  readonly kind: 'gunluk';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -731,6 +779,12 @@ export type NetworkTopic =
   | SegmentTopic
   | SanalTopic
   | DegistirmeTopic
-  | KorumaTopic;
+  | KorumaTopic
+  | DizinTopic
+  | InodeTopic
+  | IzinTopic
+  | AyricalikTopic
+  | DiskTopic
+  | GunlukTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

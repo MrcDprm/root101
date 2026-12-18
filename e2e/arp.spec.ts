@@ -5833,3 +5833,136 @@ test.describe('Bellek koruması', () => {
     await expect(page.locator('.aciklama p')).toContainText('saldırganın bildiği 0x7F00 hiçbir bölgede değil');
   });
 });
+
+test.describe('Dosya ve dizin', () => {
+  test('beş adım: mutlak, göreli, üst dizin, kökten; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'dosya-dizin',
+      'dizin',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: yol çözüldü, inode 14; 3 dizin okundu.', 'Bitti: yol çözüldü, inode 12; 1 dizin okundu.', 'Bitti: yol çözüldü, inode 14; 3 dizin okundu.', 'Bitti: ali bulunamadı, dosya yok hatası.'],
+      info,
+    );
+    await checkTable(page, 'Yolun sonucu', 3, 1, ['inode 12', 'bulunamadı', 'bulunamadı']);
+    await checkPart(page, 'mmu', 'Dizin kayıtları');
+    await noViolations(page);
+  });
+
+  test('deney: göreli yol başka çalışma dizininde', async ({ page }) => {
+    await tryLevers(page, 'dosya-dizin', 'kayit', [['Yol', 'not.txt'], ['Çalışma dizini', '/home/ali']], 'Sonuç: bulunamadı.');
+    await expect(page.locator('.aciklama p')).toContainText('Aynı yol başka bir çalışma dizininde başka sonuç verir');
+  });
+});
+
+test.describe('inode', () => {
+  test('dört adım: sert, sembolik, kırık bağlantı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'inode', 'inode', ['Başlangıç: henüz işlem yok.', 'Bitti: kopya okundu, içerik merhaba.', 'Bitti: kopya okundu, içerik merhaba.', 'Bitti: kopya kırık bir bağlantı.'], info);
+    await checkTable(page, 'kopya okunur mu', 2, 1, ['okundu', 'kırık bağlantı', 'kırık bağlantı']);
+    await checkPart(page, 'mmu', 'Dizin');
+    await noViolations(page);
+  });
+
+  test('deney: sembolik bağlantı, hedef taşınır', async ({ page }) => {
+    await tryLevers(page, 'inode', 'kayit', [['Bağlantı türü', 'sembolik'], ['Sonra', 'not.txt taşınır']], 'kopya: kırık bağlantı.');
+    await expect(page.locator('.aciklama p')).toContainText('yolu artık hiçbir dosyayı göstermiyor');
+  });
+});
+
+test.describe('Dosya izinleri', () => {
+  test('beş adım: sahip, grup, diğer, sınıf sırası; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'dosya-izinleri',
+      'izin',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: ayse için izinler rw-.', 'Bitti: ali için izinler r--.', 'Bitti: can için izinler ---.', 'Bitti: ali için izinler ---.'],
+      info,
+    );
+    await checkTable(page, 'Kullanıcının izinleri', 3, 2, ['---', 'r--', 'r-x']);
+    await checkPart(page, 'mmu', 'İzin tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: can ve 755', async ({ page }) => {
+    await tryLevers(page, 'dosya-izinleri', 'kayit', [['Kullanıcı', 'can'], ['Mod', '755']], 'İzinler: r-x.');
+    await expect(page.locator('.aciklama p')).toContainText('can için izinler r-x');
+  });
+});
+
+test.describe('Kullanıcılar ve ayrıcalıklar', () => {
+  test('dört adım: normal, setuid root, setuid ayse; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'kullanicilar-ayricaliklar',
+      'ayricalik',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: yedekle ali olarak 1 dosya okudu.', 'Bitti: yedekle root olarak 3 dosya okudu.', 'Bitti: yedekle ayse olarak 1 dosya okudu.'],
+      info,
+    );
+    await checkTable(page, 'Etkin kullanıcı ve okunan', 2, 1, ['root olarak 3/3', 'ayse olarak 1/3']);
+    await checkPart(page, 'mmu', 'Dosyalar');
+    await noViolations(page);
+  });
+
+  test('deney: setuid açık, sahip ayse', async ({ page }) => {
+    await tryLevers(page, 'kullanicilar-ayricaliklar', 'kayit', [['setuid biti', 'açık'], ['Programın sahibi', 'ayse']], 'Sonuç: ayse olarak 1/3.');
+    await expect(page.locator('.aciklama p')).toContainText('kendi dosyası plan.md reddedildi');
+  });
+});
+
+test.describe('Disk planlama', () => {
+  test('altı adım: FCFS, SSTF, SCAN, C-SCAN, LOOK; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(100_000);
+    await playSteps(
+      page,
+      'disk-planlama',
+      'disk',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: FCFS kafayı toplam 640 silindir oynattı.',
+        'Bitti: SSTF kafayı toplam 236 silindir oynattı.',
+        'Bitti: SCAN kafayı toplam 236 silindir oynattı.',
+        'Bitti: C-SCAN kafayı toplam 382 silindir oynattı.',
+        'Bitti: LOOK kafayı toplam 208 silindir oynattı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Toplam kafa hareketi', 5, 3, ['386 silindir', '382 silindir']);
+    await checkPart(page, 'mmu', 'İstek kuyruğu');
+    await noViolations(page);
+  });
+
+  test('deney: SCAN 199 yönünde', async ({ page }) => {
+    await tryLevers(page, 'disk-planlama', 'kayit', [['Algoritma', 'SCAN'], ['Başlangıç yönü', '199 yönü']], 'Toplam: 331 silindir.');
+    await expect(page.locator('.aciklama p')).toContainText('FCFS aynı kuyrukta 640 silindir oynatır');
+  });
+});
+
+test.describe('Günlüklü dosya sistemi', () => {
+  test('beş adım: günlüksüz, erken ve geç çökme, sıralı günlük; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'gunluklu-dosya-sistemi',
+      'gunluk',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: dosya çöp veri gösteriyor ve kimse fark etmedi.',
+        'Bitti: ekleme kayboldu ama disk tutarlı.',
+        'Bitti: dosya yeni halinde, disk tutarlı.',
+        'Bitti: dosya yeni halinde, disk tutarlı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Kurtarmadan sonra disk', 3, 0, ['yeni hal', 'tam tarama', 'çöp veri']);
+    await checkPart(page, 'mmu', 'Blok tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: günlük yok, erken çökme', async ({ page }) => {
+    await tryLevers(page, 'gunluklu-dosya-sistemi', 'kayit', [['Günlük', 'yok'], ['Çökme', 'erken']], 'Sonuç: tam tarama.');
+    await expect(page.locator('.aciklama p')).toContainText('fsck onu ancak bütün diski tarayarak bulur');
+  });
+});

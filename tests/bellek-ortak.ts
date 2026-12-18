@@ -4,12 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { localNumbers, renderText } from '../src/lib/deney.ts';
 import { frameAt, shownTicks, type ParamValue, type Stage, type TopicTexts } from '../src/lib/kol.ts';
-import { addrGeometry, MEM_NARROW, MEM_WIDE, memoryGeometry, mmuGeometry, textWidth, traceGeometry, type MemFrame, type MemTopicDef, type Txt } from '../src/lib/bellek.ts';
+import { addrGeometry, chartGeometry, MEM_NARROW, MEM_WIDE, memoryGeometry, mmuGeometry, textWidth, traceGeometry, type MemFrame, type MemTopicDef, type SceneLabels, type Txt } from '../src/lib/bellek.ts';
 import { memSceneTexts } from '../src/i18n/bellek-sahne.ts';
 import { MEM_PARTS, sayMem } from '../src/components/sahneler/BellekSahnesi.tsx';
 
-// Bellek yönetimi konularının ortak testleri: ders adımları, mdx, iki dilli metinler ve sahnenin yerleşimi. Konuya özgü
-// elle hesaplanmış değerler her konunun kendi test dosyasındadır.
+// Bellek yönetimi ve dosya sistemi konularının ortak testleri: ders adımları, mdx, iki dilli metinler ve sahnenin
+// yerleşimi. İki ünite aynı dört kutulu sahneyi kullanır. Konuya özgü elle hesaplanmış değerler her konunun kendi test
+// dosyasındadır.
 export const STYLE = /[()"“”«»âÂîÎûÛ]/;
 export const LANGS = ['tr', 'en'] as const;
 // Sayı metinde tek başına geçmeli: P2 gibi adlardaki rakam sayılmaz. Ondalık sayı Türkçede virgülle yazılır.
@@ -22,10 +23,10 @@ export type Front = {
   adimlar: Record<string, { baslik: string; metin: string }>;
   cihazlar: Record<string, { ad: string; rol: string }>;
   sorular: { secenekler: unknown[]; dogru: number }[];
-  cozumluSoru: { adimlar: string[]; cevap: string };
+  cozumluSoru: { soru: string; adimlar: string[]; cevap: string };
 };
-export const readLesson = (folder: string) => {
-  const read = (lang: string) => readFileSync(fileURLToPath(new URL(`../icerik/isletim/12-bellek/${folder}/${lang}.mdx`, import.meta.url)), 'utf-8').replace(/\r\n/g, '\n');
+export const readLesson = (folder: string, unit = '12-bellek') => {
+  const read = (lang: string) => readFileSync(fileURLToPath(new URL(`../icerik/isletim/${unit}/${folder}/${lang}.mdx`, import.meta.url)), 'utf-8').replace(/\r\n/g, '\n');
   const text = { tr: read('tr'), en: read('en') };
   const front = (t: string) => parse(/^---\n([\s\S]*?)\n---/.exec(t)?.[1] ?? '') as Front;
   return { text, front: { tr: front(text.tr), en: front(text.en) } };
@@ -46,32 +47,36 @@ export interface MemTopicCase<P extends Record<string, ParamValue>> {
   readonly steps: (p: P) => number;
   // Sorularda doğru seçeneğin içermesi gereken parça, dil başına.
   readonly answers: Readonly<Record<'tr' | 'en', readonly string[]>>;
+  // Ünitenin klasörü ve sahne yazıları; verilmezse bellek yönetimi ünitesi.
+  readonly unit?: string;
+  readonly scene?: Readonly<Record<'tr' | 'en', SceneLabels>>;
 }
 
 // Bir anın sahnede yazılan bütün yazıları, dil başına; testler yazım kuralını ve eksik anahtarı buradan denetler.
-export const frameTexts = (f: MemFrame, lang: 'tr' | 'en'): string[] => {
-  const s = (t: Txt) => sayMem(memSceneTexts[lang], t);
-  return [
-    s(f.addr.title),
-    ...(f.addr.op ? [s(f.addr.op)] : []),
-    ...f.addr.fields.flatMap((x) => [s(x.name), x.value]),
-    ...(f.addr.result ? [s(f.addr.result)] : []),
-    s(f.mmu.title),
-    ...f.mmu.cols.map(s),
-    ...f.mmu.rows.flat().map(s),
-    ...(f.mmu.note ? [s(f.mmu.note)] : []),
-    s(f.memory.title),
-    ...f.memory.rows.flatMap((r) => [s(r.label), ...r.cells.map((c) => s(c.text))]),
-    ...f.trace.items.map((x) => x.text),
-    ...f.trace.stats.map(s),
-    ...(f.event ? [s(f.event)] : []),
-    ...(f.summary ? [s(f.summary)] : []),
-  ];
-};
+// Sahnedeki bütün yazılar, çevrilmeden önceki halleriyle.
+export const frameTxts = (f: MemFrame): Txt[] => [
+  f.addr.title,
+  ...(f.addr.op ? [f.addr.op] : []),
+  ...f.addr.fields.flatMap((x) => [x.name, x.value]),
+  ...(f.addr.result ? [f.addr.result] : []),
+  f.mmu.title,
+  ...f.mmu.cols,
+  ...f.mmu.rows.flat(),
+  ...(f.mmu.note ? [f.mmu.note] : []),
+  f.memory.title,
+  ...f.memory.rows.flatMap((r) => [r.label, ...r.cells.map((c) => c.text)]),
+  ...f.trace.items.map((x) => x.text),
+  ...f.trace.stats,
+  ...(f.event ? [f.event] : []),
+  ...(f.summary ? [f.summary] : []),
+];
+export const frameTexts = (f: MemFrame, lang: 'tr' | 'en', scene: Readonly<Record<'tr' | 'en', SceneLabels>> = memSceneTexts): string[] =>
+  frameTxts(f).map((t) => sayMem(scene[lang], t));
 
 export function memTopicTests<P extends Record<string, ParamValue>>(c: MemTopicCase<P>) {
   const key = (p: P) => c.def.levers.map((l) => p[l.key]).join('-');
-  const lesson = readLesson(c.folder);
+  const lesson = readLesson(c.folder, c.unit);
+  const scene = c.scene ?? memSceneTexts;
   // Her ayarın her aşamasının her anı.
   const allFrames = () =>
     c.params.flatMap((p) =>
@@ -140,7 +145,7 @@ export function memTopicTests<P extends Record<string, ParamValue>>(c: MemTopicC
     it('iki dilde aynı anahtarlar; her kol seçeneğinin adı ve her sonuç hücresinin yazısı var', () => {
       const { tr, en } = c.texts;
       expect(keysDeep(en)).toEqual(keysDeep(tr));
-      expect(keysDeep(memSceneTexts.en)).toEqual(keysDeep(memSceneTexts.tr));
+      expect(keysDeep(scene.en)).toEqual(keysDeep(scene.tr));
       for (const l of c.def.levers) expect(Object.keys(tr.controls.levers[l.key]!.options).sort()).toEqual(l.options.map(String).sort());
       expect(Object.keys(tr.controls.levers).sort()).toEqual(c.def.levers.map((l) => l.key).sort());
       expect(Object.keys(tr.controls.cells).sort()).toEqual([...new Set(c.params.map((p) => c.def.cell(p).key))].sort());
@@ -169,11 +174,17 @@ export function memTopicTests<P extends Record<string, ParamValue>>(c: MemTopicC
     });
     it('sahnedeki her yazının anahtarı iki dilde var ve yazım kurallarına uyuyor', () => {
       const problems: string[] = [];
+      // Anahtar sahne yazılarında bir metne varmalı; bulunamayan anahtar sahneye olduğu gibi çıkar.
+      const missing = (t: Txt, lang: 'tr' | 'en') => typeof t !== 'string' && typeof t.key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], scene[lang]) !== 'string';
       for (const { p, f } of allFrames())
-        for (const lang of LANGS) for (const t of frameTexts(f, lang)) if ((/\{\w+\}|undefined|NaN/.test(t) || /^[a-z]+(\.[a-zA-Z]+)+$/.test(t)) || STYLE.test(t)) problems.push(`${lang} ${key(p)} t${f.time}: ${t}`);
+        for (const lang of LANGS)
+          for (const raw of frameTxts(f)) {
+            const t = sayMem(scene[lang], raw);
+            if (/\{\w+\}|undefined|NaN/.test(t) || missing(raw, lang) || STYLE.test(t)) problems.push(`${lang} ${key(p)} t${f.time}: ${t}`);
+          }
       for (const lang of LANGS) {
         const s = c.texts[lang];
-        for (const t of [s.hint, ...strings(s.controls), ...strings(s.foot), ...strings(memSceneTexts[lang])]) if (STYLE.test(t)) problems.push(t);
+        for (const t of [s.hint, ...strings(s.controls), ...strings(s.foot), ...strings(scene[lang])]) if (STYLE.test(t)) problems.push(t);
       }
       expect([...new Set(problems)]).toEqual([]);
     });
@@ -187,7 +198,7 @@ export function memTopicTests<P extends Record<string, ParamValue>>(c: MemTopicC
         for (const lang of LANGS) {
           const fs = v.font;
           const tag = `${lang} ${v.width}`;
-          const s = (t: Txt) => sayMem(memSceneTexts[lang], t);
+          const s = (t: Txt) => sayMem(scene[lang], t);
           const foot = c.texts[lang].foot;
           for (const t of [foot.hazir, foot.calisma]) if (textWidth(t, fs - 1) > v.width - 2 * (v.width < 500 ? 8 : 14)) problems.push(`${tag} alt yazı: ${t}`);
           for (const { p, f } of frames) {
@@ -222,12 +233,26 @@ export function memTopicTests<P extends Record<string, ParamValue>>(c: MemTopicC
               const total = row.cells.reduce((a, x) => a + x.w, 0);
               for (const x of row.cells) fit('hücre', s(x.text), fs - 3, (x.w / total) * bg.cellsW - 4);
             }
+            // Kafa grafiği: noktalar kutunun içinde, numaralar adım genişliğine sığar.
+            const ch = f.memory.chart;
+            if (ch) {
+              const g = chartGeometry(v, ch.slots);
+              if (ch.points.length > ch.slots) problems.push(`${at} grafikte yer yok`);
+              for (const p of ch.points) {
+                fit('grafik numarası', String(p.at), fs - 3, g.stepW - 2);
+                if (p.at < 0 || p.at > ch.max) problems.push(`${at} grafik dışında: ${p.at}`);
+              }
+              fit('grafik sınırı', String(ch.max), fs - 3, v.label - 4);
+              if (g.bottom - g.top < 30) problems.push(`${at} grafik kısa`);
+              // En alttaki noktanın altına yazılan numara kutudan taşmaz.
+              if (g.bottom + 5 + (fs - 3) * 0.8 > v.memory[3] - 2) problems.push(`${at} grafiğin alt numarası taşıyor`);
+            }
             // Kayıt.
             const tg = traceGeometry(v, f.trace.slots);
-            const status = f.summary ? s(f.summary) : f.event ? s(f.event) : memSceneTexts[lang].start;
+            const status = f.summary ? s(f.summary) : f.event ? s(f.event) : scene[lang].start;
             fit('durum', status, fs - 1, tg.w);
             if (f.trace.items.length > f.trace.slots) problems.push(`${at} kayıtta yer yok`);
-            for (const x of f.trace.items) fit('kayıt kutusu', x.text, fs - 2, tg.chipW - 4);
+            for (const x of f.trace.items) fit('kayıt kutusu', s(x.text), fs - 2, tg.chipW - 4);
             f.trace.stats.forEach((x, k) => {
               fit('sayaç', s(x), fs - 2, tg.w);
               if (tg.statY(k) > v.trace[3] - 3) problems.push(`${at} sayaç taşıyor`);

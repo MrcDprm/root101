@@ -1,0 +1,84 @@
+---
+baslik: File permissions
+terim: File permissions
+karsilik: Dosya izinleri
+tanim: On Unix-like systems every file has an owner and a group. Permissions are kept apart for three classes; the owner, the group and others. Each class has three bits; r to read, w to write, x to execute. On a directory r lets you list the entries, w add and remove entries, and x pass through the directory. The bits are written in octal; each digit is the sum of 4 for r, 2 for w and 1 for x. 640 gives the owner rw-, the group r-- and others no permission at all. To check a request the kernel picks a single class; if the user is the owner it checks the owner bits, if not and the user is in the group of the file the group bits, and otherwise the other bits. The classes are not added up. The owner, group and mode sit in the inode, and the check is made when the file is opened. root, the account with user number 0, is not stopped by the read and write checks.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: A file has mode 754, owner ayse and group ekip. ali is in ekip, can shares no group with it. What can each of them do with the file?
+  adimlar:
+    - The first digit is 7 = 4 + 2 + 1; ayse, the owner, gets rwx.
+    - The second digit is 5 = 4 + 1; ali, in the ekip group, gets r-x.
+    - The last digit is 4; can, in the other class, gets only r--.
+  cevap: ayse rwx, ali r-x, can r--.
+sorular:
+  - soru: With mode 640, what is the permission of the group class?
+    secenekler:
+      - Read only, r--
+      - Read and write, rw-
+      - No permission
+      - Read and execute, r-x
+    dogru: 0
+    aciklama: The middle digit is 4, which sets only the r bit.
+  - soru: With mode 604, can ali, a member of ekip, read the file?
+    secenekler:
+      - Yes, the r bit of others is set
+      - Yes, the classes add up their rights
+      - No, the group bits are checked
+      - No, only root can read it
+    dogru: 2
+    aciklama: The kernel picks the group class for ali; the group digit is 0, so reading is denied.
+  - soru: What does the x bit allow on a directory?
+    secenekler:
+      - Running the programs inside it
+      - Passing through the directory
+      - Adding entries to it
+      - Listing its entries
+    dogru: 1
+    aciklama: Every directory on a path needs x during lookup. Adding entries needs w, listing needs r.
+  - soru: In this lesson, which operations could can perform with mode 640?
+    secenekler:
+      - Only reading
+      - Reading and writing
+      - All three of the operations
+      - None of them
+    dogru: 3
+    aciklama: can is neither the owner nor in the group; the last digit is 0, so all three were denied.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '13.4'
+    baslik: Protection
+  - eser: Arpaci-Dusseau and Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '39'
+    baslik: 'Interlude: Files and Directories'
+cihazlar:
+  adres:
+    ad: Request
+    rol: The user asking, their groups and the bit being checked. Below it the result.
+  mmu:
+    ad: Permission table
+    rol: The owner and group of the file and the bits of the three classes. The class the kernel picks is marked.
+  bellek:
+    ad: Mode bits
+    rol: The nine bits and the mode in octal. Bits checked are green or red, the digit of the chosen class blue.
+  kayit:
+    ad: Check log
+    rol: r, w and x checked in turn; allowed ones green, denied ones red.
+adimlar:
+  kurulum:
+    baslik: Owner, group and mode
+    metin: rapor.txt is owned by ayse, its group is ekip and its mode is 640, that is rw-r-----. ayse, ali and can will each ask to read, write and execute it in turn.
+  sahip:
+    baslik: Owner
+    metin: ayse is the owner, so the first three bits are checked, rw-. Reading and writing pass, executing is denied.
+  grup:
+    baslik: Group
+    metin: ali is not the owner but is in ekip; the middle three bits are checked, r--. Only reading passes.
+  diger:
+    baslik: Others
+    metin: can is neither the owner nor in ekip; the last three bits are all clear and all three operations are denied.
+  sira:
+    baslik: Classes do not add up
+    metin: With mode 604 others get r but the group gets nothing. ali is in the group, so only the group bits are checked and even reading is denied, while can may read.
+---
