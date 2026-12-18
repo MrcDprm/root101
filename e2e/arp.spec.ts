@@ -6134,3 +6134,24 @@ test.describe('RSA', () => {
     await expect(page.locator('.aciklama p')).toContainText('c = 2557 olarak gitti');
   });
 });
+
+test.describe('Diffie-Hellman', () => {
+  test('dört adım: dinleyen, ortadaki adam, imza; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'diffie-hellman',
+      'dh',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: ortak anahtar 2; saldırgan yalnız A ile B\'yi gördü.', 'Bitti: Ali 9, Bora 10 buldu; ikisi de saldırganda.', 'Bitti: imza tutmadı, anahtar kurulmadı.'],
+      info,
+    );
+    await checkTable(page, 'Ortak anahtarın durumu', 2, 1, ['saldırganda', 'saldırı fark edildi']);
+    await checkPart(page, 'mmu', 'Ağdaki mesajlar');
+    await noViolations(page);
+  });
+
+  test('deney: dinleyen saldırgan, imzalı değerler', async ({ page }) => {
+    await tryLevers(page, 'diffie-hellman', 'kayit', [['Saldırgan', 'dinler'], ['Doğrulama', 'imza']], 'Ortak anahtar: gizli kaldı.');
+    await expect(page.locator('.aciklama p')).toContainText('ikisi de 2 buldu');
+  });
+});

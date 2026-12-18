@@ -765,6 +765,14 @@ export interface RsaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Diffie-Hellman anahtar değişimini anlatan konu; adımlar ve deney
+// src/lib/dh.ts benzetiminden gelir.
+export interface DhTopic extends BaseTopic {
+  readonly kind: 'dh';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -857,6 +865,7 @@ export type NetworkTopic =
   | AesTopic
   | KiplerTopic
   | ModulerTopic
-  | RsaTopic;
+  | RsaTopic
+  | DhTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
