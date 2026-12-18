@@ -6155,3 +6155,18 @@ test.describe('Diffie-Hellman', () => {
     await expect(page.locator('.aciklama p')).toContainText('ikisi de 2 buldu');
   });
 });
+
+test.describe('Eliptik eğri kriptografisi', () => {
+  test('dört adım: tek tek ekleme, ikiye katlama, k = 16; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(page, 'eliptik-egri', 'egri', ['Başlangıç: henüz işlem yok.', 'Bitti: 11P = 13, 10; 10 işlem.', 'Bitti: 11P = 13, 10; 5 işlem.', 'Bitti: 16P = 10, 11; 4 işlem.'], info);
+    await checkTable(page, 'kP kaç işlemde bulundu', 2, 0, ['10 işlem', '15 işlem']);
+    await checkPart(page, 'bellek', 'Katlar');
+    await noViolations(page);
+  });
+
+  test('deney: tek tek, k = 16', async ({ page }) => {
+    await tryLevers(page, 'eliptik-egri', 'kayit', [['Yöntem', 'tek tek ekle'], ['Gizli k', '16']], 'kP için: 15 işlem.');
+    await expect(page.locator('.aciklama p')).toContainText('16P bulundu, yani x = 10 ve y = 11');
+  });
+});

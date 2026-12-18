@@ -1,0 +1,80 @@
+---
+baslik: Eliptik eğri kriptografisi
+terim: Elliptic curve cryptography
+karsilik: Eliptik eğri kriptografisi
+tanim: Eliptik eğri kriptografisi, y² = x³ + ax + b denklemini sağlayan noktalarla çalışır; kriptografide x ve y bir asala göre kalan olarak alınır. Koblitz ve Miller bu yöntemi 1985'te ayrı ayrı önerdi. İki noktadan geçen doğru eğriyi üçüncü bir noktada keser; bu noktanın x eksenine göre yansıması iki noktanın toplamıdır. Bir nokta kendisiyle toplanırken o noktadaki teğet kullanılır ve buna ikiye katlama denir. Toplama işlemi noktaları bir gruba çevirir; P noktası tekrar tekrar eklenince P, 2P, 3P diye gider ve bir süre sonra başa döner. Gizli anahtar bir k sayısı, açık anahtar Q = kP noktasıdır. kP, tek tek eklemek yerine ikiye katlayıp ekleyerek k'nin bit sayısı kadar adımda bulunur. Ters yön, Q ile P verilince k'yı bulmak, eliptik eğri ayrık logaritmasıdır. Bilinen en iyi yöntemler, k'nin olası değerlerinin yaklaşık karekökü kadar adım ister; 256 bitlik eğride bu 2 üzeri 128 adımdır ve bitmez. Çarpanlara ayırmadaki gibi daha hızlı bir yöntem bilinmediği için 256 bitlik bir eğri anahtarı yaklaşık 3072 bitlik RSA anahtarıyla aynı güvenliği verir; anahtarlar ve imzalar kısalır, işlemler hızlanır. ECDH, Diffie-Hellman'ın eğri üzerindeki halidir; ECDSA ve Ed25519 imza atar. Bugün en çok P-256 ve Curve25519 eğrileri kullanılır.
+zorluk: zor
+sure: 16
+cozumluSoru:
+  soru: y² = x³ + 2x + 2 mod 17 eğrisinde P noktası x = 5, y = 1 ise 2P nedir?
+  adimlar:
+    - Teğetin eğimi s = 3x² + 2 bölü 2y; 3 × 25 + 2 = 77 ≡ 9 ve 2y = 2.
+    - 2'nin mod 17 tersi 9'dur, çünkü 2 × 9 = 18 ≡ 1; s = 9 × 9 = 81 ≡ 13.
+    - x = 13² - 5 - 5 = 159 ≡ 6 ve y = 13 × -1 - 1 = -14 ≡ 3.
+  cevap: 2P, x = 6 ve y = 3 noktasıdır; derste de 2P böyle çıktı.
+sorular:
+  - soru: Eliptik eğri kriptografisinde açık anahtar nedir?
+    secenekler:
+      - Gizli k sayısının kendisi
+      - kP, yani P'nin k katı
+      - Eğrinin denklemi
+      - Eğrideki bütün noktaların listesi
+    dogru: 1
+    aciklama: k gizli kalır; herkese verilen, P'nin k kez kendisine eklenmesiyle çıkan noktadır.
+  - soru: Bu derste k = 16 için ikiye katlayıp ekleme kaç işlem sürdü?
+    secenekler:
+      - 15 işlem, her kat için bir
+      - 16 işlem
+      - 4 işlem, dört katlama
+      - 1 işlem, doğrudan
+    dogru: 2
+    aciklama: 16 ikili 10000; 2P, 4P, 8P ve 16P için dört katlama yetti.
+  - soru: Saldırgan Q = kP noktasından k'yı neden kolayca bulamaz?
+    secenekler:
+      - Q noktası gizli tutulur
+      - Eğri her oturumda değişir
+      - Nokta toplama tersine çevrilemeyen gizli bir işlemdir
+      - Q'dan hızlı bir geri yol bilinmiyor
+    dogru: 3
+    aciklama: İleri yön kare alıp çarpma gibi hızlıdır; geri yönde bilinen en iyi yöntem bile olası değerlerin karekökü kadar adım ister.
+  - soru: 256 bitlik eliptik eğri anahtarı RSA'da yaklaşık hangi boya denk gelir?
+    secenekler:
+      - Yaklaşık 3072 bitlik n
+      - 256 bit, aynı boy
+      - 64 bit, dörtte biri
+      - 1 milyon bit, çok daha uzun
+    dogru: 0
+    aciklama: Eğrilerde bilinen saldırılar zayıf olduğu için aynı güvenlik çok daha kısa anahtarla sağlanır.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '9'
+    baslik: Elliptic Curve Cryptosystems
+  - eser: RFC 7748
+    baslik: Elliptic Curves for Security
+cihazlar:
+  adres:
+    ad: İşlem
+    rol: Şu anki nokta işlemi; Q noktası, ikiye katlama ya da P ekleme ve sonuç noktası.
+  mmu:
+    ad: Son işlemler
+    rol: Son üç işlem; işlem, bulunan kat ve noktanın x, y değerleri. Alttaki not eğrinin denklemini verir.
+  bellek:
+    ad: Katlar
+    rol: P'nin 18 katı iki satırda. Ulaşılan katın x ve y değeri yazar, ulaşılmayanın yalnız adı; P ve sonda hedef kat ayrı renkte. Şu anki kat mavi, sonda hedef kat yeşil çerçevelidir.
+  kayit:
+    ad: İşlem sırası
+    rol: Her işlemde bulunan kat sırayla; ikiye katlamalar mavi, son kat yeşil.
+adimlar:
+  kurulum:
+    baslik: Eğri ve nokta
+    metin: Eğri y² = x³ + 2x + 2 mod 17, başlangıç noktası P, yani x = 5 ve y = 1. P'nin katları 19P'de başa döner; gizli k = 11 için 11P aranacak.
+  tek:
+    baslik: Tek tek ekleme
+    metin: P on kez daha eklendi; 2P, 3P ve sırayla 11P'ye kadar. 11P, yani x = 13 ve y = 10 bulundu; 10 işlem sürdü.
+  katla:
+    baslik: İkiye katla ve ekle
+    metin: 11 ikili 1011. Sırayla 2P, 4P, 5P, 10P ve 11P bulundu; 3 ikiye katlama ve 2 ekleme, toplam 5 işlemde aynı nokta.
+  buyuk:
+    baslik: k = 16
+    metin: 16 ikili 10000; dört kez ikiye katlamak yetti, 2P, 4P, 8P ve 16P. 16P, yani x = 10 ve y = 11; tek tek eklemek 15 işlem sürerdi.
+---

@@ -773,6 +773,14 @@ export interface DhTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Eliptik eğri kriptografisini anlatan konu; adımlar ve deney
+// src/lib/egri.ts benzetiminden gelir.
+export interface EgriTopic extends BaseTopic {
+  readonly kind: 'egri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -866,6 +874,7 @@ export type NetworkTopic =
   | KiplerTopic
   | ModulerTopic
   | RsaTopic
-  | DhTopic;
+  | DhTopic
+  | EgriTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
