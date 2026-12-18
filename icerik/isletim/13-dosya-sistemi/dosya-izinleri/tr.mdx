@@ -1,0 +1,84 @@
+---
+baslik: Dosya izinleri
+terim: File permissions
+karsilik: Dosya izinleri
+tanim: Unix türü sistemlerde her dosyanın bir sahibi ve bir grubu vardır. İzinler üç sınıf için ayrı tutulur; sahip, grup ve diğerleri. Her sınıfın üç biti vardır; r okuma, w yazma, x çalıştırma. Dizinlerde r kayıtları listelemeyi, w kayıt eklemeyi ve silmeyi, x dizinin içinden geçmeyi sağlar. Bitler sekizli yazılır; her basamak r için 4, w için 2, x için 1 toplamıdır. 640, sahibe rw-, gruba r-- verir, diğerlerine hiçbir izin vermez. Çekirdek bir isteği denetlerken tek bir sınıf seçer; kullanıcı sahipse sahip bitlerine, değilse ve dosyanın grubundaysa grup bitlerine, ikisi de değilse diğer bitlerine bakar. Sınıflar toplanmaz. Sahip, grup ve mod inode'da durur ve denetim dosya açılırken yapılır. root, yani kullanıcı numarası 0 olan hesap, okuma ve yazma denetimlerine takılmaz.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir dosyanın modu 754, sahibi ayse, grubu ekip. ali ekip grubunda, can hiçbir ortak grupta değil. Her biri dosyada ne yapabilir?
+  adimlar:
+    - İlk basamak 7 = 4 + 2 + 1; sahip olan ayse rwx alır.
+    - İkinci basamak 5 = 4 + 1; ekip grubundaki ali r-x alır.
+    - Son basamak 4; diğer sınıfındaki can yalnız r-- alır.
+  cevap: ayse rwx, ali r-x, can r--.
+sorular:
+  - soru: 640 modunda grup sınıfının izni nedir?
+    secenekler:
+      - Yalnız okuma, r--
+      - Okuma ve yazma, rw-
+      - Hiçbir izin yok
+      - Okuma ve çalıştırma, r-x
+    dogru: 0
+    aciklama: Ortadaki basamak 4'tür ve yalnız r bitini açar.
+  - soru: Mod 604 iken ekip grubundaki ali dosyayı okuyabilir mi?
+    secenekler:
+      - Evet, diğer sınıfının r biti açık
+      - Evet, sınıfların izinleri toplanır
+      - Hayır, grup bitlerine bakılır
+      - Hayır, yalnız root okuyabilir
+    dogru: 2
+    aciklama: Çekirdek ali için grup sınıfını seçer; grup basamağı 0 olduğu için okuma reddedilir.
+  - soru: Bir dizinde x biti ne sağlar?
+    secenekler:
+      - Dizindeki programları çalıştırmayı
+      - Dizinin içinden geçmeyi
+      - Dizine kayıt eklemeyi
+      - Kayıtları listelemeyi
+    dogru: 1
+    aciklama: Yol çözülürken her dizinde x aranır. Kayıt eklemek w, listelemek r ister.
+  - soru: Bu derste 640 modunda can hangi işlemleri yapabildi?
+    secenekler:
+      - Yalnız okumayı
+      - Okuma ve yazmayı
+      - Üç işlemin hepsini birden
+      - Hiçbirini yapamadı
+    dogru: 3
+    aciklama: can ne sahip ne de grupta; son basamak 0 olduğu için üç işlem de reddedildi.
+kaynaklar:
+  - eser: Silberschatz, Galvin ve Gagne, Operating System Concepts, 10. baskı
+    bolum: '13.4'
+    baslik: Protection
+  - eser: Arpaci-Dusseau ve Arpaci-Dusseau, Operating Systems Three Easy Pieces
+    bolum: '39'
+    baslik: 'Interlude: Files and Directories'
+cihazlar:
+  adres:
+    ad: İstek
+    rol: İsteyen kullanıcı, grupları ve denetlenen bit. Altında sonuç yazar.
+  mmu:
+    ad: İzin tablosu
+    rol: Dosyanın sahibi, grubu ve üç sınıfın bitleri. Çekirdeğin seçtiği sınıf işaretlidir.
+  bellek:
+    ad: Mod bitleri
+    rol: Dokuz bit ve modun sekizli yazılışı. Denetlenen bitler yeşil ya da kırmızı, seçilen sınıfın basamağı mavi.
+  kayit:
+    ad: Denetim kaydı
+    rol: Sırayla denetlenen r, w ve x; izin verilenler yeşil, reddedilenler kırmızı.
+adimlar:
+  kurulum:
+    baslik: Sahip, grup ve mod
+    metin: rapor.txt dosyasının sahibi ayse, grubu ekip ve modu 640, yani rw-r-----. ayse, ali ve can sırayla okumak, yazmak ve çalıştırmak isteyecek.
+  sahip:
+    baslik: Sahip
+    metin: ayse sahip olduğu için ilk üç bite bakılır, rw-. Okuma ve yazma geçer, çalıştırma reddedilir.
+  grup:
+    baslik: Grup
+    metin: ali sahip değil ama ekip grubunda; ortadaki üç bite bakılır, r--. Yalnız okuma geçer.
+  diger:
+    baslik: Diğerleri
+    metin: can ne sahip ne de ekip grubunda; son üç bitin hepsi kapalı ve üç işlem de reddedilir.
+  sira:
+    baslik: Sınıflar toplanmaz
+    metin: Mod 604 olunca diğer sınıfına r verilir ama gruba hiçbir şey verilmez. ali grupta olduğu için yalnız grup bitlerine bakılır ve okuma bile reddedilir; can ise okuyabilir.
+---

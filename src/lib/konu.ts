@@ -669,6 +669,14 @@ export interface InodeTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Dosya izinleri: sahip, grup ve diğer sınıflarının r, w ve x bitleri; çekirdek tek bir sınıfa bakar.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface IzinTopic extends BaseTopic {
+  readonly kind: 'izin';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -749,6 +757,7 @@ export type NetworkTopic =
   | DegistirmeTopic
   | KorumaTopic
   | DizinTopic
-  | InodeTopic;
+  | InodeTopic
+  | IzinTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

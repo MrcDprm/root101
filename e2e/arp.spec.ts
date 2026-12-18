@@ -5869,3 +5869,24 @@ test.describe('inode', () => {
     await expect(page.locator('.aciklama p')).toContainText('yolu artık hiçbir dosyayı göstermiyor');
   });
 });
+
+test.describe('Dosya izinleri', () => {
+  test('beş adım: sahip, grup, diğer, sınıf sırası; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'dosya-izinleri',
+      'izin',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: ayse için izinler rw-.', 'Bitti: ali için izinler r--.', 'Bitti: can için izinler ---.', 'Bitti: ali için izinler ---.'],
+      info,
+    );
+    await checkTable(page, 'Kullanıcının izinleri', 3, 2, ['---', 'r--', 'r-x']);
+    await checkPart(page, 'mmu', 'İzin tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: can ve 755', async ({ page }) => {
+    await tryLevers(page, 'dosya-izinleri', 'kayit', [['Kullanıcı', 'can'], ['Mod', '755']], 'İzinler: r-x.');
+    await expect(page.locator('.aciklama p')).toContainText('can için izinler r-x');
+  });
+});
