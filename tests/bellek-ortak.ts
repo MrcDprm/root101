@@ -8,8 +8,8 @@ import { addrGeometry, chartGeometry, MEM_NARROW, MEM_WIDE, memoryGeometry, mmuG
 import { memSceneTexts } from '../src/i18n/bellek-sahne.ts';
 import { MEM_PARTS, sayMem } from '../src/components/sahneler/BellekSahnesi.tsx';
 
-// Bellek yönetimi ve dosya sistemi konularının ortak testleri: ders adımları, mdx, iki dilli metinler ve sahnenin
-// yerleşimi. İki ünite aynı dört kutulu sahneyi kullanır. Konuya özgü elle hesaplanmış değerler her konunun kendi test
+// Bellek yönetimi, dosya sistemi ve simetrik şifreleme konularının ortak testleri: ders adımları, mdx, iki dilli
+// metinler ve sahnenin yerleşimi. Üç ünite aynı dört kutulu sahneyi kullanır. Konuya özgü elle hesaplanmış değerler her konunun kendi test
 // dosyasındadır.
 export const STYLE = /[()"“”«»âÂîÎûÛ]/;
 export const LANGS = ['tr', 'en'] as const;
@@ -25,8 +25,8 @@ export type Front = {
   sorular: { secenekler: unknown[]; dogru: number }[];
   cozumluSoru: { soru: string; adimlar: string[]; cevap: string };
 };
-export const readLesson = (folder: string, unit = '12-bellek') => {
-  const read = (lang: string) => readFileSync(fileURLToPath(new URL(`../icerik/isletim/${unit}/${folder}/${lang}.mdx`, import.meta.url)), 'utf-8').replace(/\r\n/g, '\n');
+export const readLesson = (folder: string, unit = '12-bellek', course = 'isletim') => {
+  const read = (lang: string) => readFileSync(fileURLToPath(new URL(`../icerik/${course}/${unit}/${folder}/${lang}.mdx`, import.meta.url)), 'utf-8').replace(/\r\n/g, '\n');
   const text = { tr: read('tr'), en: read('en') };
   const front = (t: string) => parse(/^---\n([\s\S]*?)\n---/.exec(t)?.[1] ?? '') as Front;
   return { text, front: { tr: front(text.tr), en: front(text.en) } };
@@ -49,6 +49,8 @@ export interface MemTopicCase<P extends Record<string, ParamValue>> {
   readonly answers: Readonly<Record<'tr' | 'en', readonly string[]>>;
   // Ünitenin klasörü ve sahne yazıları; verilmezse bellek yönetimi ünitesi.
   readonly unit?: string;
+  // Dersin klasörü; verilmezse işletim sistemleri.
+  readonly course?: string;
   readonly scene?: Readonly<Record<'tr' | 'en', SceneLabels>>;
 }
 
@@ -75,7 +77,7 @@ export const frameTexts = (f: MemFrame, lang: 'tr' | 'en', scene: Readonly<Recor
 
 export function memTopicTests<P extends Record<string, ParamValue>>(c: MemTopicCase<P>) {
   const key = (p: P) => c.def.levers.map((l) => p[l.key]).join('-');
-  const lesson = readLesson(c.folder, c.unit);
+  const lesson = readLesson(c.folder, c.unit, c.course);
   const scene = c.scene ?? memSceneTexts;
   // Her ayarın her aşamasının her anı.
   const allFrames = () =>
