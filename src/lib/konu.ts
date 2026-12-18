@@ -749,6 +749,14 @@ export interface KiplerTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Modüler aritmetiği anlatan konu; adımlar ve deney src/lib/moduler.ts
+// benzetiminden gelir.
+export interface ModulerTopic extends BaseTopic {
+  readonly kind: 'moduler';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -839,6 +847,7 @@ export type NetworkTopic =
   | AkisSifreTopic
   | FeistelTopic
   | AesTopic
-  | KiplerTopic;
+  | KiplerTopic
+  | ModulerTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

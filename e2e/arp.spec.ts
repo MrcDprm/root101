@@ -6086,3 +6086,30 @@ test.describe('Çalışma kipleri', () => {
     await expect(page.locator('.aciklama p')).toContainText('yalnız ikinci blok bozuldu');
   });
 });
+
+test.describe('Modüler aritmetik', () => {
+  test('beş adım: üreteç, kısa döngü, bileşik modül, ortak bölen; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'moduler-aritmetik',
+      'moduler',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: 10. kuvvette 1, 10 kalanın hepsi görüldü.',
+        'Bitti: 5. kuvvette 1, 10 kalanın 5 tanesi görüldü.',
+        'Bitti: 4. kuvvette 1, 14 kalanın 4 tanesi görüldü.',
+        'Bitti: kuvvet hiç 1 olmadı; 3 sayısının tersi yok.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Kuvvetlerin döngüsü', 2, 1, ['4 adımda 1', '1 olmaz']);
+    await checkPart(page, 'bellek', 'Kalanlar');
+    await noViolations(page);
+  });
+
+  test('deney: 15 ve 3', async ({ page }) => {
+    await tryLevers(page, 'moduler-aritmetik', 'kayit', [['Modül', '15, bileşik'], ['Taban', '3']], 'Sonuç: 1 olmaz.');
+    await expect(page.locator('.aciklama p')).toContainText('Kalanlar sırayla: 3, 9, 12, 6');
+  });
+});
