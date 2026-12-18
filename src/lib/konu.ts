@@ -757,6 +757,14 @@ export interface ModulerTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// RSA'yı anlatan konu; adımlar ve deney src/lib/rsa.ts benzetiminden
+// gelir.
+export interface RsaTopic extends BaseTopic {
+  readonly kind: 'rsa';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -848,6 +856,7 @@ export type NetworkTopic =
   | FeistelTopic
   | AesTopic
   | KiplerTopic
-  | ModulerTopic;
+  | ModulerTopic
+  | RsaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

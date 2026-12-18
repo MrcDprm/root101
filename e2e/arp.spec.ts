@@ -6113,3 +6113,24 @@ test.describe('Modüler aritmetik', () => {
     await expect(page.locator('.aciklama p')).toContainText('Kalanlar sırayla: 3, 9, 12, 6');
   });
 });
+
+test.describe('RSA', () => {
+  test('dört adım: anahtar, küçük n, büyük n; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'rsa',
+      'rsa',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: m = 8 geri geldi.', 'Bitti: 3 bölmede n çarpanlarına ayrıldı, m = 8.', 'Bitti: 16 bölmede n çarpanlarına ayrıldı, m = 42.'],
+      info,
+    );
+    await checkTable(page, 'Mesaja kim ulaştı', 2, 1, ['alıcı d ile çözdü', '16 bölmede kırıldı']);
+    await checkPart(page, 'mmu', 'Anahtarlar');
+    await noViolations(page);
+  });
+
+  test('deney: büyük n, alıcı', async ({ page }) => {
+    await tryLevers(page, 'rsa', 'kayit', [['Anahtar', 'n = 3233'], ['Bakan', 'alıcı']], 'Sonuç: alıcı d ile çözdü.');
+    await expect(page.locator('.aciklama p')).toContainText('c = 2557 olarak gitti');
+  });
+});

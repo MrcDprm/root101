@@ -1,0 +1,80 @@
+---
+baslik: RSA
+terim: RSA
+karsilik: RSA
+tanim: RSA, 1977'de Rivest, Shamir ve Adleman'ın yayımladığı açık anahtarlı şifredir. Alıcı iki büyük asal seçer, p ve q; n = p × q ve φ = p - 1 çarpı q - 1 hesaplar. φ ile 1 dışında ortak böleni olmayan bir e seçer, çoğunlukla 65537, ve e × d mod φ = 1 olan d'yi bulur. n ve e açık anahtardır, herkese verilir; d gizli anahtardır, alıcıda kalır. Gönderen m mesajını c = m üzeri e mod n ile şifreler, alıcı m = c üzeri d mod n ile çözer. Bu çalışır, çünkü e × d, φ'nin bir katından 1 fazladır ve Euler teoremine göre m üzeri e × d mod n yine m'dir. Güvenlik n'yi çarpanlarına ayırmanın zorluğuna dayanır; p ve q bulunursa φ ve d herkes tarafından hesaplanır. Bugün en az 2048 bitlik n kullanılır. Ders kitabındaki çıplak RSA aynı mesajı hep aynı şifreli metne çevirir ve tahmin edilebilir mesajları ele verir; bu yüzden gerçekte rastgele dolgu eklenir, şifrelemede OAEP. Aynı anahtar çifti ters yönde imza için de kullanılır; d ile imzalanan değeri herkes e ile doğrular. RSA simetrik şifrelerden yüzlerce kat yavaştır; büyük veriyi şifrelemek yerine kısa bir oturum anahtarını taşımak ve imza atmak için kullanılır.
+zorluk: orta
+sure: 15
+cozumluSoru:
+  soru: p = 3, q = 11 ve e = 3 ise n, φ ve d nedir; m = 4 nasıl şifrelenir?
+  adimlar:
+    - n = 3 × 11 = 33 ve φ = 2 × 10 = 20 olur.
+    - 3 × 7 = 21 ve 21 mod 20 = 1 olduğu için d = 7.
+    - c = 4 üzeri 3 mod 33 = 64 mod 33 = 31.
+  cevap: n = 33, φ = 20, d = 7 ve c = 31; 31 üzeri 7 mod 33 yine 4 verir.
+sorular:
+  - soru: RSA'da açık anahtar hangisidir?
+    secenekler:
+      - n ve e, herkese verilir
+      - d, yalnız alıcıda
+      - p ve q, n'nin çarpanları
+      - φ, çarpanlardan hesaplanan
+    dogru: 0
+    aciklama: n ve e ile herkes şifreler; çözmek için gereken d gizlidir.
+  - soru: Bu derste saldırgan d'yi nasıl buldu?
+    secenekler:
+      - c'yi n'ye bölerek
+      - e'yi tersine çevirmeden tahmin ederek
+      - Alıcının makinesine girerek
+      - n'yi çarpanlarına ayırarak
+    dogru: 3
+    aciklama: p ve q bulununca φ hesaplanır, d de e'nin mod φ tersidir.
+  - soru: e × d mod φ = 1 koşulu neyi sağlar?
+    secenekler:
+      - Şifreli mesajın her zaman kısa çıkmasını
+      - n'nin asal olmasını
+      - c üzeri d'nin m'yi geri vermesini
+      - d'nin e'den büyük olmasını
+    dogru: 2
+    aciklama: m üzeri e × d mod n yine m'dir; şifreleme ve çözme birbirini götürür.
+  - soru: Derste n = 3233 için 16 bölme yetti. Gerçek RSA neden bu yolla kırılamaz?
+    secenekler:
+      - Gerçek RSA asal sayı kullanmaz
+      - n 2048 bit, deneme sayısı çok büyük
+      - Bölme işlemi bilgisayarda yapılamaz
+      - e her mesajda gizlice değiştirilir, kimse bilemez
+    dogru: 1
+    aciklama: Denenecek asalların sayısı n'nin karekökü kadar büyür; 2048 bitlik n'de bu sayı 300 basamaklıdır.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '7'
+    baslik: The RSA Cryptosystem
+  - eser: RFC 8017
+    baslik: PKCS 1, RSA Cryptography Specifications Version 2.2
+cihazlar:
+  adres:
+    ad: Hesap
+    rol: Şu anki hesap; anahtar kurulumunda p, q, φ, e ve d, şifrelemede m, e ve c, saldırıda denenen bölen ve kalan.
+  mmu:
+    ad: Anahtarlar
+    rol: Hesaplanan anahtar değerleri ve kimde oldukları. n ve e herkeste, φ ve d alıcıda; saldırgan ele geçirince onda da.
+  bellek:
+    ad: Kim neyi biliyor
+    rol: Alıcının gizli bilgileri, herkese açık değerler ve saldırı modunda saldırganın bulduğu değerler. Yeni hesaplanan mavi, saldırganın ele geçirdiği kırmızı çerçevelidir.
+  kayit:
+    ad: Adımlar
+    rol: Sırayla hesaplanan değerler; saldırıda denenen her bölen. Bölmeyen bölen sarı, bölen ve sonrasında ele geçirilenler kırmızı.
+adimlar:
+  kurulum:
+    baslik: İki asal
+    metin: Alıcı iki asal seçti, p = 5 ve q = 11; açık üs e = 3. Gönderen 8 mesajını yollayacak.
+  anahtar:
+    baslik: Anahtar ve mesaj
+    metin: n = 5 × 11 = 55 ve φ = 4 × 10 = 40 oldu. 3 × 27 mod 40 = 1 olduğu için d = 27. Gönderen 8 üzeri 3 mod 55 ile c = 17 yolladı, alıcı 17 üzeri 27 mod 55 ile 8'i geri aldı.
+  kucuk:
+    baslik: Küçük n
+    metin: Saldırgan yalnız n = 55, e = 3 ve c = 17'yi gördü. 2 ve 3 bölmedi, 5 böldü; 3 bölmede p = 5 ve q = 11 bulundu. Saldırgan φ = 40 ve d = 27 hesaplayıp mesajı 8 olarak çözdü.
+  buyuk:
+    baslik: Daha büyük n
+    metin: n = 3233 olunca saldırgan 2'den 53'e kadar 16 asal denedi; 53 böldü ve q = 61 çıktı. d = 2753 ile c = 2557 mesajını 42 olarak çözdü. Her yeni basamak deneme sayısını artırır, 2048 bitlik n'de bu yol kapanır.
+---
