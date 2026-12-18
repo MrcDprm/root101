@@ -1,0 +1,80 @@
+---
+baslik: XOR ve tek kullanımlık şerit
+terim: XOR and one-time pad
+karsilik: XOR ve tek kullanımlık şerit
+tanim: XOR iki biti karşılaştırır; bitler farklıysa 1, aynıysa 0 verir. Bir bayt bir anahtar baytıyla XOR'lanınca anahtar bitinin 1 olduğu yerlerde düz bit ters çevrilir. Aynı anahtarla bir kez daha XOR almak çevrilen bitleri geri çevirir, çünkü K ⊕ K = 0; şifreleme ve çözme aynı işlemdir. Tek kullanımlık şeritte anahtar rastgeledir, mesaj kadar uzundur ve yalnız bir kez kullanılır. Bu üç koşul birlikte sağlanırsa şifreli metin aynı uzunluktaki her düz metne eşit olasılıkla uyar ve saldırgan sonsuz işlem gücüyle bile hiçbir şey öğrenemez; Shannon bunu 1949'da kanıtladı. Bedeli anahtardır; her mesaj kadar yeni rastgele anahtar iki tarafa güvenli yoldan ulaştırılmalıdır. Anahtar kısa olup tekrar edilirse saldırgan bütün anahtarları dener. Aynı anahtar iki mesajda kullanılırsa iki şifreli metnin XOR'u iki düz metnin XOR'una eşit olur, anahtar aradan çıkar; mesajlardan biri tahmin edilirse öbürü okunur. Akış şifreleri ve CTR kipi aynı XOR'u kullanır, bu yüzden aynı anahtar akışını iki kez kullanmamak onlar için de kuraldır.
+zorluk: kolay
+sure: 12
+cozumluSoru:
+  soru: Düz bayt 41, anahtar baytı 2A. Şifreli bayt nedir, şifreli bayt aynı anahtarla tekrar XOR'lanınca ne çıkar?
+  adimlar:
+    - 41 ikili 0100 0001, 2A ikili 0010 1010 yazılır.
+    - Bit bit XOR alınır; farklı bitler 1, aynı bitler 0 olur ve 0110 1011, yani 6B çıkar.
+    - 6B ile 2A tekrar XOR'lanınca anahtarın çevirdiği bitler geri çevrilir ve 41 geri gelir.
+  cevap: Şifreli bayt 6B; 6B ⊕ 2A = 41, yani A harfi geri gelir.
+sorular:
+  - soru: Tek kullanımlık şeridin kırılamaz olması için anahtar nasıl olmalı?
+    secenekler:
+      - Mesajdan kısa ve akılda kalır
+      - Rastgele, mesaj kadar ve tek sefer
+      - Herkesin bildiği sabit bir bayt dizisi
+      - Kısa ama sık sık değiştirilen
+    dogru: 1
+    aciklama: Üç koşul birlikte gerekir; biri eksik olursa ya bütün anahtarlar denenir ya da iki mesajın XOR'u sızar.
+  - soru: Aynı anahtarla iki mesaj şifrelenirse saldırgan C1 ⊕ C2 ile ne bulur?
+    secenekler:
+      - Anahtarın kendisini doğrudan
+      - Mesajların uzunluk farkını
+      - Hiçbir işe yaramayan rastgele baytlar
+      - P1 ⊕ P2, yani düz metinlerin XOR'u
+    dogru: 3
+    aciklama: C1 ⊕ C2 = P1 ⊕ K ⊕ P2 ⊕ K ve K ⊕ K sıfır olduğu için geriye P1 ⊕ P2 kalır.
+  - soru: Şifreli bayt 6B, anahtar baytı 2A ise düz bayt nedir?
+    secenekler:
+      - 41, yani A harfi
+      - 95, toplamları
+      - 2A, anahtarın kendisi
+      - 6B, değişmez
+    dogru: 0
+    aciklama: Çözmek de XOR almaktır; 6B ⊕ 2A = 41.
+  - soru: Bu derste tek baytlık 2A anahtarıyla saldırganın işi neden kolaydı?
+    secenekler:
+      - Şifreli metin düz metinle aynı çıkar
+      - XOR işlemi tersine çevrilemez
+      - Anahtarın yalnız 256 değeri var
+      - Mesaj dört bayttan uzun değil
+    dogru: 2
+    aciklama: Saldırgan 256 anahtarın hepsini dener ve okunabilir metin veren tek anahtarı seçer.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '2'
+    baslik: Stream Ciphers
+  - eser: Shannon, Bell System Technical Journal, 1949
+    baslik: Communication Theory of Secrecy Systems
+cihazlar:
+  adres:
+    ad: Bayt
+    rol: Şifrelenen mesaj, baytın sırası ve harfi; düz bayt P, anahtar baytı K ve şifreli bayt C.
+  mmu:
+    ad: Bayt tablosu
+    rol: Anahtar baytları ve şifreli baytlar, mesaj başına bir satır. Şu an hesaplanan satır işaretlidir.
+  bellek:
+    ad: Bitler
+    rol: Şu anki baytın P, K ve C bitleri. Anahtar bitinin 1 olduğu, yani düz bitin çevrildiği yerler mavi. Anahtar iki kez kullanılırsa altta C1 ⊕ C2.
+  kayit:
+    ad: Şifreli baytlar
+    rol: Gönderilen şifreli baytlar sırayla; ikinci mesajın baytları sarı.
+adimlar:
+  kurulum:
+    baslik: Mesaj ve anahtar
+    metin: SALI mesajının dört baytı, mesaj kadar uzun rastgele 3C A1 5F 92 anahtarıyla XOR'lanacak.
+  tek:
+    baslik: Tek kullanım
+    metin: SALI, 6F E0 13 DB oldu. Anahtar rastgele ve bir kez kullanıldığı için bu baytlar her dört harfli metne eşit olasılıkla uyar.
+  iki:
+    baslik: Anahtar iki kez
+    metin: Aynı anahtarla CUMA da gönderildi ve 7F F4 12 D3 oldu. Saldırgan iki şifreli metni XOR'layınca 10 14 01 08 buldu; bu SALI ⊕ CUMA'dır, anahtar aradan çıktı.
+  kisa:
+    baslik: Kısa anahtar
+    metin: Anahtar tek bayt, 2A olunca SALI, 79 6B 66 63 oldu. Anahtarın yalnız 256 değeri var; saldırgan hepsini dener.
+---

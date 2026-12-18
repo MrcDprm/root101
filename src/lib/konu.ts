@@ -709,6 +709,14 @@ export interface KlasikTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// XOR ve tek kullanımlık şeridi anlatan konu; adımlar ve deney src/lib/xor.ts
+// benzetiminden gelir.
+export interface XorTopic extends BaseTopic {
+  readonly kind: 'xor';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -794,6 +802,7 @@ export type NetworkTopic =
   | AyricalikTopic
   | DiskTopic
   | GunlukTopic
-  | KlasikTopic;
+  | KlasikTopic
+  | XorTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

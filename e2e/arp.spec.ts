@@ -5987,3 +5987,24 @@ test.describe('Klasik şifreler', () => {
     await expect(page.locator('.aciklama p')).toContainText('ANANAS şifrelenince LVMBND oldu');
   });
 });
+
+test.describe('XOR ve tek kullanımlık şerit', () => {
+  test('dört adım: tek kullanım, iki kez, kısa anahtar; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'xor-tek-kullanimlik',
+      'xor',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: her anahtar eşit olasılıklı; mesaj gizli.', 'Bitti: C1 ⊕ C2 = 10 14 01 08, anahtar aradan çıktı.', 'Bitti: anahtar tek bayt; 256 deneme yeter.'],
+      info,
+    );
+    await checkTable(page, 'Saldırganın elde ettiği', 2, 0, ['hiçbir şey', 'P1 ⊕ P2']);
+    await checkPart(page, 'bellek', 'Bitler');
+    await noViolations(page);
+  });
+
+  test('deney: tek bayt, iki kez', async ({ page }) => {
+    await tryLevers(page, 'xor-tek-kullanimlik', 'kayit', [['Anahtar', 'tek bayt'], ['Kullanım', 'iki kez']], 'Saldırganın elde ettiği: deneyerek düz metin.');
+    await expect(page.locator('.aciklama p')).toContainText('CUMA 69 7F 67 6B oldu');
+  });
+});
