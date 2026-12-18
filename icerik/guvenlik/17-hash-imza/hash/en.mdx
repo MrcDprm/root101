@@ -1,0 +1,83 @@
+---
+baslik: Hash functions
+terim: Cryptographic hash function
+karsilik: Kriptografik özet fonksiyonu
+tanim: A hash function turns an input of any length into a digest of fixed length; SHA-256 gives 256 bits for every input. The same input always gives the same digest and the computation is fast, but there is no way back from the digest to the input. A cryptographic hash rests on three properties. Finding an input for a known digest is hard; this is called preimage resistance. Finding a second message with the same digest as a given one is hard; this is called second preimage resistance. Finding any two messages with the same digest is hard as well; this is called collision resistance. When a single input bit changes, about half of the output bits change; this is called the avalanche effect. Error-detecting codes such as checksums or CRC do not have these properties; they catch accidental corruption but give no protection against a deliberate change. Digests are used to verify downloaded files, to store passwords, in digital signatures and in version control tools such as Git. Collisions were found in MD5 and SHA-1, and they are no longer considered secure; today SHA-256, SHA-512 and SHA-3 are used.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: What are the checksums of the texts AB and BA, and what changes with SHA-256?
+  adimlar:
+    - The code of A is 65 and the code of B is 66; both texts sum to 131, which is 83 in hex.
+    - A sum ignores the order of the letters, so the two texts collide.
+    - The first 4 bytes of the SHA-256 digests are 38164fbd for AB and 296d71a7 for BA.
+  cevap: The checksum gives 131 for both; the SHA-256 digests look unrelated.
+sorular:
+  - soru: What does the length of a hash output depend on?
+    secenekler:
+      - The length of the input
+      - Only the chosen function
+      - The key that is used
+      - The number of letters and the language
+    dogru: 1
+    aciklama: SHA-256 gives 256 bits for one letter and for a whole film alike; the function sets the length.
+  - soru: Why is a checksum not enough against a deliberate change?
+    secenekler:
+      - It is very slow and costly to compute on large files
+      - Its output is too long
+      - It works only on text files
+      - A message with the same sum is easy to find
+    dogru: 3
+    aciklama: In this lesson 910 TL gave the same sum as 190 TL; an attacker keeps the digest by swapping bytes.
+  - soru: What is the avalanche effect?
+    secenekler:
+      - One changed input bit changes about half of the output
+      - A longer input has a longer digest
+      - The input can be computed back from the digest
+      - The same input gives a different digest each time and cannot be predicted
+    dogru: 0
+    aciklama: 190 TL and 990 TL differ in a single bit; 132 of the 256 bits of their SHA-256 digests differ.
+  - soru: What is it called when finding any two messages with the same digest is hard?
+    secenekler:
+      - Resistance to preimages
+      - Avalanche effect
+      - Collision resistance
+      - Fixed length
+    dogru: 2
+    aciklama: Preimage resistance is about an input for a given digest; in a collision both messages are chosen freely.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '11'
+    baslik: Hash Functions
+  - eser: NIST FIPS 180-4
+    baslik: Secure Hash Standard
+cihazlar:
+  adres:
+    ad: Digest
+    rol: The current operation; the digest of a message, or one byte of the two digests being compared.
+  mmu:
+    ad: Messages and digests
+    rol: The two messages, their digests and the number of digest bits that changed. The note says how the digest is computed.
+  bellek:
+    ad: Digest bytes
+    rol: The 4 bytes of both digests and the number of differing bits in each byte. The current byte is framed in blue and a changed byte in amber, an unchanged one is left unmarked; if the two digests are equal, all of them turn red at the end.
+  kayit:
+    ad: Comparison
+    rol: The two digests and the number of differing bits in each byte, in order. A changed byte is amber, an unchanged one unmarked; if the two digests are equal, they turn red at the end.
+adimlar:
+  kurulum:
+    baslik: Two messages
+    metin: 190 TL and 990 TL will be compared; the codes of 1 and 9 differ in a single bit. First the digest is the sum of the bytes.
+  saglama:
+    baslik: Checksum
+    metin: The sum gave 0000015a for 190 TL and 00000162 for 990 TL; only 3 of the 32 bits changed. The sum grew by exactly 8, so the change can be predicted.
+  carpisma:
+    baslik: Collision
+    metin: 190 TL and 910 TL are made of the same digits; both sum to 0000015a. When the attacker swaps the digits the digest stays the same, and the change goes unnoticed.
+  cig:
+    baslik: Avalanche effect
+    metin: With SHA-256, 190 TL gave f218a702 and 990 TL gave 1c945b85; 19 of the first 32 bits changed. In the full 256-bit digests 132 bits differ.
+  yer:
+    baslik: Digit order
+    metin: With SHA-256, 910 TL gave 6ddb9280; it differs from the digest of 190 TL in 16 of the first 32 bits and in 118 bits overall. A change in order also changes the whole digest.
+---

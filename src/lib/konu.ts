@@ -789,6 +789,14 @@ export interface YonetimTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Hash fonksiyonlarını anlatan konu; adımlar ve deney src/lib/hash.ts
+// benzetiminden gelir.
+export interface HashTopic extends BaseTopic {
+  readonly kind: 'hash';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -884,6 +892,7 @@ export type NetworkTopic =
   | RsaTopic
   | DhTopic
   | EgriTopic
-  | YonetimTopic;
+  | YonetimTopic
+  | HashTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

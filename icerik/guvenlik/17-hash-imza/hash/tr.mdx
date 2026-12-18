@@ -1,0 +1,83 @@
+---
+baslik: Hash fonksiyonları
+terim: Cryptographic hash function
+karsilik: Kriptografik özet fonksiyonu
+tanim: Hash fonksiyonu her uzunluktaki girdiden sabit uzunlukta bir özet çıkarır; SHA-256 her girdiye 256 bit verir. Aynı girdi her zaman aynı özeti verir ve hesap hızlıdır, ama özetten girdiye geri dönülemez. Kriptografik bir hash üç şeye dayanır. Özeti bilinen bir girdiyi bulmak zordur; buna öngörüntü direnci denir. Verilen bir mesajla aynı özeti veren ikinci bir mesaj bulmak zordur; buna ikinci öngörüntü direnci denir. Aynı özeti veren herhangi iki mesaj bulmak da zordur; buna çarpışma direnci denir. Girdide tek bir bit değişince çıktı bitlerinin aşağı yukarı yarısı değişir; buna çığ etkisi denir. Sağlama toplamı ya da CRC gibi hata yakalama kodları bu özellikleri taşımaz; kazara bozulmayı yakalar, ama bilerek yapılan değişikliğe karşı koruma sağlamaz. Özetler indirilen dosyanın doğrulanmasında, parola saklamada, dijital imzada ve Git gibi sürüm denetim araçlarında kullanılır. MD5 ve SHA-1'de çarpışma bulundu ve artık güvenli sayılmaz; bugün SHA-256, SHA-512 ve SHA-3 kullanılır.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: AB ve BA metinlerinin sağlama toplamı nedir, SHA-256 ile ne değişir?
+  adimlar:
+    - A'nın kodu 65, B'nin kodu 66; iki metinde de toplam 131, onaltılık 83.
+    - Toplam harflerin sırasına bakmadığı için iki metin çarpışır.
+    - SHA-256 özetlerinin ilk 4 baytı AB için 38164fbd, BA için 296d71a7.
+  cevap: Sağlama toplamı ikisine de 131 verir; SHA-256 özetleri birbirine hiç benzemez.
+sorular:
+  - soru: Bir hash çıktısının uzunluğu neye bağlıdır?
+    secenekler:
+      - Girdinin uzunluğuna
+      - Yalnız seçilen fonksiyona
+      - Kullanılan anahtara
+      - Girdideki harf sayısına ve dile
+    dogru: 1
+    aciklama: SHA-256 bir harfe de bir filme de 256 bit verir; uzunluğu fonksiyon belirler.
+  - soru: Sağlama toplamı neden bilerek yapılan değişikliğe karşı yetmez?
+    secenekler:
+      - Hesaplaması çok yavaştır ve pahalıdır
+      - Çıktısı çok uzundur
+      - Yalnız metin dosyalarında çalışır
+      - Aynı toplamlı mesaj kolay bulunur
+    dogru: 3
+    aciklama: Bu derste 910 TL, 190 TL ile aynı toplamı verdi; saldırgan baytları yer değiştirerek özeti korur.
+  - soru: Çığ etkisi ne demektir?
+    secenekler:
+      - Girdide bir bit değişince çıktının yarıya yakını değişir
+      - Uzun girdinin özeti daha uzun olur
+      - Özetten girdi geri hesaplanabilir
+      - Aynı girdi her seferinde farklı özet verir ve tahmin edilemez
+    dogru: 0
+    aciklama: 190 TL ile 990 TL yalnız bir bitte farklı; SHA-256 özetlerinin 256 bitinden 132 tanesi farklı.
+  - soru: Aynı özeti veren herhangi iki mesajı bulmanın zor olmasına ne denir?
+    secenekler:
+      - Öngörüntü direnci
+      - Çığ etkisi
+      - Çarpışma direnci
+      - Sabit uzunluk
+    dogru: 2
+    aciklama: Öngörüntü direnci verilen bir özete uyan girdiyle ilgilidir; çarpışmada iki mesaj da serbestçe seçilir.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '11'
+    baslik: Hash Functions
+  - eser: NIST FIPS 180-4
+    baslik: Secure Hash Standard
+cihazlar:
+  adres:
+    ad: Özet hesabı
+    rol: Şu anki işlem; bir mesajın özeti ya da iki özetin bir baytının karşılaştırılması.
+  mmu:
+    ad: Mesajlar ve özetleri
+    rol: İki mesaj, özetleri ve özette değişen bit sayısı. Not, özetin nasıl hesaplandığını söyler.
+  bellek:
+    ad: Özet baytları
+    rol: İki özetin 4 baytı ve her baytta farklı bit sayısı. Şu anki bayt mavi, değişen bayt sarı çerçevelidir, aynı kalan işaretsizdir; iki özet aynı çıkarsa sonda hepsi kırmızı olur.
+  kayit:
+    ad: Karşılaştırma
+    rol: Hesaplanan iki özet ve her baytta farklı bit sayısı sırayla. Değişen bayt sarıdır, aynı kalan işaretsizdir; iki özet aynı çıkarsa sonda kırmızı olur.
+adimlar:
+  kurulum:
+    baslik: İki mesaj
+    metin: 190 TL ile 990 TL karşılaştırılacak; 1 ile 9'un kodları yalnız bir bitte farklı. Özet önce baytların toplamı olacak.
+  saglama:
+    baslik: Sağlama toplamı
+    metin: Toplam 190 TL için 0000015a, 990 TL için 00000162 çıktı; 32 bitten yalnız 3 tanesi değişti. Toplam tam 8 arttı, yani değişiklik önceden kestirilebilir.
+  carpisma:
+    baslik: Çarpışma
+    metin: 190 TL ile 910 TL aynı rakamlardan oluşur; ikisinin toplamı da 0000015a. Saldırgan rakamların yerini değiştirince özet aynı kalır, değişiklik yakalanmaz.
+  cig:
+    baslik: Çığ etkisi
+    metin: SHA-256 ile 190 TL f218a702, 990 TL 1c945b85 verdi; ilk 32 bitten 19 tanesi değişti. Tam 256 bitlik özetlerde 132 bit farklı.
+  yer:
+    baslik: Rakam yeri
+    metin: SHA-256 ile 910 TL 6ddb9280 verdi; 190 TL'nin özetinden ilk 32 bitte 16 bit, tam özette 118 bit farklı. Sıra değişikliği de özeti baştan değiştirir.
+---

@@ -1,6 +1,7 @@
-// Simetrik ve asimetrik şifreleme ünitelerinin ortak sahne yazıları. Sahne bellek yönetimi ünitesinin dört kutulu sahnesidir: solda
-// üstte işlem, sağda üstte tablo, ortada baytlar ya da bitler, altta adım kaydı. Her konunun yazıları kendi adıyla bir
-// bölümdedir. Konuların adım metinleri src/i18n/<konu>-deney.ts dosyalarındadır.
+// Simetrik şifreleme, asimetrik şifreleme ile hash ve dijital imza ünitelerinin ortak sahne yazıları. Sahne bellek
+// yönetimi ünitesinin dört kutulu sahnesidir: solda üstte işlem, sağda üstte tablo, ortada baytlar ya da bitler, altta
+// adım kaydı. Her konunun yazıları kendi adıyla bir bölümdedir. Konuların adım metinleri src/i18n/<konu>-deney.ts
+// dosyalarındadır.
 export const kriptoSceneTexts = {
   tr: {
     lang: 'tr',
@@ -350,6 +351,31 @@ export const kriptoSceneTexts = {
       evGizli: '{u} çalındı; geçici anahtarlar silindi, oturumlar gizli.',
       bitti: 'Bitti: kayıtlı {s} oturumdan {n} tanesi okunur.',
     },
+    hash: {
+      baslik: 'Özet hesabı',
+      ad: { saglama: 'sağlama toplamı', sha256: 'SHA-256' },
+      mesaj: 'mesaj',
+      ikinci: 'ikinci',
+      ozet: 'özet',
+      farkAlan: 'fark',
+      farkSutun: 'farklı bit',
+      farkSatir: 'fark',
+      opOzet: 'özet: {m}',
+      opBayt: '{i}. bayt',
+      sonucAyni: 'bayt aynı',
+      sonucFark: '8 bitten {b} tanesi farklı',
+      tablo: 'Mesajlar ve özetleri',
+      not: { saglama: 'özet, baytların toplamı', sha256: 'özet, SHA-256 çıktısının ilk 4 baytı' },
+      bellek: 'Özet baytları; değişen bayt sarı çerçeveli',
+      sayac: 'Değişen bit: {n} / {t}',
+      evOzet: '{m} mesajının özeti {h}.',
+      evAyni: '{i}. bayt iki özette de {x}; değişmedi.',
+      evFark: '{i}. bayt {x} iken {y} oldu; 8 bitten {b} tanesi farklı.',
+      bitti: {
+        fark: 'Bitti: özetin 32 bitinden {n} tanesi değişti.',
+        carpisma: 'Bitti: iki mesajın özeti aynı, {h1}; çarpışma.',
+      },
+    },
   },
   en: {
     lang: 'en',
@@ -698,6 +724,31 @@ export const kriptoSceneTexts = {
       evSizinti: '{u} was stolen; {n} recorded sessions can be decrypted.',
       evGizli: '{u} was stolen; ephemeral keys are gone, sessions stay secret.',
       bitti: 'Done: {n} of the {s} recorded sessions can be read.',
+    },
+    hash: {
+      baslik: 'Digest',
+      ad: { saglama: 'checksum', sha256: 'SHA-256' },
+      mesaj: 'message',
+      ikinci: 'second',
+      ozet: 'digest',
+      farkAlan: 'diff',
+      farkSutun: 'bits changed',
+      farkSatir: 'diff',
+      opOzet: 'digest of {m}',
+      opBayt: 'byte {i}',
+      sonucAyni: 'same byte',
+      sonucFark: '{b} of 8 bits differ',
+      tablo: 'Messages and digests',
+      not: { saglama: 'digest: the sum of the bytes', sha256: 'digest: first 4 bytes of SHA-256' },
+      bellek: 'Digest bytes; a changed byte framed in amber',
+      sayac: 'Bits changed: {n} / {t}',
+      evOzet: 'The digest of {m} is {h}.',
+      evAyni: 'Byte {i} is {x} in both digests; unchanged.',
+      evFark: 'Byte {i} went from {x} to {y}; {b} of 8 bits differ.',
+      bitti: {
+        fark: 'Done: {n} of the 32 digest bits changed.',
+        carpisma: 'Done: both messages have the digest {h1}; a collision.',
+      },
     },
   },
 } as const;

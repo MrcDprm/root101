@@ -6109,3 +6109,29 @@ test.describe('Anahtar yönetimi', () => {
     await expect(page.locator('.aciklama p')).toContainText('Buna ileri gizlilik denir');
   });
 });
+
+test.describe('Hash fonksiyonları', () => {
+  test('beş adım: sağlama toplamı, çarpışma, SHA-256; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'hash',
+      'hash',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: özetin 32 bitinden 3 tanesi değişti.',
+        'Bitti: iki mesajın özeti aynı, 0000015a; çarpışma.',
+        'Bitti: özetin 32 bitinden 19 tanesi değişti.',
+        'Bitti: özetin 32 bitinden 16 tanesi değişti.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Özette değişen bit', 2, 0, ['3 bit', 'çarpışma']);
+    await checkPart(page, 'bellek', 'Özet baytları');
+    await noViolations(page);
+  });
+
+  test('deney: SHA-256, rakam yeri', async ({ page }) => {
+    await tryLevers(page, 'hash', 'kayit', [['Fonksiyon', 'SHA-256'], ['Değişiklik', 'rakam yeri']], 'Özette değişen: 16 bit.');
+    await expect(page.locator('.aciklama p')).toContainText('ilk 32 bitten 16 tanesi değişti');
+  });
+});
