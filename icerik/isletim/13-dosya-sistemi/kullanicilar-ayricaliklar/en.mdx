@@ -1,0 +1,81 @@
+---
+baslik: Users and privileges
+terim: Users and privileges
+karsilik: Kullanıcılar ve ayrıcalıklar
+tanim: On a multi-user system every account has a user number, the uid, and one or more groups. root, the user with number 0, is not stopped by read and write checks and can change anything on the system. Every process has two identities; the real user is the one who started it, the effective user is the one used in permission checks. Usually the two are the same. If the setuid bit of a program file is set, the process runs as the owner of the file. passwd works this way and lets an ordinary user change their own line in the password file that only root can write. This power is dangerous; a bug in a setuid root program gives an attacker root rights. The principle of least privilege says a process should run with only the rights its job needs. Tools such as sudo grant root rights for a single command and keep a log.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: passwd is owned by root and its mode is rwsr-xr-x. When ali runs it, as whom does the process write to /etc/shadow, and why?
+  adimlar:
+    - The x bit of the owner shows s instead; the setuid bit is set.
+    - When the process starts, the real user stays ali and the effective user becomes the owner of the file, root.
+    - Permission checks use the effective user, so the write passes as root. passwd itself only lets ali change their own line.
+  cevap: The real user is ali, the effective user is root; the file is written as root.
+sorular:
+  - soru: Which identity is used in permission checks?
+    secenekler:
+      - The real user who started it
+      - The first user listed in the group of the file
+      - Always root
+      - The effective user of the process
+    dogru: 3
+    aciklama: The real user shows who started the process; checks use the effective user.
+  - soru: What happens when a program with the setuid bit set runs?
+    secenekler:
+      - Only root is allowed to run the program
+      - The process runs as the file owner
+      - The program file becomes read only
+      - The process always runs as root
+    dogru: 1
+    aciklama: If the owner is root the process becomes root; if the owner is someone else it takes their identity.
+  - soru: What does the principle of least privilege say?
+    secenekler:
+      - Every user must belong to at least one group of users
+      - The root account must never be used
+      - A process runs with only the rights it needs
+      - Passwords must have at least 8 characters
+    dogru: 2
+    aciklama: Extra rights make the damage larger when a bug or an attack happens.
+  - soru: In this lesson, with setuid set and ayse as the owner, why could ali not read their own file?
+    secenekler:
+      - The effective user was ayse
+      - The file was removed
+      - root had closed access to this file
+      - ali was taken out of a group
+    dogru: 0
+    aciklama: The process ran as ayse; plan.md belongs to ali and is closed to everyone else.
+kaynaklar:
+  - eser: Silberschatz, Galvin and Gagne, Operating System Concepts, 10th edition
+    bolum: '17'
+    baslik: Protection
+  - eser: Kerrisk, The Linux Programming Interface
+    bolum: '9'
+    baslik: Process Credentials
+cihazlar:
+  adres:
+    ad: Process
+    rol: The real and effective user of the yedekle process. Below it the file read or denied.
+  mmu:
+    ad: Files
+    rol: The owner and permissions of the three files to read. The file being checked is marked; below it which bits were checked.
+  bellek:
+    ad: Program and identity
+    rol: The owner and mode of the program file, and the real and effective user number of the process. A set setuid bit and a changed effective user are blue.
+  kayit:
+    ad: Read log
+    rol: The files the program asked to read; read ones green, denied ones red.
+adimlar:
+  kurulum:
+    baslik: Real and effective user
+    metin: ali will run yedekle, a program owned by root. It will ask to read shadow, not.txt and plan.md; shadow belongs to root, not.txt to ayse, plan.md to ali, and all three are closed to others.
+  normal:
+    baslik: setuid clear
+    metin: The real and effective user are both ali. Only the own file of ali, plan.md, is read, 1 file; the other two are denied.
+  setuid:
+    baslik: setuid root
+    metin: With setuid set the effective user becomes the owner of the program, root. root is not checked and all 3 files are read. A bug in the program would hand this power to an attacker.
+  sahip:
+    baslik: The identity of the owner
+    metin: When ayse owns the program the process runs as ayse. not.txt is read but the own file of ali, plan.md, is denied; again 1 file is read. setuid does not give root rights, it gives the identity of the file owner.
+---

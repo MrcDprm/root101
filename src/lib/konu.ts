@@ -677,6 +677,14 @@ export interface IzinTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Kullanıcılar ve ayrıcalıklar: gerçek ve etkin kullanıcı, setuid biti ve root.
+// Sahne bellek yönetimi ünitesinin dört kutulu sahnesi, oynatıcı dosya sistemi ünitesinin ortak oynatıcısıdır.
+export interface AyricalikTopic extends BaseTopic {
+  readonly kind: 'ayricalik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -758,6 +766,7 @@ export type NetworkTopic =
   | KorumaTopic
   | DizinTopic
   | InodeTopic
-  | IzinTopic;
+  | IzinTopic
+  | AyricalikTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

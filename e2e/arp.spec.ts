@@ -5890,3 +5890,24 @@ test.describe('Dosya izinleri', () => {
     await expect(page.locator('.aciklama p')).toContainText('can için izinler r-x');
   });
 });
+
+test.describe('Kullanıcılar ve ayrıcalıklar', () => {
+  test('dört adım: normal, setuid root, setuid ayse; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(80_000);
+    await playSteps(
+      page,
+      'kullanicilar-ayricaliklar',
+      'ayricalik',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: yedekle ali olarak 1 dosya okudu.', 'Bitti: yedekle root olarak 3 dosya okudu.', 'Bitti: yedekle ayse olarak 1 dosya okudu.'],
+      info,
+    );
+    await checkTable(page, 'Etkin kullanıcı ve okunan', 2, 1, ['root olarak 3/3', 'ayse olarak 1/3']);
+    await checkPart(page, 'mmu', 'Dosyalar');
+    await noViolations(page);
+  });
+
+  test('deney: setuid açık, sahip ayse', async ({ page }) => {
+    await tryLevers(page, 'kullanicilar-ayricaliklar', 'kayit', [['setuid biti', 'açık'], ['Programın sahibi', 'ayse']], 'Sonuç: ayse olarak 1/3.');
+    await expect(page.locator('.aciklama p')).toContainText('kendi dosyası plan.md reddedildi');
+  });
+});
