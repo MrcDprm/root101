@@ -5966,3 +5966,24 @@ test.describe('Günlüklü dosya sistemi', () => {
     await expect(page.locator('.aciklama p')).toContainText('fsck onu ancak bütün diski tarayarak bulur');
   });
 });
+
+test.describe('Klasik şifreler', () => {
+  test('beş adım: Sezar, tekrar, Vigenère, aralık; tablo dolu, parça seçilir', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    await playSteps(
+      page,
+      'klasik-sifreler',
+      'klasik',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: şifreli metin VDOGLULRQGD.', 'Bitti: şifreli metin DQDQDV.', 'Bitti: şifreli metin KBDXOV.', 'Bitti: şifreli metin COONWUSCQNO.'],
+      info,
+    );
+    await checkTable(page, 'Şifreli metin', 3, 1, ['COONWUSCQNO', 'KBDXOV']);
+    await checkPart(page, 'mmu', 'Anahtar tablosu');
+    await noViolations(page);
+  });
+
+  test('deney: LIMON ve ANANAS', async ({ page }) => {
+    await tryLevers(page, 'klasik-sifreler', 'kayit', [['Anahtar', 'LIMON'], ['Metin', 'ANANAS']], 'Şifreli metin: LVMBND.');
+    await expect(page.locator('.aciklama p')).toContainText('ANANAS şifrelenince LVMBND oldu');
+  });
+});

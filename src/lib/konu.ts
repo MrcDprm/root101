@@ -701,6 +701,14 @@ export interface GunlukTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sezar ve Vigenère şifreleriyle harf harf şifrelemeyi anlatan konu; adımlar ve deney
+// src/lib/klasik.ts benzetiminden gelir.
+export interface KlasikTopic extends BaseTopic {
+  readonly kind: 'klasik';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -785,6 +793,7 @@ export type NetworkTopic =
   | IzinTopic
   | AyricalikTopic
   | DiskTopic
-  | GunlukTopic;
+  | GunlukTopic
+  | KlasikTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

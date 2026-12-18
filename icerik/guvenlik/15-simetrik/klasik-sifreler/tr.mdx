@@ -1,0 +1,84 @@
+---
+baslik: Klasik şifreler
+terim: Classical ciphers
+karsilik: Klasik şifreler
+tanim: Klasik şifreler harfler üzerinde çalışır ve bilgisayardan önce elle kullanılırdı. Sezar şifresi her harfi alfabede aynı sayıda kaydırır; anahtar D ise A, D olur. 26 harfli alfabede yalnız 25 anlamlı kaydırma vardır ve saldırgan hepsini dakikalar içinde dener. Daha büyük sorun sıklıktır; aynı düz harf hep aynı şifreli harfe gittiği için dildeki en sık harf şifreli metinde de en sık harftir. Vigenère şifresi anahtar kelimeyi metnin altına tekrar tekrar yazar ve her harfi altındaki anahtar harfi kadar kaydırır. Aynı harf farklı yerlerde farklı harflere gider ve sıklıklar düzleşir. Ama iki tekrarın arası anahtar uzunluğunun katıysa aynı anahtar harfine denk gelir ve yine aynı şifreli harf çıkar. Kasiski yöntemi şifreli metinde tekrar eden harf gruplarının aralıklarına bakar; bu aralıkların ortak böleni anahtar uzunluğunu ele verir, sonra metin anahtar uzunluğu kadar Sezar şifresine bölünür ve her biri sıklıkla çözülür. Bu şifreler bugün korumak için kullanılmaz; modern şifrelerin neden karıştırma ve yayma gerektirdiğini gösterirler.
+zorluk: kolay
+sure: 12
+cozumluSoru:
+  soru: EVET metni AB anahtarıyla Vigenère şifresinden geçiriliyor. Şifreli metin nedir ve iki E neden aynı harfe gider?
+  adimlar:
+    - Anahtar metnin altına tekrar yazılır; E V E T harflerinin altında A B A B durur.
+    - A sıfır, B bir kaydırmadır; E E kalır, V W olur, E E kalır, T U olur.
+    - İki E'nin arası 2'dir; anahtar da iki harflidir, ikisi de A'nın altına düşer.
+  cevap: EWEU; iki E'nin arası anahtar uzunluğunun katı olduğu için ikisi de E kalır.
+sorular:
+  - soru: 26 harfli alfabede Sezar şifresinin kaç anlamlı anahtarı vardır?
+    secenekler:
+      - 26 çarpı 26 farklı anahtar
+      - İki üzeri 56 tane
+      - Yalnız 25 anahtar
+      - İstenildiği kadar
+    dogru: 2
+    aciklama: Sıfır kaydırma metni değiştirmez; geriye 1'den 25'e kadar kaydırmalar kalır ve hepsi denenebilir.
+  - soru: Sezar şifresinde ANANAS neden DQDQDV olur ve bu neyi ele verir?
+    secenekler:
+      - Aynı harf aynı harfe gider, sıklık kalır
+      - Anahtar metinden uzun olduğu için harfler kaydı
+      - Şifre metni sıkıştırdı ve tekrarlar ortaya çıktı
+      - Her harf farklı bir anahtarla kaydırıldı
+    dogru: 0
+    aciklama: Bütün A'lar D, bütün N'ler Q olur; düz metindeki tekrar deseni şifreli metinde olduğu gibi görünür.
+  - soru: Vigenère şifresinde iki aynı harf hangi durumda yine aynı şifreli harfe gider?
+    secenekler:
+      - Anahtar sesli harfle başladığında
+      - Harfler metnin başında yan yana geldiğinde
+      - Metin anahtardan kısa olduğunda her zaman
+      - Araları anahtar uzunluğunun katıysa
+    dogru: 3
+    aciklama: Anahtar uzunluğu kadar ilerleyince aynı anahtar harfine dönülür; aradaki fark katıysa iki harf aynı kaydırmayı alır.
+  - soru: Bu derste KOD anahtarıyla SALDIRIONDA şifrelenince kaç tekrar yine aynı harfe gitti?
+    secenekler:
+      - Hiçbiri
+      - İki tekrar, A ve D
+      - Üç tekrar, A, D ve I
+      - Tek tekrar, yalnız I
+    dogru: 1
+    aciklama: İki A'nın arası 9, iki D'nin arası 6; ikisi de 3'ün katı. İki I'nın arası 2 olduğu için farklı harflere gitti.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '1'
+    baslik: Introduction to Cryptography and Data Security
+  - eser: Stallings, Cryptography and Network Security, 8. baskı
+    bolum: '3'
+    baslik: Classical Encryption Techniques
+cihazlar:
+  adres:
+    ad: İşlem
+    rol: Şifrelenen harf, altındaki anahtar harfi ve kaydırma. Altında sonucun hesabı yazar.
+  mmu:
+    ad: Anahtar tablosu
+    rol: Anahtarın her harfi ve kaç kaydırma olduğu. Şu an kullanılan harf işaretlidir.
+  bellek:
+    ad: Metin
+    rol: Düz metin, altına tekrar yazılan anahtar ve şifreli metin. Aynı harfe giden tekrarlar sarı.
+  kayit:
+    ad: Şifreli harfler
+    rol: Sırayla çıkan şifreli harfler; tekrar eden düz harfin yine aynı harfe gittiği yerler sarı.
+adimlar:
+  kurulum:
+    baslik: Metin ve anahtar
+    metin: SALDIRIONDA, yani saldırı onda, metni harf harf şifrelenecek. Anahtar D; A sıfır, D üç kaydırmadır.
+  sezar:
+    baslik: Sezar şifresi
+    metin: Her harf üç kaydı ve metin VDOGLULRQGD oldu. İki A, iki D ve iki I yine aynı harflere gitti; tekrar deseni şifreli metinde duruyor.
+  tekrar:
+    baslik: Sıklık sızar
+    metin: ANANAS, DQDQDV oldu. Bütün A'lar D, bütün N'ler Q; saldırgan en sık harfe bakarak metni tahmin edebilir.
+  vigenere:
+    baslik: Vigenère şifresi
+    metin: Anahtar KOD olunca ANANAS, KBDXOV oldu. Üç A üç farklı harfe gitti; sıklık deseni kayboldu.
+  aralik:
+    baslik: Tekrarın aralığı
+    metin: KOD ile SALDIRIONDA, COONWUSCQNO oldu. İki A'nın arası 9, iki D'nin arası 6; ikisi de 3'ün katı olduğu için aynı harfe gittiler. Uzun bir metinde tekrar eden harf gruplarının aralıkları da böyle 3'ün katı çıkar ve saldırgan anahtar uzunluğunu buradan tahmin eder.
+---
