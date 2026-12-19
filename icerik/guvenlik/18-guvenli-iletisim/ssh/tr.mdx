@@ -1,0 +1,79 @@
+---
+baslik: SSH
+terim: Secure Shell
+karsilik: Güvenli kabuk
+tanim: SSH, uzaktaki bir bilgisayara şifreli bir kanal üzerinden bağlanıp komut çalıştırmayı sağlar; 1995'te Tatu Ylönen, açık giden Telnet ve rlogin parolalarının dinlenmesine karşı yazdı ve varsayılan portu 22'dir. Bağlantıda iki taraf Diffie-Hellman ile oturum anahtarlarını kurar ve el sıkışmanın özetinden bir oturum kimliği türetir; sunucu bu özeti kendi ana bilgisayar anahtarıyla imzalar. TLS'teki gibi bir sertifika otoritesi yoktur. İstemci sunucunun anahtarının parmak izini ilk bağlantıda kullanıcıya sorar ve known_hosts dosyasına yazar; sonraki bağlantılarda anahtar değişirse bağlanmayı reddeder. Bu yaklaşıma ilk kullanımda güven denir ve ilk bağlantı denetlenmezse araya giren saldırgan kendi anahtarını kaydettirebilir. Kullanıcı parolayla ya da anahtarla girer. Parola kanalın ucundakine açık olarak ulaşır; anahtarla girişte istemci oturum kimliğini gizli anahtarıyla imzalar, gizli anahtar hiç gönderilmez ve imza başka bir oturumda işe yaramaz. Parola bir de kaba kuvvetle tahmin edilebildiği için sunucularda parolayla giriş çoğunlukla kapatılır. SSH aynı kanaldan dosya kopyalamak için scp ve sftp, bağlantı yönlendirmek için tüneller de sağlar.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: Kullanıcının anahtarı n = 3233, e = 17, d = 2753. İstemcinin oturum kimliği 499, imzası 2512. Saldırgan bu imzayı sunucuya iletiyor; sunucunun saldırganla açtığı oturumun kimliği 867. Sunucu ne hesaplar?
+  adimlar:
+    - Sunucu kullanıcının açık anahtarıyla 2512 üzeri 17 mod 3233 hesaplar.
+    - Sonuç 499 çıkar, yani imza 499 değerine atılmış.
+    - Sunucunun beklediği kendi oturumu 867; 499 ile tutmaz ve giriş reddedilir.
+  cevap: 2512 üzeri 17 mod 3233 = 499, beklenen 867; imza başka bir oturuma ait olduğu için giriş reddedilir.
+sorular:
+  - soru: known_hosts dosyası neyi tutar?
+    secenekler:
+      - Kullanıcının parolalarını
+      - Kullanıcının gizli anahtarını
+      - Sunucuyla son açılan oturumların kimliklerini ve sürelerini
+      - Bağlanılan sunucuların anahtarlarının parmak izlerini
+    dogru: 3
+    aciklama: Sonraki bağlantıda gelen anahtar bu kayıtla karşılaştırılır; tutmazsa istemci bağlanmaz.
+  - soru: İlk bağlantıda parmak izi denetlenmeden kabul edilirse ne olur?
+    secenekler:
+      - Saldırganın anahtarı kaydedilebilir
+      - Kanal şifrelenmez
+      - Sunucu bağlantıyı reddeder
+      - İstemci her bağlantıda yeniden sorar ve hiçbir zaman kayıt tutmaz
+    dogru: 0
+    aciklama: Kullanıcı gelen anahtarın kime ait olduğunu bilmeden kabul eder; araya giren saldırganın anahtarı kaydedilir.
+  - soru: Bu derste anahtarla girişte saldırgan neden sunucuya giremedi?
+    secenekler:
+      - Kanal şifreli olduğu için
+      - Gizli anahtar çok uzun olduğu için
+      - İmza başka bir oturuma ait olduğu için
+      - Sunucu saldırganın adresini tanıyıp onu kara listeye aldığı için
+    dogru: 2
+    aciklama: İstemci kendi oturumunun kimliğini imzaladı; saldırganın sunucuyla açtığı oturumun kimliği farklıydı.
+  - soru: Bir sunucuda parolayla girişi kapatmak neyi önler?
+    secenekler:
+      - Kanalın dinlenmesini
+      - Parolanın çalınıp başka yerde kullanılmasını
+      - Ana bilgisayar anahtarının değişmesini
+      - Kullanıcının sunucuya bağlanırken parmak izini görmesini ve onaylamasını
+    dogru: 1
+    aciklama: Parola kanalın ucundakine ulaşır, tekrar kullanılabilir ve kaba kuvvetle tahmin de edilebilir; anahtarla atılan imza yalnız o oturumda geçerlidir.
+kaynaklar:
+  - eser: RFC 4251
+    baslik: The Secure Shell Protocol Architecture
+  - eser: RFC 4252
+    baslik: The Secure Shell Authentication Protocol
+cihazlar:
+  adres:
+    ad: SSH oturumu
+    rol: Şu anki adım ve değerleri; parmak izi, oturum kimliği, imza ya da parola. Saldırgana bir şey geçerse kırmızı, denetlenmeden kabul edilen anahtar sarı, saldırıyı durduran denetim yeşildir; tutmayan parmak izi ve reddedilen imza da yeşil görünür.
+  mmu:
+    ad: İki oturum
+    rol: Saldırganın kullanıcıyla ve sunucuyla açtığı iki oturum, kimlikleri ve her birinde gösterilen anahtarın parmak izi. Not, istemcinin bu sunucu için kaydı olup olmadığını söyler.
+  bellek:
+    ad: known_hosts ve kimlikler
+    rol: İstemcinin bu sunucu için kaydettiği parmak izi, kullanıcının parolası ya da anahtarı ve saldırganın eline geçen. Saldırganın kaydettirdiği anahtar sarı, çalınan parola kırmızı çerçevelidir.
+  kayit:
+    ad: Adımlar
+    rol: Bağlanma, kanal, anahtar, denetim ya da soru, parola ya da imza ve giriş adımları sırayla.
+adimlar:
+  kurulum:
+    baslik: Arada saldırgan
+    metin: Kullanıcı sunucu.com'a bağlanacak, aradaki saldırgan kendi anahtarını gösterecek. known_hosts dosyasında sunucunun parmak izi SHA256:db17 kayıtlı.
+  uyari:
+    baslik: Uyarı
+    metin: Gelen parmak izi SHA256:d3bb, kayıtlı olan SHA256:db17 ile tutmadı. İstemci uyarı verdi, parola hiç gönderilmedi.
+  ilk:
+    baslik: İlk bağlantı
+    metin: Kayıt yokken kullanıcı SHA256:d3bb izini denetlemeden kabul etti. Parola Deniz2026 kanalın ucundaki saldırgana gitti, saldırgan onunla sunucuya girdi.
+  anahtar:
+    baslik: Anahtarla giriş
+    metin: İstemci kendi oturumu 499 için 2512 imzasını attı. Saldırgan iletti, ama sunucunun oturumu 867; imza reddedildi.
+---

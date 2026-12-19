@@ -1,0 +1,73 @@
+// TLS el sıkışması deneyinin metinleri. Adım anahtarları src/lib/tls.ts'teki aşamalardan gelir.
+export const tlsLabTexts = {
+  tr: {
+    and: 've',
+    hint: 'Mesaja, uçuşlara, zaman eksenine ya da kayda tıklayıp sürümü ve bağlantıyı değiştir.',
+    names: {},
+    foot: {
+      hazir: 'Tek yön 25 ms; veri ancak anahtarlar hazır olunca yola çıkar.',
+      calisma: 'TLS 1.3 bir gidiş dönüşte, TLS 1.2 iki gidiş dönüşte bitirir.',
+    },
+    controls: {
+      levers: {
+        surum: { label: 'Sürüm', options: { '12': 'TLS 1.2', '13': 'TLS 1.3' } },
+        baglanti: { label: 'Bağlantı', options: { ilk: 'ilk bağlantı', yeniden: 'yeniden bağlanma' } },
+      },
+      now: 'İlk veri: {r}.',
+      table: 'İlk verinin gönderildiği an',
+      cells: { ms: '{t} ms' },
+    },
+    steps: {
+      'b-hazir': 'Hazırlık',
+      'b-calisma': 'El sıkışma',
+      hazir: 'İstemci sunucuya bağlanıyor; bir mesajın gidip dönmesi {d} ms sürüyor. İstemci uygulama verisini ancak oturum anahtarları hazır olunca yollayabilir.',
+      'hazir-12': 'Sürüm TLS 1.2; anahtar değişimi sunucunun ilk cevabından sonra başlar.',
+      'hazir-13': 'Sürüm TLS 1.3; istemci anahtar payını ilk mesaja koyar.',
+      'hazir-ilk': 'Bu ilk bağlantı, iki taraf arasında ortak bir sır yok.',
+      'hazir-yeniden': 'İstemci daha önce bağlanmış; elinde sunucunun verdiği bir oturum bileti var.',
+      'sonuc-12-ilk': 'Tam el sıkışma {n} mesaj sürdü; istemci veriyi {t}. ms\'de, {r} gidiş dönüş sonra yolladı. Bunlardan {a} mesaj açık gitti.',
+      'sonuc-13-ilk': 'Anahtar payı ilk mesajda gittiği için sunucu ilk cevabında anahtarı kurdu; veri {t}. ms\'de, {r} gidiş dönüş sonra gitti.',
+      'sonuc-12-yeniden': 'Oturum bileti sertifikayı ve anahtar değişimini gereksiz kıldı; veri {t}. ms\'de, {r} gidiş dönüş sonra gitti.',
+      'sonuc-13-yeniden': 'İstemci biletten türeyen anahtarla veriyi ilk mesajın yanına koydu; veri {t}. ms\'de, hiç beklemeden gitti.',
+      'sonuc-sertifika-acik': 'Sertifika açık gitti; ağı dinleyen, sunucunun kim olduğunu sertifikadan okur.',
+      'sonuc-sertifika-gizli': 'Sertifika şifreli gitti; ağı dinleyen yalnız ilk mesajdaki alan adını görür.',
+      'sonuc-sertifika-yok': 'Sertifika hiç gönderilmedi; sunucunun kimliği önceki bağlantıda doğrulanmıştı.',
+      'sonuc-tekrar': 'Bu 0-RTT verisini bir saldırgan kaydedip yeniden yollayabilir; bu yüzden yalnız tekrarlanınca zarar vermeyen istekler, örneğin bir sayfayı okumak, böyle gönderilir.',
+    },
+  },
+  en: {
+    and: 'and',
+    hint: 'Click the message, the flights, the time axis or the log to change the version and the connection.',
+    names: {},
+    foot: {
+      hazir: 'One way is 25 ms; data leaves only once the keys are ready.',
+      calisma: 'TLS 1.3 finishes in one round trip, TLS 1.2 in two.',
+    },
+    controls: {
+      levers: {
+        surum: { label: 'Version', options: { '12': 'TLS 1.2', '13': 'TLS 1.3' } },
+        baglanti: { label: 'Connection', options: { ilk: 'first connection', yeniden: 'reconnecting' } },
+      },
+      now: 'First data: {r}.',
+      table: 'When the first data is sent',
+      cells: { ms: '{t} ms' },
+    },
+    steps: {
+      'b-hazir': 'Setup',
+      'b-calisma': 'Handshake',
+      hazir: 'The client connects to the server; a message takes {d} ms to go and come back. The client can send application data only once the session keys are ready.',
+      'hazir-12': 'The version is TLS 1.2; the key exchange starts after the first answer of the server.',
+      'hazir-13': 'The version is TLS 1.3; the client puts its key share in the first message.',
+      'hazir-ilk': 'This is the first connection; the two sides share no secret.',
+      'hazir-yeniden': 'The client has connected before and holds a session ticket from the server.',
+      'sonuc-12-ilk': 'The full handshake took {n} messages; the client sent data at {t} ms, after {r} round trips. Of these, {a} messages went in the clear.',
+      'sonuc-13-ilk': 'Since the key share went in the first message, the server set up the key in its first answer; data left at {t} ms, after {r} round trip.',
+      'sonuc-12-yeniden': 'The session ticket made the certificate and the key exchange unnecessary; data left at {t} ms, after {r} round trip.',
+      'sonuc-13-yeniden': 'With a key derived from the ticket, the client put the data next to the first message; it left at {t} ms, without waiting.',
+      'sonuc-sertifika-acik': 'The certificate went in the clear; anyone listening reads from it who the server is.',
+      'sonuc-sertifika-gizli': 'The certificate went encrypted; anyone listening sees only the domain name in the first message.',
+      'sonuc-sertifika-yok': 'No certificate was sent; the server identity was checked in the earlier connection.',
+      'sonuc-tekrar': 'An attacker can record this 0-RTT data and send it again; so only requests that do no harm when repeated, such as reading a page, are sent this way.',
+    },
+  },
+} as const;

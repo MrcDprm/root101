@@ -1,0 +1,82 @@
+---
+baslik: TLS el sıkışması
+terim: TLS handshake
+karsilik: TLS el sıkışması
+tanim: TLS, yani Transport Layer Security, SSL'in devamıdır ve TCP bağlantısına gizlilik, bütünlük ve sunucu kimliği ekler. El sıkışmada iki taraf sürümü ve şifre takımını seçer, geçici Diffie-Hellman ile ortak bir sır kurar ve sunucu sertifikasını gönderir. Sunucu gizli anahtarın kendisinde olduğunu bir imzayla kanıtlar; TLS 1.2'de Diffie-Hellman parametrelerini, TLS 1.3'te el sıkışmanın özetini imzalar. Finished mesajları bütün el sıkışmanın değişmediğini HMAC ile doğrular; sonra veri AES-GCM ya da ChaCha20-Poly1305 ile şifrelenir. TLS 1.2'de anahtar değişimi sunucunun ilk cevabından sonra başlar ve tam el sıkışma iki gidiş dönüş sürer. 2018'de yayımlanan TLS 1.3 istemcinin anahtar payını ilk mesaja koyar ve bir gidiş dönüşte bitirir; sertifika da şifreli gider. RSA ile anahtar taşımayı kaldırdığı için tam el sıkışmada her bağlantının anahtarı yeniden üretilir, yani ileri gizlilik vardır. Yeniden bağlanırken oturum bileti kullanılır; TLS 1.3 bu durumda veriyi ilk mesajla, 0-RTT olarak yollayabilir, ama bu veri kaydedilip tekrar yollanabilir ve ileri gizlilik taşımaz. SSL ile TLS 1.0 ve 1.1 kullanılmamalıdır, tarayıcılar bunları kapattı. Alan adı ilk mesajda SNI uzantısıyla açık gider; Encrypted Client Hello bunu gizler, ama her sunucuda açık değildir.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: Gidiş dönüş süresi 80 ms olan bir bağlantıda TCP el sıkışması da sayılırsa, tam el sıkışmayla ilk veri TLS 1.2 ve TLS 1.3'te ne zaman yola çıkar?
+  adimlar:
+    - TCP üçlü el sıkışması bir gidiş dönüş sürer; istemci son ACK ile birlikte ClientHello'yu yollar.
+    - TLS 1.2 iki gidiş dönüş daha ister, toplam 3 × 80 = 240 ms.
+    - TLS 1.3 bir gidiş dönüş daha ister, toplam 2 × 80 = 160 ms.
+  cevap: TLS 1.2 ile 240 ms, TLS 1.3 ile 160 ms; her yeni bağlantıda 80 ms kazanılır.
+sorular:
+  - soru: TLS 1.3 ilk bağlantıda neden bir gidiş dönüş kazanır?
+    secenekler:
+      - Sertifika gönderilmediği için
+      - İstemci anahtar payını ilk mesaja koyduğu için
+      - Mesajlar daha kısa olduğu için
+      - Sunucu cevap vermeden önce istemcinin verisini önbellekten okuduğu için
+    dogru: 1
+    aciklama: Sunucu ilk cevabında anahtarı kurar; ikinci bir anahtar değişimi turu gerekmez.
+  - soru: 0-RTT verisinin riski nedir?
+    secenekler:
+      - Şifrelenmeden gider
+      - Sertifika denetlenmez
+      - Sunucu cevap veremez ve bağlantı her zaman kopar
+      - Kaydedilip yeniden yollanabilir
+    dogru: 3
+    aciklama: Veri ilk mesajla gittiği için sunucu onun tekrar olup olmadığını her zaman ayırt edemez.
+  - soru: Bu derste TLS 1.2'de ağı dinleyen neyi okuyabildi?
+    secenekler:
+      - Sunucunun sertifikasını
+      - Uygulama verisini
+      - Oturum anahtarını
+      - İki tarafın gizli anahtarlarını ve paylaştıkları ortak sırrı
+    dogru: 0
+    aciklama: TLS 1.2'de sertifika açık gider; TLS 1.3'te şifrelidir.
+  - soru: TLS 1.3'te sertifikalı tam el sıkışmada hangi anahtar değişimi kullanılır?
+    secenekler:
+      - RSA ile anahtar taşıma
+      - Sunucunun sabit Diffie-Hellman anahtarı
+      - Her bağlantıda yeni üretilen geçici Diffie-Hellman
+      - Önceki bağlantıdan kalan oturum biletiyle Diffie-Hellman olmadan anahtar kurma
+    dogru: 2
+    aciklama: TLS 1.3 RSA ile anahtar taşımayı ve sabit Diffie-Hellman'ı kaldırdı; tam el sıkışmada her bağlantının anahtarı yeniden üretilir, bu da ileri gizlilik sağlar.
+kaynaklar:
+  - eser: RFC 8446
+    baslik: The Transport Layer Security Protocol Version 1.3
+  - eser: RFC 5246
+    baslik: The Transport Layer Security Protocol Version 1.2
+cihazlar:
+  adres:
+    ad: Mesaj
+    rol: Şu an gönderilen mesaj, gönderildiği ve vardığı an, kimden geldiği ve açık mı şifreli mi gittiği.
+  mmu:
+    ad: Son uçuşlar
+    rol: Aynı anda aynı taraftan yola çıkan mesaj grupları; gönderen, mesaj sayısı ve varış anı. Not, anahtar değişiminin ne zaman yapıldığını söyler.
+  bellek:
+    ad: Zaman ekseni
+    rol: İstemcinin ve sunucunun 0, 25, 50, 75 ve 100. milisaniyede yolladıkları; ilk mesajın kısa adı ve kalanların sayısı. Yeni gönderilen mavi, uygulama verisi yeşil, tekrar edilebilen 0-RTT verisi sarı çerçevelidir.
+  kayit:
+    ad: Mesajlar
+    rol: Gönderilen bütün mesajlar sırayla. Şifreli olanlar yeşil, açık olanlar işaretsizdir; altta ilk verinin gönderildiği an yazar.
+adimlar:
+  kurulum:
+    baslik: Bağlantı
+    metin: İstemci sunucuya bağlanıyor; mesaj tek yönde 25 ms, gidiş dönüşte 50 ms sürüyor. Önce TLS 1.2 ile ilk bağlantı.
+  tls12:
+    baslik: TLS 1.2
+    metin: Tam el sıkışma 10 mesaj sürdü, bunlardan 8'i açık gitti; sertifika da açık. İstemci veriyi 100. ms'de, 2 gidiş dönüş sonra yolladı.
+  tls13:
+    baslik: TLS 1.3
+    metin: İstemci anahtar payını ilk mesaja koydu, sunucu ilk cevabında anahtarı kurdu ve sertifikayı şifreli yolladı. Veri 50. ms'de, 1 gidiş dönüş sonra gitti.
+  bilet:
+    baslik: Oturum bileti
+    metin: TLS 1.2 ile yeniden bağlanırken bilet sertifikayı ve anahtar değişimini gereksiz kıldı; veri 50. ms'de gitti.
+  sifir:
+    baslik: 0-RTT
+    metin: TLS 1.3 biletle veriyi ilk mesajın yanına koydu, veri 0. ms'de gitti. Bu veri kaydedilip yeniden yollanabilir.
+---

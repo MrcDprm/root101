@@ -1,0 +1,83 @@
+---
+baslik: Sertifikalar ve PKI
+terim: Public key infrastructure
+karsilik: Açık anahtar altyapısı
+tanim: Açık anahtar altyapısı, kısaca PKI, bir açık anahtarın kime ait olduğunu kanıtlamanın düzenidir. Sertifika, X.509 biçiminde bir belgedir; içinde sahibinin adı, açık anahtarı, geçerlilik tarihleri ve onu veren sertifika otoritesinin, yani CA'nın imzası bulunur. Kök CA'ların sertifikaları işletim sisteminin ve tarayıcının kök deposunda hazır gelir. Kök anahtarı çevrimdışı saklanır, siteleri genellikle kökün imzaladığı ara CA'lar imzalar; böylece ara anahtar ele geçirilirse yalnız o iptal edilir. Tarayıcı bağlanırken sertifikadaki adı, tarihleri, zincirdeki her imzayı ve zincirin depodaki bir köke ulaşıp ulaşmadığını denetler; iptal edilen sertifikalar CA'nın yayımladığı iptal listelerinden, yani CRL'lerden öğrenilir; anlık OCSP sorgusu ziyaret edilen siteyi CA'ya bildirdiği için giderek bırakılıyor. İmzanın doğru çıkması yetmez, çünkü herkes kendi kökünü kurup imza atabilir; güven kökün depoda olmasından gelir. 2011'de Hollandalı DigiNotar ele geçirildi ve google.com için sahte sertifika verildi; tarayıcılar bu kökü depodan çıkardı. Bugün tarayıcıların güvendiği her TLS sertifikası herkese açık sertifika şeffaflığı günlüklerine yazılır, yanlış verilen sertifikalar böyle fark edilir. Let's Encrypt, ACME protokolüyle ücretsiz ve otomatik yenilenen 90 günlük sertifikalar verir.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: Ara CA sertifikasının imzası s = 2609, onu imzalayan Kök CA'nın açık anahtarı n = 3233, e = 17 ve sertifikanın özeti 3002. Tarayıcı ne hesaplar, imza geçerli mi?
+  adimlar:
+    - Tarayıcı imzayı kökün açık anahtarıyla açar, 2609 üzeri 17 mod 3233 hesaplar.
+    - Sonuç 3002 çıkar.
+    - Bu değer sertifikanın özetine eşittir, imza geçerlidir; zincirin güvenilir sayılması için Kök CA'nın depoda olması da gerekir.
+  cevap: 2609 üzeri 17 mod 3233 = 3002, özete eşit; imza geçerli, Kök CA depodaysa zincir güvenilir.
+sorular:
+  - soru: Tarayıcı bir sertifikaya neden güvenir?
+    secenekler:
+      - İmzası matematik olarak doğru olduğu için
+      - Adres çubuğu yeşil olduğu için
+      - Zinciri depodaki bir köke ulaştığı için
+      - Sertifikada sitenin adı ve logosu bulunduğu ve süresi dolmadığı için
+    dogru: 2
+    aciklama: Herkes kendi kökünü kurup doğru imza atabilir; güven, zincirin depodaki bir köke ulaşmasından gelir.
+  - soru: Bu derste süresi dolmuş sertifikada tarayıcı ne yaptı?
+    secenekler:
+      - İmzaya geçmeden durdu
+      - İmzayı denetleyip kabul etti
+      - Sertifikayı yeniledi
+      - Kök deposuna yeni bir kök ekleyip bağlantıyı yeniden denedi
+    dogru: 0
+    aciklama: Tarih denetimi imzadan önce geldi; ilk başarısız denetimde tarayıcı durup uyarı gösterir.
+  - soru: Saldırganın kökü kök deposuna eklenirse ne olur?
+    secenekler:
+      - Hiçbir şey, imza yine tutmaz
+      - Yalnız süresi dolan sertifikalar etkilenir
+      - Tarayıcı her siteyi engeller
+      - Saldırganın sertifikaları kabul edilir
+    dogru: 3
+    aciklama: Depodaki her kök her site için sertifika verebilir; saldırganın sertifikası da geçerli sayılır.
+  - soru: Kök CA'lar siteleri neden genellikle ara CA'lar üzerinden imzalar?
+    secenekler:
+      - İmza daha hızlı hesaplansın diye
+      - Kök anahtarı çevrimdışı saklanabilsin diye
+      - Tarayıcılar kök imzasını okuyamadığı için
+      - Ara CA daha ucuz olduğu ve sertifikaları daha uzun süre geçerli kıldığı için
+    dogru: 1
+    aciklama: Kök anahtarı nadiren kullanılır ve çevrimdışı durur; ara anahtar sızarsa yalnız o iptal edilir.
+kaynaklar:
+  - eser: Paar ve Pelzl, Understanding Cryptography
+    bolum: '13'
+    baslik: Key Establishment
+  - eser: RFC 5280
+    baslik: Internet X.509 Public Key Infrastructure Certificate and CRL Profile
+cihazlar:
+  adres:
+    ad: Denetim
+    rol: Şu anki denetim; ad, tarih, imza ya da kök deposu. Tutan denetim yeşil, tutmayan kırmızı; sahte sertifikayı geçiren kök denetimi de kırmızıdır.
+  mmu:
+    ad: Sunucunun gönderdiği zincir
+    rol: Zincirdeki sertifikalar, imzalayanları ve imzalayanın açık anahtarındaki n. Denetlenen sertifikanın satırı işaretlenir; not, kök deposunda ne olduğunu söyler.
+  bellek:
+    ad: Sertifikalar ve kök deposu
+    rol: Sitenin ve ara CA'nın sertifikasındaki ad, bitiş tarihi ve imza; saldırganın zincirinde ara CA yerine kendi imzalı kökü durur. Altta kök deposundaki kökler. Saldırganınki ayrı renktedir; tutmayan alan kırmızı çerçevelidir.
+  kayit:
+    ad: Denetimler
+    rol: Yapılan denetimler sırayla. Tarayıcı ilk tutmayan denetimde durur; altta geçen denetim sayısı yazar.
+adimlar:
+  kurulum:
+    baslik: Bağlantı
+    metin: Tarayıcı banka.com adresine bağlanıyor; sunucu kendi sertifikasını ve onu imzalayan Ara CA sertifikasını gönderiyor. Bugün 20.12.2026.
+  zincir:
+    baslik: Zincir
+    metin: Ad ve tarih tuttu. Sitenin imzası 1836, Ara CA'nın anahtarıyla 754 verdi, özet de 754; Ara CA'nın imzası 2609, Kök CA'nın anahtarıyla 3002 verdi. Kök CA depoda, bağlantı kuruldu.
+  sure:
+    baslik: Süresi dolmuş
+    metin: Sertifikanın süresi 01.10.2026'da dolmuş. Tarayıcı imzaya geçmeden durdu ve uyarı gösterdi.
+  sahte:
+    baslik: Saldırganın sertifikası
+    metin: Saldırgan banka.com için kendi kökü Sahte Kök ile imza attı ve bu kökün kendi imzalı sertifikasını da gönderdi. İmza 2942, o sertifikadaki anahtarla 2000 verdi, özet de 2000; imza doğru, ama Sahte Kök depoda yok ve tarayıcı reddetti.
+  kok:
+    baslik: Eklenen kök
+    metin: Saldırgan kendi kökünü depoya ekletince aynı sertifika kabul edildi. Kök deposuna ne eklendiği bu yüzden önemlidir.
+---

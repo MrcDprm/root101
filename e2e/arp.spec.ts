@@ -6207,3 +6207,141 @@ test.describe('Doğum günü saldırısı', () => {
     await expect(page.locator('.aciklama p')).toContainText('tek bir değere karşılaştırıldı');
   });
 });
+
+test.describe('Sertifikalar ve PKI', () => {
+  test('beş adım: zincir, süresi dolmuş, sahte kök, eklenen kök; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'pki',
+      'pki',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: sertifika geçerli, bağlantı kuruldu.',
+        'Bitti: süresi dolmuş, tarayıcı uyarı gösterdi.',
+        'Bitti: kök bilinmiyor, tarayıcı uyarı gösterdi.',
+        'Bitti: sahte sertifika kabul edildi.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Tarayıcının kararı', 4, 3, ['red: kök', 'sahte kabul']);
+    await checkPart(page, 'bellek', 'Sertifikalar ve kök deposu');
+    await noViolations(page);
+  });
+
+  test('deney: saldırganın sertifikası, kökü ekli', async ({ page }) => {
+    await tryLevers(page, 'pki', 'kayit', [['Sertifika', 'saldırganın'], ['Kök deposu', 'saldırganın kökü ekli']], 'Tarayıcının kararı: sahte kabul.');
+    await expect(page.locator('.aciklama p')).toContainText('trafik denetim yazılımları');
+  });
+});
+
+test.describe('TLS el sıkışması', () => {
+  test('beş adım: TLS 1.2, TLS 1.3, bilet, 0-RTT; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'tls',
+      'tls',
+      [
+        'Başlangıç: henüz işlem yok.',
+        "Bitti: veri 100. ms'de, 2 gidiş dönüş sonra gitti.",
+        "Bitti: veri 50. ms'de, 1 gidiş dönüş sonra gitti.",
+        "Bitti: veri 50. ms'de, 1 gidiş dönüş sonra gitti.",
+        'Bitti: veri beklemeden gitti, ama tekrar edilebilir.',
+      ],
+      info,
+    );
+    await checkTable(page, 'İlk verinin gönderildiği an', 2, 0, ['100 ms', '50 ms']);
+    await checkPart(page, 'bellek', 'Zaman ekseni');
+    await noViolations(page);
+  });
+
+  test('deney: TLS 1.3, yeniden bağlanma', async ({ page }) => {
+    await tryLevers(page, 'tls', 'kayit', [['Sürüm', 'TLS 1.3'], ['Bağlantı', 'yeniden bağlanma']], 'İlk veri: 0 ms.');
+    await expect(page.locator('.aciklama p')).toContainText('kaydedip yeniden yollayabilir');
+  });
+});
+
+test.describe('HTTPS', () => {
+  test('dört adım: yönlendirme, SSL sıyırma, HSTS; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'https',
+      'https',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: saldırgan ilk isteği okudu, parola güvende.', 'Bitti: saldırgan parolayı açık okudu.', 'Bitti: saldırgan yalnız alan adını gördü.'],
+      info,
+    );
+    await checkTable(page, 'Saldırganın eline geçen', 2, 0, ['ilk istek', 'parola']);
+    await checkPart(page, 'bellek', 'Hatlar');
+    await noViolations(page);
+  });
+
+  test('deney: HSTS var, dinleyen saldırgan', async ({ page }) => {
+    await tryLevers(page, 'https', 'kayit', [['HSTS kaydı', 'var'], ['Saldırgan', 'dinler']], 'Saldırganın eline geçen: alan adı.');
+    await expect(page.locator('.aciklama p')).toContainText('ilk mesajındaki alan adını');
+  });
+});
+
+test.describe('SSH', () => {
+  test('dört adım: uyarı, ilk bağlantı, anahtarla giriş; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'ssh',
+      'ssh',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: parmak izi tutmadı, bağlantı kurulmadı.', 'Bitti: saldırgan parolayla sunucuya girdi.', 'Bitti: imza başka oturuma ait, saldırgan giremedi.'],
+      info,
+    );
+    await checkTable(page, 'Saldırganın sonucu', 2, 1, ['sunucuya girdi', 'giriş reddedildi']);
+    await checkPart(page, 'bellek', 'known_hosts ve kimlikler');
+    await noViolations(page);
+  });
+
+  test('deney: kayıtlı, anahtarla giriş', async ({ page }) => {
+    await tryLevers(page, 'ssh', 'kayit', [['known_hosts', 'kayıtlı'], ['Giriş', 'anahtar']], 'Sonuç: bağlantı durdu.');
+    await expect(page.locator('.aciklama p')).toContainText('İmza hiç atılmadı');
+  });
+});
+
+test.describe('VPN ve IPsec', () => {
+  test('dört adım: AH, ESP, tünel; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'vpn-ipsec',
+      'ipsec',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: paket değişmedi, ama her şey okundu.', 'Bitti: içerik gizli, kimin kiminle konuştuğu açık.', 'Bitti: yalnız iki geçit görünüyor; bu bir VPN.'],
+      info,
+    );
+    await checkTable(page, 'Gözlemcinin okuduğu', 2, 1, ['uç adresleri', 'geçit adresleri']);
+    await checkPart(page, 'bellek', 'Hattaki paket');
+    await noViolations(page);
+  });
+
+  test('deney: AH, tünel', async ({ page }) => {
+    await tryLevers(page, 'vpn-ipsec', 'kayit', [['Protokol', 'AH'], ['Kip', 'tünel']], 'Gözlemcinin okuduğu: her şey.');
+    await expect(page.locator('.aciklama p')).toContainText('AH ve NAT birlikte çalışmaz');
+  });
+});
+
+test.describe('PGP ve S/MIME', () => {
+  test('beş adım: imza, şifreleme, sahte ileti, ikisi; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'pgp-smime',
+      'pgp',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: Bora sahte iletiyi reddetti.',
+        'Bitti: saldırgan iletiyi okuyamadı.',
+        "Bitti: Bora sahte iletiyi Ali'ninki sandı.",
+        'Bitti: Bora sahte iletiyi reddetti.',
+      ],
+      info,
+    );
+    await checkTable(page, "Bora'ya ulaşan", 3, 1, ['gizli kaldı', 'sahte kabul edildi']);
+    await checkPart(page, 'bellek', 'İletinin yolu');
+    await noViolations(page);
+  });
+
+  test('deney: yalnız imza, okuyan saldırgan', async ({ page }) => {
+    await tryLevers(page, 'pgp-smime', 'kayit', [['Koruma', 'yalnız imza'], ['Saldırgan', 'okur']], 'Sonuç: gerçek ama okundu.');
+    await expect(page.locator('.aciklama p')).toContainText('içeriği gizlemez');
+  });
+});

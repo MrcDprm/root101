@@ -28,6 +28,12 @@ import ModulasyonOynatici from '@/components/oynatici/ModulasyonOynatici.tsx';
 import IletimModOynatici from '@/components/oynatici/IletimModOynatici.tsx';
 import KapasiteOynatici from '@/components/oynatici/KapasiteOynatici.tsx';
 import UcluOynatici from '@/components/oynatici/UcluOynatici.tsx';
+import PgpOynatici from '@/components/oynatici/PgpOynatici.tsx';
+import IpsecOynatici from '@/components/oynatici/IpsecOynatici.tsx';
+import SshOynatici from '@/components/oynatici/SshOynatici.tsx';
+import HttpsOynatici from '@/components/oynatici/HttpsOynatici.tsx';
+import TlsOynatici from '@/components/oynatici/TlsOynatici.tsx';
+import PkiOynatici from '@/components/oynatici/PkiOynatici.tsx';
 import DogumOynatici from '@/components/oynatici/DogumOynatici.tsx';
 import ImzaOynatici from '@/components/oynatici/ImzaOynatici.tsx';
 import HmacOynatici from '@/components/oynatici/HmacOynatici.tsx';
@@ -463,6 +469,18 @@ const extras = {
         <ImzaOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'dogum' ? (
         <DogumOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'pki' ? (
+        <PkiOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'tls' ? (
+        <TlsOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'https' ? (
+        <HttpsOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'ssh' ? (
+        <SshOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'ipsec' ? (
+        <IpsecOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'pgp' ? (
+        <PgpOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

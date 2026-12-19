@@ -821,6 +821,54 @@ export interface DogumTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sertifikaları ve PKI'yi anlatan konu; adımlar ve deney src/lib/pki.ts
+// benzetiminden gelir.
+export interface PkiTopic extends BaseTopic {
+  readonly kind: 'pki';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// TLS el sıkışmasını anlatan konu; adımlar ve deney src/lib/tls.ts
+// benzetiminden gelir.
+export interface TlsTopic extends BaseTopic {
+  readonly kind: 'tls';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// HTTPS'i ve SSL sıyırmayı anlatan konu; adımlar ve deney src/lib/https.ts
+// benzetiminden gelir.
+export interface HttpsTopic extends BaseTopic {
+  readonly kind: 'https';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// SSH'ı ve araya giren saldırganı anlatan konu; adımlar ve deney src/lib/ssh.ts
+// benzetiminden gelir.
+export interface SshTopic extends BaseTopic {
+  readonly kind: 'ssh';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// VPN'i ve IPsec'i anlatan konu; adımlar ve deney src/lib/ipsec.ts
+// benzetiminden gelir.
+export interface IpsecTopic extends BaseTopic {
+  readonly kind: 'ipsec';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// PGP'yi ve S/MIME'yi anlatan konu; adımlar ve deney src/lib/pgp.ts
+// benzetiminden gelir.
+export interface PgpTopic extends BaseTopic {
+  readonly kind: 'pgp';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -920,6 +968,12 @@ export type NetworkTopic =
   | HashTopic
   | HmacTopic
   | ImzaTopic
-  | DogumTopic;
+  | DogumTopic
+  | PkiTopic
+  | TlsTopic
+  | HttpsTopic
+  | SshTopic
+  | IpsecTopic
+  | PgpTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
