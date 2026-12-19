@@ -6233,3 +6233,29 @@ test.describe('Sertifikalar ve PKI', () => {
     await expect(page.locator('.aciklama p')).toContainText('trafik denetim yazılımları');
   });
 });
+
+test.describe('TLS el sıkışması', () => {
+  test('beş adım: TLS 1.2, TLS 1.3, bilet, 0-RTT; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'tls',
+      'tls',
+      [
+        'Başlangıç: henüz işlem yok.',
+        "Bitti: veri 100. ms'de, 2 gidiş dönüş sonra gitti.",
+        "Bitti: veri 50. ms'de, 1 gidiş dönüş sonra gitti.",
+        "Bitti: veri 50. ms'de, 1 gidiş dönüş sonra gitti.",
+        'Bitti: veri beklemeden gitti, ama tekrar edilebilir.',
+      ],
+      info,
+    );
+    await checkTable(page, 'İlk verinin gönderildiği an', 2, 0, ['100 ms', '50 ms']);
+    await checkPart(page, 'bellek', 'Zaman ekseni');
+    await noViolations(page);
+  });
+
+  test('deney: TLS 1.3, yeniden bağlanma', async ({ page }) => {
+    await tryLevers(page, 'tls', 'kayit', [['Sürüm', 'TLS 1.3'], ['Bağlantı', 'yeniden bağlanma']], 'İlk veri: 0 ms.');
+    await expect(page.locator('.aciklama p')).toContainText('kaydedip yeniden yollayabilir');
+  });
+});

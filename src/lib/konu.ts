@@ -829,6 +829,14 @@ export interface PkiTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// TLS el sıkışmasını anlatan konu; adımlar ve deney src/lib/tls.ts
+// benzetiminden gelir.
+export interface TlsTopic extends BaseTopic {
+  readonly kind: 'tls';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -929,6 +937,7 @@ export type NetworkTopic =
   | HmacTopic
   | ImzaTopic
   | DogumTopic
-  | PkiTopic;
+  | PkiTopic
+  | TlsTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

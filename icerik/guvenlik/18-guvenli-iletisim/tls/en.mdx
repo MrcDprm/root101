@@ -1,0 +1,82 @@
+---
+baslik: TLS handshake
+terim: TLS handshake
+karsilik: TLS el sıkışması
+tanim: TLS, Transport Layer Security, is the successor of SSL and adds secrecy, integrity and server identity to a TCP connection. In the handshake the two sides pick the version and the cipher suite, set up a shared secret with ephemeral Diffie-Hellman, and the server sends its certificate. The server proves with a signature that it holds the private key; in TLS 1.2 it signs the Diffie-Hellman parameters, in TLS 1.3 a hash of the handshake. The Finished messages check with HMAC that the whole handshake was not changed; after that, data is encrypted with AES-GCM or ChaCha20-Poly1305. In TLS 1.2 the key exchange starts after the first answer of the server, and a full handshake takes two round trips. TLS 1.3, published in 2018, puts the client key share in the first message and finishes in one round trip; the certificate goes encrypted too. Since it removed key transport with RSA, a full handshake makes a fresh key for every connection, which gives forward secrecy. When reconnecting, a session ticket is used; TLS 1.3 can then send data with the first message as 0-RTT, but that data can be recorded and sent again and has no forward secrecy. SSL and TLS 1.0 and 1.1 should not be used, and browsers have turned them off. The domain name goes in the clear in the first message, in the SNI extension; Encrypted Client Hello hides it, but not every server has it on.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: On a connection with an 80 ms round trip, counting the TCP handshake too, when does the first data leave with a full handshake in TLS 1.2 and in TLS 1.3?
+  adimlar:
+    - The TCP three-way handshake takes one round trip; the client sends ClientHello together with the last ACK.
+    - TLS 1.2 needs two more round trips, 3 × 80 = 240 ms in total.
+    - TLS 1.3 needs one more round trip, 2 × 80 = 160 ms in total.
+  cevap: 240 ms with TLS 1.2 and 160 ms with TLS 1.3; every new connection saves 80 ms.
+sorular:
+  - soru: Why does TLS 1.3 save one round trip on a first connection?
+    secenekler:
+      - No certificate is sent
+      - The client puts its key share in the first message
+      - The messages are shorter
+      - The server reads the client data from a cache before it answers anything
+    dogru: 1
+    aciklama: The server sets up the key in its first answer; no second key exchange round is needed.
+  - soru: What is the risk of 0-RTT data?
+    secenekler:
+      - It goes unencrypted
+      - The certificate is not checked
+      - The server cannot answer and the connection always drops
+      - It can be recorded and sent again
+    dogru: 3
+    aciklama: Since the data goes with the first message, the server cannot always tell whether it is a replay.
+  - soru: In this lesson, what could someone listening read in TLS 1.2?
+    secenekler:
+      - The server certificate
+      - The application data
+      - The session key
+      - The private keys of both sides and the shared secret they agreed on
+    dogru: 0
+    aciklama: In TLS 1.2 the certificate goes in the clear; in TLS 1.3 it is encrypted.
+  - soru: In a full TLS 1.3 handshake with a certificate, which key exchange is used?
+    secenekler:
+      - Key transport with RSA
+      - A static Diffie-Hellman key of the server
+      - Ephemeral Diffie-Hellman made fresh for each connection
+      - Key setup without Diffie-Hellman from a session ticket left by an earlier connection
+    dogru: 2
+    aciklama: TLS 1.3 removed key transport with RSA and static Diffie-Hellman; a full handshake makes a fresh key for every connection, which gives forward secrecy.
+kaynaklar:
+  - eser: RFC 8446
+    baslik: The Transport Layer Security Protocol Version 1.3
+  - eser: RFC 5246
+    baslik: The Transport Layer Security Protocol Version 1.2
+cihazlar:
+  adres:
+    ad: Message
+    rol: The message being sent, when it is sent and arrives, who sent it and whether it goes in the clear or encrypted.
+  mmu:
+    ad: Latest flights
+    rol: Groups of messages that leave one side at the same time; sender, number of messages and arrival. The note says when the key exchange happens.
+  bellek:
+    ad: Time axis
+    rol: What the client and the server send at 0, 25, 50, 75 and 100 ms; the short name of the first message and how many more. A new message is framed in blue, application data in green and replayable 0-RTT data in amber.
+  kayit:
+    ad: Messages
+    rol: All messages sent, in order. Encrypted ones are green, plain ones unmarked; below, when the first data was sent.
+adimlar:
+  kurulum:
+    baslik: Connection
+    metin: The client connects to the server; a message takes 25 ms one way and 50 ms for a round trip. First, a first connection with TLS 1.2.
+  tls12:
+    baslik: TLS 1.2
+    metin: The full handshake took 10 messages, 8 of them in the clear, the certificate too. The client sent data at 100 ms, after 2 round trips.
+  tls13:
+    baslik: TLS 1.3
+    metin: The client put its key share in the first message, and the server set up the key in its first answer and sent the certificate encrypted. Data left at 50 ms, after 1 round trip.
+  bilet:
+    baslik: Session ticket
+    metin: Reconnecting with TLS 1.2, the ticket made the certificate and the key exchange unnecessary; data left at 50 ms.
+  sifir:
+    baslik: 0-RTT
+    metin: With the ticket, TLS 1.3 put the data next to the first message, and it left at 0 ms. This data can be recorded and sent again.
+---
