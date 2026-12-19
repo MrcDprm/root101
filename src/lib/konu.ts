@@ -853,6 +853,14 @@ export interface SshTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// VPN'i ve IPsec'i anlatan konu; adımlar ve deney src/lib/ipsec.ts
+// benzetiminden gelir.
+export interface IpsecTopic extends BaseTopic {
+  readonly kind: 'ipsec';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -956,6 +964,7 @@ export type NetworkTopic =
   | PkiTopic
   | TlsTopic
   | HttpsTopic
-  | SshTopic;
+  | SshTopic
+  | IpsecTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

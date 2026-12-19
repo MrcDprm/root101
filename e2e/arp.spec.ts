@@ -6299,3 +6299,23 @@ test.describe('SSH', () => {
     await expect(page.locator('.aciklama p')).toContainText('İmza hiç atılmadı');
   });
 });
+
+test.describe('VPN ve IPsec', () => {
+  test('dört adım: AH, ESP, tünel; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'vpn-ipsec',
+      'ipsec',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: paket değişmedi, ama her şey okundu.', 'Bitti: içerik gizli, kimin kiminle konuştuğu açık.', 'Bitti: yalnız iki geçit görünüyor; bu bir VPN.'],
+      info,
+    );
+    await checkTable(page, 'Gözlemcinin okuduğu', 2, 1, ['uç adresleri', 'geçit adresleri']);
+    await checkPart(page, 'bellek', 'Hattaki paket');
+    await noViolations(page);
+  });
+
+  test('deney: AH, tünel', async ({ page }) => {
+    await tryLevers(page, 'vpn-ipsec', 'kayit', [['Protokol', 'AH'], ['Kip', 'tünel']], 'Gözlemcinin okuduğu: her şey.');
+    await expect(page.locator('.aciklama p')).toContainText('AH ve NAT birlikte çalışmaz');
+  });
+});

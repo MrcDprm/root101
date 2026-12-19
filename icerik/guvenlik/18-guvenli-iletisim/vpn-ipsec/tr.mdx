@@ -1,0 +1,79 @@
+---
+baslik: VPN ve IPsec
+terim: Virtual private network
+karsilik: Sanal özel ağ
+tanim: VPN, iki ağı ya da bir bilgisayarı uzak bir ağa internet üzerinden, aradakiler içeriği okuyamayacak ve değiştiremeyecek biçimde bağlar. IPsec bunu ağ katmanında yapar, yani her uygulamanın trafiğini birlikte korur. İki taraf önce IKE ile kimliklerini doğrular ve bir güvenlik ilişkisi, kısaca SA kurar; ortak anahtarlar ve paketlerde taşınan SPI numarası buradan gelir. AH protokolü paketi şifrelemez, değişmeyen IP alanları dahil paketin tamamı için bir ICV, yani HMAC benzeri bir bütünlük değeri ekler. ESP yükü şifreler ve ICV'yi yalnız kendi başlığı ile yük üzerinden hesaplar. Taşıma kipinde iki uç kendi adresleriyle konuşur ve özgün IP başlığı yerinde kalır; ESP yalnız yükü şifreler. Tünel kipinde geçitler paketin tamamını yeni bir IP başlığına koyar; ESP ile birlikte gözlemciye yalnız iki geçidin adresi kalır. İki ofisi bağlayan VPN'ler böyle çalışır. AH adresi de kapsadığı için NAT ile çalışmaz, bu yüzden bugün neredeyse her zaman ESP kullanılır. IPsec'in yanında WireGuard gibi daha yalın, OpenVPN gibi TLS tabanlı VPN'ler de yaygındır. VPN trafiği yalnız VPN'in ucuna kadar korur; uçtaki sağlayıcı trafiği görür.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: 85.10.1.1 ve 91.20.2.2 adresli iki ofis geçidi ESP tünel kipiyle bağlı. 10.1.0.5'teki bilgisayar 10.2.0.9'daki sunucudan 445 portuyla bordro.pdf dosyasını istiyor. Yoldaki gözlemci hangi bilgileri okuyabilir?
+  adimlar:
+    - Tünel kipinde geçit iç paketi, 10.1.0.5 ve 10.2.0.9 adresleriyle birlikte, yeni bir IP başlığının yüküne koyar.
+    - ESP bu yükün tamamını şifreler; iç adresler, port ve dosya adı şifrelenir.
+    - Açık kalan yalnız dış IP başlığı ve ESP başlığındaki SPI'dır.
+  cevap: Yalnız iki geçidin adresini, 85.10.1.1 ve 91.20.2.2, SPI numarasını ve paket boyutunu; iç adresleri, portu ve dosya adını göremez.
+sorular:
+  - soru: AH ile ESP arasındaki temel fark nedir?
+    secenekler:
+      - AH daha yeni bir protokoldür
+      - AH şifrelemez, ESP yükü şifreler
+      - ESP bütünlüğü korumaz
+      - AH yalnız tünel kipinde, ESP ise yalnız taşıma kipinde çalışabilir
+    dogru: 1
+    aciklama: AH yalnız değişikliği yakalar; içeriği gizleyen ESP'dir.
+  - soru: Tünel kipinde gözlemciden ne gizlenir?
+    secenekler:
+      - Geçitlerin adresleri
+      - SPI numarası
+      - ESP ile iç adresler ve içerik
+      - Paketin boyutu, gönderildiği zaman ve hangi geçitten geldiği
+    dogru: 2
+    aciklama: İç paket bütünüyle yeni başlığın yüküne girer ve ESP onu şifreler; açıkta yalnız dış başlık kalır.
+  - soru: AH neden NAT ile çalışmaz?
+    secenekler:
+      - NAT şifreli paketleri düşürür
+      - AH UDP kullanır
+      - NAT her pakette SPI numarasını kendi tablosundaki bir numarayla değiştirir
+      - ICV adresi kapsar, NAT adresi değiştirince tutmaz
+    dogru: 3
+    aciklama: Alıcı ICV'yi değişmiş adresle hesaplar ve gelen değerle tutmaz.
+  - soru: Bu derste ESP taşıma kipinde gözlemci neyi okuyabildi?
+    secenekler:
+      - İki ucun adresini
+      - Dosya adını
+      - 445 portunu
+      - Şifreli yükün tamamını ve onu çözmek için gereken anahtarı
+    dogru: 0
+    aciklama: Taşıma kipinde IP başlığı açık kalır; kimin kiminle konuştuğu görünür.
+kaynaklar:
+  - eser: RFC 4301
+    baslik: Security Architecture for the Internet Protocol
+  - eser: RFC 4303
+    baslik: IP Encapsulating Security Payload
+cihazlar:
+  adres:
+    ad: IPsec işlemi
+    rol: Şu anki adım; özgün paket, yeni başlık, şifreleme, AH ya da ESP başlığı, gözlem ve ICV denetimi. Gözlemde veri açıksa kırmızı, yalnız uç adresi açıksa sarı, iç bilgi kalmadıysa yeşildir.
+  mmu:
+    ad: Neyi koruyor
+    rol: Paketin bölümleri, şifreli olup olmadıkları ve ICV'nin onları kapsayıp kapsamadığı. Not, NAT'ın paketi bozup bozmadığını söyler.
+  bellek:
+    ad: Hattaki paket
+    rol: Üstte paketin parçaları, altında gözlemcinin her parçada okuduğu; IP başlıklarında bu satır kaynak adresini, en alttaki satır hedef adresini gösterir. Özgün paket, dış başlık ve IPsec ayrı renktedir; açık port ve veri kırmızı, açık uç adresi sarı, şifreli parça yeşil çerçevelidir.
+  kayit:
+    ad: Adımlar
+    rol: Paket, tünel, şifreleme, başlık, gözlem ve doğrulama adımları sırayla; gözlemden sonra okunan iç bilgi sayısı.
+adimlar:
+  kurulum:
+    baslik: İki ofis
+    metin: 85.10.1.5'teki bilgisayar 91.20.2.9'daki sunucudan 445 portuyla bordro.pdf dosyasını istiyor. İki taraf bir güvenlik ilişkisi kurmuş; yolda bir gözlemci var.
+  ah:
+    baslik: AH
+    metin: AH paketi değiştirilemez yaptı ama şifrelemedi. Gözlemci iki adresi, 445 portunu ve bordro.pdf adını okudu.
+  esp:
+    baslik: ESP
+    metin: ESP yükü şifreledi, dosya adının yerinde 65a5 ile başlayan baytlar var. IP başlığı açık; gözlemci kimin kiminle konuştuğunu görüyor.
+  tunel:
+    baslik: Tünel
+    metin: Geçitler paketi 85.10.1.1 ile 91.20.2.2 arası yeni bir başlığa koydu, ESP içini şifreledi. Gözlemci yalnız iki geçidi görüyor; bu bir VPN.
+---

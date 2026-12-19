@@ -1,0 +1,79 @@
+---
+baslik: VPN and IPsec
+terim: Virtual private network
+karsilik: Sanal özel ağ
+tanim: A VPN connects two networks, or a computer to a remote network, over the internet so that those in between can neither read nor change the content. IPsec does this at the network layer, so it protects the traffic of every application at once. The two sides first check each other with IKE and set up a security association, SA for short; the shared keys and the SPI number carried in packets come from it. The AH protocol does not encrypt the packet; it adds an ICV, an HMAC-like integrity value, for the whole packet including the IP fields that do not change. ESP encrypts the payload and computes its ICV over its own header and the payload only. In transport mode the two ends talk with their own addresses and the original IP header stays in place; ESP encrypts only the payload. In tunnel mode the gateways put the whole packet in a new IP header; together with ESP, the observer is left with only the two gateway addresses. VPNs that join two offices work this way. Since AH also covers the address, it does not work with NAT, which is why ESP is used almost always today. Besides IPsec, leaner VPNs such as WireGuard and TLS-based ones such as OpenVPN are common. A VPN protects traffic only up to its own end; the provider at that end sees the traffic.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: Two office gateways at 85.10.1.1 and 91.20.2.2 are joined with ESP in tunnel mode. The computer at 10.1.0.5 asks the server at 10.2.0.9 for bordro.pdf over port 445. What can an observer on the path read?
+  adimlar:
+    - In tunnel mode the gateway puts the inner packet, with the addresses 10.1.0.5 and 10.2.0.9, in the payload of a new IP header.
+    - ESP encrypts all of this payload; the inner addresses, the port and the file name are encrypted.
+    - Only the outer IP header and the SPI in the ESP header stay in the clear.
+  cevap: Only the two gateway addresses, 85.10.1.1 and 91.20.2.2, the SPI number and the packet size; it cannot see the inner addresses, the port or the file name.
+sorular:
+  - soru: What is the main difference between AH and ESP?
+    secenekler:
+      - AH is the newer protocol
+      - AH does not encrypt, ESP encrypts the payload
+      - ESP does not protect integrity
+      - AH can work only in tunnel mode and ESP only in transport mode
+    dogru: 1
+    aciklama: AH only catches changes; ESP is what hides the content.
+  - soru: In tunnel mode, what is hidden from the observer?
+    secenekler:
+      - The gateway addresses
+      - The SPI number
+      - With ESP, inner addresses and content
+      - The packet size, the time it was sent and which gateway it came from
+    dogru: 2
+    aciklama: The inner packet goes as a whole into the payload of the new header and ESP encrypts it; only the outer header is left in the clear.
+  - soru: Why does AH not work with NAT?
+    secenekler:
+      - NAT drops encrypted packets
+      - AH uses UDP
+      - NAT replaces the SPI number in every packet with one from its own table
+      - The ICV covers the address, so it fails when NAT changes it
+    dogru: 3
+    aciklama: The receiver computes the ICV with the changed address and it does not match the received value.
+  - soru: In this lesson, what could the observer read with ESP in transport mode?
+    secenekler:
+      - The two end addresses
+      - The file name
+      - Port 445
+      - The whole encrypted payload and the key needed to decrypt it
+    dogru: 0
+    aciklama: In transport mode the IP header stays in the clear; who talks to whom is visible.
+kaynaklar:
+  - eser: RFC 4301
+    baslik: Security Architecture for the Internet Protocol
+  - eser: RFC 4303
+    baslik: IP Encapsulating Security Payload
+cihazlar:
+  adres:
+    ad: IPsec processing
+    rol: The current step; the original packet, the new header, encryption, the AH or ESP header, observation and the ICV check. On observation it is red if data is in the clear, amber if only the end addresses are, and green if no inner information is left.
+  mmu:
+    ad: What it protects
+    rol: The parts of the packet, whether each is encrypted and whether the ICV covers it. The note says whether NAT breaks the packet.
+  bellek:
+    ad: Packet on the wire
+    rol: The parts of the packet on top and, under them, what the observer reads in each; for IP headers this row shows the source address and the bottom row the destination. The original packet, the outer header and IPsec have their own colours; a port or data in the clear is framed in red, an end address in amber and an encrypted part in green.
+  kayit:
+    ad: Steps
+    rol: The packet, tunnel, encryption, header, observation and verification steps in order; after observation, how much inner information was read.
+adimlar:
+  kurulum:
+    baslik: Two offices
+    metin: The computer at 85.10.1.5 asks the server at 91.20.2.9 for bordro.pdf over port 445. The two sides have set up a security association; an observer is on the path.
+  ah:
+    baslik: AH
+    metin: AH made the packet impossible to change unnoticed, but did not encrypt it. The observer read both addresses, port 445 and the name bordro.pdf.
+  esp:
+    baslik: ESP
+    metin: ESP encrypted the payload; where the file name was, there are bytes starting with 65a5. The IP header is in the clear, so the observer sees who talks to whom.
+  tunel:
+    baslik: Tunnel
+    metin: The gateways put the packet in a new header from 85.10.1.1 to 91.20.2.2, and ESP encrypted its inside. The observer sees only the two gateways; this is a VPN.
+---
