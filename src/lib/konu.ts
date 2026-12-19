@@ -861,6 +861,14 @@ export interface IpsecTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// PGP'yi ve S/MIME'yi anlatan konu; adımlar ve deney src/lib/pgp.ts
+// benzetiminden gelir.
+export interface PgpTopic extends BaseTopic {
+  readonly kind: 'pgp';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -965,6 +973,7 @@ export type NetworkTopic =
   | TlsTopic
   | HttpsTopic
   | SshTopic
-  | IpsecTopic;
+  | IpsecTopic
+  | PgpTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

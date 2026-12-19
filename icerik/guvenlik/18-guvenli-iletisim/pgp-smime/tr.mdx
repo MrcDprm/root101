@@ -1,0 +1,82 @@
+---
+baslik: PGP ve S/MIME
+terim: Pretty Good Privacy
+karsilik: Uçtan uca e-posta şifreleme
+tanim: E-posta, gönderenden alıcıya birkaç posta sunucusundan geçer; sunucular arası bağlantı TLS ile korunsa bile ileti her sunucuda açık durur. PGP ve S/MIME iletiyi uçtan uca korur, yani yalnız gönderen ve alıcı okuyabilir. İkisi de aynı iki işi yapar. İmzada gönderen iletinin özetini kendi gizli anahtarıyla imzalar; alıcı imzayı gönderenin açık anahtarıyla açar ve değişikliği fark eder. Şifreleme melezdir; rastgele bir oturum anahtarı iletiyi AES gibi simetrik bir algoritmayla şifreler, bu anahtar da alıcının açık anahtarıyla sarılır. Böylece uzun ileti hızlıca şifrelenir, yavaş açık anahtar işlemi yalnız kısa anahtara uygulanır; birden çok alıcı varsa anahtar her biri için ayrı sarılır. Şifreleme kimin yazdığını kanıtlamaz, çünkü alıcının açık anahtarı herkeste vardır; bu yüzden iki iş birlikte yapılır. İki standart açık anahtarın kime ait olduğunu farklı doğrular. 1991'de Phil Zimmermann'ın yazdığı PGP'de kullanıcılar birbirlerinin anahtarlarını imzalar, buna güven ağı denir; OpenPGP bugün GnuPG gibi araçlarla kullanılır. S/MIME sertifika otoritelerinin verdiği X.509 sertifikalarını kullanır ve kurumsal e-posta istemcilerinde yerleşiktir. Konu satırı ve alıcı adresleri gibi başlıklar her ikisinde de açık kalır.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: Bora'nın açık anahtarı n = 3599, e = 17. Ali oturum anahtarı olarak k = 1234 seçti. Sarılı anahtar K nedir, Bora onu nasıl açar?
+  adimlar:
+    - Ali k'yi Bora'nın açık anahtarıyla sarar, 1234 üzeri 17 mod 3599 hesaplar.
+    - Sonuç K = 1085 olur ve iletiyle birlikte gönderilir.
+    - Bora gizli d = 1433 ile 1085 üzeri 1433 mod 3599 hesaplar ve 1234'ü geri bulur; iletiyi bu anahtarla çözer.
+  cevap: K = 1085; Bora 1085 üzeri 1433 mod 3599 hesaplayıp k = 1234'ü bulur ve iletiyi onunla çözer.
+sorular:
+  - soru: Yalnız şifrelenmiş bir iletide saldırgan ne yapabilir?
+    secenekler:
+      - İletiyi okuyabilir
+      - Bora'nın gizli anahtarını bulabilir
+      - Kendi iletisini Bora için şifreleyip yollayabilir
+      - Ali'nin imzasını kopyalayıp kendi iletisine ekler ve Bora onu Ali'nin sanır
+    dogru: 2
+    aciklama: Bora'nın açık anahtarı herkeste vardır; şifreleme kimin yazdığını kanıtlamaz.
+  - soru: Melez şifrelemede iletinin kendisi hangi anahtarla şifrelenir?
+    secenekler:
+      - Ali'nin gizli anahtarıyla
+      - Bora'nın açık anahtarıyla
+      - Bora'nın gizli anahtarıyla, çünkü iletiyi yalnız o açabilmeli
+      - Rastgele seçilen oturum anahtarıyla
+    dogru: 3
+    aciklama: İleti oturum anahtarıyla simetrik olarak şifrelenir; açık anahtar yalnız oturum anahtarını sarar.
+  - soru: Yalnız imzalı bir iletide saldırgan neyi fark edilmeden yapabilir?
+    secenekler:
+      - Bora'nın açık anahtarını değiştirmeyi
+      - İletiyi okumayı
+      - İmzayı kırmayı
+      - Ali'nin gizli anahtarını imzadan çıkarıp kendi adına başka iletiler imzalamayı
+    dogru: 1
+    aciklama: İmza değişikliği gösterir ama içeriği gizlemez; ileti açık gitti.
+  - soru: PGP ile S/MIME arasındaki temel fark nedir?
+    secenekler:
+      - Anahtarların kime ait olduğunu doğrulama yolu
+      - Yalnız S/MIME'nin şifrelemesi
+      - Yalnız PGP'nin imza atması
+      - PGP'nin yalnız ileti gövdesini, S/MIME'nin ise konu satırını ve adresleri de korumasıdır
+    dogru: 0
+    aciklama: PGP güven ağını, S/MIME sertifika otoritelerinin verdiği sertifikaları kullanır; ikisi de imzalar ve şifreler.
+kaynaklar:
+  - eser: RFC 9580
+    baslik: OpenPGP
+  - eser: RFC 8551
+    baslik: Secure/Multipurpose Internet Mail Extensions Version 4.0 Message Specification
+cihazlar:
+  adres:
+    ad: E-posta koruması
+    rol: Şu anki adım ve değerleri; özet, imza, oturum anahtarı, şifreli ileti, sarılı anahtar, saldırı, çözme ya da imza denetimi. Saldırganın okuduğu ya da değiştirdiği kırmızı, okuyamadığı yeşildir.
+  mmu:
+    ad: Kullanılan anahtarlar
+    rol: Ali'nin ve Bora'nın anahtarları; o adımda kimin açık ya da gizli anahtarının kullanıldığı işaretlenir. Not, imzanın ve şifrelemenin hangi anahtarla yapıldığını söyler.
+  bellek:
+    ad: İletinin yolu
+    rol: Ali'nin hazırladığı ileti, posta sunucusundaki hali ve Bora'nın elindeki; ileti, imza ve sarılı anahtar. Saldırganın değiştirdiği alan ve kabul edilen sahte ileti kırmızı çerçevelidir.
+  kayit:
+    ad: Adımlar
+    rol: Özet, imza, oturum anahtarı, şifreleme, sarma, gönderme, saldırı, çözme ve doğrulama adımları sırayla.
+adimlar:
+  kurulum:
+    baslik: Posta sunucusu
+    metin: Ali Bora'ya 190 TL tutarında bir ödeme talimatı yolluyor. İleti bir posta sunucusundan geçecek ve bu sunucuda bir saldırgan var.
+  imza:
+    baslik: Yalnız imza
+    metin: Ali özeti 549 olan iletiyi 1525 ile imzaladı. Saldırgan tutarı 990 TL yaptı; imzadan 549, yeni özetten 850 çıktı ve Bora iletiyi reddetti.
+  sifre:
+    baslik: Yalnız şifreleme
+    metin: Ali iletiyi rastgele 1234 anahtarıyla şifreledi, anahtarı Bora için 1085 olarak sardı. Saldırgan yalnız 8ad0928d gördü.
+  sahte:
+    baslik: Sahte ileti
+    metin: Saldırgan kendi 990 TL iletisini 2024 anahtarıyla şifreleyip Bora için 3122 olarak sardı. Bora iletiyi çözdü ve Ali'den geldiğini sandı.
+  ikisi:
+    baslik: İkisi birden
+    metin: Saldırgan Ali'nin imzasını atamadı, kendi anahtarıyla imzaladı. Bora çözdükten sonra imzadan 1832, özetten 850 buldu ve iletiyi reddetti.
+---

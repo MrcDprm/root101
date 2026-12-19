@@ -6319,3 +6319,29 @@ test.describe('VPN ve IPsec', () => {
     await expect(page.locator('.aciklama p')).toContainText('AH ve NAT birlikte çalışmaz');
   });
 });
+
+test.describe('PGP ve S/MIME', () => {
+  test('beş adım: imza, şifreleme, sahte ileti, ikisi; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'pgp-smime',
+      'pgp',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: Bora sahte iletiyi reddetti.',
+        'Bitti: saldırgan iletiyi okuyamadı.',
+        "Bitti: Bora sahte iletiyi Ali'ninki sandı.",
+        'Bitti: Bora sahte iletiyi reddetti.',
+      ],
+      info,
+    );
+    await checkTable(page, "Bora'ya ulaşan", 3, 1, ['gizli kaldı', 'sahte kabul edildi']);
+    await checkPart(page, 'bellek', 'İletinin yolu');
+    await noViolations(page);
+  });
+
+  test('deney: yalnız imza, okuyan saldırgan', async ({ page }) => {
+    await tryLevers(page, 'pgp-smime', 'kayit', [['Koruma', 'yalnız imza'], ['Saldırgan', 'okur']], 'Sonuç: gerçek ama okundu.');
+    await expect(page.locator('.aciklama p')).toContainText('içeriği gizlemez');
+  });
+});

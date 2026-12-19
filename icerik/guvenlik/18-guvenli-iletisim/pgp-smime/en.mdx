@@ -1,0 +1,82 @@
+---
+baslik: PGP and S/MIME
+terim: Pretty Good Privacy
+karsilik: Uçtan uca e-posta şifreleme
+tanim: An email passes several mail servers between the sender and the recipient; even when the links between servers are protected with TLS, the message sits in the clear on every server. PGP and S/MIME protect the message end to end, so only the sender and the recipient can read it. Both do the same two jobs. To sign, the sender signs the hash of the message with its private key; the recipient opens the signature with the sender's public key and notices any change. Encryption is hybrid; a random session key encrypts the message with a symmetric algorithm such as AES, and that key is wrapped with the recipient's public key. This way the long message is encrypted quickly and the slow public key operation is applied only to the short key; with several recipients, the key is wrapped for each one. Encryption does not prove who wrote a message, because everyone has the recipient's public key; that is why both jobs are done together. The two standards check whose public key is whose in different ways. In PGP, written by Phil Zimmermann in 1991, users sign each other's keys, which is called the web of trust; OpenPGP is used today with tools such as GnuPG. S/MIME uses X.509 certificates issued by certificate authorities and is built into corporate mail clients. Headers such as the subject line and the recipient addresses stay in the clear in both.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: Bora's public key is n = 3599, e = 17. Ali picked k = 1234 as the session key. What is the wrapped key K, and how does Bora open it?
+  adimlar:
+    - Ali wraps k with Bora's public key and computes 1234 to the 17 mod 3599.
+    - The result is K = 1085, which is sent with the message.
+    - Bora computes 1085 to the 1433 mod 3599 with the private d = 1433 and gets 1234 back; the message is decrypted with this key.
+  cevap: K = 1085; Bora computes 1085 to the 1433 mod 3599, gets k = 1234 and decrypts the message with it.
+sorular:
+  - soru: With a message that is only encrypted, what can the attacker do?
+    secenekler:
+      - Read the message
+      - Find Bora's private key
+      - Encrypt its own message for Bora and send it
+      - Copy Ali's signature onto its own message so Bora takes it for Ali's
+    dogru: 2
+    aciklama: Everyone has Bora's public key; encryption does not prove who wrote a message.
+  - soru: In hybrid encryption, which key encrypts the message itself?
+    secenekler:
+      - Ali's private key
+      - Bora's public key
+      - Bora's private key, since only Bora should be able to open it
+      - The randomly picked session key
+    dogru: 3
+    aciklama: The message is encrypted symmetrically with the session key; the public key only wraps the session key.
+  - soru: With a message that is only signed, what can the attacker do unnoticed?
+    secenekler:
+      - Swapping Bora's key
+      - Reading the message
+      - Faking the signature
+      - Pulling Ali's private key out of the signature and signing other messages as Ali
+    dogru: 1
+    aciklama: A signature shows a change but does not hide the content; the message went in the clear.
+  - soru: What is the main difference between PGP and S/MIME?
+    secenekler:
+      - How they check whose key is whose
+      - Only S/MIME encrypts
+      - Only PGP signs
+      - PGP protects only the message body while S/MIME also protects the subject line and addresses
+    dogru: 0
+    aciklama: PGP uses the web of trust and S/MIME uses certificates from certificate authorities; both sign and encrypt.
+kaynaklar:
+  - eser: RFC 9580
+    baslik: OpenPGP
+  - eser: RFC 8551
+    baslik: Secure/Multipurpose Internet Mail Extensions Version 4.0 Message Specification
+cihazlar:
+  adres:
+    ad: Email protection
+    rol: The current step and its values; hash, signature, session key, encrypted message, wrapped key, attack, decryption or signature check. What the attacker reads or changes is red, what it cannot read is green.
+  mmu:
+    ad: Keys used
+    rol: The keys of Ali and Bora; whose public or private key is used in that step is marked. The note says which key signs and which encrypts.
+  bellek:
+    ad: Path of the message
+    rol: The message Ali prepared, its state on the mail server and what Bora holds; message, signature and wrapped key. A field the attacker changed and a forged message that was accepted are framed in red.
+  kayit:
+    ad: Steps
+    rol: The hash, sign, session key, encrypt, wrap, send, attack, decrypt and verify steps in order.
+adimlar:
+  kurulum:
+    baslik: Mail server
+    metin: Ali sends Bora a payment order of 190 TL. The message will pass a mail server, and there is an attacker on that server.
+  imza:
+    baslik: Signature only
+    metin: Ali signed the message, whose hash is 549, with 1525. The attacker made the amount 990 TL; the signature gave 549, the new hash 850, and Bora rejected the message.
+  sifre:
+    baslik: Encryption only
+    metin: Ali encrypted the message with the random key 1234 and wrapped the key for Bora as 1085. The attacker saw only 8ad0928d.
+  sahte:
+    baslik: Forged message
+    metin: The attacker encrypted its own 990 TL message with the key 2024 and wrapped it for Bora as 3122. Bora decrypted it and took it for Ali's.
+  ikisi:
+    baslik: Both
+    metin: The attacker could not make Ali's signature and signed with its own key. After decrypting, Bora got 1832 from the signature and 850 from the hash, and rejected the message.
+---
