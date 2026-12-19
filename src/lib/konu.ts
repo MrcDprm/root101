@@ -821,6 +821,14 @@ export interface DogumTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sertifikaları ve PKI'yi anlatan konu; adımlar ve deney src/lib/pki.ts
+// benzetiminden gelir.
+export interface PkiTopic extends BaseTopic {
+  readonly kind: 'pki';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -920,6 +928,7 @@ export type NetworkTopic =
   | HashTopic
   | HmacTopic
   | ImzaTopic
-  | DogumTopic;
+  | DogumTopic
+  | PkiTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

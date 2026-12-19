@@ -6207,3 +6207,29 @@ test.describe('Doğum günü saldırısı', () => {
     await expect(page.locator('.aciklama p')).toContainText('tek bir değere karşılaştırıldı');
   });
 });
+
+test.describe('Sertifikalar ve PKI', () => {
+  test('beş adım: zincir, süresi dolmuş, sahte kök, eklenen kök; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'pki',
+      'pki',
+      [
+        'Başlangıç: henüz işlem yok.',
+        'Bitti: sertifika geçerli, bağlantı kuruldu.',
+        'Bitti: süresi dolmuş, tarayıcı uyarı gösterdi.',
+        'Bitti: kök bilinmiyor, tarayıcı uyarı gösterdi.',
+        'Bitti: sahte sertifika kabul edildi.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Tarayıcının kararı', 4, 3, ['red: kök', 'sahte kabul']);
+    await checkPart(page, 'bellek', 'Sertifikalar ve kök deposu');
+    await noViolations(page);
+  });
+
+  test('deney: saldırganın sertifikası, kökü ekli', async ({ page }) => {
+    await tryLevers(page, 'pki', 'kayit', [['Sertifika', 'saldırganın'], ['Kök deposu', 'saldırganın kökü ekli']], 'Tarayıcının kararı: sahte kabul.');
+    await expect(page.locator('.aciklama p')).toContainText('trafik denetim yazılımları');
+  });
+});

@@ -1,0 +1,83 @@
+---
+baslik: Certificates and PKI
+terim: Public key infrastructure
+karsilik: Açık anahtar altyapısı
+tanim: A public key infrastructure, PKI for short, is the system for proving whom a public key belongs to. A certificate is a document in the X.509 format; it holds the owner's name, the public key, the validity dates and the signature of the certificate authority, the CA, that issued it. The certificates of root CAs come preinstalled in the root store of the operating system and the browser. The root key is kept offline, and sites are usually signed by intermediate CAs that the root signed; if an intermediate key is compromised, only that one is revoked. When connecting, the browser checks the name in the certificate, the dates, every signature in the chain and whether the chain reaches a root in the store; revoked certificates are found in the revocation lists the CA publishes, the CRLs; the live OCSP query tells the CA which site is visited, so it is being dropped. A correct signature is not enough, because anyone can set up their own root and sign; trust comes from the root being in the store. In 2011 the Dutch CA DigiNotar was compromised and a fake certificate was issued for google.com; browsers removed that root from their stores. Today every TLS certificate that browsers trust is written to public certificate transparency logs, which is how wrongly issued certificates are noticed. Let's Encrypt issues free 90-day certificates that renew automatically with the ACME protocol.
+zorluk: orta
+sure: 14
+cozumluSoru:
+  soru: The signature of the intermediate certificate is s = 2609, the public key of Kök CA that signed it is n = 3233, e = 17, and the hash of the certificate is 3002. What does the browser compute, and is the signature valid?
+  adimlar:
+    - The browser opens the signature with the root public key and computes 2609 to the 17 mod 3233.
+    - The result is 3002.
+    - This equals the hash of the certificate, so the signature is valid; for the chain to be trusted, Kök CA must also be in the store.
+  cevap: 2609 to the 17 mod 3233 = 3002, equal to the hash; the signature is valid, and the chain is trusted if Kök CA is in the store.
+sorular:
+  - soru: Why does a browser trust a certificate?
+    secenekler:
+      - Its signature is mathematically correct
+      - The address bar is green
+      - Its chain reaches a root in the store
+      - The certificate shows the site name and logo and it has not yet expired
+    dogru: 2
+    aciklama: Anyone can set up their own root and sign correctly; trust comes from the chain reaching a root in the store.
+  - soru: In this lesson, what did the browser do with the expired certificate?
+    secenekler:
+      - It stopped before the signature
+      - It checked the signature and accepted
+      - It renewed the certificate
+      - It added a new root to the store and tried to connect once again
+    dogru: 0
+    aciklama: The date check came before the signature; the browser stops at the first failed check and shows a warning.
+  - soru: What happens if the attacker root is added to the root store?
+    secenekler:
+      - Nothing, the signature still fails
+      - Only certificates that have expired are affected
+      - The browser blocks every site
+      - The attacker certificates are accepted
+    dogru: 3
+    aciklama: Every root in the store can issue a certificate for any site; the attacker certificate counts as valid too.
+  - soru: Why do root CAs usually sign sites through intermediate CAs?
+    secenekler:
+      - So signing is faster
+      - So the root key can be kept offline
+      - Browsers cannot read root signatures
+      - Intermediate CAs are cheaper and make certificates stay valid for longer
+    dogru: 1
+    aciklama: The root key is used rarely and stays offline; if an intermediate key leaks, only that one is revoked.
+kaynaklar:
+  - eser: Paar and Pelzl, Understanding Cryptography
+    bolum: '13'
+    baslik: Key Establishment
+  - eser: RFC 5280
+    baslik: Internet X.509 Public Key Infrastructure Certificate and CRL Profile
+cihazlar:
+  adres:
+    ad: Check
+    rol: The current check; name, date, signature or root store. A passed check is green, a failed one red; the root check that lets a fake certificate through is red too.
+  mmu:
+    ad: Chain sent by the server
+    rol: The certificates in the chain, their issuers and the n of the issuer public key. The row of the certificate being checked is marked; the note says what is in the root store.
+  bellek:
+    ad: Certificates and the root store
+    rol: The name, expiry date and signature in the site and intermediate certificates; in the attacker chain its self-signed root takes the place of the intermediate. Below are the roots in the store. The attacker's are in their own colour; a failed field is framed in red.
+  kayit:
+    ad: Checks
+    rol: The checks made, in order. The browser stops at the first failed check; below, the number of checks passed.
+adimlar:
+  kurulum:
+    baslik: Connection
+    metin: The browser connects to banka.com; the server sends its certificate and the Ara CA certificate that signed it. Today is 20.12.2026.
+  zincir:
+    baslik: Chain
+    metin: Name and date passed. The site signature 1836 gave 754 with the key of Ara CA, and the hash is 754 as well; the Ara CA signature 2609 gave 3002 with the key of Kök CA. Kök CA is in the store and the connection was made.
+  sure:
+    baslik: Expired
+    metin: The certificate expired on 01.10.2026. The browser stopped before the signature and showed a warning.
+  sahte:
+    baslik: Attacker's certificate
+    metin: The attacker signed for banka.com with their own root, Sahte Kök, and sent the self-signed certificate of that root too. With the key in that certificate the signature 2942 gave 2000, and the hash is 2000 too; the signature is correct, but Sahte Kök is not in the store and the browser rejected it.
+  kok:
+    baslik: Added root
+    metin: Once the attacker got their root added to the store, the same certificate was accepted. That is why what is added to the root store matters.
+---
