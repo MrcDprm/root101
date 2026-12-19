@@ -1,0 +1,79 @@
+---
+baslik: SSH
+terim: Secure Shell
+karsilik: Güvenli kabuk
+tanim: SSH lets you connect to a remote computer over an encrypted channel and run commands; Tatu Ylönen wrote it in 1995 against the sniffing of Telnet and rlogin passwords sent in the clear, and its default port is 22. When connecting, the two sides set up session keys with Diffie-Hellman and derive a session identifier from a hash of the handshake; the server signs that hash with its host key. There is no certificate authority as in TLS. On the first connection the client asks the user about the fingerprint of the server key and writes it to the known_hosts file; on later connections it refuses to connect if the key changes. This approach is called trust on first use, and if the first connection is not checked, an attacker in the middle can get its own key stored. The user logs in with a password or a key. A password reaches whoever is at the end of the channel in the clear; with a key, the client signs the session identifier with its private key, the private key is never sent and the signature is useless in another session. Since a password can also be guessed by brute force, password login is often turned off on servers. Over the same channel SSH also offers scp and sftp to copy files and tunnels to forward connections.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: The user key is n = 3233, e = 17, d = 2753. The client session identifier is 499 and its signature 2512. The attacker passes this signature on to the server; the session the server has with the attacker has identifier 867. What does the server compute?
+  adimlar:
+    - The server computes 2512 to the 17 mod 3233 with the user public key.
+    - The result is 499, so the signature was made for 499.
+    - The server expects its own session, 867; it does not match 499 and the login is rejected.
+  cevap: 2512 to the 17 mod 3233 = 499, but 867 was expected; the signature belongs to another session, so the login is rejected.
+sorular:
+  - soru: What does the known_hosts file hold?
+    secenekler:
+      - The user passwords
+      - The user private key
+      - The identifiers and lengths of the latest sessions with the server
+      - The fingerprints of the keys of servers connected to
+    dogru: 3
+    aciklama: On the next connection the received key is compared with this entry; if it does not match, the client does not connect.
+  - soru: What happens if the fingerprint is accepted unchecked on the first connection?
+    secenekler:
+      - The attacker key can be stored
+      - The channel is not encrypted
+      - The server refuses the connection
+      - The client asks again on every connection and never keeps an entry at all
+    dogru: 0
+    aciklama: The user accepts the key without knowing whose it is; the key of an attacker in the middle gets stored.
+  - soru: In this lesson, why could the attacker not log in when a key was used?
+    secenekler:
+      - The channel was encrypted
+      - The private key was too long
+      - The signature was for another session
+      - The server knew the attacker address and put it on a block list straight away
+    dogru: 2
+    aciklama: The client signed the identifier of its own session; the session the attacker had with the server had another identifier.
+  - soru: What does turning off password login on a server prevent?
+    secenekler:
+      - Sniffing of the channel
+      - A stolen password being used elsewhere
+      - The host key changing
+      - The user seeing and approving the fingerprint while connecting to the server
+    dogru: 1
+    aciklama: A password reaches whoever is at the end of the channel, can be reused and can also be guessed by brute force; a signature made with a key is valid only in that session.
+kaynaklar:
+  - eser: RFC 4251
+    baslik: The Secure Shell Protocol Architecture
+  - eser: RFC 4252
+    baslik: The Secure Shell Authentication Protocol
+cihazlar:
+  adres:
+    ad: SSH session
+    rol: The current step and its values; fingerprint, session identifier, signature or password. Red if something reaches the attacker, amber for a key accepted unchecked, green for the check that stops the attack; a fingerprint that does not match and a rejected signature are green too.
+  mmu:
+    ad: Two sessions
+    rol: The two sessions the attacker runs with the user and with the server, their identifiers and the fingerprint of the key shown in each. The note says whether the client has an entry for this server.
+  bellek:
+    ad: known_hosts and credentials
+    rol: The fingerprint the client stored for this server, the user password or key, and what reached the attacker. A key the attacker got stored is framed in amber, a stolen password in red.
+  kayit:
+    ad: Steps
+    rol: The connect, channel, key, check or prompt, password or signature and login steps in order.
+adimlar:
+  kurulum:
+    baslik: Attacker in between
+    metin: The user will connect to sunucu.com, and the attacker in between will show its own key. The known_hosts file holds the server fingerprint SHA256:db17.
+  uyari:
+    baslik: Warning
+    metin: The received fingerprint SHA256:d3bb did not match the stored SHA256:db17. The client showed a warning, and the password was never sent.
+  ilk:
+    baslik: First connection
+    metin: With no entry, the user accepted SHA256:d3bb without checking it. The password Deniz2026 went to the attacker at the end of the channel, who logged in to the server with it.
+  anahtar:
+    baslik: Key login
+    metin: The client made the signature 2512 for its own session 499. The attacker passed it on, but the server session is 867; the signature was rejected.
+---

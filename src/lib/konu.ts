@@ -845,6 +845,14 @@ export interface HttpsTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// SSH'ı ve araya giren saldırganı anlatan konu; adımlar ve deney src/lib/ssh.ts
+// benzetiminden gelir.
+export interface SshTopic extends BaseTopic {
+  readonly kind: 'ssh';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -947,6 +955,7 @@ export type NetworkTopic =
   | DogumTopic
   | PkiTopic
   | TlsTopic
-  | HttpsTopic;
+  | HttpsTopic
+  | SshTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

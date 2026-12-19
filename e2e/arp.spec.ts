@@ -6279,3 +6279,23 @@ test.describe('HTTPS', () => {
     await expect(page.locator('.aciklama p')).toContainText('ilk mesajındaki alan adını');
   });
 });
+
+test.describe('SSH', () => {
+  test('dört adım: uyarı, ilk bağlantı, anahtarla giriş; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'ssh',
+      'ssh',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: parmak izi tutmadı, bağlantı kurulmadı.', 'Bitti: saldırgan parolayla sunucuya girdi.', 'Bitti: imza başka oturuma ait, saldırgan giremedi.'],
+      info,
+    );
+    await checkTable(page, 'Saldırganın sonucu', 2, 1, ['sunucuya girdi', 'giriş reddedildi']);
+    await checkPart(page, 'bellek', 'known_hosts ve kimlikler');
+    await noViolations(page);
+  });
+
+  test('deney: kayıtlı, anahtarla giriş', async ({ page }) => {
+    await tryLevers(page, 'ssh', 'kayit', [['known_hosts', 'kayıtlı'], ['Giriş', 'anahtar']], 'Sonuç: bağlantı durdu.');
+    await expect(page.locator('.aciklama p')).toContainText('İmza hiç atılmadı');
+  });
+});
