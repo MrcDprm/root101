@@ -1,0 +1,79 @@
+---
+baslik: HTTPS
+terim: HTTPS
+karsilik: Güvenli HTTP
+tanim: HTTPS carries HTTP requests inside TLS, on port 443 by default; plain HTTP uses 80. TLS checks the server certificate, encrypts requests and responses and notices changes to them; someone listening sees the domain name and the size of the traffic but not the content. The weak point is the first request. If the user types only the domain name, the browser tries plain http first and the site redirects to the https address; since that redirect itself goes in the clear, an attacker in the middle can simply not pass it on. In this SSL stripping attack, shown by Moxie Marlinspike in 2009, the attacker talks https to the bank and http to the user. The defence is HSTS. With the Strict-Transport-Security header the site tells the browser to come only over https for a set time; the browser makes the address https before anything leaves the machine and, on a certificate error, does not let the user click past the warning. Since this entry is learned on the first visit, browsers ship with a built-in preload list; some top-level domains such as .dev are on it from the start. A script loaded over http also opens up the whole page, so browsers block mixed content. The Secure flag on cookies makes sure they are sent only over https.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: A site sends the header Strict-Transport-Security max-age=31536000. The user visited on 1 March and never went back. Until when does the browser open this site only over https?
+  adimlar:
+    - max-age is in seconds; 31536000 seconds are 365 days.
+    - The time starts at the visit where the entry was learned, on 1 March.
+    - Every visit renews the entry, but since the user never went back, it is not extended.
+  cevap: Until 365 days later, around 1 March of the next year; every new visit starts the time again.
+sorular:
+  - soru: Which request does SSL stripping use?
+    secenekler:
+      - The first plain request of the browser
+      - The encrypted messages of TLS
+      - The signature on the certificate
+      - The login form the bank sends to the user, which goes encrypted inside TLS
+    dogru: 0
+    aciklama: The first request before the redirect and the redirect itself go in the clear; the attacker changes them.
+  - soru: How does a browser with an HSTS entry send the first request?
+    secenekler:
+      - Over plain http, then it is redirected
+      - By asking the attacker
+      - By making it https before it leaves
+      - It tries both schemes at once and uses whichever of the two answers faster
+    dogru: 2
+    aciklama: The browser makes the address https itself; there is no plain request for the attacker to strip.
+  - soru: In this lesson, what could the attacker see with HSTS in place?
+    secenekler:
+      - The password
+      - The domain name
+      - The login form
+      - Every page the bank sent and all the cookies of the user
+    dogru: 1
+    aciklama: In the first TLS message the domain name goes in the clear in the SNI field; everything else is encrypted.
+  - soru: What closes the gap of HSTS on the first visit?
+    secenekler:
+      - Secure cookies
+      - The 301 redirect
+      - A longer max-age value that the site sends again with every response
+      - The preload list that ships with the browser
+    dogru: 3
+    aciklama: Sites on the list open only over https without ever being visited.
+kaynaklar:
+  - eser: RFC 6797
+    baslik: HTTP Strict Transport Security
+  - eser: RFC 9110
+    baslik: HTTP Semantics
+cihazlar:
+  adres:
+    ad: Browser request
+    rol: The current address, its scheme and port, and what it is. Over https it is green, plain http amber, and red when it carries the password in the clear.
+  mmu:
+    ad: What the attacker read
+    rol: The latest things the attacker read, their values and where they came from; plain http or the SNI field TLS sends in the clear. The note says whether the attacker only listens.
+  bellek:
+    ad: Lines
+    rol: The scheme used by the browser and by the bank at each step; when they differ, an attacker in between runs two separate connections. Below, the HSTS entry of the browser.
+  kayit:
+    ad: Steps
+    rol: The typing, plain request, redirect, strip, HSTS, TLS and form steps in order; below, how many things the attacker read.
+adimlar:
+  kurulum:
+    baslik: Cafe network
+    metin: The user will type only banka.com in the address bar and then enter a password. The browser has no HSTS entry; an attacker is listening on the cafe network.
+  yonlendirme:
+    baslik: Redirect
+    metin: The first request went in the clear, and the attacker read the GET / request. The bank redirected to the https address with 301, and the password went inside TLS.
+  siyirma:
+    baslik: SSL stripping
+    metin: The attacker in the middle did not pass the redirect on; it talked https to the bank and http to the user. The password Ankara06 went in the clear.
+  hsts:
+    baslik: HSTS
+    metin: The browser found the HSTS entry and made the address https before anything left. The attacker saw only banka.com in the SNI and found no request to strip.
+---

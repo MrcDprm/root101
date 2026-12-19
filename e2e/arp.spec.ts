@@ -6259,3 +6259,23 @@ test.describe('TLS el sıkışması', () => {
     await expect(page.locator('.aciklama p')).toContainText('kaydedip yeniden yollayabilir');
   });
 });
+
+test.describe('HTTPS', () => {
+  test('dört adım: yönlendirme, SSL sıyırma, HSTS; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'https',
+      'https',
+      ['Başlangıç: henüz işlem yok.', 'Bitti: saldırgan ilk isteği okudu, parola güvende.', 'Bitti: saldırgan parolayı açık okudu.', 'Bitti: saldırgan yalnız alan adını gördü.'],
+      info,
+    );
+    await checkTable(page, 'Saldırganın eline geçen', 2, 0, ['ilk istek', 'parola']);
+    await checkPart(page, 'bellek', 'Hatlar');
+    await noViolations(page);
+  });
+
+  test('deney: HSTS var, dinleyen saldırgan', async ({ page }) => {
+    await tryLevers(page, 'https', 'kayit', [['HSTS kaydı', 'var'], ['Saldırgan', 'dinler']], 'Saldırganın eline geçen: alan adı.');
+    await expect(page.locator('.aciklama p')).toContainText('ilk mesajındaki alan adını');
+  });
+});

@@ -1,0 +1,79 @@
+---
+baslik: HTTPS
+terim: HTTPS
+karsilik: Güvenli HTTP
+tanim: HTTPS, HTTP isteklerinin TLS içinde, varsayılan olarak 443 numaralı porttan taşınmasıdır; açık HTTP ise 80'i kullanır. TLS sunucunun sertifikasını denetler, istekleri ve cevapları şifreler ve değiştirilmelerini fark eder; ağı dinleyen, alan adını ve trafiğin boyutunu görür ama içeriği göremez. Zayıf nokta ilk istektir. Kullanıcı yalnız alan adını yazarsa tarayıcı önce açık http dener, site de https adresine yönlendirir; bu yönlendirmenin kendisi açık gittiği için araya giren bir saldırgan onu kullanıcıya iletmeyebilir. 2009'da Moxie Marlinspike'ın gösterdiği bu SSL sıyırma saldırısında saldırgan bankayla https, kullanıcıyla http konuşur. Savunma HSTS'dir. Site Strict-Transport-Security başlığıyla tarayıcıya, belirli bir süre yalnız https ile gelmesini söyler; tarayıcı adresi ağa çıkmadan https yapar ve sertifika hatasında kullanıcının uyarıyı geçmesine izin vermez. Bu kayıt ilk ziyarette öğrenildiği için tarayıcılar hazır bir ön yükleme listesiyle gelir; .dev gibi bazı uzantılar baştan bu listededir. Sayfada http ile yüklenen bir betik de sayfanın tamamını açar, bu yüzden tarayıcılar karışık içeriği engeller. Çerezlerin Secure işareti onların yalnız https ile gönderilmesini sağlar.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir site Strict-Transport-Security max-age=31536000 başlığını gönderiyor. Kullanıcı siteye 1 Mart'ta girdi ve bir daha hiç gitmedi. Tarayıcı bu siteyi ne zamana kadar yalnız https ile açar?
+  adimlar:
+    - max-age saniye cinsindendir; 31536000 saniye 365 gündür.
+    - Süre kaydın alındığı ziyaretten başlar, yani 1 Mart'tan.
+    - Her ziyaret kaydı yeniler, ama kullanıcı bir daha gitmediği için süre uzamaz.
+  cevap: 365 gün sonrasına, ertesi yılın 1 Mart'ına yakın bir güne kadar; her yeni ziyaret süreyi yeniden başlatır.
+sorular:
+  - soru: SSL sıyırma hangi isteği kullanır?
+    secenekler:
+      - Tarayıcının açık giden ilk isteğini
+      - TLS'in şifreli mesajlarını
+      - Sertifikanın imzasını
+      - Bankanın kullanıcıya gönderdiği ve TLS ile şifreli giden giriş formunu
+    dogru: 0
+    aciklama: Yönlendirmeden önceki ilk istek ve yönlendirmenin kendisi açık gider; saldırgan bunları değiştirir.
+  - soru: HSTS kaydı olan tarayıcı ilk isteği nasıl yollar?
+    secenekler:
+      - Açık http ile, sonra yönlendirilir
+      - Saldırgana sorarak
+      - Ağa çıkmadan https'e çevirerek
+      - Önce iki şemayı birden dener, hangisi daha hızlı cevap verirse onu kullanır
+    dogru: 2
+    aciklama: Tarayıcı adresi kendisi https yapar; saldırganın sıyıracağı açık bir istek olmaz.
+  - soru: Bu derste HSTS varken saldırgan neyi görebildi?
+    secenekler:
+      - Parolayı
+      - Alan adını
+      - Giriş formunu
+      - Bankanın gönderdiği bütün sayfaları ve kullanıcının çerezlerini
+    dogru: 1
+    aciklama: TLS'in ilk mesajında alan adı SNI alanında açık gider; geri kalan her şey şifrelidir.
+  - soru: HSTS'in ilk ziyaretteki açığını ne kapatır?
+    secenekler:
+      - Secure çerezler
+      - 301 yönlendirmesi
+      - Sitenin her cevapta yeniden gönderdiği daha uzun bir max-age değeri
+      - Tarayıcıyla gelen ön yükleme listesi
+    dogru: 3
+    aciklama: Listedeki siteler hiç ziyaret edilmeden yalnız https ile açılır.
+kaynaklar:
+  - eser: RFC 6797
+    baslik: HTTP Strict Transport Security
+  - eser: RFC 9110
+    baslik: HTTP Semantics
+cihazlar:
+  adres:
+    ad: Tarayıcı isteği
+    rol: Şu anki adres, şeması ve portu, ne olduğu. https ile giden yeşil, açık http sarı, parolayı açık taşıyan kırmızıdır.
+  mmu:
+    ad: Saldırganın okudukları
+    rol: Saldırganın okuduğu son şeyler, değerleri ve nereden okuduğu; açık http ya da TLS'in açık giden SNI alanı. Not, saldırganın yalnız dinleyip dinlemediğini söyler.
+  bellek:
+    ad: Hatlar
+    rol: Her adımda tarayıcının ve bankanın kullandığı şema; ikisi farklıysa arada bir saldırgan iki ayrı bağlantı yürütüyordur. Altta tarayıcının HSTS kaydı.
+  kayit:
+    ad: Adımlar
+    rol: Yazma, açık istek, yönlendirme, sıyırma, HSTS, TLS ve form adımları sırayla; altta saldırganın okuduğu şey sayısı.
+adimlar:
+  kurulum:
+    baslik: Kafe ağı
+    metin: Kullanıcı adres çubuğuna yalnız banka.com yazacak, sonra parolasını girecek. Tarayıcıda HSTS kaydı yok; kafe ağında bir saldırgan dinliyor.
+  yonlendirme:
+    baslik: Yönlendirme
+    metin: İlk istek açık gitti, saldırgan GET / isteğini okudu. Banka 301 ile https adresine yönlendirdi, parola TLS içinde gitti.
+  siyirma:
+    baslik: SSL sıyırma
+    metin: Araya giren saldırgan yönlendirmeyi kullanıcıya iletmedi; bankayla https, kullanıcıyla http konuştu. Parola Ankara06 açık gitti.
+  hsts:
+    baslik: HSTS
+    metin: Tarayıcı HSTS kaydını görüp adresi ağa çıkmadan https yaptı. Saldırgan yalnız SNI'deki banka.com adını gördü, sıyıracak bir istek bulamadı.
+---

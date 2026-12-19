@@ -837,6 +837,14 @@ export interface TlsTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// HTTPS'i ve SSL sıyırmayı anlatan konu; adımlar ve deney src/lib/https.ts
+// benzetiminden gelir.
+export interface HttpsTopic extends BaseTopic {
+  readonly kind: 'https';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -938,6 +946,7 @@ export type NetworkTopic =
   | ImzaTopic
   | DogumTopic
   | PkiTopic
-  | TlsTopic;
+  | TlsTopic
+  | HttpsTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
