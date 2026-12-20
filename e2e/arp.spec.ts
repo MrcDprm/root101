@@ -6457,3 +6457,28 @@ test.describe('Kablosuz güvenlik, WPA2 ve WPA3', () => {
     await expect(page.locator('.aciklama p')).toContainText('çevrimdışı deneme yapılamadı');
   });
 });
+
+test.describe('ARP zehirleme', () => {
+  test('dört adım: hazırlık, zehirleme, HTTPS, DAI; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'arp-zehirleme',
+      'arp-zehirleme',
+      [
+        'Başlangıç: henüz paket yok.',
+        'Bitti: saldırgan arada kaldı ve parolayı okudu.',
+        'Bitti: saldırgan arada, ama yalnız şifreli veri gördü.',
+        'Bitti: sahte cevaplar düştü, trafik doğrudan gitti.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Saldırganın gördüğü', 2, 0, ['parola okundu', 'yalnız şifreli veri']);
+    await checkPart(page, 'bellek', 'Kayıtlar ve görülenler');
+    await noViolations(page);
+  });
+
+  test('deney: DAI açık, HTTPS', async ({ page }) => {
+    await tryLevers(page, 'arp-zehirleme', 'adres', [['Anahtar', 'DAI açık'], ['Giriş', 'HTTPS']], 'Sonuç: hiçbir şey.');
+    await expect(page.locator('.aciklama p')).toContainText('Cevaplar düştü');
+  });
+});

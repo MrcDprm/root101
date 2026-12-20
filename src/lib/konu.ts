@@ -909,6 +909,14 @@ export interface WpaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// ARP zehirlemeyi anlatan konu; adımlar ve deney src/lib/arpzehir.ts
+// benzetiminden gelir.
+export interface ArpZehirTopic extends BaseTopic {
+  readonly kind: 'arpzehir';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1019,6 +1027,7 @@ export type NetworkTopic =
   | DurumTopic
   | IdsTopic
   | DmzTopic
-  | WpaTopic;
+  | WpaTopic
+  | ArpZehirTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -1,0 +1,79 @@
+---
+baslik: ARP zehirleme
+terim: ARP spoofing, ARP cache poisoning
+karsilik: ARP sahteciliği, ARP önbellek zehirleme
+tanim: Yerel ağda bir paket hedefe IP adresiyle değil MAC adresiyle ulaşır. Bilgisayar ağ geçidinin MAC adresini ARP ile sorar ve cevabı önbelleğine yazar. ARP 1982'de, ağdaki herkese güvenilen bir dönemde tasarlandı; cevabı kimin yolladığını doğrulamaz, hatta sorulmamış bir cevabı da kabul eder. Aynı yerel ağdaki saldırgan bunu kullanır. Kurbana ağ geçidinin, ağ geçidine de kurbanın MAC adresi olarak kendi adresini bildiren cevaplar yollar ve bunu birkaç saniyede bir tekrarlar ki önbellekler düzelmesin. Artık iki yöndeki trafik saldırgandan geçer. Saldırgan paketleri iletmeye devam ettiği için bağlantı kopmaz ve kurban bir şey fark etmez; bu, ortadaki adam saldırısının yerel ağdaki en yaygın biçimidir. Açık metin giden parola ve çerezler okunabilir, DNS cevapları değiştirilebilir. Savunma birkaç katmanda yapılır. Yönetilen anahtarlarda dinamik ARP denetimi, DAI, her ARP cevabını DHCP dinlenerek tutulan IP ve MAC kayıtlarıyla, ağ geçidi gibi sabit adresli cihazlar için de elle yazılmış kayıtlarla karşılaştırır ve uymayanı düşürür. Sabit adresli sunucular için elle yazılmış ARP kayıtları kullanılabilir. En önemlisi, trafiğin TLS ile şifrelenmesi arada olan saldırganı yalnız şifreli baytları gören birine çevirir. HSTS, tarayıcının siteye hiç HTTP ile gitmemesini sağlayarak saldırganın bağlantıyı HTTP'ye düşürmesini engeller. Kafe ve otel gibi ortak ağlarda bu saldırıya karşı en sağlam önlem budur.
+zorluk: orta
+sure: 11
+cozumluSoru:
+  soru: Saldırgan zehirlemeyi korumak için her 2 saniyede bir kurbana ve ağ geçidine birer sahte ARP cevabı yolluyor. Saldırı 30 dakika sürerse anahtar kaç sahte cevap görür? DAI açıksa kaçı önbelleğe ulaşır?
+  adimlar:
+    - 30 dakika 1800 saniyedir; 1800 bölü 2, yani 900 tur.
+    - Her turda iki cevap gider; 900 çarpı 2, yani 1800 sahte cevap.
+    - DAI her cevabı kayıtlarla karşılaştırır; saldırganın MAC adresi geçidin ya da kurbanın IP adresine kayıtlı değildir.
+  cevap: Anahtar 1800 sahte cevap görür; DAI açıksa hiçbiri önbelleğe ulaşmaz.
+sorular:
+  - soru: ARP zehirleme neden mümkündür?
+    secenekler:
+      - ARP cevabı kimin yolladığı doğrulanmadan kabul edildiği için
+      - IP adresleri her gün değiştiği için
+      - Anahtar bütün paketleri herkese kopyaladığı için
+      - MAC adresleri gizli olduğu ve yalnız üretici tarafından bilindiği için
+    dogru: 0
+    aciklama: ARP kimlik doğrulama içermez; sorulmamış bir cevap bile önbelleğe yazılır.
+  - soru: Zehirleme sırasında kurban neden bağlantısının koptuğunu fark etmez?
+    secenekler:
+      - Saldırgan kurbanın parolasını bildiği için
+      - Ağ geçidi bağlantıyı yeniden kurduğu için
+      - Saldırgan paketleri geçide iletmeye devam ettiği için
+      - Kurbanın bilgisayarı uyarıları kapattığı ve kayıt tutmadığı için
+    dogru: 2
+    aciklama: Saldırgan arada duran bir köprü gibidir; trafik akmaya devam eder ve gecikme çok küçüktür.
+  - soru: Dinamik ARP denetimi sahte cevabı neye bakarak anlar?
+    secenekler:
+      - Cevabın boyutuna
+      - DHCP'den tutulan IP ve MAC kayıtlarına
+      - Saldırganın parolasına
+      - Ağ geçidinin günlük kayıtlarına ve kullanıcı listesine
+    dogru: 1
+    aciklama: Anahtar hangi IP adresinin hangi MAC adresine verildiğini DHCP'yi dinleyerek bilir; uymayan cevabı düşürür.
+  - soru: Bu derste HTTPS kullanıldığında saldırgan ne gördü?
+    secenekler:
+      - Parolanın kendisini
+      - Hiçbir paketi
+      - Kurbanın ekranının tamamını
+      - Yalnız şifreli baytları
+    dogru: 3
+    aciklama: Trafik yine saldırgandan geçti, ama TLS ile şifreliydi; parola okunamadı.
+kaynaklar:
+  - eser: RFC 826
+    baslik: An Ethernet Address Resolution Protocol
+  - eser: RFC 6797
+    baslik: HTTP Strict Transport Security
+cihazlar:
+  adres:
+    ad: Yerel ağdaki çerçeve
+    rol: Saldırının şu anki adımı. Sahte cevapta bildirilen adres eşleşmesi ve sonucu; girişte paketin hangi MAC adresine gittiği. Zehirlenen önbellek ve okunan parola kırmızı, düşen sahte cevap yeşildir.
+  mmu:
+    ad: ARP önbellekleri
+    rol: Kurbanın önbelleğinde ağ geçidinin, ağ geçidinin önbelleğinde kurbanın MAC adresi. Değişen satır işaretlenir; not, anahtarın cevaplara bakıp bakmadığını söyler.
+  bellek:
+    ad: Kayıtlar ve görülenler
+    rol: Anahtarın IP ve MAC kayıtları; ağ geçidi için elle yazılmış sabit kayıt, kurban ve saldırgan için DHCP'den öğrenilenler. Ayrıca saldırganın giriş isteğinden gördüğü ve bankaya ulaşan istek.
+  kayit:
+    ad: Saldırının adımları
+    rol: Normal ARP sorgusu, iki sahte cevap, giriş isteği ve iletme sırayla.
+adimlar:
+  kurulum:
+    baslik: Aynı anahtarda
+    metin: Kurban 192.168.1.20, ağ geçidi 192.168.1.1, saldırgan 192.168.1.66 adresinde. Kurban banka.com sitesine giriş yapacak.
+  zehir:
+    baslik: Önbellekler zehirlendi
+    metin: Kurbana göre 192.168.1.1 artık de:ad:66. Giriş saldırgandan geçti ve parola Ankara06 açık metin okundu.
+  https:
+    baslik: HTTPS
+    metin: Önbellekler yine zehirlendi ve giriş saldırgandan geçti, ama TLS ile şifreliydi; saldırgan parolayı göremedi.
+  dai:
+    baslik: Dinamik ARP denetimi
+    metin: Anahtar sahte cevapları kayıtlarla karşılaştırıp düşürdü. Önbellekler temiz kaldı, giriş doğrudan geçide gitti.
+---

@@ -1,0 +1,79 @@
+---
+baslik: ARP poisoning
+terim: ARP spoofing, ARP cache poisoning
+karsilik: ARP sahteciliği, ARP önbellek zehirleme
+tanim: On a LAN a packet reaches its target by MAC address, not by IP address. A computer asks for the MAC of the gateway with ARP and writes the reply to its cache. ARP was designed in 1982, in a time when everyone on the network was trusted; it does not check who sent a reply and even accepts a reply nobody asked for. An attacker on the same LAN uses this. It sends replies giving its own address as the MAC of the gateway to the victim, and as the MAC of the victim to the gateway, and repeats this every few seconds so the caches do not recover. Now traffic in both directions passes the attacker. Because the attacker keeps forwarding the packets, the connection does not drop and the victim notices nothing; this is the most common form of man-in-the-middle attack on a LAN. Passwords and cookies sent in plaintext can be read, and DNS replies can be changed. Defence comes in several layers. On managed switches, dynamic ARP inspection, DAI, checks every ARP reply against the IP and MAC bindings kept by listening to DHCP, and against entries written by hand for devices with fixed addresses such as the gateway, and drops the ones that do not match. Static ARP entries can be used for servers with fixed addresses. Most importantly, encrypting traffic with TLS turns an attacker in between into someone who sees only encrypted bytes. HSTS makes the browser never go to the site over HTTP, so the attacker cannot downgrade the connection to HTTP. On shared networks such as cafes and hotels, this is the strongest protection against the attack.
+zorluk: orta
+sure: 11
+cozumluSoru:
+  soru: To keep the poisoning in place, the attacker sends one fake ARP reply to the victim and one to the gateway every 2 seconds. If the attack lasts 30 minutes, how many fake replies does the switch see? With DAI on, how many reach a cache?
+  adimlar:
+    - 30 minutes is 1800 seconds; 1800 divided by 2 is 900 rounds.
+    - Each round sends two replies; 900 times 2 is 1800 fake replies.
+    - DAI checks every reply against the bindings; the MAC of the attacker is not bound to the IP of the gateway or of the victim.
+  cevap: The switch sees 1800 fake replies; with DAI on, none of them reaches a cache.
+sorular:
+  - soru: Why is ARP poisoning possible?
+    secenekler:
+      - ARP replies are accepted without checking who sent them
+      - IP addresses change every day
+      - The switch copies every packet to everyone
+      - MAC addresses are secret and known only to the manufacturer
+    dogru: 0
+    aciklama: ARP has no authentication; even a reply nobody asked for is written to the cache.
+  - soru: Why does the victim not notice a dropped connection during the poisoning?
+    secenekler:
+      - The attacker knows the victim password
+      - The gateway rebuilds the connection
+      - The attacker keeps forwarding packets to the gateway
+      - The victim computer turned off warnings and keeps no logs
+    dogru: 2
+    aciklama: The attacker acts like a bridge in between; traffic keeps flowing and the delay is very small.
+  - soru: What does dynamic ARP inspection check a fake reply against?
+    secenekler:
+      - The size of the reply
+      - The IP and MAC bindings kept from DHCP
+      - The password of the attacker
+      - The daily logs of the gateway and the user list
+    dogru: 1
+    aciklama: The switch knows which IP was given to which MAC by listening to DHCP; it drops a reply that does not match.
+  - soru: In this lesson, what did the attacker see when HTTPS was used?
+    secenekler:
+      - The password itself
+      - No packets at all
+      - The whole screen of the victim
+      - Only the encrypted bytes
+    dogru: 3
+    aciklama: The traffic still passed the attacker, but it was encrypted with TLS; the password could not be read.
+kaynaklar:
+  - eser: RFC 826
+    baslik: An Ethernet Address Resolution Protocol
+  - eser: RFC 6797
+    baslik: HTTP Strict Transport Security
+cihazlar:
+  adres:
+    ad: Frame on the LAN
+    rol: The current step of the attack. For a fake reply, the address mapping it claims and its result; for the login, which MAC the packet went to. A poisoned cache and a read password are red, a dropped fake reply is green.
+  mmu:
+    ad: ARP caches
+    rol: The MAC of the gateway in the cache of the victim, and the MAC of the victim in the cache of the gateway. The row that changes is marked; the note says whether the switch checks replies.
+  bellek:
+    ad: Bindings and what was seen
+    rol: The IP and MAC bindings of the switch; a static entry written by hand for the gateway, and entries learned from DHCP for the victim and the attacker. Also what the attacker saw of the login request and the request that reached the bank.
+  kayit:
+    ad: Steps of the attack
+    rol: The normal ARP query, the two fake replies, the login request and the forwarding, in order.
+adimlar:
+  kurulum:
+    baslik: On the same switch
+    metin: The victim is at 192.168.1.20, the gateway at 192.168.1.1 and the attacker at 192.168.1.66. The victim will log in to banka.com.
+  zehir:
+    baslik: The caches are poisoned
+    metin: For the victim, 192.168.1.1 is now de:ad:66. The login passed the attacker and the password Ankara06 was read as plaintext.
+  https:
+    baslik: HTTPS
+    metin: The caches were poisoned again and the login passed the attacker, but it was encrypted with TLS; the attacker could not see the password.
+  dai:
+    baslik: Dynamic ARP inspection
+    metin: The switch checked the fake replies against the bindings and dropped them. The caches stayed clean and the login went straight to the gateway.
+---
