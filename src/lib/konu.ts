@@ -917,6 +917,14 @@ export interface ArpZehirTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Hizmet engellemeyi anlatan konu; adımlar ve deney src/lib/dos.ts
+// benzetiminden gelir.
+export interface DosTopic extends BaseTopic {
+  readonly kind: 'dos';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1028,6 +1036,7 @@ export type NetworkTopic =
   | IdsTopic
   | DmzTopic
   | WpaTopic
-  | ArpZehirTopic;
+  | ArpZehirTopic
+  | DosTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

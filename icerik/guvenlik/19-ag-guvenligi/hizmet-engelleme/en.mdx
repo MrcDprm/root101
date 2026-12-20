@@ -1,0 +1,82 @@
+---
+baslik: Denial of service
+terim: Denial of service, DoS, DDoS
+karsilik: Hizmet engelleme, dağıtık hizmet engelleme
+tanim: A denial of service attack steals no data; it makes a service unusable for real users. When the attack comes from many sources, usually a botnet of taken-over machines, it is called distributed denial of service, DDoS. There are three main kinds. Volume attacks fill the line; in reflection attacks the attacker sends small DNS or NTP queries with the address of the victim, and the servers send the victim replies dozens of times larger. Protocol attacks use up a resource; the best known is the SYN flood. For each SYN the server keeps a half-open connection entry, and the entries sit in a small backlog. If the attacker pours in SYNs without ever sending the ACK, the backlog fills and new connections are dropped. In 1996 the internet provider Panix was out of service for days because of this attack. Application layer attacks target expensive pages or slow connections. The best known fix for the SYN flood is SYN cookies, proposed by Daniel J. Bernstein in 1996. Once the backlog is full, the server keeps no entry; it writes the time, the connection details and a digest computed with a secret key into the sequence number of the SYN-ACK. When the ACK comes, it runs the same computation to verify it. The cost is that some TCP options are lost. A per-address limit works only if the attacker uses its own real address. Because the source address can be spoofed, a single machine can also write a different address into each packet and look as if it came from thousands of addresses; a botnet really does come from thousands. In both cases the limit is not enough. Large attacks are filtered at the level of providers and content delivery networks. Providers not letting packets with spoofed source addresses leave their networks, BCP 38, makes both this spoofing and reflection attacks hard at the root.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: The half-open connection backlog of a server has 1024 slots, and an entry with no ACK is deleted after 60 seconds. How many SYNs a second must the attacker send at least to keep the backlog full? If each SYN is 60 bytes, how many bytes a second is that?
+  adimlar:
+    - Each entry lives 60 seconds; keeping 1024 slots full needs 1024 new SYNs every 60 seconds.
+    - 1024 divided by 60 is about 17.07; rounded up, 18 SYNs a second.
+    - 18 times 60 is 1080 bytes a second; about 1 KB.
+  cevap: 18 SYNs a second, about 1080 bytes; an ordinary home connection sends this easily.
+sorular:
+  - soru: What does a SYN flood use up on the server?
+    secenekler:
+      - The half-open connection backlog
+      - The disk of the server
+      - The passwords of the users
+      - All the bandwidth and processor power of the server at once
+    dogru: 0
+    aciklama: Each SYN takes a slot in the backlog; with no ACK coming, the slots are never freed.
+  - soru: In this lesson, why did the per-address limit fail against the distributed flood?
+    secenekler:
+      - The limit was too high
+      - The backlog was too large
+      - The attacker knew the secret key of the server and turned the limit off
+      - Each address stayed under the limit
+    dogru: 3
+    aciklama: Only one SYN came from each address; none hit the limit and the backlog filled anyway.
+  - soru: With SYN cookies, where does the server keep the connection details?
+    secenekler:
+      - In the backlog
+      - In the SYN-ACK sequence number
+      - In a database
+      - In a cookie file in the browser of the user and on the disk
+    dogru: 1
+    aciklama: The details are written into the sequence number and come back with the ACK; the server keeps no entry.
+  - soru: What sets a DDoS attack apart from a DoS attack?
+    secenekler:
+      - It happens at night
+      - Only UDP is used
+      - It comes from many sources
+      - The attacker takes the server password and controls it from inside
+    dogru: 2
+    aciklama: A distributed attack comes from many machines; blocking one address is not enough.
+kaynaklar:
+  - eser: RFC 4987
+    baslik: TCP SYN Flooding Attacks and Common Mitigations
+  - eser: RFC 2827, BCP 38
+    baslik: Network Ingress Filtering
+cihazlar:
+  adres:
+    ad: SYN at the server
+    rol: The current wave or packet of the user, its source, how full the backlog is and what happened to the SYNs.
+  mmu:
+    ad: Half-open connections
+    rol: How many slots the attacker and the user hold in the backlog. The note gives the defence of the server.
+  bellek:
+    ad: Backlog and flood
+    rol: The eight slots of the backlog with the end of the address holding each, the number of SYNs dropped, stopped by the limit or answered with a cookie, and the state of the user. The user dropping is red, connecting is green.
+  kayit:
+    ad: Steps of the attack
+    rol: The three SYN waves of the attacker and the SYN of the user with its ACK or retry, in order.
+adimlar:
+  kurulum:
+    baslik: A backlog of eight
+    metin: The backlog has 8 slots. The attacker will send 12 SYNs in three waves, then the user will try to connect.
+  sel:
+    baslik: SYN flood
+    metin: The first two waves filled the backlog, and the last 4 SYNs were dropped. The SYN from the user was dropped too and it got no access.
+  sinir:
+    baslik: Per-address limit
+    metin: Once the attacker filled 3 slots, the remaining 9 SYNs hit the limit; the user connected.
+  dagitik:
+    baslik: Distributed flood
+    metin: The SYNs came from 12 different addresses; none hit the limit, the backlog filled and the user got no access.
+  cerez:
+    baslik: SYN cookies
+    metin: Once the backlog was full, the server answered the last 4 SYNs with cookies and kept no entry. The cookie in the ACK from the user was verified and the connection was set up.
+---

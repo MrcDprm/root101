@@ -1,0 +1,82 @@
+---
+baslik: Hizmet engelleme
+terim: Denial of service, DoS, DDoS
+karsilik: Hizmet engelleme, dağıtık hizmet engelleme
+tanim: Hizmet engelleme saldırısı veri çalmaz; bir hizmeti meşru kullanıcılar için kullanılamaz hale getirir. Saldırı çok sayıda kaynaktan, çoğunlukla ele geçirilmiş makinelerden oluşan bir botnetten gelirse dağıtık hizmet engelleme, DDoS adını alır. Üç ana türü vardır. Hacim saldırıları hattı doldurur; yansıtma saldırılarında saldırgan kurbanın adresiyle küçük DNS ya da NTP sorguları yollar, sunucular kurbana onlarca kat büyük cevaplar döner. Protokol saldırıları bir kaynağı tüketir; en bilineni SYN selidir. Sunucu her SYN için yarı açık bir bağlantı kaydı tutar ve kayıtlar küçük bir kuyrukta durur. Saldırgan ACK'i hiç yollamadan SYN yağdırırsa kuyruk dolar ve yeni bağlantılar düşer. 1996'da Panix adlı internet sağlayıcısı bu saldırıyla günlerce çalışamadı. Uygulama katmanı saldırıları pahalı sayfaları ya da yavaş bağlantıları hedefler. SYN seline karşı en bilinen çözüm, 1996'da Daniel J. Bernstein'ın önerdiği SYN çerezidir. Kuyruk dolunca sunucu kayıt tutmaz; zamanı, bağlantı bilgisini ve gizli bir anahtarla hesaplanmış bir özeti SYN-ACK'in sıra numarasına yazar. ACK geldiğinde aynı hesabı yapıp doğrular. Bedeli, bazı TCP seçeneklerinin kaybolmasıdır. Adres başına sınır ancak saldırgan kendi gerçek adresini kullanırsa işe yarar. Kaynak adres sahtelenebildiği için tek bir makine de her pakete başka bir adres yazıp binlerce adresten geliyormuş gibi görünebilir; botnet ise gerçekten binlerce adresten gelir. İki durumda da sınır yetmez. Büyük saldırılar sağlayıcı ve içerik dağıtım ağları düzeyinde süzülür. Sağlayıcıların kendi ağlarından sahte kaynak adresli paket çıkarmaması, BCP 38, hem bu sahteciliği hem yansıtma saldırılarını kökünden zorlaştırır.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir sunucunun yarı açık bağlantı kuyruğunda 1024 yer var ve ACK gelmeyen bir kayıt 60 saniye sonra siliniyor. Saldırgan kuyruğu sürekli dolu tutmak için saniyede en az kaç SYN yollamalı? Her SYN 60 bayt ise bu saniyede kaç bayt eder?
+  adimlar:
+    - Her kayıt 60 saniye yaşar; 1024 yeri dolu tutmak için 60 saniyede 1024 yeni SYN gerekir.
+    - 1024 bölü 60 yaklaşık 17,07; yukarı yuvarlanınca saniyede 18 SYN.
+    - 18 çarpı 60, saniyede 1080 bayt; yaklaşık 1 KB.
+  cevap: Saniyede 18 SYN, yaklaşık 1080 bayt; sıradan bir ev bağlantısı bunu rahatça yollar.
+sorular:
+  - soru: SYN seli sunucuda neyi tüketir?
+    secenekler:
+      - Yarı açık bağlantı kuyruğunu
+      - Sunucunun diskini
+      - Kullanıcıların parolalarını
+      - Sunucunun bütün bant genişliğini ve işlemci gücünü aynı anda
+    dogru: 0
+    aciklama: Her SYN kuyrukta bir yer tutar; ACK gelmediği için yerler boşalmaz.
+  - soru: Bu derste adres başına sınır dağıtık selde neden işe yaramadı?
+    secenekler:
+      - Sınır çok yüksek olduğu için
+      - Kuyruk çok büyük olduğu için
+      - Saldırgan sunucunun gizli anahtarını bilip sınırı kapattığı için
+      - Her adres sınırın altında kaldığı için
+    dogru: 3
+    aciklama: Her adresten yalnız bir SYN geldi; sınıra takılan olmadı ve kuyruk yine doldu.
+  - soru: SYN çerezinde sunucu bağlantı bilgisini nerede saklar?
+    secenekler:
+      - Kuyrukta
+      - SYN-ACK'in sıra numarasında
+      - Bir veritabanında
+      - Kullanıcının tarayıcısındaki bir çerez dosyasında ve diskte
+    dogru: 1
+    aciklama: Bilgi sıra numarasına yazılır ve ACK ile geri gelir; sunucu kayıt tutmaz.
+  - soru: DDoS saldırısını DoS saldırısından ayıran nedir?
+    secenekler:
+      - Saldırının gece yapılması
+      - Yalnız UDP kullanılması
+      - Saldırının çok sayıda kaynaktan gelmesi
+      - Saldırganın sunucunun parolasını ele geçirip içeriden yönetmesi
+    dogru: 2
+    aciklama: Dağıtık saldırı birçok makineden gelir; tek bir adresi engellemek yetmez.
+kaynaklar:
+  - eser: RFC 4987
+    baslik: TCP SYN Flooding Attacks and Common Mitigations
+  - eser: RFC 2827, BCP 38
+    baslik: Network Ingress Filtering
+cihazlar:
+  adres:
+    ad: Sunucuya gelen SYN
+    rol: Şu anki dalga ya da kullanıcının paketi, kaynağı, kuyruğun doluluğu ve SYN'lerin akıbeti.
+  mmu:
+    ad: Yarı açık bağlantılar
+    rol: Saldırganın ve kullanıcının kuyrukta tuttuğu yer sayısı. Not, sunucunun savunmasını söyler.
+  bellek:
+    ad: Kuyruk ve sel
+    rol: Kuyruğun sekiz yeri ve her birini tutan adresin son kısmı, düşen ya da sınıra takılan ya da çerezle cevaplanan SYN sayısı ve kullanıcının durumu. Kullanıcının düşmesi kırmızı, bağlanması yeşildir.
+  kayit:
+    ad: Saldırının adımları
+    rol: Saldırganın üç SYN dalgası ve kullanıcının SYN ile ACK ya da yeniden deneme paketi sırayla.
+adimlar:
+  kurulum:
+    baslik: Sekiz yerlik kuyruk
+    metin: Kuyrukta 8 yer var. Saldırgan üç dalgada 12 SYN yollayacak, sonra kullanıcı bağlanmaya çalışacak.
+  sel:
+    baslik: SYN seli
+    metin: İlk iki dalga kuyruğu doldurdu, son 4 SYN düştü. Kullanıcının SYN'i de düştü ve giremedi.
+  sinir:
+    baslik: Adres başına sınır
+    metin: Saldırgan 3 yeri doldurunca kalan 9 SYN sınıra takıldı; kullanıcı bağlandı.
+  dagitik:
+    baslik: Dağıtık sel
+    metin: SYN'ler 12 farklı adresten geldi; hiçbiri sınıra takılmadı, kuyruk doldu ve kullanıcı giremedi.
+  cerez:
+    baslik: SYN çerezi
+    metin: Kuyruk dolunca sunucu son 4 SYN'e kayıt tutmadan çerezle cevap verdi. Kullanıcının ACK'indeki çerez doğrulandı ve bağlantı kuruldu.
+---

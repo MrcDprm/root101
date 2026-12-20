@@ -6482,3 +6482,29 @@ test.describe('ARP zehirleme', () => {
     await expect(page.locator('.aciklama p')).toContainText('Cevaplar düştü');
   });
 });
+
+test.describe('Hizmet engelleme', () => {
+  test('beş adım: hazırlık, sel, sınır, dağıtık sel, SYN çerezi; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'hizmet-engelleme',
+      'hizmet-engelleme',
+      [
+        'Başlangıç: henüz paket yok.',
+        'Bitti: kuyruk sahte kayıtlarla doldu, kullanıcı giremedi.',
+        'Bitti: sel sürerken kullanıcı bağlandı.',
+        'Bitti: kuyruk sahte kayıtlarla doldu, kullanıcı giremedi.',
+        'Bitti: sel sürerken kullanıcı bağlandı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Meşru kullanıcı', 3, 1, ['bağlandı', 'giremedi']);
+    await checkPart(page, 'bellek', 'Kuyruk ve sel');
+    await noViolations(page);
+  });
+
+  test('deney: SYN çerezi, tek adresten', async ({ page }) => {
+    await tryLevers(page, 'hizmet-engelleme', 'kayit', [['Savunma', 'SYN çerezi'], ['Sel', 'tek adresten']], 'Kullanıcı: bağlandı.');
+    await expect(page.locator('.aciklama p')).toContainText('çerezli SYN-ACK yolladı');
+  });
+});
