@@ -893,6 +893,14 @@ export interface IdsTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// DMZ'yi ve ağ bölümlemeyi anlatan konu; adımlar ve deney src/lib/dmz.ts
+// benzetiminden gelir.
+export interface DmzTopic extends BaseTopic {
+  readonly kind: 'dmz';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1001,6 +1009,7 @@ export type NetworkTopic =
   | PgpTopic
   | DuvarTopic
   | DurumTopic
-  | IdsTopic;
+  | IdsTopic
+  | DmzTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

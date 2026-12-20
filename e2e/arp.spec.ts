@@ -6407,3 +6407,28 @@ test.describe('IDS ve IPS', () => {
     await expect(page.locator('.aciklama p')).toContainText('yalnız bildiği desenleri');
   });
 });
+
+test.describe('DMZ ve ağ bölümleme', () => {
+  test('dört adım: hazırlık, düz ağ, geniş ve dar kurallı DMZ; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'dmz',
+      'dmz',
+      [
+        'Başlangıç: henüz paket yok.',
+        'Bitti: saldırgan içeride 3 hizmete ulaştı.',
+        'Bitti: saldırgan içeride 3 hizmete ulaştı.',
+        'Bitti: saldırgan yalnız DB :5432 portuna ulaştı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Saldırganın ulaştığı', 2, 1, ['üç hizmetin hepsi', 'yalnız DB :5432']);
+    await checkPart(page, 'bellek', 'Makineler ve saldırının sonu');
+    await noViolations(page);
+  });
+
+  test('deney: düz ağ, dar kural', async ({ page }) => {
+    await tryLevers(page, 'dmz', 'bellek', [['Ağ', 'düz ağ'], ['İç duvar', 'yalnız DB :5432']], 'Sonuç: üç hizmetin hepsi.');
+    await expect(page.locator('.aciklama p')).toContainText('iç duvarın kuralı bir şey değiştirmedi');
+  });
+});
