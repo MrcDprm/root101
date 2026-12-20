@@ -877,6 +877,14 @@ export interface DuvarTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Durum tutan güvenlik duvarını anlatan konu; adımlar ve deney src/lib/durum.ts
+// benzetiminden gelir.
+export interface DurumTopic extends BaseTopic {
+  readonly kind: 'durum';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -983,6 +991,7 @@ export type NetworkTopic =
   | SshTopic
   | IpsecTopic
   | PgpTopic
-  | DuvarTopic;
+  | DuvarTopic
+  | DurumTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

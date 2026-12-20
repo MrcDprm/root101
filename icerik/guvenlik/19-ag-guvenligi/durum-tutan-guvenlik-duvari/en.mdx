@@ -1,0 +1,79 @@
+---
+baslik: Stateful firewall
+terim: Stateful firewall
+karsilik: Durum tutan güvenlik duvarı
+tanim: A packet filter judges every packet on its own and cannot know whether a packet belongs to an open connection. So that replies to connections opened by inside computers can come back, it has to allow, for example, every packet from port 443 that carries the ACK flag; an attacker can send a packet that matches the same rule. A stateful firewall, an approach made common by Check Point FireWall-1 in 1994, writes each connection into a state table with the addresses, ports and protocol of both ends. An incoming packet passes only if it is the reverse direction of a connection in the table; the rules are read only when a new connection is opened, which improves both security and speed. The entry is removed when the connection closes with FIN or RST, or when no packet arrives for a while. The same approach is used for connectionless UDP; an outgoing DNS query opens a short-lived entry and the answer matches it. The conntrack module of Linux and most of today's firewalls work this way, and NAT uses the same table. The cost is the memory of the table; an attacker who fills it with many half-open connections can stop new connections from being opened.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: The state table holds an established connection between port 51000 of 10.0.0.5 and port 443 of 203.0.113.10. Three packets come in; from port 443 of 203.0.113.10 to port 51000, from port 443 of 198.51.100.66 to port 51000, and from port 443 of 203.0.113.10 to port 51001. Which ones pass?
+  adimlar:
+    - The source and destination of the first packet are the reverse direction of the connection in the table; it passes.
+    - The source address of the second packet is 198.51.100.66; the outside end of the connection in the table is 203.0.113.10, so it does not match.
+    - The destination port of the third packet is 51001; the inside end of the connection is 51000, so it does not match either.
+  cevap: Only the packet from port 443 of 203.0.113.10 to port 51000 passes; the other two belong to no connection in the table and are dropped.
+sorular:
+  - soru: How does a stateful firewall decide to let an incoming packet pass?
+    secenekler:
+      - Whether it belongs to an open connection
+      - Its ACK flag
+      - Its source port being 443
+      - Whether its size and the time it was sent fit a rule
+    dogru: 0
+    aciklama: The firewall compares both ends of the packet with the connections in the state table; a flag or a port alone is not enough.
+  - soru: In this lesson, why did the stateless firewall let the attacker ACK packet in?
+    secenekler:
+      - Because the packet was encrypted
+      - Because the attacker used an address from the inside network
+      - Because it matched the rule open to replies
+      - Because the default action was allow
+    dogru: 2
+    aciklama: A rule that allows every packet from port 443 with the ACK flag cannot tell a real reply from a fake one.
+  - soru: When is an entry removed from the state table?
+    secenekler:
+      - Never
+      - Every time a packet passes
+      - When the attacker address is blacklisted and a rule is written
+      - When the connection closes or times out
+    dogru: 3
+    aciklama: The entry of a connection closed with FIN or RST is removed; an entry that sees no packet for a long time expires too.
+  - soru: What is the weak point of a stateful firewall?
+    secenekler:
+      - Never letting UDP packets through
+      - Its state table can fill up and overflow
+      - Not telling ACK packets apart
+      - No rules for outgoing traffic, so connections always stay open
+    dogru: 1
+    aciklama: The memory of the table is limited; many half-open connections can fill it and block new connections.
+kaynaklar:
+  - eser: NIST SP 800-41 Rev. 1
+    baslik: Guidelines on Firewalls and Firewall Policy
+  - eser: RFC 9293
+    baslik: Transmission Control Protocol
+cihazlar:
+  adres:
+    ad: Connection check
+    rol: The direction, ports and source address of the packet, the decision and its reason. A legitimate packet that passes and an attack that is dropped are green; an attack that gets in is red.
+  mmu:
+    ad: Rule list or state table
+    rol: For the stateless firewall the ordered rules, for the stateful one the entry and state of the connection opened from inside. The row the packet matched is marked.
+  bellek:
+    ad: Packets and decisions
+    rol: Each packet has its own column; it shows in the top row when it arrives and in the passed or dropped row after the decision. Client, site and attacker packets have their own colours.
+  kayit:
+    ad: Flags
+    rol: The TCP flags of the five packets in order; SYN, SYN-ACK, ACK, data and the attacker packet.
+adimlar:
+  kurulum:
+    baslik: A connection and an attacker
+    metin: The computer 10.0.0.5 connects from port 51000 to port 443 of 203.0.113.10. On the stateless firewall every packet from port 443 with the ACK flag is allowed for the replies.
+  syn:
+    baslik: SYN is dropped
+    metin: The SYN from 198.51.100.66 to port 445 has no ACK; it matched no rule and was dropped.
+  ack:
+    baslik: Fake ACK gets in
+    metin: The ACK packet from 198.51.100.66 with source port 443 matched the reply rule and reached port 51000.
+  durum:
+    baslik: State table
+    metin: The stateful firewall wrote the connection into its table. The same fake ACK did not match the 203.0.113.10 entry and was dropped.
+---

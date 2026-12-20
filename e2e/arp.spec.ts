@@ -6367,3 +6367,23 @@ test.describe('Güvenlik duvarı', () => {
     await expect(page.locator('.aciklama p')).toContainText('İki hata birden oldu');
   });
 });
+
+test.describe('Durum tutan güvenlik duvarı', () => {
+  test('dört adım: bağlantı, SYN, sahte ACK, durum tablosu; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'durum-tutan-guvenlik-duvari',
+      'durum',
+      ['Başlangıç: henüz paket yok.', 'Bitti: SYN hiçbir kurala uymadı, düştü.', 'Bitti: sahte ACK cevap kuralına uyup içeri girdi.', 'Bitti: tabloda olmayan paket düştü.'],
+      info,
+    );
+    await checkTable(page, 'Saldırganın paketi', 2, 0, ['içeri girdi', 'düştü']);
+    await checkPart(page, 'bellek', 'Paketler ve kararlar');
+    await noViolations(page);
+  });
+
+  test('deney: durum tutan duvar, SYN', async ({ page }) => {
+    await tryLevers(page, 'durum-tutan-guvenlik-duvari', 'adres', [['Duvar', 'durum tutan'], ['Saldırganın paketi', 'SYN']], 'Sonuç: düştü.');
+    await expect(page.locator('.aciklama p')).toContainText('dışarıdan bağlantı açmaya izin');
+  });
+});
