@@ -6432,3 +6432,28 @@ test.describe('DMZ ve ağ bölümleme', () => {
     await expect(page.locator('.aciklama p')).toContainText('iç duvarın kuralı bir şey değiştirmedi');
   });
 });
+
+test.describe('Kablosuz güvenlik, WPA2 ve WPA3', () => {
+  test('dört adım: dinleme, WPA2, güçlü parola, WPA3; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'kablosuz-guvenlik',
+      'kablosuz',
+      [
+        'Başlangıç: henüz paket yok.',
+        'Bitti: parola sifre1234 çevrimdışı bulundu.',
+        'Bitti: parola sözlükte yok, bulunamadı.',
+        'Bitti: parola sifre1234 yalnız AP ile denenerek bulundu.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Parolanın sonu', 2, 1, ['yalnız AP ile, yavaş', 'bulunamadı']);
+    await checkPart(page, 'bellek', 'Sözlük ve ağ');
+    await noViolations(page);
+  });
+
+  test('deney: WPA3, güçlü parola', async ({ page }) => {
+    await tryLevers(page, 'kablosuz-guvenlik', 'mmu', [['Protokol', 'WPA3'], ['Parola', 'uzun, rastgele']], 'Sonuç: bulunamadı.');
+    await expect(page.locator('.aciklama p')).toContainText('çevrimdışı deneme yapılamadı');
+  });
+});

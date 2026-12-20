@@ -1,0 +1,79 @@
+---
+baslik: Kablosuz güvenlik, WPA2 ve WPA3
+terim: Wi-Fi Protected Access
+karsilik: Korumalı kablosuz erişim
+tanim: Kablosuz ağda çerçeveler havada gider ve menzildeki herkes onları okuyabilir; korumayı şifreleme ve kimlik doğrulama sağlar. İlk yöntem WEP, RC4 şifresini zayıf kullandığı için birkaç dakikada kırılabilir hale geldi. Yerine 2003'te geçici bir çözüm olarak WPA, 2004'te AES kullanan WPA2 geldi. Evlerde ve kafelerde kullanılan kişisel kipte herkes aynı parolayı bilir. Paroladan ve ağ adından PBKDF2 ile 4096 turda bir ana anahtar türetilir. Bağlanırken dört yönlü el sıkışma yapılır; erişim noktası ve istemci birer rastgele sayı yollar ve oturum anahtarının doğru olduğunu bir MIC değeriyle kanıtlar. Bu üç değer havadan okunabilir. El sıkışmayı yakalayan saldırgan her parola tahmini için MIC'i kendisi hesaplayıp yakalananla karşılaştırabilir; ağdan uzakta, ekran kartıyla saniyede yüz binlerce tahmin dener. El sıkışmayı beklemek yerine istemciyi sahte bir ayrılma çerçevesiyle düşürüp yeniden bağlanmaya da zorlayabilir. WPA2 kişisel kipte ileri gizlilik de yoktur. Kafe gibi parolanın herkese açık olduğu bir ağda, parolayı bilen başka bir müşteri bir cihazın el sıkışmasını yakalarsa onun oturum anahtarını hesaplayıp trafiğini çözebilir; parola sonradan ele geçerse kaydedilmiş eski trafik de çözülür. 2018'de gelen WPA3 kişisel kipte SAE adlı bir değişim kullanır. İki taraf parolayı açık etmeyen bir Diffie-Hellman yapar; yakalanan mesajlar bir tahmini sınamaya yetmez ve her tahmin erişim noktasıyla yeni bir değişim ister. SAE her bağlantıda yeni bir Diffie-Hellman anahtarı ürettiği için parolayı bilen biri de başkasının trafiğini çözemez. Ayrıca yönetim çerçevelerinin korunması zorunlu olduğu için sahte ayrılma çerçevesi işe yaramaz. Zayıf parola WPA3'te de yavaşça denenerek bulunabilir; uzun ve rastgele parola iki protokolde de gerekir. Şirketlerde kurumsal kip kullanılır; herkes kendi kimliğiyle 802.1X üzerinden bir RADIUS sunucusuna doğrulanır ve ortak bir parola yoktur.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: Saldırganın sözlüğünde 10.000.000 parola var. WPA2'de yakalanan el sıkışmayla ekran kartı saniyede 500.000 tahmin sınıyor. WPA3'te her tahmin erişim noktasıyla bir değişim istiyor ve saniyede 5 tahmin yapılabildiğini varsayalım. Sözlüğün tamamını denemek iki durumda ne kadar sürer?
+  adimlar:
+    - WPA2'de 10.000.000 bölü 500.000, yani 20 saniye.
+    - WPA3'te 10.000.000 bölü 5, yani 2.000.000 saniye.
+    - Bir gün 86.400 saniye; 2.000.000 saniye yaklaşık 23 gün eder.
+  cevap: WPA2'de 20 saniye, WPA3'te yaklaşık 23 gün; üstelik WPA3'teki her deneme erişim noktasının kaydına düşer.
+sorular:
+  - soru: WPA2 parolası neden çevrimdışı kırılabilir?
+    secenekler:
+      - Parola havada açık gittiği için
+      - Erişim noktası parolayı herkese söylediği için
+      - WPA2 hiç şifreleme kullanmadığı ve her şeyi açık yolladığı için
+      - Yakalanan MIC bir tahmini sınamaya yettiği için
+    dogru: 3
+    aciklama: Saldırgan her tahmin için MIC'i kendisi hesaplar ve yakalananla karşılaştırır; ağla bir daha konuşması gerekmez.
+  - soru: WPA3'teki SAE değişimi neyi engeller?
+    secenekler:
+      - Yakalanan mesajlarla çevrimdışı parola denemeyi
+      - Zayıf parola seçilmesini
+      - Ağ adının görünmesini
+      - Erişim noktasına aynı anda yüzden fazla cihazın bağlanmasını
+    dogru: 0
+    aciklama: Havadan okunan SAE mesajları bir tahmini sınamaya yetmez; her tahmin erişim noktasıyla yeni bir değişim ister.
+  - soru: Bu derste WPA3 ağdaki zayıf parola neden yine bulundu?
+    secenekler:
+      - WPA3 el sıkışması kırıldığı için
+      - Saldırgan erişim noktasıyla tek tek denediği için
+      - Parola havada açık gittiği için
+      - Erişim noktası her bağlantıda parolayı yeniden açık yolladığı ve kaydettiği için
+    dogru: 1
+    aciklama: Parola sözlükteydi; saldırgan tahminleri erişim noktasına tek tek sordu. Yavaş ve görünür, ama sonuç aldı.
+  - soru: Şirket ağlarında her kullanıcının kendi kimliğiyle bağlandığı kip hangisidir?
+    secenekler:
+      - WEP
+      - WPA2 kişisel
+      - WPA2 ya da WPA3 kurumsal
+      - Ortak parolalı ve misafirlere açık ağ
+    dogru: 2
+    aciklama: Kurumsal kipte herkes 802.1X ile kendi kimliğini kanıtlar; ayrılan bir çalışanın erişimi tek başına kapatılabilir.
+kaynaklar:
+  - eser: IEEE 802.11-2020
+    baslik: Wireless LAN Medium Access Control and Physical Layer Specifications
+  - eser: Wi-Fi Alliance, 2018
+    baslik: WPA3 Specification
+cihazlar:
+  adres:
+    ad: Parola denemesi
+    rol: Saldırının şu anki adımı. WPA2'de denenen parolanın hesaplanan MIC değeri ve yakalanan MIC; WPA3'te tahminin erişim noktasına sorulduğu. Bulunan parola WPA2'de kırmızı, WPA3'te sarıdır.
+  mmu:
+    ad: Havadan yakalanan
+    rol: Saldırganın havadan okuduğu alanlar ve bir parola tahminini sınamaya yarayıp yaramadıkları. Not, tahminlerin nerede sınandığını söyler.
+  bellek:
+    ad: Sözlük ve ağ
+    rol: Saldırganın sözlüğündeki parolalar, her biri için hesaplanan MIC ya da erişim noktasının cevabı ve ağın adı ile parolası.
+  kayit:
+    ad: Denemeler
+    rol: Yakalama ve parola tahminleri sırayla; parola bulununca durur.
+adimlar:
+  kurulum:
+    baslik: Havayı dinlemek
+    metin: Dizüstü EvWifi ağına bağlanıyor. Saldırganın sözlüğünde 5 yaygın parola var; ağın parolası sifre1234.
+  kirildi:
+    baslik: WPA2 çevrimdışı kırıldı
+    metin: Yakalanan MIC 1ee5. Saldırgan 4. tahmin sifre1234 için aynı değeri hesapladı ve parolayı ağdan uzakta buldu.
+  guclu:
+    baslik: Güçlü parola
+    metin: Parola q7Vx2mKp9Lw4 olunca sözlükteki 5 parolanın hiçbirinin MIC değeri 8a48 ile tutmadı.
+  wpa3:
+    baslik: WPA3
+    metin: Yakalanan SAE mesajları sınamaya yetmedi. Saldırgan tahminleri erişim noktasına tek tek sordu ve sifre1234 parolasını 4. denemede buldu.
+---

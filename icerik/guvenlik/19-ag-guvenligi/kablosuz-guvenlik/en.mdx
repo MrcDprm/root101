@@ -1,0 +1,79 @@
+---
+baslik: Wireless security, WPA2 and WPA3
+terim: Wi-Fi Protected Access
+karsilik: Korumalı kablosuz erişim
+tanim: On a wireless network frames travel through the air and anyone in range can read them; protection comes from encryption and authentication. The first method, WEP, used the RC4 cipher badly and could be cracked in a few minutes. It was replaced by WPA in 2003 as a stopgap and by WPA2 with AES in 2004. In the personal mode used at home and in cafes, everyone knows the same password. A master key is derived from the password and the network name with PBKDF2 in 4096 rounds. Connecting involves a four-way handshake; the access point and the client each send a random number and prove that the session key is right with a MIC value. These three values can be read from the air. An attacker who captures the handshake can compute the MIC for each password guess and compare it with the captured one; away from the network, a graphics card tries hundreds of thousands of guesses a second. Instead of waiting for a handshake, the attacker can also knock the client off with a fake deauthentication frame and force it to reconnect. WPA2 Personal also lacks forward secrecy. On a network whose password everyone knows, such as a cafe, another customer who knows the password and captures the handshake of a device can compute its session key and decrypt its traffic; if the password leaks later, recorded old traffic can be decrypted too. WPA3, which came in 2018, uses an exchange called SAE in personal mode. The two sides run a Diffie-Hellman that does not reveal the password; the captured messages are not enough to check a guess, and each guess needs a new exchange with the access point. Because SAE makes a fresh Diffie-Hellman key for each connection, someone who knows the password cannot decrypt the traffic of others either. Also, protection of management frames is mandatory, so a fake deauthentication frame does not work. A weak password can still be found on WPA3 by slow guessing; a long, random password is needed with both protocols. Companies use enterprise mode; everyone authenticates with their own identity to a RADIUS server over 802.1X, and there is no shared password.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: The attacker dictionary holds 10,000,000 passwords. On WPA2, with the captured handshake, a graphics card checks 500,000 guesses a second. On WPA3 each guess needs an exchange with the access point; assume 5 guesses a second are possible. How long does trying the whole dictionary take in each case?
+  adimlar:
+    - On WPA2, 10,000,000 divided by 500,000, or 20 seconds.
+    - On WPA3, 10,000,000 divided by 5, or 2,000,000 seconds.
+    - A day is 86,400 seconds; 2,000,000 seconds is about 23 days.
+  cevap: 20 seconds on WPA2 and about 23 days on WPA3; on top of that, every WPA3 attempt lands in the access point log.
+sorular:
+  - soru: Why can a WPA2 password be cracked offline?
+    secenekler:
+      - The password travels in the clear
+      - The access point tells everyone the password
+      - WPA2 uses no encryption at all and sends everything in the clear
+      - The captured MIC is enough to check a guess
+    dogru: 3
+    aciklama: The attacker computes the MIC for each guess and compares it with the captured one; it never needs to talk to the network again.
+  - soru: What does the SAE exchange of WPA3 prevent?
+    secenekler:
+      - Offline password guessing with captured messages
+      - Choosing a weak password
+      - The network name being visible
+      - More than a hundred devices connecting to the access point at once
+    dogru: 0
+    aciklama: SAE messages read from the air are not enough to check a guess; each guess needs a new exchange with the access point.
+  - soru: In this lesson, why was the weak password on the WPA3 network still found?
+    secenekler:
+      - The WPA3 handshake was cracked
+      - The attacker tried guesses one by one with the AP
+      - The password travels in the clear
+      - The access point resent the password in the clear on every connection and logged it
+    dogru: 1
+    aciklama: The password was in the dictionary; the attacker asked the access point about each guess. Slow and visible, but it worked.
+  - soru: In which mode does each user on a company network connect with their own identity?
+    secenekler:
+      - WEP
+      - WPA2 Personal
+      - WPA2 or WPA3 Enterprise
+      - A guest network with a shared password
+    dogru: 2
+    aciklama: In enterprise mode everyone proves their own identity with 802.1X; the access of an employee who leaves can be closed alone.
+kaynaklar:
+  - eser: IEEE 802.11-2020
+    baslik: Wireless LAN Medium Access Control and Physical Layer Specifications
+  - eser: Wi-Fi Alliance, 2018
+    baslik: WPA3 Specification
+cihazlar:
+  adres:
+    ad: Password guessing
+    rol: The current step of the attack. On WPA2, the MIC computed for the guessed password and the captured MIC; on WPA3, that the guess was asked of the access point. A found password is red on WPA2 and amber on WPA3.
+  mmu:
+    ad: Captured from the air
+    rol: The fields the attacker read from the air and whether they can check a password guess. The note says where the guesses are checked.
+  bellek:
+    ad: Dictionary and network
+    rol: The passwords in the attacker dictionary, the MIC computed for each or the answer of the access point, and the name and password of the network.
+  kayit:
+    ad: Attempts
+    rol: The capture and the password guesses in order; it stops when the password is found.
+adimlar:
+  kurulum:
+    baslik: Listening to the air
+    metin: The laptop connects to the EvWifi network. The attacker dictionary holds 5 common passwords; the network password is sifre1234.
+  kirildi:
+    baslik: WPA2 cracked offline
+    metin: The captured MIC is 1ee5. The attacker computed the same value for guess 4, sifre1234, and found the password away from the network.
+  guclu:
+    baslik: Strong password
+    metin: With the password q7Vx2mKp9Lw4, the MIC of none of the 5 passwords in the dictionary matched 8a48.
+  wpa3:
+    baslik: WPA3
+    metin: The captured SAE messages were not enough to check guesses. The attacker asked the access point about each guess and found sifre1234 on attempt 4.
+---

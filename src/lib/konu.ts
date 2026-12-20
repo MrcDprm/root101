@@ -901,6 +901,14 @@ export interface DmzTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Kablosuz güvenliği, WPA2'yi ve WPA3'ü anlatan konu; adımlar ve deney src/lib/wpa.ts
+// benzetiminden gelir.
+export interface WpaTopic extends BaseTopic {
+  readonly kind: 'wpa';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1010,6 +1018,7 @@ export type NetworkTopic =
   | DuvarTopic
   | DurumTopic
   | IdsTopic
-  | DmzTopic;
+  | DmzTopic
+  | WpaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
