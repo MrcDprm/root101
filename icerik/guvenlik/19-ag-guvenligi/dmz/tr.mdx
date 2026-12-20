@@ -1,0 +1,79 @@
+---
+baslik: DMZ ve ağ bölümleme
+terim: Demilitarized zone, network segmentation
+karsilik: Arındırılmış bölge, ağ bölümleme
+tanim: İnternete açık bir sunucu er geç bir açıkla ele geçirilebilir. Önemli olan, ele geçen makineden nereye ulaşılabildiğidir. DMZ, adını askeri tampon bölgeden alan, internetle iç ağın arasında duran ayrı bir ağ bölgesidir. Web, e-posta ve DNS gibi internetten erişilmesi gereken sunucular buraya konur; personel bilgisayarları ve veritabanları iç ağda kalır. İnternetten DMZ'ye yalnız sunulan hizmetin portu açılır, DMZ'den iç ağa da yalnız gerçekten gereken bağlantılar, örneğin web sunucusunun veritabanı portu. Bu yapı iki ayrı duvarla ya da üç ayaklı tek bir duvarla kurulabilir. Saldırganın ele geçirdiği makineden başka makinelere geçmesine yanal hareket denir; bölümleme bunu zorlaştırır. Aynı fikir içeride de uygulanır. Muhasebe, üretim ve misafir ağları VLAN'larla ayrılır ve aralarındaki trafik bir duvardan geçer. Her makinenin ancak işi için gerekene erişmesi en az yetki ilkesinin ağdaki karşılığıdır. 2013'te ABD'li Target mağazalarında saldırganlar bir iklimlendirme tedarikçisinin ağ erişimiyle içeri girip ödeme sistemlerine ulaştı; iyi bölümlenmemiş bir ağda küçük bir giriş büyük bir sızıntıya dönüştü. Her bağlantıyı ağdaki yerine bakmadan doğrulayan sıfır güven yaklaşımı bu fikri en uca taşır.
+zorluk: orta
+sure: 11
+cozumluSoru:
+  soru: İç ağda PC'de 445 ve 3389, DB'de 22 ve 5432 portları dinliyor. Web sunucusunu ele geçiren saldırgan bu dört porta bağlanmayı deniyor. Düz ağda ve iç duvarı yalnız web sunucusundan DB 5432 portuna izin veren DMZ yapısında kaç porta ulaşır?
+  adimlar:
+    - Düz ağda web sunucusuyla iç ağ arasında duvar yok; dört porta da ulaşır.
+    - DMZ yapısında her bağlantı iç duvardan geçer; duvar yalnız DB 5432 bağlantısına izin verir.
+    - PC 445, PC 3389 ve DB 22 bağlantıları düşer; yalnız DB 5432 açık kalır.
+  cevap: Düz ağda 4 porta, dar kurallı DMZ yapısında yalnız 1 porta, DB 5432 portuna ulaşır.
+sorular:
+  - soru: DMZ'ye hangi sunucular konur?
+    secenekler:
+      - Veritabanı sunucuları
+      - İnternetten erişilmesi gereken sunucular
+      - Personel bilgisayarları
+      - Yedekleme sunucuları ve şirketin bütün dosyalarını tutan arşivler
+    dogru: 1
+    aciklama: DMZ internetten gelen trafiği karşılayan sunucular içindir; veri ve personel iç ağda kalır.
+  - soru: Bu derste düz ağda saldırgan neden üç hizmete de ulaştı?
+    secenekler:
+      - Parolaları bildiği için
+      - Dış duvar kapalı olduğu için
+      - Veritabanı şifrelenmediği ve yedeği alınmadığı için
+      - Web ile içerisi arasında duvar olmadığı için
+    dogru: 3
+    aciklama: Ele geçen web sunucusu iç ağın içindeydi; bağlantılar hiçbir duvardan geçmedi.
+  - soru: Yanal hareket nedir?
+    secenekler:
+      - Saldırganın internetten ilk kez içeri girip bir hesap açması
+      - Paketlerin VLAN'lar arasında yönlendirilmesi
+      - Ele geçirilen makineden başka makinelere geçmek
+      - Sunucunun başka bir rafa taşınması
+    dogru: 2
+    aciklama: Saldırgan ilk girdiği makineden ağdaki diğer makinelere uzanır; bölümleme bu yolu daraltır.
+  - soru: DMZ'den iç ağa kural yazarken hangi ilke izlenir?
+    secenekler:
+      - Yalnız gerekeni açmak
+      - Her şeyi açmak
+      - Kuralları alfabetik sıralamak
+      - Bütün portları kapatıp sunucuları her gece yeniden başlatmak
+    dogru: 0
+    aciklama: Her bağlantı yalnız işin gerektirdiği hedefe ve porta açılır; bu en az yetki ilkesidir.
+kaynaklar:
+  - eser: NIST SP 800-41 Rev. 1
+    baslik: Guidelines on Firewalls and Firewall Policy
+  - eser: NIST SP 800-207
+    baslik: Zero Trust Architecture
+cihazlar:
+  adres:
+    ad: Bağlantı
+    rol: Saldırının şu anki adımı, hedef adresi ve kararı veren duvar. İçeride ulaşılan hizmet kırmızı, kapalı kalan yeşildir.
+  mmu:
+    ad: Duvar kuralları
+    rol: Dış duvarın kuralları ve DMZ yapısında iç duvarın kuralları. Kararı veren satır işaretlenir; not, web sunucusunun hangi bölgede olduğunu söyler.
+  bellek:
+    ad: Makineler ve saldırının sonu
+    rol: Web sunucusu, personel bilgisayarı PC ve veritabanı sunucusu DB; bölgeleri ve saldırganın her portta vardığı sonuç.
+  kayit:
+    ad: Saldırının adımları
+    rol: İnternetten web isteği, sunucunun ele geçmesi ve içerideki üç bağlantı denemesi sırayla.
+adimlar:
+  kurulum:
+    baslik: Web sunucusu ele geçecek
+    metin: Dış duvar internetten yalnız web 443 portuna izin veriyor. Saldırgan web sunucusunu ele geçirip PC 445, DB 22 ve DB 5432 portlarını deneyecek.
+  duz:
+    baslik: Düz ağ
+    metin: Web sunucusu 10.0.0.10 adresiyle iç ağın içinde. Arada duvar olmadığı için saldırgan üç hizmetin hepsine ulaştı.
+  genis:
+    baslik: Geniş kurallı DMZ
+    metin: Web sunucusu 172.16.0.10 adresiyle DMZ içinde, ama iç duvar her şeye izin veriyor. Saldırgan yine üç hizmete ulaştı.
+  dar:
+    baslik: Dar kurallı DMZ
+    metin: İç duvar yalnız DB 5432 portuna izin veriyor. PC 445 ve DB 22 düştü; saldırgan yalnız uygulamanın kullandığı porta ulaştı.
+---

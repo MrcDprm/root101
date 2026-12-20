@@ -1,0 +1,79 @@
+---
+baslik: Durum tutan güvenlik duvarı
+terim: Stateful firewall
+karsilik: Durum tutan güvenlik duvarı
+tanim: Paket süzgeci her paketi tek başına değerlendirir ve bir paketin açık bir bağlantıya ait olup olmadığını bilemez. İçerideki bilgisayarların açtığı bağlantıların cevapları geri gelebilsin diye, örneğin 443 portundan gelen ve ACK bayrağı taşıyan her pakete izin vermek zorunda kalır; saldırgan da aynı kurala uyan bir paket yollayabilir. Durum tutan güvenlik duvarı, Check Point'in 1994'te çıkardığı FireWall-1 ile yaygınlaşan bir yaklaşımla, her bağlantıyı iki ucun adresi, portu ve protokolüyle bir durum tablosuna yazar. İçeri gelen bir paket ancak tablodaki bir bağlantının ters yönüyse geçer; kurallara yalnız yeni bir bağlantı açılırken bakılır, bu da hem güvenliği hem hızı artırır. Kayıt bağlantı FIN ya da RST ile kapanınca, ya da bir süre paket gelmeyince silinir. Bağlantısız UDP için de aynı yol kullanılır; giden bir DNS sorgusu kısa süreli bir kayıt açar ve cevabı o kayda uyar. Linux'un conntrack modülü ve bugünkü güvenlik duvarlarının çoğu böyle çalışır, NAT da aynı tabloyu kullanır. Bedeli tablonun belleğidir; çok sayıda yarım bağlantıyla tabloyu dolduran bir saldırgan yeni bağlantıların açılmasını engelleyebilir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Durum tablosunda 10.0.0.5 adresinin 51000 portu ile 203.0.113.10 adresinin 443 portu arasında kurulmuş bir bağlantı var. İçeri üç paket geliyor; 203.0.113.10 adresinin 443 portundan 51000 portuna, 198.51.100.66 adresinin 443 portundan 51000 portuna ve 203.0.113.10 adresinin 443 portundan 51001 portuna. Hangileri geçer?
+  adimlar:
+    - Birinci paketin kaynağı ve hedefi tablodaki bağlantının ters yönüyle aynı; geçer.
+    - İkinci paketin kaynak adresi 198.51.100.66; tablodaki bağlantının dış ucu 203.0.113.10 olduğu için uymaz.
+    - Üçüncü paketin hedef portu 51001; tablodaki bağlantının iç ucu 51000 olduğu için o da uymaz.
+  cevap: Yalnız 203.0.113.10 adresinin 443 portundan 51000 portuna gelen paket geçer; diğer ikisi tablodaki bağlantıya ait olmadığı için düşer.
+sorular:
+  - soru: Durum tutan bir duvar içeri gelen bir paketi neye göre geçirir?
+    secenekler:
+      - Açık bir bağlantıya ait olup olmamasına
+      - Taşıdığı ACK bayrağına
+      - Kaynak portunun 443 olmasına
+      - Paketin boyutunun ve gönderilme saatinin kurala uymasına
+    dogru: 0
+    aciklama: Duvar paketin iki ucunu durum tablosundaki bağlantılarla karşılaştırır; bayrak ve port tek başına yetmez.
+  - soru: Bu derste durum tutmayan duvar saldırganın ACK paketini neden geçirdi?
+    secenekler:
+      - Paket şifreli olduğu için
+      - Saldırgan iç ağdaki bir adresi kullandığı için
+      - Cevaplara açılan kurala uyduğu için
+      - Varsayılan eylem izin olduğu için
+    dogru: 2
+    aciklama: 443 portundan gelen ACK bayraklı her pakete izin veren kural, gerçek cevapla sahtesini ayırt edemez.
+  - soru: Durum tablosundaki bir kayıt ne zaman silinir?
+    secenekler:
+      - Hiçbir zaman
+      - Her paket geçtiğinde
+      - Saldırganın adresi kara listeye eklenip kural yazıldığında
+      - Bağlantı kapanınca ya da süresi dolunca
+    dogru: 3
+    aciklama: FIN ya da RST ile kapanan bağlantının kaydı silinir; uzun süre paket gelmeyen kayıt da zaman aşımıyla düşer.
+  - soru: Durum tutan bir duvarın zayıf noktası nedir?
+    secenekler:
+      - UDP paketlerini hiç geçirmemesi
+      - Durum tablosunun dolup taşabilmesi
+      - ACK bayraklı paketleri ayırt edememesi
+      - Giden trafiğe hiç kural yazılamaması ve bağlantıların hep açık kalması
+    dogru: 1
+    aciklama: Tablonun belleği sınırlıdır; çok sayıda yarım bağlantı tabloyu doldurup yeni bağlantıları engelleyebilir.
+kaynaklar:
+  - eser: NIST SP 800-41 Rev. 1
+    baslik: Guidelines on Firewalls and Firewall Policy
+  - eser: RFC 9293
+    baslik: Transmission Control Protocol
+cihazlar:
+  adres:
+    ad: Bağlantı denetimi
+    rol: Paketin yönü, portları ve kaynak adresi, duvarın kararı ve nedeni. Geçen meşru paket ve düşen saldırı yeşil, içeri giren saldırı kırmızıdır.
+  mmu:
+    ad: Kural listesi ya da durum tablosu
+    rol: Durum tutmayan duvarda sıralı kurallar, durum tutan duvarda dışarı açılan bağlantının kaydı ve durumu. Paketin uyduğu satır işaretlenir.
+  bellek:
+    ad: Paketler ve kararlar
+    rol: Her paket kendi sütununda; geldiğinde üst satırda, karardan sonra geçen ya da düşen satırında görünür. İstemcinin, sitenin ve saldırganın paketleri ayrı renktedir.
+  kayit:
+    ad: Bayraklar
+    rol: Beş paketin TCP bayrakları sırayla; SYN, SYN-ACK, ACK, veri ve saldırganın paketi.
+adimlar:
+  kurulum:
+    baslik: Bir bağlantı ve bir saldırgan
+    metin: 10.0.0.5 bilgisayarı 51000 portundan 203.0.113.10 adresinin 443 portuna bağlanıyor. Durum tutmayan duvarda cevaplar için 443 portundan gelen ACK bayraklı her pakete izin var.
+  syn:
+    baslik: SYN düşer
+    metin: 198.51.100.66 adresinden 445 portuna gelen SYN paketinde ACK yok; hiçbir kurala uymadı ve düştü.
+  ack:
+    baslik: Sahte ACK geçer
+    metin: 198.51.100.66 adresinden kaynak portu 443 olan ACK paketi cevap kuralına uydu ve 51000 portuna ulaştı.
+  durum:
+    baslik: Durum tablosu
+    metin: Durum tutan duvar bağlantıyı tabloya yazdı. Aynı sahte ACK tablodaki 203.0.113.10 kaydına uymadı ve düştü.
+---

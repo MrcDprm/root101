@@ -1,0 +1,79 @@
+---
+baslik: IDS and IPS
+terim: Intrusion detection and prevention systems
+karsilik: Saldırı tespit ve önleme sistemleri
+tanim: A firewall reads headers; it does not know whether a request carries an attack. An intrusion detection system, or IDS, also reads the content of the traffic and writes an alert when it sees something suspicious. It takes a copy of the traffic from the mirror port of a switch and stays out of the way; so it does not slow the network, but it cannot stop the attack either, and someone has to see the alert and act. An intrusion prevention system, or IPS, sits in the traffic path and can drop a matching packet; the cost is that it also blocks the user when it takes a normal request for an attack. There are two ways to detect. Signature based detection looks for patterns of known attacks; it gives few false alarms but cannot see an attack that is rewritten or new. Anomaly based detection first learns normal traffic and flags deviation from it; it can catch new attacks too but produces more false alarms. A normal request taken for an attack is a false positive, and an attack that is missed is a false negative. A system that watches the network is network based, and one that watches the files and logs of a single computer is host based. Snort and Suricata are common open source examples. The content of traffic encrypted with TLS cannot be seen without decrypting it.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: An IPS sees 200,000 requests a day. 10 of them are real attacks and the IPS catches all of them. Its signatures also take one in a thousand normal requests for an attack. How many requests are blocked a day, and how many of them are real attacks?
+  adimlar:
+    - The number of normal requests is 200,000 minus 10, or 199,990.
+    - One in a thousand of them, about 200 requests, are blocked by mistake.
+    - With the 10 real attacks blocked too, 210 requests are blocked in total; only 10 of them are real attacks.
+  cevap: About 210 requests are blocked a day; only 10 of them are real attacks, about 5 percent of those blocked. The other 200 normal users are stopped for nothing.
+sorular:
+  - soru: What is the main difference between an IDS and an IPS?
+    secenekler:
+      - IDS only looks at encrypted traffic
+      - IPS uses no signatures
+      - IPS sits in the traffic path and can drop packets
+      - IDS writes no alerts, it only keeps statistics and makes weekly reports
+    dogru: 2
+    aciklama: An IDS reads a copy of the traffic and writes alerts; an IPS is in the traffic path, so it can stop a matching packet.
+  - soru: In this lesson, why was the attack written as OR 2>1 not caught?
+    secenekler:
+      - It matched no signature pattern
+      - The IDS was off
+      - The request was encrypted
+      - The attacker sent it very slowly, spread over hours
+    dogru: 0
+    aciklama: The signature looked for the pattern OR 1=1; a request with the same meaning but written differently matched no signature.
+  - soru: What is a false positive?
+    secenekler:
+      - An attack that goes undetected
+      - A normal request taken for an attack
+      - A packet sent to a closed port
+      - An alert that reaches the admin by e-mail too late and goes unread
+    dogru: 1
+    aciklama: A false positive means a needless alert, and on an IPS a user blocked for nothing; a missed attack is a false negative.
+  - soru: What is anomaly based detection based on?
+    secenekler:
+      - The patterns of known attacks
+      - The passwords of the users
+      - The disk usage, temperature and fan speed of the server
+      - Deviation from a learned picture of normal traffic
+    dogru: 3
+    aciklama: The system first learns normal traffic, then flags behaviour that clearly differs from it.
+kaynaklar:
+  - eser: NIST SP 800-94
+    baslik: Guide to Intrusion Detection and Prevention Systems
+  - eser: Roesch, 1999
+    baslik: 'Snort: Lightweight Intrusion Detection for Networks'
+cihazlar:
+  adres:
+    ad: Request check
+    rol: The query part of the request being checked, the number of the matching signature and the decision; at the last step, the number of products the database returned to the attack. A blocked attack is green, one that passes with an alert is amber, and one that passes unseen is red.
+  mmu:
+    ad: Signature list
+    rol: The patterns looked for and the action on a match; an alert for an IDS, a drop for an IPS. The signature the request matched is marked.
+  bellek:
+    ad: Requests, server and alerts
+    rol: Each request has its own column; it shows in the top row when it arrives, in the middle if it reached the server and at the bottom as an alert if it matched a signature.
+  kayit:
+    ad: Requests
+    rol: Two normal requests, the attack and the database answer in order.
+adimlar:
+  kurulum:
+    baslik: Signature list
+    metin: Two normal requests and an SQL injection come to the server. Signature 1001 looks for the pattern OR 1=1.
+  ids:
+    baslik: IDS
+    metin: The request with OR 1=1 matched signature 1001 and an alert was written; but the request reached the server and all 40 products were returned.
+  ips:
+    baslik: IPS
+    metin: This time the same request hit the IPS in the path and was dropped; the server never saw it.
+  kacti:
+    baslik: Rewritten attack
+    metin: The attacker wrote OR 2>1. It matched no signature, the IPS let it through too and all 40 products were returned.
+---

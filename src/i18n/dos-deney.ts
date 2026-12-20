@@ -1,0 +1,71 @@
+// Hizmet engelleme deneyinin metinleri. Adım anahtarları src/lib/dos.ts'teki aşamalardan gelir.
+export const dosLabTexts = {
+  tr: {
+    and: 've',
+    hint: 'Gelen SYN\'e, yarı açık bağlantılara, kuyruğa ya da adımlara tıklayıp sunucunun savunmasını ve selin kaynağını değiştir.',
+    names: {},
+    foot: {
+      hazir: 'Saldırgan SYN yollar, ACK\'i hiç yollamaz.',
+      calisma: 'Kuyruk dolunca meşru kullanıcıya yer kalmaz.',
+    },
+    controls: {
+      levers: {
+        savunma: { label: 'Savunma', options: { yok: 'yok', sinir: 'adres başına sınır', cerez: 'SYN çerezi' } },
+        kaynak: { label: 'Sel', options: { tek: 'tek adresten', dagitik: 'çok adresten' } },
+      },
+      now: 'Kullanıcı: {r}.',
+      table: 'Meşru kullanıcı',
+      cells: { dustu: 'giremedi', baglandi: 'bağlandı' },
+    },
+    steps: {
+      'b-hazir': 'Hazırlık',
+      'b-calisma': 'Saldırı',
+      hazir: 'Sunucu her SYN için yarı açık bir bağlantı kaydı tutar ve ACK gelene kadar bekler; kayıtlar {b} yerlik bir kuyrukta durur. Saldırgan üç dalgada {n} SYN yollayacak ve hiçbirine ACK dönmeyecek. Ardından meşru kullanıcı {u} bağlanmaya çalışacak.',
+      'hazir-tek': 'Bütün SYN\'ler saldırganın kendi gerçek adresinden, {a} adresinden geliyor.',
+      'hazir-dagitik': 'Her SYN başka bir adresten geliyor. Bu, ele geçirilmiş makinelerden oluşan bir botnet de olabilir, her pakete başka bir sahte kaynak adres yazan tek bir makine de; sunucu ikisini ayırt edemez.',
+      'hazir-yok': 'Sunucuda özel bir savunma yok.',
+      'hazir-sinir': 'Sunucu bir adresin kuyrukta en çok {l} yer tutmasına izin veriyor.',
+      'hazir-cerez': 'Sunucuda SYN çerezi açık. Kuyruk dolunca kayıt tutmaz; bağlantı bilgisini gizli bir anahtarla sıra numarasına yazar ve ACK geldiğinde yeniden hesaplayıp doğrular.',
+      'sonuc-yok-tek': 'İlk iki dalga kuyruğun {b} yerini doldurdu, son {d} SYN düştü. Kullanıcının SYN\'i de yer bulamadı, yeniden denemesi de. Saldırgan saniyede birkaç yüz küçük paketle kayıtlar zaman aşımına uğramadan kuyruğu dolu tutabilir.',
+      'sonuc-yok-dagitik': 'Adreslerin farklı olması bir şey değiştirmedi: kuyruk {b} sahte kayıtla doldu, {d} SYN düştü ve kullanıcı giremedi.',
+      'sonuc-sinir-tek': 'Saldırgan {l} yeri doldurunca kalan {s} SYN sınıra takıldı. Kuyrukta yer kaldı, kullanıcının SYN\'i yazıldı ve ACK ile bağlantı kuruldu.',
+      'sonuc-sinir-dagitik': 'Her adresten yalnız bir SYN geldiği için hiçbiri sınıra takılmadı. Kuyruk {b} sahte kayıtla doldu ve kullanıcı giremedi. Adres başına sınır çok adresten gelen sele karşı işe yaramaz.',
+      'sonuc-cerez-tek': 'Kuyruk yine doldu, ama sonraki {c} SYN için sunucu kayıt tutmadan çerezli SYN-ACK yolladı. Kullanıcının ACK\'indeki çerez doğrulandı ve bağlantı kuruldu.',
+      'sonuc-cerez-dagitik': 'Kuyruk {b} sahte kayıtla doldu, ama sunucu sonraki {c} SYN\'e kayıt tutmadan çerezle cevap verdi. Saldırganın sahte adresleri ACK yollamadığı için hiçbir şey tutulmadı; kullanıcının ACK\'indeki çerez doğrulandı ve bağlantı kuruldu.',
+    },
+  },
+  en: {
+    and: 'and',
+    hint: 'Click the incoming SYN, the half-open connections, the backlog or the steps to change the defence of the server and the source of the flood.',
+    names: {},
+    foot: {
+      hazir: 'The attacker sends SYNs and never sends the ACK.',
+      calisma: 'Once the backlog is full, there is no room for a real user.',
+    },
+    controls: {
+      levers: {
+        savunma: { label: 'Defence', options: { yok: 'none', sinir: 'per-address limit', cerez: 'SYN cookies' } },
+        kaynak: { label: 'Flood', options: { tek: 'from one address', dagitik: 'from many addresses' } },
+      },
+      now: 'User: {r}.',
+      table: 'Real user',
+      cells: { dustu: 'no access', baglandi: 'connected' },
+    },
+    steps: {
+      'b-hazir': 'Setup',
+      'b-calisma': 'Attack',
+      hazir: 'For each SYN the server keeps a half-open connection entry and waits for the ACK; the entries sit in a backlog of {b} slots. The attacker will send {n} SYNs in three waves and none of them will get an ACK. Then the real user {u} will try to connect.',
+      'hazir-tek': 'All the SYNs come from the real address of the attacker, {a}.',
+      'hazir-dagitik': 'Each SYN comes from a different address. This can be a botnet of taken-over machines, or a single machine writing a different spoofed source address into each packet; the server cannot tell the two apart.',
+      'hazir-yok': 'The server has no special defence.',
+      'hazir-sinir': 'The server lets one address take at most {l} slots in the backlog.',
+      'hazir-cerez': 'SYN cookies are on. Once the backlog is full the server keeps no entry; it writes the connection details into the sequence number with a secret key and recomputes them to verify when the ACK comes.',
+      'sonuc-yok-tek': 'The first two waves filled the {b} slots of the backlog, and the last {d} SYNs were dropped. The SYN from the user found no room, nor did its retry. With a few hundred small packets a second, the attacker can keep the backlog full before the entries time out.',
+      'sonuc-yok-dagitik': 'Different addresses changed nothing: the backlog filled with {b} fake entries, {d} SYNs were dropped and the user got no access.',
+      'sonuc-sinir-tek': 'Once the attacker filled {l} slots, the remaining {s} SYNs hit the limit. Room was left in the backlog, the SYN from the user was queued and the ACK set up the connection.',
+      'sonuc-sinir-dagitik': 'Only one SYN came from each address, so none hit the limit. The backlog filled with {b} fake entries and the user got no access. A per-address limit does not work against a flood from many addresses.',
+      'sonuc-cerez-tek': 'The backlog filled again, but for the next {c} SYNs the server sent SYN-ACKs with cookies and kept no entry. The cookie in the ACK from the user was verified and the connection was set up.',
+      'sonuc-cerez-dagitik': 'The backlog filled with {b} fake entries, but the server answered the next {c} SYNs with cookies and kept no entry. The spoofed addresses sent no ACK, so nothing was kept for them; the cookie in the ACK from the user was verified and the connection was set up.',
+    },
+  },
+} as const;

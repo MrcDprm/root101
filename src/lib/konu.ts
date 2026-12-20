@@ -869,6 +869,62 @@ export interface PgpTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Güvenlik duvarını anlatan konu; adımlar ve deney src/lib/duvar.ts
+// benzetiminden gelir.
+export interface DuvarTopic extends BaseTopic {
+  readonly kind: 'duvar';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Durum tutan güvenlik duvarını anlatan konu; adımlar ve deney src/lib/durum.ts
+// benzetiminden gelir.
+export interface DurumTopic extends BaseTopic {
+  readonly kind: 'durum';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// IDS'i ve IPS'i anlatan konu; adımlar ve deney src/lib/ids.ts
+// benzetiminden gelir.
+export interface IdsTopic extends BaseTopic {
+  readonly kind: 'ids';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// DMZ'yi ve ağ bölümlemeyi anlatan konu; adımlar ve deney src/lib/dmz.ts
+// benzetiminden gelir.
+export interface DmzTopic extends BaseTopic {
+  readonly kind: 'dmz';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Kablosuz güvenliği, WPA2'yi ve WPA3'ü anlatan konu; adımlar ve deney src/lib/wpa.ts
+// benzetiminden gelir.
+export interface WpaTopic extends BaseTopic {
+  readonly kind: 'wpa';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// ARP zehirlemeyi anlatan konu; adımlar ve deney src/lib/arpzehir.ts
+// benzetiminden gelir.
+export interface ArpZehirTopic extends BaseTopic {
+  readonly kind: 'arpzehir';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Hizmet engellemeyi anlatan konu; adımlar ve deney src/lib/dos.ts
+// benzetiminden gelir.
+export interface DosTopic extends BaseTopic {
+  readonly kind: 'dos';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -974,6 +1030,13 @@ export type NetworkTopic =
   | HttpsTopic
   | SshTopic
   | IpsecTopic
-  | PgpTopic;
+  | PgpTopic
+  | DuvarTopic
+  | DurumTopic
+  | IdsTopic
+  | DmzTopic
+  | WpaTopic
+  | ArpZehirTopic
+  | DosTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

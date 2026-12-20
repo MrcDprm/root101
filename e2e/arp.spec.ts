@@ -6345,3 +6345,166 @@ test.describe('PGP ve S/MIME', () => {
     await expect(page.locator('.aciklama p')).toContainText('içeriği gizlemez');
   });
 });
+
+// Ağ güvenliği ünitesi: her konuda adımlar oynatılır, sahnenin son durumu, sonuç tablosu, parça kartı ve iki kollu deney
+// denetlenir.
+test.describe('Güvenlik duvarı', () => {
+  test('dört adım: kurallar, doğru sıra, gölgelenen kural, varsayılan izin; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'guvenlik-duvari',
+      'guvenlik-duvari',
+      ['Başlangıç: henüz paket yok.', 'Bitti: dört kararın dördü de doğru.', 'Bitti: yönetici dışarıda kaldı.', 'Bitti: uzak masaüstü internete açık kaldı.'],
+      info,
+    );
+    await checkTable(page, 'Duvarın kararları', 2, 1, ['yönetici dışarıda', 'ikisi de yanlış']);
+    await checkPart(page, 'bellek', 'Gelen, geçen ve düşen paketler');
+    await noViolations(page);
+  });
+
+  test('deney: SSH yasağı önce, varsayılan izin', async ({ page }) => {
+    await tryLevers(page, 'guvenlik-duvari', 'mmu', [['Kural sırası', 'SSH yasağı önce'], ['Varsayılan eylem', 'izin']], 'Sonuç: ikisi de yanlış.');
+    await expect(page.locator('.aciklama p')).toContainText('İki hata birden oldu');
+  });
+});
+
+test.describe('Durum tutan güvenlik duvarı', () => {
+  test('dört adım: bağlantı, SYN, sahte ACK, durum tablosu; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'durum-tutan-guvenlik-duvari',
+      'durum',
+      ['Başlangıç: henüz paket yok.', 'Bitti: SYN hiçbir kurala uymadı, düştü.', 'Bitti: sahte ACK cevap kuralına uyup içeri girdi.', 'Bitti: tabloda olmayan paket düştü.'],
+      info,
+    );
+    await checkTable(page, 'Saldırganın paketi', 2, 0, ['içeri girdi', 'düştü']);
+    await checkPart(page, 'bellek', 'Paketler ve kararlar');
+    await noViolations(page);
+  });
+
+  test('deney: durum tutan duvar, SYN', async ({ page }) => {
+    await tryLevers(page, 'durum-tutan-guvenlik-duvari', 'adres', [['Duvar', 'durum tutan'], ['Saldırganın paketi', 'SYN']], 'Sonuç: düştü.');
+    await expect(page.locator('.aciklama p')).toContainText('dışarıdan bağlantı açmaya izin');
+  });
+});
+
+test.describe('IDS ve IPS', () => {
+  test('dört adım: imzalar, IDS, IPS, değiştirilmiş saldırı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'ids-ips',
+      'ids-ips',
+      ['Başlangıç: henüz paket yok.', 'Bitti: alarm yazıldı, ama 40 ürün sızdı.', 'Bitti: saldırı sunucuya ulaşmadan durdu.', 'Bitti: saldırı alarmsız geçti, 40 ürün sızdı.'],
+      info,
+    );
+    await checkTable(page, 'Saldırının sonu', 2, 1, ['engellendi', 'alarmsız sızdı']);
+    await checkPart(page, 'bellek', 'İstekler, sunucu ve alarmlar');
+    await noViolations(page);
+  });
+
+  test('deney: IDS, değiştirilmiş saldırı', async ({ page }) => {
+    await tryLevers(page, 'ids-ips', 'kayit', [['Sistem', 'IDS'], ['Saldırı', 'değiştirilmiş']], 'Sonuç: alarmsız sızdı.');
+    await expect(page.locator('.aciklama p')).toContainText('yalnız bildiği desenleri');
+  });
+});
+
+test.describe('DMZ ve ağ bölümleme', () => {
+  test('dört adım: hazırlık, düz ağ, geniş ve dar kurallı DMZ; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'dmz',
+      'dmz',
+      [
+        'Başlangıç: henüz paket yok.',
+        'Bitti: saldırgan içeride 3 hizmete ulaştı.',
+        'Bitti: saldırgan içeride 3 hizmete ulaştı.',
+        'Bitti: saldırgan yalnız DB :5432 portuna ulaştı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Saldırganın ulaştığı', 2, 1, ['üç hizmetin hepsi', 'yalnız DB :5432']);
+    await checkPart(page, 'bellek', 'Makineler ve saldırının sonu');
+    await noViolations(page);
+  });
+
+  test('deney: düz ağ, dar kural', async ({ page }) => {
+    await tryLevers(page, 'dmz', 'bellek', [['Ağ', 'düz ağ'], ['İç duvar', 'yalnız DB :5432']], 'Sonuç: üç hizmetin hepsi.');
+    await expect(page.locator('.aciklama p')).toContainText('iç duvarın kuralı bir şey değiştirmedi');
+  });
+});
+
+test.describe('Kablosuz güvenlik, WPA2 ve WPA3', () => {
+  test('dört adım: dinleme, WPA2, güçlü parola, WPA3; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'kablosuz-guvenlik',
+      'kablosuz',
+      [
+        'Başlangıç: henüz paket yok.',
+        'Bitti: parola sifre1234 çevrimdışı bulundu.',
+        'Bitti: parola sözlükte yok, bulunamadı.',
+        'Bitti: parola sifre1234 yalnız AP ile denenerek bulundu.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Parolanın sonu', 2, 1, ['yalnız AP ile, yavaş', 'bulunamadı']);
+    await checkPart(page, 'bellek', 'Sözlük ve ağ');
+    await noViolations(page);
+  });
+
+  test('deney: WPA3, güçlü parola', async ({ page }) => {
+    await tryLevers(page, 'kablosuz-guvenlik', 'mmu', [['Protokol', 'WPA3'], ['Parola', 'uzun, rastgele']], 'Sonuç: bulunamadı.');
+    await expect(page.locator('.aciklama p')).toContainText('çevrimdışı deneme yapılamadı');
+  });
+});
+
+test.describe('ARP zehirleme', () => {
+  test('dört adım: hazırlık, zehirleme, HTTPS, DAI; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'arp-zehirleme',
+      'arp-zehirleme',
+      [
+        'Başlangıç: henüz paket yok.',
+        'Bitti: saldırgan arada kaldı ve parolayı okudu.',
+        'Bitti: saldırgan arada, ama yalnız şifreli veri gördü.',
+        'Bitti: sahte cevaplar düştü, trafik doğrudan gitti.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Saldırganın gördüğü', 2, 0, ['parola okundu', 'yalnız şifreli veri']);
+    await checkPart(page, 'bellek', 'Kayıtlar ve görülenler');
+    await noViolations(page);
+  });
+
+  test('deney: DAI açık, HTTPS', async ({ page }) => {
+    await tryLevers(page, 'arp-zehirleme', 'adres', [['Anahtar', 'DAI açık'], ['Giriş', 'HTTPS']], 'Sonuç: hiçbir şey.');
+    await expect(page.locator('.aciklama p')).toContainText('Cevaplar düştü');
+  });
+});
+
+test.describe('Hizmet engelleme', () => {
+  test('beş adım: hazırlık, sel, sınır, dağıtık sel, SYN çerezi; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'hizmet-engelleme',
+      'hizmet-engelleme',
+      [
+        'Başlangıç: henüz paket yok.',
+        'Bitti: kuyruk sahte kayıtlarla doldu, kullanıcı giremedi.',
+        'Bitti: sel sürerken kullanıcı bağlandı.',
+        'Bitti: kuyruk sahte kayıtlarla doldu, kullanıcı giremedi.',
+        'Bitti: sel sürerken kullanıcı bağlandı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Meşru kullanıcı', 3, 1, ['bağlandı', 'giremedi']);
+    await checkPart(page, 'bellek', 'Kuyruk ve sel');
+    await noViolations(page);
+  });
+
+  test('deney: SYN çerezi, tek adresten', async ({ page }) => {
+    await tryLevers(page, 'hizmet-engelleme', 'kayit', [['Savunma', 'SYN çerezi'], ['Sel', 'tek adresten']], 'Kullanıcı: bağlandı.');
+    await expect(page.locator('.aciklama p')).toContainText('çerezli SYN-ACK yolladı');
+  });
+});

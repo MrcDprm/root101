@@ -1,0 +1,79 @@
+---
+baslik: DMZ and network segmentation
+terim: Demilitarized zone, network segmentation
+karsilik: Arındırılmış bölge, ağ bölümleme
+tanim: A server open to the internet can sooner or later be taken over through a flaw. What matters is where one can reach from the compromised machine. The DMZ, named after the military buffer zone, is a separate network zone between the internet and the inside network. Servers that must be reached from the internet, such as web, e-mail and DNS, go here; staff computers and databases stay inside. From the internet to the DMZ only the port of the offered service is opened, and from the DMZ to the inside only the connections really needed, for example the database port for the web server. This layout can be built with two separate firewalls or with a single firewall with three legs. An attacker moving from a compromised machine to other machines is called lateral movement; segmentation makes it harder. The same idea is applied inside too. Accounting, production and guest networks are split with VLANs, and the traffic between them goes through a firewall. Each machine reaching only what its job needs is the network form of the principle of least privilege. In 2013 attackers entered the US retailer Target through the network access of an air conditioning supplier and reached the payment systems; in a poorly segmented network a small entry turned into a large breach. The zero trust approach, which verifies every connection regardless of where it is on the network, takes this idea to its end.
+zorluk: orta
+sure: 11
+cozumluSoru:
+  soru: Inside, ports 445 and 3389 listen on PC, and ports 22 and 5432 on DB. The attacker who took over the web server tries to connect to these four ports. How many does it reach on a flat network, and in a DMZ layout whose inner firewall allows only the web server to DB port 5432?
+  adimlar:
+    - On a flat network there is no firewall between the web server and the inside; it reaches all four ports.
+    - In the DMZ layout every connection goes through the inner firewall; the firewall allows only the connection to DB 5432.
+    - The connections to PC 445, PC 3389 and DB 22 are dropped; only DB 5432 stays open.
+  cevap: It reaches 4 ports on the flat network and only 1 port, DB 5432, in the DMZ layout with narrow rules.
+sorular:
+  - soru: Which servers go into the DMZ?
+    secenekler:
+      - Database servers
+      - Servers that must be reached from the internet
+      - Staff computers
+      - Backup servers and the archives that hold all company files
+    dogru: 1
+    aciklama: The DMZ is for the servers that answer traffic from the internet; data and staff stay inside.
+  - soru: In this lesson, why did the attacker reach all three services on the flat network?
+    secenekler:
+      - It knew the passwords
+      - The outer firewall was off
+      - The database was not encrypted and had no backup
+      - There was no firewall between web and inside
+    dogru: 3
+    aciklama: The compromised web server was inside the network; the connections went through no firewall.
+  - soru: What is lateral movement?
+    secenekler:
+      - The attacker entering from the internet for the first time and opening an account
+      - Routing packets between VLANs
+      - Moving from a compromised machine to other machines
+      - Moving a server to another rack
+    dogru: 2
+    aciklama: From the first machine it entered, the attacker reaches out to other machines on the network; segmentation narrows this path.
+  - soru: Which principle is followed when writing rules from the DMZ to the inside?
+    secenekler:
+      - Open only what is needed
+      - Open everything
+      - Sort the rules alphabetically
+      - Close all ports and restart the servers every night
+    dogru: 0
+    aciklama: Each connection is opened only to the target and port the job needs; this is the principle of least privilege.
+kaynaklar:
+  - eser: NIST SP 800-41 Rev. 1
+    baslik: Guidelines on Firewalls and Firewall Policy
+  - eser: NIST SP 800-207
+    baslik: Zero Trust Architecture
+cihazlar:
+  adres:
+    ad: Connection
+    rol: The current step of the attack, the target address and the firewall that decided. A service reached inside is red, one that stayed closed is green.
+  mmu:
+    ad: Firewall rules
+    rol: The rules of the outer firewall and, in the DMZ layout, of the inner firewall. The row that decided is marked; the note says which zone the web server is in.
+  bellek:
+    ad: Machines and the end of the attack
+    rol: The web server, the staff computer PC and the database server DB; their zones and the result the attacker got on each port.
+  kayit:
+    ad: Steps of the attack
+    rol: The web request from the internet, the server being taken over and the three connection attempts inside, in order.
+adimlar:
+  kurulum:
+    baslik: The web server will fall
+    metin: The outer firewall allows only web port 443 from the internet. The attacker will take over the web server and try PC 445, DB 22 and DB 5432.
+  duz:
+    baslik: Flat network
+    metin: The web server is at 10.0.0.10 inside the network. With no firewall between, the attacker reached all three services.
+  genis:
+    baslik: DMZ with broad rules
+    metin: The web server is at 172.16.0.10 in the DMZ, but the inner firewall allows everything. The attacker again reached three services.
+  dar:
+    baslik: DMZ with narrow rules
+    metin: The inner firewall allows only DB port 5432. PC 445 and DB 22 were dropped; the attacker reached only the port the app uses.
+---
