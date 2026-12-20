@@ -6387,3 +6387,23 @@ test.describe('Durum tutan güvenlik duvarı', () => {
     await expect(page.locator('.aciklama p')).toContainText('dışarıdan bağlantı açmaya izin');
   });
 });
+
+test.describe('IDS ve IPS', () => {
+  test('dört adım: imzalar, IDS, IPS, değiştirilmiş saldırı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'ids-ips',
+      'ids-ips',
+      ['Başlangıç: henüz paket yok.', 'Bitti: alarm yazıldı, ama 40 ürün sızdı.', 'Bitti: saldırı sunucuya ulaşmadan durdu.', 'Bitti: saldırı alarmsız geçti, 40 ürün sızdı.'],
+      info,
+    );
+    await checkTable(page, 'Saldırının sonu', 2, 1, ['engellendi', 'alarmsız sızdı']);
+    await checkPart(page, 'bellek', 'İstekler, sunucu ve alarmlar');
+    await noViolations(page);
+  });
+
+  test('deney: IDS, değiştirilmiş saldırı', async ({ page }) => {
+    await tryLevers(page, 'ids-ips', 'kayit', [['Sistem', 'IDS'], ['Saldırı', 'değiştirilmiş']], 'Sonuç: alarmsız sızdı.');
+    await expect(page.locator('.aciklama p')).toContainText('yalnız bildiği desenleri');
+  });
+});

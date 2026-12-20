@@ -1,0 +1,79 @@
+---
+baslik: IDS ve IPS
+terim: Intrusion detection and prevention systems
+karsilik: Saldırı tespit ve önleme sistemleri
+tanim: Güvenlik duvarı başlıklara bakar; isteğin içinde bir saldırı olup olmadığını bilmez. Saldırı tespit sistemi, kısaca IDS, trafiğin içeriğine de bakar ve şüpheli bir şey görünce alarm yazar. Ağdaki bir anahtarın ayna portundan trafiğin kopyasını alır, araya girmez; bu yüzden ağı yavaşlatmaz ama saldırıyı da durduramaz, alarmı birinin görüp müdahale etmesi gerekir. Saldırı önleme sistemi, kısaca IPS, trafiğin yolunda durur ve eşleşen paketi düşürebilir; bedeli, normal bir isteği saldırı sanınca kullanıcıyı da engellemesidir. Tespitin iki yolu vardır. İmza tabanlı tespit bilinen saldırıların desenlerini arar; az yanlış alarm verir ama yazılışı değiştirilmiş ya da yeni bir saldırıyı göremez. Anomali tabanlı tespit önce normal trafiği öğrenir ve ondan sapmayı işaretler; yeni saldırıları da yakalayabilir ama daha çok yanlış alarm üretir. Saldırı sanılan normal isteğe yanlış pozitif, gözden kaçan saldırıya yanlış negatif denir. Ağı izleyene ağ tabanlı, tek bir bilgisayardaki dosya ve günlükleri izleyene ana makine tabanlı sistem denir. Snort ve Suricata yaygın açık kaynak örneklerdir. TLS ile şifrelenmiş trafiğin içeriği, şifre çözülmeden görülemez.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir IPS günde 200.000 istek görüyor. Bunların 10 tanesi gerçek saldırı ve IPS hepsini yakalıyor. İmzaları normal isteklerin binde birini de yanlışlıkla saldırı sayıyor. Günde kaç istek engellenir ve bunların kaçı gerçek saldırıdır?
+  adimlar:
+    - Normal istek sayısı 200.000 eksi 10, yani 199.990.
+    - Bunların binde biri yaklaşık 200 istek yanlışlıkla engellenir.
+    - 10 gerçek saldırı da engellenince toplam 210 istek engellenir; yalnız 10 tanesi gerçek saldırıdır.
+  cevap: Günde yaklaşık 210 istek engellenir; yalnız 10 tanesi gerçek saldırı, yani engellenenlerin yaklaşık yüzde 5'i. Kalan 200 normal kullanıcı haksız yere durdurulur.
+sorular:
+  - soru: IDS ile IPS arasındaki temel fark nedir?
+    secenekler:
+      - IDS yalnız şifreli trafiğe bakar
+      - IPS imza kullanmaz
+      - IPS trafiğin yolunda durup paketi düşürebilir
+      - IDS alarm yazmaz, yalnız istatistik tutar ve haftalık rapor çıkarır
+    dogru: 2
+    aciklama: IDS trafiğin kopyasına bakıp alarm yazar; IPS trafiğin yolunda olduğu için eşleşen paketi durdurabilir.
+  - soru: Bu derste OR 2>1 yazılan saldırı neden yakalanmadı?
+    secenekler:
+      - Hiçbir imzanın desenine uymadığı için
+      - IDS kapalı olduğu için
+      - İstek şifreli geldiği için
+      - Saldırgan isteği çok yavaş, saatlere bölerek yolladığı için
+    dogru: 0
+    aciklama: İmza OR 1=1 desenini arıyordu; anlamı aynı ama yazılışı farklı olan istek hiçbir imzaya uymadı.
+  - soru: Yanlış pozitif nedir?
+    secenekler:
+      - Yakalanamayan bir saldırı
+      - Saldırı sanılan normal bir istek
+      - Kapalı bir porta gelen paket
+      - Alarmın e-postayla yöneticiye geç ulaşması ve okunmaması
+    dogru: 1
+    aciklama: Yanlış pozitif gereksiz alarm, IPS'te ise haksız yere engellenen bir kullanıcı demektir; yakalanamayan saldırı yanlış negatiftir.
+  - soru: Anomali tabanlı tespit neye dayanır?
+    secenekler:
+      - Bilinen saldırıların desenlerine
+      - Kullanıcıların parolalarına
+      - Sunucunun disk doluluğuna, sıcaklığına ve fan hızına
+      - Normal trafiğin öğrenilmiş halinden sapmaya
+    dogru: 3
+    aciklama: Sistem önce normal trafiği öğrenir, sonra ondan belirgin biçimde ayrılan davranışı işaretler.
+kaynaklar:
+  - eser: NIST SP 800-94
+    baslik: Guide to Intrusion Detection and Prevention Systems
+  - eser: Roesch, 1999
+    baslik: 'Snort: Lightweight Intrusion Detection for Networks'
+cihazlar:
+  adres:
+    ad: İstek denetimi
+    rol: Denetlenen isteğin sorgu kısmı, eşleşen imzanın numarası ve sistemin kararı; son adımda veritabanının saldırıya döndürdüğü ürün sayısı. Engellenen saldırı yeşil, alarm yazılıp geçen sarı, görülmeden geçen kırmızıdır.
+  mmu:
+    ad: İmza listesi
+    rol: Aranan desenler ve eşleşince yapılan eylem; IDS'te alarm, IPS'te düşürme. İsteğin uyduğu imza işaretlenir.
+  bellek:
+    ad: İstekler, sunucu ve alarmlar
+    rol: Her istek kendi sütununda; geldiğinde üst satırda, sunucuya ulaştıysa ortada, bir imzaya uyduysa altta alarm olarak görünür.
+  kayit:
+    ad: İstekler
+    rol: İki normal istek, saldırı ve veritabanının yanıtı sırayla.
+adimlar:
+  kurulum:
+    baslik: İmza listesi
+    metin: Sunucuya iki normal istek ve bir SQL enjeksiyonu geliyor. 1001 numaralı imza OR 1=1 desenini arıyor.
+  ids:
+    baslik: IDS
+    metin: OR 1=1 içeren istek 1001 numaralı imzaya uydu ve alarm yazıldı; ama istek sunucuya ulaştı ve 40 ürünün hepsi döndü.
+  ips:
+    baslik: IPS
+    metin: Aynı istek bu kez yolda duran IPS'e takıldı ve düşürüldü; sunucu onu hiç görmedi.
+  kacti:
+    baslik: Değiştirilmiş saldırı
+    metin: Saldırgan OR 2>1 yazdı. Hiçbir imzaya uymadı, IPS de geçirdi ve 40 ürünün hepsi döndü.
+---

@@ -885,6 +885,14 @@ export interface DurumTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// IDS'i ve IPS'i anlatan konu; adımlar ve deney src/lib/ids.ts
+// benzetiminden gelir.
+export interface IdsTopic extends BaseTopic {
+  readonly kind: 'ids';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -992,6 +1000,7 @@ export type NetworkTopic =
   | IpsecTopic
   | PgpTopic
   | DuvarTopic
-  | DurumTopic;
+  | DurumTopic
+  | IdsTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
