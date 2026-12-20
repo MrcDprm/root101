@@ -584,8 +584,11 @@ export function renderPart(part: TextPart, templates: Readonly<Record<string, st
   return template.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
 }
 
-// Deney metinlerindeki ondalık sayılar noktayla gelir, 62.5 gibi; Türkçede ayırıcı virgüldür.
-export const localNumbers = (text: string, lang: 'tr' | 'en') => (lang === 'tr' ? text.replace(/(\d)\.(\d)/g, '$1,$2') : text);
+// Deney metinlerindeki ondalık sayılar noktayla gelir, 62.5 gibi; Türkçede ayırıcı virgüldür. İki tür diziye dokunulmaz:
+// 192.168.1.1 gibi birden çok noktalı diziler, yani IP adresleri, ve TLS 1.2 ya da HTTP/1.1 gibi büyük harfli bir
+// kısaltmanın hemen ardından gelen sürüm numaraları.
+export const localNumbers = (text: string, lang: 'tr' | 'en') =>
+  lang === 'tr' ? text.replace(/(?<![\d.])(?<![A-Z]{2}[ /])(\d+)\.(\d+)(?!\.?\d)/g, '$1,$2') : text;
 
 export const renderText = (text: LabText, templates: Readonly<Record<string, string>>, names: Readonly<Record<string, string>>, and: string) => ({
   baslik: renderPart(text.title, templates, names, and),

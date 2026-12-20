@@ -7,7 +7,7 @@ import macTableTopic from '../icerik/ag/04-veri-bagi/mac-tablosu/konu.ts';
 import { DESK_LAB, DESK_SCENE } from '../icerik/ag/04-veri-bagi/masa.ts';
 import { frameToScene, macRows, terminals, translateLabels, validateFrame } from '../src/lib/ag.ts';
 import { encodeFrame } from '../src/lib/cerceve.ts';
-import { arpRows, labFromScene, renderPart, runLab, SPARE, type LabAction, type LabRun } from '../src/lib/deney.ts';
+import { arpRows, labFromScene, localNumbers, renderPart, runLab, SPARE, type LabAction, type LabRun } from '../src/lib/deney.ts';
 import { labTexts } from '../src/i18n/deney.ts';
 import type { NetworkTopic, SceneTopic } from '../src/lib/konu.ts';
 
@@ -195,5 +195,16 @@ describe('deney metinleri', () => {
     expect(tr).toContain('port 1, 6 ve 8');
     const en = renderPart({ key: 'drop-arp-cok', vars: { cihazlar: '@router|@sunucu' } }, labTexts.en.steps, { router: 'Router', sunucu: 'Server' }, labTexts.en.and);
     expect(en).toContain('Router and Server drop');
+  });
+});
+
+describe('Türkçe sayılar', () => {
+  it('ondalık nokta virgül olur, IP adresi ve sürüm numarası olduğu gibi kalır', () => {
+    expect(localNumbers('TLS 1.2, TLS 1.3, HTTP/1.1 ve CVSS 3.1', 'tr')).toBe('TLS 1.2, TLS 1.3, HTTP/1.1 ve CVSS 3.1');
+    expect(localNumbers('62.5 ms ve 0.25', 'tr')).toBe('62,5 ms ve 0,25');
+    expect(localNumbers('oran 3.5.', 'tr')).toBe('oran 3,5.');
+    expect(localNumbers('192.168.1.1 ve 85.10.1.7 → :443', 'tr')).toBe('192.168.1.1 ve 85.10.1.7 → :443');
+    expect(localNumbers('10.0.0.0/8, v1.2.3', 'tr')).toBe('10.0.0.0/8, v1.2.3');
+    expect(localNumbers('62.5', 'en')).toBe('62.5');
   });
 });
