@@ -6345,3 +6345,25 @@ test.describe('PGP ve S/MIME', () => {
     await expect(page.locator('.aciklama p')).toContainText('içeriği gizlemez');
   });
 });
+
+// Ağ güvenliği ünitesi: her konuda adımlar oynatılır, sahnenin son durumu, sonuç tablosu, parça kartı ve iki kollu deney
+// denetlenir.
+test.describe('Güvenlik duvarı', () => {
+  test('dört adım: kurallar, doğru sıra, gölgelenen kural, varsayılan izin; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'guvenlik-duvari',
+      'guvenlik-duvari',
+      ['Başlangıç: henüz paket yok.', 'Bitti: dört kararın dördü de doğru.', 'Bitti: yönetici dışarıda kaldı.', 'Bitti: uzak masaüstü internete açık kaldı.'],
+      info,
+    );
+    await checkTable(page, 'Duvarın kararları', 2, 1, ['yönetici dışarıda', 'ikisi de yanlış']);
+    await checkPart(page, 'bellek', 'Gelen, geçen ve düşen paketler');
+    await noViolations(page);
+  });
+
+  test('deney: SSH yasağı önce, varsayılan izin', async ({ page }) => {
+    await tryLevers(page, 'guvenlik-duvari', 'mmu', [['Kural sırası', 'SSH yasağı önce'], ['Varsayılan eylem', 'izin']], 'Sonuç: ikisi de yanlış.');
+    await expect(page.locator('.aciklama p')).toContainText('İki hata birden oldu');
+  });
+});

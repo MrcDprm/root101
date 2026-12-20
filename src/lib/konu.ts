@@ -869,6 +869,14 @@ export interface PgpTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Güvenlik duvarını anlatan konu; adımlar ve deney src/lib/duvar.ts
+// benzetiminden gelir.
+export interface DuvarTopic extends BaseTopic {
+  readonly kind: 'duvar';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -974,6 +982,7 @@ export type NetworkTopic =
   | HttpsTopic
   | SshTopic
   | IpsecTopic
-  | PgpTopic;
+  | PgpTopic
+  | DuvarTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

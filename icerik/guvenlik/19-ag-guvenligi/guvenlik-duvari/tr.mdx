@@ -1,0 +1,79 @@
+---
+baslik: Güvenlik duvarı
+terim: Firewall
+karsilik: Güvenlik duvarı
+tanim: Güvenlik duvarı iki ağın arasında ya da bir bilgisayarın önünde durur ve hangi trafiğin geçeceğine kurallara bakarak karar verir. En basit türü paket süzgecidir; her paketin kaynak ve hedef adresine, protokolüne ve port numarasına bakar, taşıdığı verinin içeriğine bakmaz. Kurallar sıralı bir listedir. Duvar paketi listede yukarıdan aşağı arar, ilk tutan kuralı uygular ve sonraki kurallara hiç bakmaz. Bu yüzden üstteki geniş bir kural alttaki dar bir kuralı gölgeleyebilir; özel kurallar genel kuralların üstüne yazılır. Hiçbir kural tutmazsa varsayılan eylem uygulanır. Güvenli varsayılan red'dir; yalnız açıkça izin verilen geçer ve unutulan bir hizmet kendiliğinden kapalı kalır. Kurallar gelen trafik kadar giden trafik için de yazılır, böylece ele geçirilmiş bir makinenin dışarıya bağlanması zorlaşır. Ağın girişinde duran duvara ağ güvenlik duvarı, Linux'taki nftables ya da Windows Defender Güvenlik Duvarı gibi tek bir bilgisayarı koruyana ana makine güvenlik duvarı denir. Paket süzgeci her paketi tek başına değerlendirir; bir paketin açık bir bağlantıya ait olup olmadığını bilen duvarlar sonraki konudadır.
+zorluk: kolay
+sure: 11
+cozumluSoru:
+  soru: Kurallar sırayla şöyle; 1. herkese 443 izin, 2. herkese 22 red, 3. 192.168.1.5 adresine 22 izin. Varsayılan eylem izin. 192.168.1.5 adresinden 22 portuna ve 85.10.1.7 adresinden 3389 portuna gelen paketlere ne olur?
+  adimlar:
+    - 192.168.1.5 adresinden 22 portuna gelen paket 1. kurala uymaz, 2. kurala uyar ve düşer; 3. kurala hiç bakılmaz.
+    - 85.10.1.7 adresinden 3389 portuna gelen paket üç kuralın hiçbirine uymaz.
+    - Hiçbir kural tutmadığı için varsayılan eylem olan izin uygulanır ve paket geçer.
+  cevap: Yöneticinin 22 paketi 2. kurala takılıp düşer, 3389 paketi varsayılan izinle geçer; iki karar da yanlıştır.
+sorular:
+  - soru: Paket süzen bir güvenlik duvarı bir pakete hangi kuralı uygular?
+    secenekler:
+      - Paketle en çok alanı eşleşen kuralı
+      - Listedeki son kuralı
+      - En kısıtlayıcı kuralı
+      - Yukarıdan aşağı ilk tutan kuralı
+    dogru: 3
+    aciklama: Duvar listeyi sırayla okur ve ilk tutan kuralda durur; bu yüzden kuralların sırası önemlidir.
+  - soru: Varsayılan eylemin red olması neden önerilir?
+    secenekler:
+      - Paketler daha hızlı geçsin diye
+      - Unutulan bir hizmet açık kalmasın diye
+      - Kural sayısı azalsın diye
+      - Saldırganın adresi kural listesine kendiliğinden eklensin diye
+    dogru: 1
+    aciklama: Varsayılan red ile yalnız açıkça izin verilen hizmetler geçer; kimsenin düşünmediği bir port kapalı kalır.
+  - soru: Bu derste kurallar ters sıralanınca yöneticinin SSH paketine ne oldu?
+    secenekler:
+      - Herkese SSH yasağına takıldı
+      - Varsayılan kurala düştü
+      - Web kuralına uyup geçti
+      - İki kurala birden uyduğu için hem geçti hem düştü
+    dogru: 0
+    aciklama: Paket önce herkese SSH yasağına uydu ve düştü; yöneticiye izin veren kurala hiç sıra gelmedi.
+  - soru: Paket süzen bir güvenlik duvarı neye bakmaz?
+    secenekler:
+      - Kaynak adrese
+      - Hedef port numarasına
+      - Uygulama verisinin içeriğine
+      - Taşıma protokolünün TCP mi UDP mi olduğuna
+    dogru: 2
+    aciklama: Paket süzgeci yalnız başlıklara bakar; verinin içindeki bir saldırıyı göremez.
+kaynaklar:
+  - eser: NIST SP 800-41 Rev. 1
+    baslik: Guidelines on Firewalls and Firewall Policy
+  - eser: RFC 2979
+    baslik: Behavior of and Requirements for Internet Firewalls
+cihazlar:
+  adres:
+    ad: Paket süzme
+    rol: Gelen paketin kaynağı ve hedef portu, tutan kuralın sırası ve duvarın kararı. Doğru karar yeşil, geçmemesi gerekirken geçen paket kırmızı, geçmesi gerekirken düşen paket sarıdır.
+  mmu:
+    ad: Kural listesi
+    rol: Sıralı kurallar ve en altta varsayılan eylem. Paketin tuttuğu satır işaretlenir; not, hiçbir kural tutmazsa ne olacağını söyler.
+  bellek:
+    ad: Gelen, geçen ve düşen paketler
+    rol: Her paket kendi sütununda; geldiğinde üst satırda, karardan sonra geçen ya da düşen satırında görünür.
+  kayit:
+    ad: Kararlar
+    rol: Dört paketin port numaraları geliş sırasıyla, kararın doğru olup olmadığına göre renkli.
+adimlar:
+  kurulum:
+    baslik: Kural listesi
+    metin: Duvar 10.0.0.10 adresli web sunucusunun önünde. Kurallar sırayla; 1. herkese 443 izin, 2. 192.168.1.5 adresine 22 izin, 3. herkese 22 red. Hiçbiri tutmazsa red.
+  dogru:
+    baslik: Doğru sıra
+    metin: 85.10.1.7 adresinden 443 geçti, 192.168.1.5 adresinden 22 ikinci kurala uyup geçti. Dışarıdan 22 üçüncü kurala, 3389 varsayılan redde düştü.
+  ters:
+    baslik: Gölgelenen kural
+    metin: SSH yasağı öne alınınca 192.168.1.5 adresinden gelen 22 paketi 2. kurala takılıp düştü; yöneticiye izin veren kural gölgede kaldı.
+  acik:
+    baslik: Varsayılan izin
+    metin: Varsayılan eylem izin olunca 85.10.1.7 adresinden 3389 portuna gelen uzak masaüstü paketi hiçbir kurala uymadan geçti.
+---

@@ -1,0 +1,79 @@
+---
+baslik: Firewall
+terim: Firewall
+karsilik: Güvenlik duvarı
+tanim: A firewall sits between two networks or in front of a computer and decides by its rules which traffic may pass. The simplest kind is the packet filter; it looks at the source and destination address, the protocol and the port number of each packet, not at the content of the data it carries. The rules form an ordered list. The firewall looks the packet up from the top of the list, applies the first rule that matches and never reads the rules after it. So a broad rule above can shadow a narrow rule below; specific rules are written above general ones. If no rule matches, the default action applies. The safe default is deny; only what is explicitly allowed passes, and a forgotten service stays closed by itself. Rules are written for outgoing traffic as well as incoming, which makes it harder for a compromised machine to connect out. A firewall at the edge of a network is a network firewall, and one that protects a single computer, such as nftables on Linux or Windows Defender Firewall, is a host firewall. A packet filter judges every packet on its own; firewalls that know whether a packet belongs to an open connection are the next topic.
+zorluk: kolay
+sure: 11
+cozumluSoru:
+  soru: The rules, in order, are; 1. allow 443 for everyone, 2. deny 22 for everyone, 3. allow 22 for 192.168.1.5. The default action is allow. What happens to packets from 192.168.1.5 to port 22 and from 85.10.1.7 to port 3389?
+  adimlar:
+    - The packet from 192.168.1.5 to port 22 does not match rule 1, matches rule 2 and is dropped; rule 3 is never read.
+    - The packet from 85.10.1.7 to port 3389 matches none of the three rules.
+    - As no rule matches, the default action, allow, applies and the packet passes.
+  cevap: The admin packet to 22 hits rule 2 and is dropped, and the packet to 3389 passes by the default allow; both decisions are wrong.
+sorular:
+  - soru: Which rule does a packet filtering firewall apply to a packet?
+    secenekler:
+      - The rule that matches the most fields of the packet
+      - The last rule in the list
+      - The most restrictive rule
+      - The first rule that matches, top down
+    dogru: 3
+    aciklama: The firewall reads the list in order and stops at the first match; that is why the order of the rules matters.
+  - soru: Why is deny recommended as the default action?
+    secenekler:
+      - So that packets pass faster
+      - So that a forgotten service is not left open
+      - So that there are fewer rules
+      - So that the attacker address is added to the rule list automatically
+    dogru: 1
+    aciklama: With a default deny only explicitly allowed services pass; a port nobody thought of stays closed.
+  - soru: In this lesson, what happened to the admin SSH packet when the rules were reversed?
+    secenekler:
+      - It hit the SSH ban for everyone
+      - It fell to the default rule
+      - It matched the web rule and passed
+      - It matched two rules, so it both passed and was dropped
+    dogru: 0
+    aciklama: The packet first matched the SSH ban for everyone and was dropped; the rule allowing the admin was never reached.
+  - soru: What does a packet filtering firewall not look at?
+    secenekler:
+      - The source address
+      - The destination port number
+      - The content of the application data
+      - Whether the transport protocol is TCP or UDP
+    dogru: 2
+    aciklama: A packet filter only reads headers; it cannot see an attack inside the data.
+kaynaklar:
+  - eser: NIST SP 800-41 Rev. 1
+    baslik: Guidelines on Firewalls and Firewall Policy
+  - eser: RFC 2979
+    baslik: Behavior of and Requirements for Internet Firewalls
+cihazlar:
+  adres:
+    ad: Packet filtering
+    rol: The source and destination port of the incoming packet, the number of the matching rule and the decision. A right decision is green, a packet that passed but should not have is red, and one dropped that should have passed is amber.
+  mmu:
+    ad: Rule list
+    rol: The ordered rules with the default action at the bottom. The row the packet matched is marked; the note says what happens if no rule matches.
+  bellek:
+    ad: Incoming, passed and dropped packets
+    rol: Each packet has its own column; it shows in the top row when it arrives and in the passed or dropped row after the decision.
+  kayit:
+    ad: Decisions
+    rol: The port numbers of the four packets in the order they arrive, coloured by whether the decision was right.
+adimlar:
+  kurulum:
+    baslik: Rule list
+    metin: The firewall sits in front of the web server at 10.0.0.10. The rules, in order; 1. allow 443 for everyone, 2. allow 22 for 192.168.1.5, 3. deny 22 for everyone. If none matches, deny.
+  dogru:
+    baslik: Right order
+    metin: 443 from 85.10.1.7 passed, and 22 from 192.168.1.5 matched the second rule and passed. 22 from outside hit the third rule, and 3389 the default deny.
+  ters:
+    baslik: Shadowed rule
+    metin: With the SSH ban moved up, the packet to 22 from 192.168.1.5 hit rule 2 and was dropped; the rule allowing the admin was shadowed.
+  acik:
+    baslik: Default allow
+    metin: With allow as the default action, the remote desktop packet from 85.10.1.7 to port 3389 passed without matching any rule.
+---
