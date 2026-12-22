@@ -1,0 +1,82 @@
+---
+baslik: Olay müdahalesi
+terim: Incident response
+karsilik: Olaya müdahale, siber olay yönetimi
+tanim: Hiçbir savunma her saldırıyı durdurmaz; olay müdahalesi, saldırı başarılı olduğunda ne yapılacağını önceden kararlaştırmaktır. NIST'in uzun süre kullanılan modeli dört aşama sayar. Hazırlık aşamasında ekip, iletişim listesi, yedekler ve kayıt toplama kurulur. Tespit ve inceleme aşamasında alarmın gerçek olup olmadığına ve kapsamına bakılır. Sınırlama, temizlik ve geri dönüş aşamasında önce yayılma durdurulur, sonra saldırganın bıraktıkları silinip sistem güvenli biçimde açılır. Olay sonrası çalışmada neyin iyi gittiği ve neyin değişeceği yazılır. Kılavuzun 2025'te yayınlanan yeni sürümü aynı işleri siber güvenlik çerçevesinin altı işlevine yayar. Sık yapılan bir hata, ele geçen makineyi hemen silmektir. Bellekteki süreçler, bağlantılar ve anahtarlar makine kapanınca kaybolur; disk silinince giriş yolu da bilinmez olur. Önce makine ağdan ayrılır, bellek ve disk kopyalanır, kopyanın özeti alınır ve inceleme kopya üzerinde yapılır. Saldırganlar girdikleri makinedeki kayıtları silebildiği için kayıtlar anında merkezi bir yere de gönderilmelidir. İnceleme üç soruya cevap arar; nasıl girdi, içeride ne bıraktı, ne götürdü. İlk iki cevap olmadan temizlik eksik kalır, üçüncüsü olmadan kime ne söyleneceği bilinemez. Başarı iki süreyle izlenir; saldırının ne kadar sürede fark edildiği ve fark edildikten sonra ne kadar sürede durdurulduğu.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Saldırgan 02.10'da girdi ve dakikada 5 MB veri kopyalamaya başladı. Alarm 09.00'da geldi, sunucu 09.20'de ağdan ayrıldı. Fark etme süresi kaç dakikadır, toplam kaç MB gitti? Alarm girişten 30 dakika sonra gelseydi ve yalıtım yine 20 dakika sürseydi kaç MB giderdi?
+  adimlar:
+    - 02.10'dan 09.00'a 6 saat 50 dakika, yani 410 dakika geçti.
+    - Yalıtımla birlikte 430 dakika; 430 çarpı 5, yani 2150 MB gitti.
+    - Erken alarmda 30 artı 20, yani 50 dakika; 50 çarpı 5, yani 250 MB giderdi.
+  cevap: Fark etme süresi 410 dakika ve giden veri 2150 MB. Erken alarmda 250 MB giderdi; zararı en çok fark etme süresi belirledi.
+sorular:
+  - soru: Ele geçen sunucu ağdan ayrıldıktan sonra ilk ne yapılmalıdır?
+    secenekler:
+      - Sunucuyu yeniden başlatmak
+      - Bütün kullanıcıların hesaplarını kapatıp olayı hemen kamuoyuna duyurmak
+      - Belleğini ve diskini kopyalamak
+      - Diskini biçimlendirmek
+    dogru: 2
+    aciklama: Bellekteki kanıt yeniden başlatınca kaybolur. Kopya alındıktan sonra sunucu güvenle silinip kurulabilir.
+  - soru: Kayıtlar neden merkezi bir yere de gönderilir?
+    secenekler:
+      - Sunucunun diski hızlansın diye
+      - Web sitesi daha çabuk açılsın diye
+      - Kayıtları her kullanıcı kendi bilgisayarından açıp düzenleyebilsin diye
+      - Saldırgan girdiği makinede onları silebildiği için
+    dogru: 3
+    aciklama: Saldırgan ele geçirdiği makinedeki kaydı değiştirebilir; merkezdeki kopyaya ulaşması ayrı bir saldırı ister.
+  - soru: Bu derste kayıtlar merkezde olduğu halde saldırgan nasıl geri döndü?
+    secenekler:
+      - Kayıtları merkezden sildiği için
+      - Gizli hesabı gösteren disk incelenmediği için
+      - Eklenti yamalanmadığı için
+      - Ekip alarmı bir hafta sonra gördüğü ve sunucuyu hiç yeniden kurmadığı için
+    dogru: 1
+    aciklama: Web ve ağ kayıtları açılan hesabı göstermiyordu. Veritabanı sunucusunun diskine bakılmadığı için hesap fark edilmedi.
+  - soru: Olay kapandıktan sonra yazılan rapor ne işe yarar?
+    secenekler:
+      - Sonraki olay için planı düzeltmeye
+      - Saldırganı cezalandırmaya
+      - Sunucuyu hızlandırmaya
+      - Olayı yaşayan ekipten hata yapanları bulup işten çıkarmaya
+    dogru: 0
+    aciklama: Amaç suçlu aramak değil, tespiti ve müdahaleyi iyileştirmektir; suçlanan ekip bir sonraki olayı gizler.
+kaynaklar:
+  - eser: NIST SP 800-61 Rev. 2
+    baslik: Computer Security Incident Handling Guide
+  - eser: NIST SP 800-61 Rev. 3
+    baslik: Incident Response Recommendations and Considerations for Cybersecurity Risk Management
+cihazlar:
+  adres:
+    ad: Müdahalenin adımı
+    rol: O anki aşama, saati ya da sayısı ve sonucu; cevaplanan sorular, kapatılan yollar ve saldırganın geri dönüp dönmediği.
+  mmu:
+    ad: İncelemenin üç sorusu
+    rol: Saldırgan nasıl girdi, içeride ne bıraktı, ne götürdü; her cevabın hangi kanıttan geldiği. Kanıtı olmayan soru bilinmiyor kalır.
+  bellek:
+    ad: Sunucular ve kanıtlar
+    rol: Web ve veritabanı sunucusunun hali, bellek ve disk kopyası ile kayıtların elde olup olmadığı. Saldırganın elindeki sunucunun rengi farklıdır; geri dönmesi kırmızıdır.
+  kayit:
+    ad: Müdahalenin kaydı
+    rol: Tespit, ilk hamle, inceleme, temizlik, izleme ve ders çıkarma sırayla; altta cevaplanan soru sayısı.
+adimlar:
+  kurulum:
+    baslik: Gece giren saldırgan
+    metin: Saldırgan 02.10'da eklenti açığından girdi, gizli bir hesap açtı, veri kopyaladı ve kayıtları sildi. Alarm 09.00'da gelecek.
+  sil:
+    baslik: Hemen silmek
+    metin: Sunucu 09.20'de silinip yeniden kuruldu. Kanıt da gitti, 3 sorudan hiçbiri cevaplanamadı ve saldırgan aynı eklentiden döndü.
+  merkezi:
+    baslik: Merkezi kayıtlar
+    metin: Kayıtlar 3 sorudan 2 tanesini cevapladı ve eklenti yamalandı. Disklere bakılmadığı için gizli hesap bulunamadı, saldırgan onunla döndü.
+  yalit:
+    baslik: Yalıtıp kopyalamak
+    metin: Disk kopyaları eklentiyi ve gizli hesabı gösterdi, ikisi de kapatıldı. Ağ kaydı olmadığı için giden veri bilinmiyor.
+  ikisi:
+    baslik: Kopya ve merkezi kayıt
+    metin: Kanıtlar 3 sorunun hepsini cevapladı. İki yol da kapandı, saldırgan dönemedi ve hangi verinin gittiği biliniyor.
+---

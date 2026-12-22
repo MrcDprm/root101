@@ -965,6 +965,14 @@ export interface WebZafiyetTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Olay müdahalesini anlatan konu; adımlar ve deney src/lib/olay.ts
+// benzetiminden gelir.
+export interface OlayTopic extends BaseTopic {
+  readonly kind: 'olay';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1082,6 +1090,7 @@ export type NetworkTopic =
   | FidyeTopic
   | OltalamaTopic
   | TasmaTopic
-  | WebZafiyetTopic;
+  | WebZafiyetTopic
+  | OlayTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

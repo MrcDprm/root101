@@ -6641,3 +6641,29 @@ test.describe('Web zafiyetleri, XSS ve SQL injection', () => {
     await expect(page.locator('.aciklama p')).toContainText('iki kalıp bu girdide yok');
   });
 });
+
+test.describe('Olay müdahalesi', () => {
+  test('beş adım: silmek, merkezi kayıt, yalıtmak, ikisi birden; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'olay-mudahalesi',
+      'olay',
+      [
+        'Başlangıç: saldırgan içeride, alarm henüz gelmedi.',
+        'Bitti: açık bulunamadı, saldırgan aynı yoldan döndü.',
+        'Bitti: açık kapandı, saldırgan gizli hesapla döndü.',
+        'Bitti: saldırgan çıkarıldı, giden veri bilinmiyor.',
+        'Bitti: saldırgan çıkarıldı, üç soru da cevaplandı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Olayın sonu', 2, 0, ['açıktan döndü', 'gizli hesapla döndü']);
+    await checkPart(page, 'bellek', 'Sunucular ve kanıtlar');
+    await noViolations(page);
+  });
+
+  test('deney: yalıtım, yerel kayıt', async ({ page }) => {
+    await tryLevers(page, 'olay-mudahalesi', 'kayit', [['İlk hamle', 'yalıt ve kopyala'], ['Kayıtlar', 'yalnız sunucuda']], 'Sonuç: giden veri belirsiz.');
+    await expect(page.locator('.aciklama p')).toContainText('ne kadar veri gittiği bilinmiyor');
+  });
+});
