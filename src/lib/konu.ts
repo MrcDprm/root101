@@ -957,6 +957,14 @@ export interface TasmaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Web zafiyetlerini, XSS'i ve SQL injection'ı anlatan konu; adımlar ve deney src/lib/webzafiyet.ts
+// benzetiminden gelir.
+export interface WebZafiyetTopic extends BaseTopic {
+  readonly kind: 'webzafiyet';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1073,6 +1081,7 @@ export type NetworkTopic =
   | ZararliTopic
   | FidyeTopic
   | OltalamaTopic
-  | TasmaTopic;
+  | TasmaTopic
+  | WebZafiyetTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

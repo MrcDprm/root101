@@ -1,0 +1,85 @@
+---
+baslik: Web zafiyetleri, XSS ve SQL injection
+terim: Cross-site scripting, SQL injection
+karsilik: Siteler arası betik çalıştırma, SQL enjeksiyonu
+tanim: Web uygulamaları metin üretir. Veritabanına SQL metni, tarayıcıya HTML metni yollar ve bu metinlerin içine kullanıcının yazdıklarını yerleştirir. Yazılan veri dikkatsizce eklenirse, metni okuyan taraf hangi kısmın programdan hangi kısmın kullanıcıdan geldiğini bilemez ve veriyi kod sayabilir. Bu hataya genel olarak enjeksiyon denir. SQL injection'da okuyan veritabanıdır. Saldırgan bir tırnakla metni kapatıp sorguyu değiştirir; parolasız girebilir, bütün tabloyu okuyabilir ya da silebilir. Yazılış veritabanına göre değişir; derste kullanılan iki çizgi çoğu veritabanında yorum başlatır, MySQL ise ardından bir boşluk ister. XSS'te okuyan, siteyi ziyaret eden başka birinin tarayıcısıdır. Saldırganın betiği o kişinin oturumuyla çalışır; çerezini çalabilir, onun adına işlem yapabilir. Kötü metin veritabanında durup her ziyaretçiye gidiyorsa kalıcı, linkin içinde gelip hemen geri yansıyorsa yansıyan XSS denir. Bilinen kalıpları silen süzgeçler ikisinde de yetersizdir, çünkü aynı işi gören başka bir yazılış hep bulunur. Doğru çözüm veriyi koddan ayırmaktır. SQL için parametreli sorgu kullanılır; sorgu metni önceden bellidir, girdi ayrı yollanır. HTML için çıktı, yazıldığı yere göre kaçışlanır; React ve benzeri çerçeveler bunu varsayılan olarak yapar. Ek katmanlar zararı azaltır. HttpOnly çerez betikten okunamaz, içerik güvenliği politikası CSP hangi betiklerin çalışabileceğini sınırlar, veritabanı kullanıcısına da yalnız gereken yetki verilir. Girdiyi doğrulamak yararlıdır, ama bu önlemlerin yerini tutmaz.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: Bir sitede SQL injection var, ama sayfa yalnız evet ya da hayır anlamına gelen iki farklı cevap veriyor. Saldırgan 32 haneli onaltılık bir parola özetini öğrenmek istiyor. Her hane 16 değerden biri. Her evet hayır sorusu kalan seçenekleri yarıya indirirse kaç soru gerekir? Saniyede 20 istekle ne kadar sürer?
+  adimlar:
+    - 16 seçenek dört kez yarıya inince teke düşer; her hane için 4 soru gerekir.
+    - 32 hane çarpı 4, yani 128 soru.
+    - 128 bölü 20, yani 6,4 saniye.
+  cevap: 128 soru ve 6,4 saniye yeter. Sayfanın veriyi göstermemesi tek başına koruma sağlamaz.
+sorular:
+  - soru: SQL injection ve XSS'in ortak kökü nedir?
+    secenekler:
+      - İki saldırının da yalnız eski tarayıcılarda çalışması
+      - Kullanıcı verisinin kod sayılması
+      - Parolaların kısa olması
+      - Sunucunun yavaş olması
+    dogru: 1
+    aciklama: İkisinde de girdi bir kod metnine karışır; birinde onu veritabanı, ötekinde tarayıcı okur.
+  - soru: Parametreli sorgu injection'ı neden engeller?
+    secenekler:
+      - Girdi sorgu metnine hiç karışmadığı için
+      - Girdideki bütün tırnakları sildiği için
+      - Sorguyu şifreleyip veritabanına öyle yolladığı ve yalnız yöneticiye açtığı için
+      - Sorguyu hızlandırdığı için
+    dogru: 0
+    aciklama: Sorgunun yapısı önceden bellidir; girdi ayrı gelir ve içinde ne yazarsa yazsın yalnız bir değerdir.
+  - soru: Bu derste XSS betiği kimin tarayıcısında çalıştı?
+    secenekler:
+      - Saldırganın
+      - Sitenin veritabanı sunucusunun
+      - Hiç kimsenin, çünkü betik yalnız sunucuda çalışıp sonucu geri yolladı
+      - Yorumu okuyan yöneticinin
+    dogru: 3
+    aciklama: Zararlı yorum siteye kaydedildi ve sayfayı açan yöneticinin tarayıcısında, onun oturumuyla çalıştı.
+  - soru: Kalıp süzgeci bu derste neden işe yaramadı?
+    secenekler:
+      - Süzgeç yalnız İngilizce yorumlara baktığı için
+      - Süzgeç kapalı olduğu için
+      - Aynı işi gören başka yazılışlar olduğu için
+      - Süzgeç yorumu sildikten sonra saldırganın onu yeniden yazmasını beklediği için
+    dogru: 2
+    aciklama: Süzgeç iki kalıbı arıyordu; saldırgan ikisini de kullanmadan aynı sonuca ulaştı.
+kaynaklar:
+  - eser: OWASP Cheat Sheet Series
+    baslik: SQL Injection Prevention, Cross Site Scripting Prevention
+  - eser: CWE-89, CWE-79
+    baslik: SQL Injection, Cross-site Scripting
+cihazlar:
+  adres:
+    ad: Giriş formu ya da yorum kutusu
+    rol: Girdinin o anki durumu; yazılan metin, sitenin ona uyguladığı işlem, kurulan metnin uzunluğu ve sonuç.
+  mmu:
+    ad: Girdinin parçaları
+    rol: Girdinin her parçasını okuyan tarafın nasıl anladığı. Kod sayılan parça saldırıyı yapan parçadır; not, sitenin savunmasını söyler.
+  bellek:
+    ad: Girdiden metne
+    rol: Yazılan girdi, sitenin kurduğu sorgu ya da sayfa ve sonuç. Girdiden gelen kısım ayrı renktedir; kod sayılan kısmı kırmızı, veri kalan kısmı yeşil çerçevelidir.
+  kayit:
+    ad: İsteğin adımları
+    rol: Girdinin yollanması, alınması, metnin kurulması, okunması ve sonuç; altta girdiden kod sayılan karakter sayısı.
+adimlar:
+  kurulum:
+    baslik: Bir giriş formu
+    metin: Form, yazılan adı ve parolayı sorguya olduğu gibi ekliyor. Saldırgan ad kutusuna ali'-- yazacak.
+  sql:
+    baslik: SQL injection
+    metin: Tırnak adı kapattı, iki çizgi parola koşulunu sildi. Girdinin 3 karakteri kod sayıldı ve saldırgan ali olarak girdi.
+  parametre:
+    baslik: Parametreli sorgu
+    metin: Sorgu metninde yalnız soru işaretleri var, girdi ayrı gitti. Adı ali'-- olan bir üye bulunmadığı için giriş reddedildi.
+  xss:
+    baslik: XSS
+    metin: Yoruma yazılan resim etiketi sayfaya girdi. Yönetici sayfayı açınca betik çalıştı ve oturum=7f3a çerezi saldırgana gitti.
+  suzgec:
+    baslik: Kalıp süzgeci
+    metin: Süzgeç script etiketini arıyordu, yorumda ise resim etiketi vardı. Hiçbir şey silinmedi, çerez yine çalındı.
+  kacis:
+    baslik: Kaçışlama
+    metin: Küçük ve büyük işaretleri yazı karşılıklarına çevrildi. Tarayıcı etiket görmedi; yönetici yorumu düz yazı olarak okudu.
+---

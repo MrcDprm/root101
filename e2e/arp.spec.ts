@@ -6614,3 +6614,30 @@ test.describe('Tampon taşması', () => {
     await expect(page.locator('.aciklama p')).toContainText('Kanaryaya dokunulmadığı');
   });
 });
+
+test.describe('Web zafiyetleri, XSS ve SQL injection', () => {
+  test('altı adım: SQL injection, parametre, XSS, süzgeç, kaçışlama; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'web-zafiyetleri',
+      'web',
+      [
+        'Başlangıç: saldırı henüz başlamadı.',
+        'Bitti: saldırgan parola bilmeden giriş yaptı.',
+        'Bitti: girdi veri kaldı, giriş reddedildi.',
+        'Bitti: yöneticinin oturum çerezi çalındı.',
+        'Bitti: yöneticinin oturum çerezi çalındı.',
+        'Bitti: yorum yalnız yazı olarak göründü.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Girdinin yaptığı', 2, 1, ['çerez çalındı', 'çerez çalındı', 'yazı olarak kaldı']);
+    await checkPart(page, 'bellek', 'Girdiden metne');
+    await noViolations(page);
+  });
+
+  test('deney: SQL injection, kalıp süzgeci', async ({ page }) => {
+    await tryLevers(page, 'web-zafiyetleri', 'mmu', [['Saldırı', 'SQL injection'], ['Savunma', 'kalıp süzgeci']], 'Sonuç: parolasız giriş.');
+    await expect(page.locator('.aciklama p')).toContainText('iki kalıp bu girdide yok');
+  });
+});

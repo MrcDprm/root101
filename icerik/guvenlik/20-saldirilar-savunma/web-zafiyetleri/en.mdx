@@ -1,0 +1,85 @@
+---
+baslik: Web vulnerabilities, XSS and SQL injection
+terim: Cross-site scripting, SQL injection
+karsilik: Siteler arası betik çalıştırma, SQL enjeksiyonu
+tanim: Web applications produce text. They send SQL text to the database and HTML text to the browser, and place what the user typed inside these texts. If the typed data is added carelessly, whoever reads the text cannot know which part came from the program and which from the user, and may take data as code. This mistake is called injection in general. In SQL injection the reader is the database. The attacker ends the text with a quote and changes the query; they can log in without a password, read a whole table or delete it. The spelling depends on the database; the two dashes used in this lesson start a comment in most of them, while MySQL also wants a space after them. In XSS the reader is the browser of someone else visiting the site. The script of the attacker runs with the session of that person; it can steal their cookie or act in their name. If the bad text sits in the database and goes to every visitor it is called stored XSS, and if it comes inside a link and is sent straight back, reflected XSS. Filters that remove known patterns are not enough for either, because another spelling that does the same job can always be found. The right fix is to keep data apart from code. For SQL, parameterised queries are used; the text of the query is known in advance and the input is sent separately. For HTML, output is escaped according to where it is written; React and similar frameworks do this by default. Extra layers reduce the harm. An HttpOnly cookie cannot be read by a script, a content security policy, CSP, limits which scripts can run, and the database user gets only the rights it needs. Validating input is useful, but it does not replace these measures.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: A site has an SQL injection, but the page gives only two different answers, meaning yes or no. The attacker wants to learn a password hash of 32 hexadecimal digits. Each digit is one of 16 values. If each yes or no question halves the remaining options, how many questions are needed? How long does it take at 20 requests a second?
+  adimlar:
+    - 16 options halved four times leave one; each digit needs 4 questions.
+    - 32 digits times 4 is 128 questions.
+    - 128 divided by 20 is 6.4 seconds.
+  cevap: 128 questions and 6.4 seconds are enough. A page that does not show the data gives no protection by itself.
+sorular:
+  - soru: What is the common root of SQL injection and XSS?
+    secenekler:
+      - Both attacks work only in old browsers
+      - User data being taken as code
+      - Passwords being short
+      - The server being slow
+    dogru: 1
+    aciklama: In both, the input mixes into code text; in one the database reads it, in the other the browser does.
+  - soru: Why does a parameterised query prevent injection?
+    secenekler:
+      - The input never mixes into the query
+      - It deletes all quotes in the input
+      - It encrypts the query before sending it to the database and opens it only to the admin
+      - It makes the query faster
+    dogru: 0
+    aciklama: The structure of the query is known in advance; the input comes separately and is only a value, whatever is written in it.
+  - soru: In this lesson, in whose browser did the XSS script run?
+    secenekler:
+      - The attacker
+      - The database server of the site
+      - Nobody, because the script ran only on the server and sent the result back
+      - The admin who read the comment
+    dogru: 3
+    aciklama: The harmful comment was saved on the site and ran in the browser of the admin who opened the page, with their session.
+  - soru: Why did the pattern filter not work in this lesson?
+    secenekler:
+      - The filter looked only at comments in English
+      - The filter was off
+      - Other spellings do the same job
+      - The filter deleted the comment and then waited for the attacker to write it again
+    dogru: 2
+    aciklama: The filter looked for two patterns; the attacker reached the same result without using either.
+kaynaklar:
+  - eser: OWASP Cheat Sheet Series
+    baslik: SQL Injection Prevention, Cross Site Scripting Prevention
+  - eser: CWE-89, CWE-79
+    baslik: SQL Injection, Cross-site Scripting
+cihazlar:
+  adres:
+    ad: Login form or comment box
+    rol: The current state of the input; the typed text, what the site does to it, the length of the text that is built and the result.
+  mmu:
+    ad: Parts of the input
+    rol: How the reader understood each part of the input. The part read as code is the part that makes the attack; the note gives the defence of the site.
+  bellek:
+    ad: From input to text
+    rol: The typed input, the query or page the site built, and the result. The part from the input has its own colour; what is read as code is framed in red, what stays data in green.
+  kayit:
+    ad: Steps of the request
+    rol: The input being sent and taken, the text being built and read, and the result; below, the number of characters of the input read as code.
+adimlar:
+  kurulum:
+    baslik: A login form
+    metin: The form adds the typed name and password to the query as they are. The attacker will type ali'-- in the name box.
+  sql:
+    baslik: SQL injection
+    metin: The quote ended the name, and the two dashes removed the password check. 3 characters of the input were read as code and the attacker got in as ali.
+  parametre:
+    baslik: Parameterised query
+    metin: The text of the query has only question marks, and the input went separately. No member is called ali'--, so the login was rejected.
+  xss:
+    baslik: XSS
+    metin: The image tag written as a comment entered the page. When the admin opened it, the script ran and the cookie oturum=7f3a went to the attacker.
+  suzgec:
+    baslik: Pattern filter
+    metin: The filter looked for the script tag, but the comment held an image tag. Nothing was removed and the cookie was stolen again.
+  kacis:
+    baslik: Escaping
+    metin: The less-than and greater-than signs were turned into text. The browser saw no tag; the admin read the comment as plain text.
+---
