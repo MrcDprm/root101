@@ -949,6 +949,14 @@ export interface OltalamaTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Tampon taşmasını anlatan konu; adımlar ve deney src/lib/tasma.ts
+// benzetiminden gelir.
+export interface TasmaTopic extends BaseTopic {
+  readonly kind: 'tasma';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1064,6 +1072,7 @@ export type NetworkTopic =
   | DosTopic
   | ZararliTopic
   | FidyeTopic
-  | OltalamaTopic;
+  | OltalamaTopic
+  | TasmaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

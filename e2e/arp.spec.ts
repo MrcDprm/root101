@@ -6588,3 +6588,29 @@ test.describe('Sosyal mühendislik ve oltalama', () => {
     await expect(page.locator('.aciklama p')).toContainText('imza oluşmadı');
   });
 });
+
+test.describe('Tampon taşması', () => {
+  test('beş adım: kısa girdi, uzun girdi, kanarya, sınır denetimi; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'tampon-tasmasi',
+      'tasma',
+      [
+        'Başlangıç: saldırı henüz başlamadı.',
+        'Bitti: girdi tampona sığdı.',
+        'Bitti: dönüş adresi ezildi, program çöktü.',
+        'Bitti: taşma fark edildi, program durduruldu.',
+        'Bitti: yalnız sığan kısım okundu, taşma olmadı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Programın sonu', 3, 0, ['normal', 'dönüş adresi ezildi']);
+    await checkPart(page, 'bellek', 'Yığın çerçevesi');
+    await noViolations(page);
+  });
+
+  test('deney: kanarya, kısa girdi', async ({ page }) => {
+    await tryLevers(page, 'tampon-tasmasi', 'bellek', [['Koruma', 'kanarya'], ['Girdi', '8 harf']], 'Sonuç: normal.');
+    await expect(page.locator('.aciklama p')).toContainText('Kanaryaya dokunulmadığı');
+  });
+});

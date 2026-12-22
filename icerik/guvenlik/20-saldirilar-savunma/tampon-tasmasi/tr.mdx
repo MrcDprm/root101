@@ -1,0 +1,82 @@
+---
+baslik: Tampon taşması
+terim: Buffer overflow
+karsilik: Arabellek taşması
+tanim: Tampon, bir girdiyi tutmak için bellekte ayrılmış sabit boyda bir alandır. C ve C++ gibi diller, bir diziye yazarken sınırı kendiliğinden denetlemez. Program ayrılan yerden fazlasını yazarsa baytlar bitişikteki verinin üstüne gider; buna tampon taşması denir. Taşma yığında olursa sonuç özellikle ağırdır, çünkü yerel tamponların yakınında fonksiyonun dönüş adresi durur. Bu adres ezilince fonksiyon bittiğinde program başka bir yere atlar. Rastgele baytlar programı çökertir; özenle seçilmiş baytlar ise akışı saldırgana verir. 1988'deki Morris solucanının kullandığı yollardan biri de buydu. Savunma katmanlıdır. Asıl çözüm yazmadan önce boyu denetlemek, sınırsız kopyalayan eski işlevleri kullanmamak ya da sınırı kendisi denetleyen Rust, Java ve Go gibi dilleri seçmektir. Derleyicinin koyduğu yığın kanaryası, tampon ile dönüş adresi arasındaki rastgele bir değerdir; fonksiyon dönmeden önce değişip değişmediğine bakılır. Yazılabilen sayfaların çalıştırılamaması, NX, yığına yazılan verinin kod olarak çalışmasını engeller. Adres düzeninin her açılışta karıştırılması, ASLR, saldırganın doğru adresi bilmesini zorlaştırır. Bu korumalar hatayı düzeltmez, kullanılmasını zorlaştırır. Bellek adresleri bir başka açıkla sızarsa aşılabilirler. Bu yüzden geliştirmede adres denetleyicileri ve rastgele girdi üreten testler, fuzzing, taşmaları kullanıcıya ulaşmadan bulmak için kullanılır.
+zorluk: zor
+sure: 13
+cozumluSoru:
+  soru: 32 bitlik bir programda 24 baytlık bir tamponun hemen üstünde 4 baytlık eski taban adresi, onun üstünde 4 baytlık dönüş adresi var; kanarya yok. Dönüş adresinin tamamının ezilmesi için en az kaç bayt yazılmalı? 26 bayt yazılırsa ne ezilir?
+  adimlar:
+    - Dönüş adresi tamponun başından 24 artı 4, yani 28 bayt sonra başlar.
+    - Kendisi 4 bayt olduğu için 28 artı 4, yani 32 bayt yazılınca tamamı ezilir.
+    - 26 bayt yazılırsa tampondan 2 bayt taşar; yalnız taban adresinin ilk 2 baytı ezilir.
+  cevap: En az 32 bayt gerekir. 26 baytta dönüş adresi sağlam kalır, taban adresinin 2 baytı bozulur.
+sorular:
+  - soru: Yığındaki taşma neden özellikle tehlikelidir?
+    secenekler:
+      - Yakında fonksiyonun dönüş adresi durduğu için
+      - Yığın diske yazıldığı için
+      - Yığın bütün programlar arasında ortak olduğu ve herkesçe okunabildiği için
+      - Yığın çok yavaş olduğu için
+    dogru: 0
+    aciklama: Dönüş adresi ezilince fonksiyon bittiğinde programın nereye gideceğini yazılan baytlar belirler.
+  - soru: Bu derste kanarya taşmayı nasıl fark etti?
+    secenekler:
+      - Girdinin uzunluğunu ölçerek
+      - Girdideki harfleri sayarak
+      - Dönmeden önce değerinin değiştiği görülerek
+      - Her bayt yazılırken adresin tampon içinde olup olmadığını denetleyerek
+    dogru: 2
+    aciklama: Kanarya yazmayı engellemez; fonksiyon dönmeden önce ilk değeriyle karşılaştırılır.
+  - soru: Taşmanın asıl çözümü hangisidir?
+    secenekler:
+      - Bilgisayara bellek eklemek
+      - Tamponun boyunu aşan veriyi yazmamak
+      - Programı yönetici yetkisiyle çalıştırmak
+      - Tamponu 1024 bayta çıkarıp kimsenin bu kadar uzun girdi yazmayacağını varsaymak
+    dogru: 1
+    aciklama: Büyük tampon da taşar. Yazılacak miktar her zaman tamponun gerçek boyuyla sınırlanmalıdır.
+  - soru: ASLR saldırganın işini nasıl zorlaştırır?
+    secenekler:
+      - Girdiyi şifreleyerek
+      - Programı yavaşlatarak
+      - Yığına yazılan her baytı ikinci bir kopyayla karşılaştırıp farkı bularak
+      - Adresleri her açılışta değiştirerek
+    dogru: 3
+    aciklama: Saldırgan dönüş adresinin üstüne ne yazacağını bilmek zorundadır; adresler değişince eski tahmin tutmaz.
+kaynaklar:
+  - eser: CWE-121
+    baslik: Stack-based Buffer Overflow
+  - eser: Aleph One, 1996
+    baslik: Smashing the Stack for Fun and Profit
+cihazlar:
+  adres:
+    ad: Girdiyi okuma
+    rol: Gelen bayt sayısı ve okuma sınırı, sonra her dört harfin yazıldığı yer. Son adımda kanaryanın ya da dönüş adresinin değeri.
+  mmu:
+    ad: Çerçevedeki değerler
+    rol: Tamponun doluluğu, kanarya varsa değeri, eski taban adresi ve dönüş adresi. Ezilen değer harflerin sayı karşılığına döner; A harfi 41'dir.
+  bellek:
+    ad: Yığın çerçevesi
+    rol: Her kutu dört bayttır ve soldan sağa adres büyür. Yazılan harflerin rengi değişir; ezilen dönüş adresi kırmızıdır.
+  kayit:
+    ad: Yazma kaydı
+    rol: Çağrı, her dört baytın yazıldığı yer ve dönüş ya da kanarya denetimi sırayla.
+adimlar:
+  kurulum:
+    baslik: Tampon ve dönüş adresi
+    metin: Tampon 16 bayt. Üstünde taban adresi ve dönüş adresi 080491f2 duruyor. Okuma sınırı yanlışlıkla 64 bayt yazılmış.
+  kisa:
+    baslik: Sığan girdi
+    metin: 8 harflik girdi tamponda kaldı. Hata yerinde duruyor, ama hiçbir belirti yok; fonksiyon doğru yere döndü.
+  uzun:
+    baslik: Taşan girdi
+    metin: 28 harf yazıldı. Taban ve dönüş adresi ezildi; dönüş adresi 41414141 oldu ve program çöktü.
+  kanarya:
+    baslik: Kanarya
+    metin: Harfler dönüş adresinden önce kanaryayı ezdi. e3f1a900 değeri 41414141 olunca program dönmeden durduruldu.
+  sinir:
+    baslik: Sınır denetimi
+    metin: 28 harfin yalnız 16 tanesi okundu. Taban ve dönüş adresi sağlam kaldı; fonksiyon doğru yere döndü.
+---
