@@ -1,0 +1,79 @@
+---
+baslik: Ransomware
+terim: Ransomware
+karsilik: Fidye yazılımı, şifreleyip para isteyen zararlı yazılım
+tanim: Ransomware is malware that encrypts files and asks for money for the key that opens them. It mostly gets in through an e-mail attachment, a stolen remote desktop password or a service without its patches. The encryption has two layers. The files are encrypted with a fast symmetric key such as AES, and that key is locked with the RSA public key of the attacker. The private key that opens the lock stays with the attacker and never reaches the machine of the victim; if the encryption was done right, there is no way to open the files without it. Attackers often do not encrypt at once. They move around the network for days, look for administrator rights and delete or encrypt the backups they can reach. So having a backup is not enough, it must be where the attacker cannot reach it. The common rule is three copies, two different media and one copy kept elsewhere; at least one copy should be offline or impossible to change. Restoring should be tried from time to time too, because a backup that was never tested may fail when it is needed. In recent years double extortion has become common. The attacker copies the data before encrypting it and threatens to publish it if there is no payment; a backup does not remove this threat. Paying guarantees neither that the key arrives nor that the copy is deleted, and it funds new attacks. If personal data leaked, the data protection authority must be notified within 72 hours in Türkiye, as under the GDPR.
+zorluk: orta
+sure: 11
+cozumluSoru:
+  soru: A company takes an offline backup every night at 02.00. Ransomware encrypted the files at 14.00. The backup holds 1,800 GB and restoring runs at 500 MB a second. How many hours of work are lost, and how many hours does the restore take?
+  adimlar:
+    - The last backup was taken at 02.00; the changes of the 12 hours until 14.00 are not in it.
+    - 1,800 GB is 1,800,000 MB.
+    - 1,800,000 divided by 500 is 3,600 seconds; that is 1 hour.
+  cevap: 12 hours of work are lost and the restore takes 1 hour. To lose less, backups must be taken more often.
+sorular:
+  - soru: Why is the file key locked with the RSA public key of the attacker?
+    secenekler:
+      - To make the files smaller
+      - RSA encrypts files faster than AES
+      - So only the attacker can open it
+      - So the victim can compute the key alone and open the files without paying
+    dogru: 2
+    aciklama: What is locked with a public key opens only with the private key, and that never leaves the attacker.
+  - soru: In this lesson, why did the backup attached to the server not help?
+    secenekler:
+      - The attacker could write to it too
+      - The backup was very old
+      - The backup disk was small
+      - The names of the files changed during the backup and none of them could be found
+    dogru: 0
+    aciklama: Every disk the server can write to is a disk that ransomware running on the server can write to.
+  - soru: What is double extortion?
+    secenekler:
+      - Attacking two companies at the same time
+      - Encrypting the files twice
+      - Asking for the ransom in two currencies and splitting the payment over two accounts
+      - Stealing the data before encryption and threatening to publish it
+    dogru: 3
+    aciklama: Even if the victim restores from backup, the attacker holds a copy of the data.
+  - soru: In this lesson, what could the backup kept elsewhere not solve?
+    secenekler:
+      - The files not opening
+      - Taking back the leaked data
+      - Cleaning the server
+      - Writing good copies in place of the encrypted files
+    dogru: 1
+    aciklama: A backup brings the files back; it cannot take back a copy that has left.
+kaynaklar:
+  - eser: NIST IR 8374
+    baslik: 'Ransomware Risk Management: A Cybersecurity Framework Profile'
+  - eser: CISA, 2023
+    baslik: '#StopRansomware Guide'
+cihazlar:
+  adres:
+    ad: Step of the attack
+    rol: What is being done now and its result; the opened attachment, the number of files sent, the backups found, the file key and the money asked for.
+  mmu:
+    ad: Copies of the data
+    rol: The original files, the backup and the copy leaked to the attacker; where they are and whether they can be read. The note says how the backup is kept.
+  bellek:
+    ad: First four bytes of the files
+    rol: The original and backup content of four files. Once encrypted, the bytes change and take the colour of the attacker. The bottom row shows who holds the file key.
+  kayit:
+    ad: Log of the attack
+    rol: The steps from entry to the restore attempt in order, and the number of files that can be read at that moment.
+adimlar:
+  kurulum:
+    baslik: Four files, an attached backup
+    metin: The server holds 4 files, with their backup on a disk that is always attached. An employee got the attachment fatura.docm.
+  bagli:
+    baslik: The attached backup went too
+    metin: The ransomware encrypted the originals and the attached backup together. No good copy of the 4 files was left.
+  ayri:
+    baslik: A backup kept elsewhere
+    metin: The backup was not on the network, so the attacker could not reach it. The server was cleaned and all 4 files came back.
+  cift:
+    baslik: Double extortion
+    metin: The data was copied out before the encryption. The 4 files came back from the backup, but the attacker has copies.
+---

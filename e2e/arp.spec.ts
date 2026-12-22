@@ -6537,3 +6537,28 @@ test.describe('Zararlı yazılım türleri', () => {
     await expect(page.locator('.aciklama p')).toContainText('özeti değişti');
   });
 });
+
+test.describe('Fidye yazılımı', () => {
+  test('dört adım: bağlı yedek, ayrı yedek, çift şantaj; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'fidye-yazilimi',
+      'fidye',
+      [
+        'Başlangıç: saldırı henüz başlamadı.',
+        'Bitti: dosyalar kayıp, sağlam kopya yok.',
+        'Bitti: dosyalar yedekten geri geldi.',
+        'Bitti: dosyalar geri geldi, ama kopyaları saldırganda.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Dosyaların sonu', 3, 2, ['geri geldi', 'geldi, ama sızdı']);
+    await checkPart(page, 'bellek', 'Dosyaların ilk dört baytı');
+    await noViolations(page);
+  });
+
+  test('deney: yedek yok, önce sızdırma', async ({ page }) => {
+    await tryLevers(page, 'fidye-yazilimi', 'kayit', [['Yedek', 'yok'], ['Saldırı', 'önce sızdırma']], 'Sonuç: kayıp ve sızdı.');
+    await expect(page.locator('.aciklama p')).toContainText('tek kopyası şifrelendi');
+  });
+});

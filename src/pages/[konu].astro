@@ -28,6 +28,7 @@ import ModulasyonOynatici from '@/components/oynatici/ModulasyonOynatici.tsx';
 import IletimModOynatici from '@/components/oynatici/IletimModOynatici.tsx';
 import KapasiteOynatici from '@/components/oynatici/KapasiteOynatici.tsx';
 import UcluOynatici from '@/components/oynatici/UcluOynatici.tsx';
+import FidyeOynatici from '@/components/oynatici/FidyeOynatici.tsx';
 import ZararliOynatici from '@/components/oynatici/ZararliOynatici.tsx';
 import DosOynatici from '@/components/oynatici/DosOynatici.tsx';
 import ArpZehirOynatici from '@/components/oynatici/ArpZehirOynatici.tsx';
@@ -505,6 +506,8 @@ const extras = {
         <DosOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'zararli' ? (
         <ZararliOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'fidye' ? (
+        <FidyeOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

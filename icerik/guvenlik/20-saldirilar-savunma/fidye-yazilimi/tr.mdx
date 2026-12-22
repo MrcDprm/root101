@@ -1,0 +1,79 @@
+---
+baslik: Fidye yazılımı
+terim: Ransomware
+karsilik: Fidye yazılımı, şifreleyip para isteyen zararlı yazılım
+tanim: Fidye yazılımı, dosyaları şifreleyip açan anahtar için para isteyen zararlı yazılımdır. İçeri çoğunlukla bir e-posta ekiyle, çalınmış bir uzak masaüstü parolasıyla ya da yaması yapılmamış bir hizmetten girer. Şifreleme iki katmanlıdır. Dosyalar AES gibi hızlı bir simetrik anahtarla şifrelenir, bu anahtar da saldırganın RSA açık anahtarıyla kilitlenir. Kilidi açan özel anahtar saldırganın elindedir ve kurbanın makinesine hiç gelmez; şifreleme doğru yapıldıysa anahtarsız açmanın yolu yoktur. Saldırganlar çoğu zaman hemen şifrelemez. Günlerce ağda gezer, yönetici yetkisi arar ve ulaşabildikleri yedekleri siler ya da şifreler. Bu yüzden yedeğin olması yetmez, saldırganın ulaşamayacağı yerde olması gerekir. Yaygın kural üç kopya, iki farklı ortam ve başka yerde duran bir kopyadır; en az bir kopyanın çevrimdışı ya da değiştirilemez olması istenir. Geri yükleme de ara sıra denenmelidir, çünkü hiç denenmemiş yedek gerektiğinde açılmayabilir. Son yıllarda çift şantaj yaygınlaştı. Saldırgan şifrelemeden önce veriyi kopyalar ve ödeme yapılmazsa yayınlamakla tehdit eder; yedek bu tehdidi ortadan kaldırmaz. Ödeme, anahtarın geleceğini ya da kopyanın silineceğini garanti etmez ve yeni saldırılara para sağlar. Kişisel veri sızdıysa Türkiye'de Kişisel Verileri Koruma Kurulu'na 72 saat içinde bildirim yapılır.
+zorluk: orta
+sure: 11
+cozumluSoru:
+  soru: Bir şirket her gece 02.00'de çevrimdışı yedek alıyor. Fidye yazılımı saat 14.00'te dosyaları şifreledi. Yedekte 1.800 GB veri var ve geri yükleme saniyede 500 MB hızla yapılıyor. Kaç saatlik iş kaybolur, geri yükleme kaç saat sürer?
+  adimlar:
+    - Son yedek 02.00'de alındı; 14.00'e kadar yapılan 12 saatlik değişiklik yedekte yok.
+    - 1.800 GB, 1.800.000 MB eder.
+    - 1.800.000 bölü 500, yani 3.600 saniye; bu 1 saattir.
+  cevap: 12 saatlik iş kaybolur ve geri yükleme 1 saat sürer. Kaybı azaltmak için yedek daha sık alınmalıdır.
+sorular:
+  - soru: Dosya anahtarı neden saldırganın RSA açık anahtarıyla kilitlenir?
+    secenekler:
+      - Dosyalar küçülsün diye
+      - RSA dosyaları AES'ten hızlı şifrelediği için
+      - Yalnız saldırgan açabilsin diye
+      - Kurban anahtarı kendi başına hesaplayıp ödeme yapmadan dosyaları açabilsin diye
+    dogru: 2
+    aciklama: Açık anahtarla kilitlenen şeyi yalnız özel anahtar açar; o da saldırgandan hiç çıkmaz.
+  - soru: Bu derste sunucuya bağlı yedek neden işe yaramadı?
+    secenekler:
+      - Saldırgan ona da yazabildiği için
+      - Yedek çok eski olduğu için
+      - Yedek diski küçük olduğu için
+      - Yedek alınırken dosyaların adları değiştiği ve hiçbiri bulunamadığı için
+    dogru: 0
+    aciklama: Sunucunun yazabildiği her disk, sunucuda çalışan fidye yazılımının da yazabildiği disktir.
+  - soru: Çift şantaj nedir?
+    secenekler:
+      - İki ayrı şirkete aynı anda saldırmak
+      - Dosyaları iki kez şifrelemek
+      - Fidyeyi iki ayrı para birimiyle isteyip ödemeyi iki hesaba bölmek
+      - Şifrelemeden önce veriyi çalıp yayınlamakla tehdit etmek
+    dogru: 3
+    aciklama: Kurban yedekten dönse bile saldırganın elinde verinin kopyası vardır.
+  - soru: Bu derste ayrı yerdeki yedek neyi çözemedi?
+    secenekler:
+      - Dosyaların açılmamasını
+      - Sızan verinin geri alınmasını
+      - Sunucunun temizlenmesini
+      - Şifreli dosyaların yerine sağlam kopyaların yazılmasını
+    dogru: 1
+    aciklama: Yedek dosyaları geri getirir; dışarı çıkmış bir kopyayı geri alamaz.
+kaynaklar:
+  - eser: NIST IR 8374
+    baslik: 'Ransomware Risk Management: A Cybersecurity Framework Profile'
+  - eser: CISA, 2023
+    baslik: '#StopRansomware Guide'
+cihazlar:
+  adres:
+    ad: Saldırının adımı
+    rol: O anda ne yapıldığı ve sonucu; açılan ek, giden dosya sayısı, bulunan yedek, dosya anahtarı ve istenen para.
+  mmu:
+    ad: Verinin kopyaları
+    rol: Asıl dosyalar, yedek ve saldırgana sızan kopya; nerede durdukları ve okunup okunmadıkları. Not, yedeğin nasıl tutulduğunu söyler.
+  bellek:
+    ad: Dosyaların ilk dört baytı
+    rol: Dört dosyanın asıl ve yedek içeriği. Şifrelenince baytlar değişir ve renk saldırganın rengine döner. Alt satır, dosya anahtarının kimde olduğunu gösterir.
+  kayit:
+    ad: Saldırının kaydı
+    rol: Girişten geri yükleme denemesine kadar adımlar sırayla ve o an okunabilen dosya sayısı.
+adimlar:
+  kurulum:
+    baslik: Dört dosya, bağlı bir yedek
+    metin: Sunucuda 4 dosya var, yedekleri sunucuya hep bağlı bir diskte. Bir çalışana fatura.docm eki geldi.
+  bagli:
+    baslik: Bağlı yedek de gitti
+    metin: Fidye yazılımı asıl dosyaları ve bağlı yedeği birlikte şifreledi. 4 dosyanın sağlam kopyası kalmadı.
+  ayri:
+    baslik: Ayrı yerdeki yedek
+    metin: Yedek ağda olmadığı için saldırgan ona ulaşamadı. Sunucu temizlendi, 4 dosya da geri geldi.
+  cift:
+    baslik: Çift şantaj
+    metin: Veri şifrelemeden önce dışarı kopyalandı. 4 dosya yedekten geri geldi, ama kopyaları saldırganda.
+---

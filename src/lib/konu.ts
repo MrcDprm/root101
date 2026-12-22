@@ -933,6 +933,14 @@ export interface ZararliTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Fidye yazılımını anlatan konu; adımlar ve deney src/lib/fidye.ts
+// benzetiminden gelir.
+export interface FidyeTopic extends BaseTopic {
+  readonly kind: 'fidye';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1046,6 +1054,7 @@ export type NetworkTopic =
   | WpaTopic
   | ArpZehirTopic
   | DosTopic
-  | ZararliTopic;
+  | ZararliTopic
+  | FidyeTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
