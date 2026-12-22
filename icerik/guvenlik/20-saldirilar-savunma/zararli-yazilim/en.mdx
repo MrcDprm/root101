@@ -1,0 +1,85 @@
+---
+baslik: Types of malware
+terim: Malware, virus, worm, trojan
+karsilik: Kötücül yazılım, virüs, solucan, truva atı
+tanim: Malware is any program written to do things on a computer that its owner does not want. The types are mostly told apart by how they reach a machine. A virus attaches itself to an existing program or document; it runs when that file is opened and adds itself to other files too. A worm does not wait for anyone to open something, it enters through a flaw on the network and looks for new targets from the machine it infected. The Morris worm in 1988 slowed down about a tenth of the internet of that day; WannaCry in 2017 spread to hundreds of thousands of machines within days, using a Windows flaw whose patch had come out two months earlier. A trojan looks like a useful program and the user installs it by hand; it does not copy itself, and it often opens a back door and waits for orders from a command server outside. What a piece of malware does is a separate question. Spyware collects information, ransomware encrypts files, a rootkit hides its traces, and a bot joins the machine to a network controlled from afar. In real attacks these combine; someone who got in with a trojan can spread through the network like a worm and leave ransomware at the end. No single protection stops them all. A patch closes the flaw a worm uses. An allowlist runs only approved programs. Antivirus looks for known signatures and suspicious behaviour. Users working without administrator rights also limits what an infected program can do.
+zorluk: kolay
+sure: 11
+cozumluSoru:
+  soru: From each machine it infected, a worm infects one new machine a minute. At the start 1 machine is infected. After how many minutes does the number of infected machines pass 1000?
+  adimlar:
+    - Every minute each infected machine adds one new machine, so the number doubles.
+    - After n minutes 2 to the power n machines are infected; after 9 minutes, 512 machines.
+    - After 10 minutes, 1024 machines; this is the first value above 1000.
+  cevap: After 10 minutes; 1024 machines are infected. This is why stepping in by hand is usually too late against a worm.
+sorular:
+  - soru: What sets a worm apart from a virus?
+    secenekler:
+      - It always encrypts files
+      - It spreads by network without waiting for users
+      - It runs only on old computers
+      - It attaches itself to another program and waits until that program is opened
+    dogru: 1
+    aciklama: A worm enters through a flaw on the network and looks for new targets by itself; nobody has to open a file.
+  - soru: In this lesson, why did the patch not change the spread of the virus?
+    secenekler:
+      - The patch went to the wrong machines
+      - The virus deleted the patch
+      - The virus was newer than the patch and updated itself every hour
+      - The virus does not use the network flaw
+    dogru: 3
+    aciklama: The virus moves with the user who opens the program. The patch closes only the file sharing flaw used by the worm.
+  - soru: How does a trojan get into a machine?
+    secenekler:
+      - The user installs it as a useful program
+      - By itself, through a flaw on the network
+      - Only on a USB stick
+      - By changing the MAC address of the gateway and taking over all the traffic
+    dogru: 0
+    aciklama: A trojan looks like a useful program; it uses trust, not a flaw.
+  - soru: Why did the allowlist not run the program with the virus?
+    secenekler:
+      - The name of the program changed
+      - The program was too large
+      - The virus changed the hash of the file
+      - The programs on the list could not reach the internet and were never updated
+    dogru: 2
+    aciklama: The list knows programs by their hashes; with a single byte added to the file, the hash is completely different.
+kaynaklar:
+  - eser: NIST SP 800-83 Rev. 1
+    baslik: Guide to Malware Incident Prevention and Handling for Desktops and Laptops
+  - eser: Cohen, 1987
+    baslik: 'Computer Viruses: Theory and Experiments'
+cihazlar:
+  adres:
+    ad: Infection attempt
+    rol: The current event, the name of the malicious program or the target machine, and the result. An infection is red, an attempt that was resisted is green.
+  mmu:
+    ad: Three types
+    rol: How a virus, a worm and a trojan spread and whether the user has to do something. The current type is marked; the note gives the protection of the office.
+  bellek:
+    ad: Machines in the office
+    rol: Six computers with the state and the protection of each. An infected machine changes colour.
+  kayit:
+    ad: Log of events
+    rol: Each box is one step; the machine or the number of machines tried in it, an hour with no event and the connection to the command server.
+adimlar:
+  kurulum:
+    baslik: An office with six computers
+    metin: The machines have no protection. A virus was attached to the program hesap.exe in the shared folder; it waits to be opened.
+  virus:
+    baslik: Virus
+    metin: It infected the 4 machines that opened the program. In the hour nobody opened it, the virus stood still.
+  solucan:
+    baslik: Worm
+    metin: The worm from the guest laptop entered all 6 machines in 3 steps. Nobody opened anything.
+  truva:
+    baslik: Trojan
+    metin: Two users installed pdfcevir.exe themselves. 2 machines connected to the command server; it did not copy itself to others.
+  yama:
+    baslik: A patch against the worm
+    metin: The 5 patched machines kept the worm out. Only PC4, whose patch was forgotten, was taken over.
+  izin:
+    baslik: An allowlist against the trojan
+    metin: The program pdfcevir.exe is not on the list of approved programs. Two users tried to install it; it did not run.
+---

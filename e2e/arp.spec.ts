@@ -6508,3 +6508,32 @@ test.describe('Hizmet engelleme', () => {
     await expect(page.locator('.aciklama p')).toContainText('çerezli SYN-ACK yolladı');
   });
 });
+
+// Saldırılar ve savunma ünitesi: her konuda adımlar oynatılır, sahnenin son durumu, sonuç tablosu, parça kartı ve iki kollu
+// deney denetlenir.
+test.describe('Zararlı yazılım türleri', () => {
+  test('altı adım: üç tür, yama, izin listesi; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'zararli-yazilim',
+      'zararli',
+      [
+        'Başlangıç: saldırı henüz başlamadı.',
+        'Bitti: 6 makineden 4 tanesine bulaştı.',
+        'Bitti: 6 makineden 6 tanesine bulaştı.',
+        'Bitti: 6 makineden 2 tanesine bulaştı.',
+        'Bitti: 6 makineden 1 tanesine bulaştı.',
+        'Bitti: hiçbir makineye bulaşmadı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Bulaşan makineler', 3, 1, ['6 / 6 makine', '1 / 6 makine', 'hiçbiri']);
+    await checkPart(page, 'bellek', 'Ofisteki makineler');
+    await noViolations(page);
+  });
+
+  test('deney: virüs, izin listesi', async ({ page }) => {
+    await tryLevers(page, 'zararli-yazilim', 'mmu', [['Zararlının türü', 'virüs'], ['Önlem', 'izin listesi']], 'Sonuç: hiçbiri.');
+    await expect(page.locator('.aciklama p')).toContainText('özeti değişti');
+  });
+});

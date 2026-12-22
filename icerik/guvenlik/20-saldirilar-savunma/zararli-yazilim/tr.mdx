@@ -1,0 +1,85 @@
+---
+baslik: Zararlı yazılım türleri
+terim: Malware, virus, worm, trojan
+karsilik: Kötücül yazılım, virüs, solucan, truva atı
+tanim: Zararlı yazılım, bir bilgisayarda sahibinin istemediği işleri yapmak için yazılmış her programdır. Türler çoğunlukla makineye nasıl ulaştıklarına göre ayrılır. Virüs, var olan bir programa ya da belgeye eklenir; o dosya açılınca çalışır ve kendini başka dosyalara da ekler. Solucan kimsenin bir şey açmasını beklemez, ağdaki bir açıktan girer ve bulaştığı makineden yeni hedefler arar. 1988'deki Morris solucanı o günkü internetin yaklaşık onda birini yavaşlattı; 2017'deki WannaCry, yaması iki ay önce yayınlanmış bir Windows açığıyla günler içinde yüz binlerce makineye yayıldı. Truva atı işe yarar bir program gibi görünür ve kullanıcı onu kendi kurar; kendini kopyalamaz, çoğu zaman bir arka kapı açıp dışarıdaki komuta sunucusundan emir bekler. Bir zararlının ne yaptığı ayrı bir sorudur. Casus yazılım bilgi toplar, fidye yazılımı dosyaları şifreler, rootkit izlerini gizler, bot makineyi uzaktan yönetilen bir ağa katar. Gerçek saldırılarda bunlar birleşir; truva atıyla giren biri ağda solucan gibi yayılıp sonunda fidye yazılımı bırakabilir. Tek bir önlem hepsini durdurmaz. Yama solucanın kullandığı açığı kapatır. İzin listesi yalnız onaylı programları çalıştırır. Antivirüs bilinen imzaları ve kuşkulu davranışları arar. Kullanıcının yönetici yetkisiyle çalışmaması da bulaşan bir programın yapabileceklerini azaltır.
+zorluk: kolay
+sure: 11
+cozumluSoru:
+  soru: Bir solucan bulaştığı her makineden dakikada bir yeni makineye bulaşıyor. Başlangıçta 1 makine bulaşmış. Bulaşan makine sayısı kaç dakika sonra 1000'i geçer?
+  adimlar:
+    - Her dakikada bulaşan her makine bir yeni makine ekler, yani sayı ikiye katlanır.
+    - n dakika sonra 2 üzeri n makine bulaşmıştır; 9 dakika sonra 512 makine.
+    - 10 dakika sonra 1024 makine; bu, 1000'den büyük ilk değerdir.
+  cevap: 10 dakika sonra; 1024 makine bulaşmış olur. Bu yüzden solucana karşı elle müdahale çoğu zaman geç kalır.
+sorular:
+  - soru: Solucanı virüsten ayıran nedir?
+    secenekler:
+      - Dosyaları her zaman şifrelemesi
+      - Kullanıcı beklemeden ağdan yayılması
+      - Yalnız eski bilgisayarlarda çalışması
+      - Başka bir programın içine eklenip o program açılana kadar beklemesi
+    dogru: 1
+    aciklama: Solucan ağdaki bir açıktan girer ve yeni hedefleri kendisi arar; kimsenin dosya açması gerekmez.
+  - soru: Bu derste yama virüsün yayılmasını neden değiştirmedi?
+    secenekler:
+      - Yama yanlış makinelere kurulduğu için
+      - Virüs yamayı sildiği için
+      - Virüs yamadan daha yeni olduğu ve kendini her saat güncellediği için
+      - Virüs ağ açığını kullanmadığı için
+    dogru: 3
+    aciklama: Virüs, programı açan kullanıcıyla ilerler. Yama yalnız solucanın kullandığı dosya paylaşımı açığını kapatır.
+  - soru: Truva atı makineye nasıl girer?
+    secenekler:
+      - Kullanıcı onu yararlı program sanıp kurar
+      - Ağdaki bir açıktan kendiliğinden
+      - Yalnız USB bellekle
+      - Ağ geçidinin MAC adresini değiştirip bütün trafiği üstüne alarak
+    dogru: 0
+    aciklama: Truva atı işe yarar bir program gibi görünür; açık değil, güven kullanır.
+  - soru: İzin listesi virüslü programı neden çalıştırmadı?
+    secenekler:
+      - Programın adı değiştiği için
+      - Programın boyutu çok büyük olduğu için
+      - Virüs eklenince dosyanın özeti değiştiği için
+      - Listedeki programlar internete bağlanamadığı ve hiç güncellenmediği için
+    dogru: 2
+    aciklama: Liste programları özetleriyle tanır; dosyaya tek bayt eklenince özet bambaşka olur.
+kaynaklar:
+  - eser: NIST SP 800-83 Rev. 1
+    baslik: Guide to Malware Incident Prevention and Handling for Desktops and Laptops
+  - eser: Cohen, 1987
+    baslik: 'Computer Viruses: Theory and Experiments'
+cihazlar:
+  adres:
+    ad: Bulaşma denemesi
+    rol: Şu anki olay, zararlı programın adı ya da hedef makine ve sonucu. Bulaşma kırmızı, savuşturulan deneme yeşildir.
+  mmu:
+    ad: Üç tür
+    rol: Virüs, solucan ve truva atının nasıl yayıldığı ve kullanıcının bir şey yapması gerekip gerekmediği. Şu anki tür işaretlenir; not, ofisin önlemini söyler.
+  bellek:
+    ad: Ofisteki makineler
+    rol: Altı bilgisayar, her birinin durumu ve koruması. Bulaşan makinenin rengi değişir.
+  kayit:
+    ad: Olayların kaydı
+    rol: Her kutu bir adımdır; o adımda denenen makine ya da makine sayısı, boş geçen saat ve komuta sunucusuna bağlantı.
+adimlar:
+  kurulum:
+    baslik: Altı bilgisayarlı ofis
+    metin: Makinelerde önlem yok. Ortak klasördeki hesap.exe programına bir virüs eklenmiş; açılmayı bekliyor.
+  virus:
+    baslik: Virüs
+    metin: Programı açan 4 makineye bulaştı. Kimsenin açmadığı saatte virüs yerinde durdu.
+  solucan:
+    baslik: Solucan
+    metin: Konuk dizüstünden gelen solucan 3 adımda 6 makinenin hepsine girdi. Kimse bir şey açmadı.
+  truva:
+    baslik: Truva atı
+    metin: İki kullanıcı pdfcevir.exe programını kendi kurdu. 2 makine komuta sunucusuna bağlandı; başka makineye kopyalanmadı.
+  yama:
+    baslik: Solucana karşı yama
+    metin: Yamalı 5 makine solucanı içeri almadı. Yalnız yaması unutulan PC4 ele geçti.
+  izin:
+    baslik: Truva atına karşı izin listesi
+    metin: pdfcevir.exe onaylı programlar listesinde yok. İki kullanıcı da kurmayı denedi, program çalışmadı.
+---

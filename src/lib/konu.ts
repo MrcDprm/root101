@@ -925,6 +925,14 @@ export interface DosTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Zararlı yazılım türlerini anlatan konu; adımlar ve deney src/lib/zararli.ts
+// benzetiminden gelir.
+export interface ZararliTopic extends BaseTopic {
+  readonly kind: 'zararli';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1037,6 +1045,7 @@ export type NetworkTopic =
   | DmzTopic
   | WpaTopic
   | ArpZehirTopic
-  | DosTopic;
+  | DosTopic
+  | ZararliTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
