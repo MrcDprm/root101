@@ -162,7 +162,8 @@ describe.each(STARTS)('%s dersinin her adımından deney', (_name, topic) => {
       });
     }
     expect(problems).toEqual([]);
-  });
+    // Yalnız işlemci harcar: tek başına yaklaşık bir saniye, bütün testler aynı anda koşarken 5 saniyeyi aşabilir.
+  }, 20_000);
 });
 
 describe('deney metinleri', () => {
