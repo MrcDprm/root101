@@ -6562,3 +6562,29 @@ test.describe('Fidye yazılımı', () => {
     await expect(page.locator('.aciklama p')).toContainText('tek kopyası şifrelendi');
   });
 });
+
+test.describe('Sosyal mühendislik ve oltalama', () => {
+  test('beş adım: parola, kod, aracı, güvenlik anahtarı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'sosyal-muhendislik',
+      'oltalama',
+      [
+        'Başlangıç: saldırı henüz başlamadı.',
+        'Bitti: saldırgan hesaba girdi.',
+        'Bitti: parola çalındı, ama eski kod işe yaramadı.',
+        'Bitti: saldırgan hesaba girdi.',
+        'Bitti: parola çalındı, ama imza alınamadı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Saldırganın girişi', 3, 1, ['kod eskimiş', 'hesaba girdi']);
+    await checkPart(page, 'bellek', 'Kim neyi gördü');
+    await noViolations(page);
+  });
+
+  test('deney: güvenlik anahtarı, kaydeden form', async ({ page }) => {
+    await tryLevers(page, 'sosyal-muhendislik', 'adres', [['Giriş yöntemi', 'parola ve anahtar'], ['Sahte site', 'kaydeden form']], 'Sonuç: imza alamadı.');
+    await expect(page.locator('.aciklama p')).toContainText('imza oluşmadı');
+  });
+});

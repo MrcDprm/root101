@@ -1,0 +1,82 @@
+---
+baslik: Social engineering and phishing
+terim: Social engineering, phishing
+karsilik: Toplum mühendisliği, yemleme
+tanim: Social engineering uses not a flaw in a system but the trust, the hurry or the fear of a person. Its most common form is phishing; the attacker sends a message that looks like it is from a bank, a courier or a manager and pushes the victim to type into a fake page, open an attachment or send money. If the message is written for one particular person it is called spear phishing, and if it is done by phone, voice phishing. The signs are mostly the same. The message creates urgency, talks about a loss, and the link goes to a domain other than the name shown. A domain is read from the end; the owner of banka.com.giris.example is not the bank but whoever registered giris.example. The lock in the address bar only says the connection is encrypted, not that the site is honest; most fake sites have a certificate too. A second step reduces the harm, but not every second step is the same. A code by SMS or app is valid for a short time; a fake site that only stores it is too late to use it, while a site that stands in between and relays it at once can. FIDO2 security keys and passkeys are tied to the domain. The browser gives the key the name of the site it is on, and the key signs only for a registered name, so no useful signature is made on a fake site. Organisations use SPF, DKIM and DMARC to make it harder to send fake e-mail in their name. Requests for money and passwords should be checked over a second channel, by calling a known number. Being able to report at once without being punished matters at least as much as the tools.
+zorluk: kolay
+sure: 12
+cozumluSoru:
+  soru: An app code changes every 30 seconds and the bank accepts only the current code. The victim typed the code at 14.00.05. If the attacker tries it 2 seconds later or 10 minutes later, in which case is it valid?
+  adimlar:
+    - The code belongs to the window from 14.00.00 to 14.00.30.
+    - 2 seconds later the time is 14.00.07; it is in the same window and the code is valid.
+    - 10 minutes is 600 seconds; 600 divided by 30 is 20 windows, so the code has changed 20 times.
+  cevap: Only the code tried 2 seconds later is valid. This is why a fake site that relays at once is dangerous.
+sorular:
+  - soru: What shows most reliably that a login page is fake?
+    secenekler:
+      - The logo is blurry
+      - There is a lock in the address bar
+      - The page opens slowly and its font is different from the usual one
+      - Its domain differs from the real one
+    dogru: 3
+    aciklama: The look can be copied exactly and a fake site can have a certificate too; the attacker cannot use the same domain, only register a similar one.
+  - soru: In this lesson, why did the site in between succeed despite the code?
+    secenekler:
+      - It guessed the code
+      - It relayed the code while valid
+      - It stole the key of the bank that makes the codes and computed its own
+      - The bank never asked for the code
+    dogru: 1
+    aciklama: A code is valid for a while and does not say who typed it; the relay sent it to the bank within 2 seconds.
+  - soru: Why did the security key not sign on the fake site?
+    secenekler:
+      - Its battery was empty
+      - The victim typed a wrong password
+      - It has no entry for that domain
+      - The fake site had no certificate and the connection was not encrypted
+    dogru: 2
+    aciklama: The key keeps a separate entry for each site; when the browser gives the name of the fake site, no entry matches.
+  - soru: You get an e-mail from your manager asking for an urgent money transfer. What should you do first?
+    secenekler:
+      - Call their known number to check
+      - Reply to the e-mail and ask
+      - Send it if the amount is small
+      - Click the link and see whether the page really belongs to the company
+    dogru: 0
+    aciklama: Replying may mean asking the attacker; the check is done over another, known channel.
+kaynaklar:
+  - eser: NIST SP 800-63B-4
+    baslik: Digital Identity Guidelines, Authentication and Authenticator Management
+  - eser: RFC 6238
+    baslik: 'TOTP: Time-Based One-Time Password Algorithm'
+cihazlar:
+  adres:
+    ad: What the victim sees
+    rol: The current step, the domain of the page or what was typed, and the result. When the attacker tries it, the typed code and the code valid at that moment stand side by side.
+  mmu:
+    ad: Addresses and second step
+    rol: The name of the real site, the name the link in the e-mail goes to and the second step of the login. The note says how the fake site works.
+  bellek:
+    ad: Who saw what
+    rol: What the victim gave, what the fake site got and the decision of the bank. Letting the attacker in is red, rejecting is green.
+  kayit:
+    ad: Steps of the phishing
+    rol: The steps from the e-mail to the login attempt of the attacker in order, and how much later the attempt is made.
+adimlar:
+  kurulum:
+    baslik: An e-mail arrives
+    metin: The real site is banka.com, but the link goes to banka-giris.example. Logging in to the bank takes only a password.
+  parola:
+    baslik: Password only
+    metin: The victim typed the password Deniz.2024 into the fake page. 10 minutes later the attacker got in with the same password.
+  kod:
+    baslik: Password and code
+    metin: The code the victim typed was 174973. 10 minutes later the valid code was 691325, so the attacker could not get in.
+  araci:
+    baslik: A site in between
+    metin: The fake site relayed the code 174973 to the bank within 2 seconds. The code was valid and the attacker got in.
+  anahtar:
+    baslik: Security key
+    metin: The key has an entry only for banka.com. No signature was made on the fake site; even with the password stolen, the attacker could not get in.
+---

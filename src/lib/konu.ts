@@ -941,6 +941,14 @@ export interface FidyeTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sosyal mühendislik ve oltalamayı anlatan konu; adımlar ve deney src/lib/oltalama.ts
+// benzetiminden gelir.
+export interface OltalamaTopic extends BaseTopic {
+  readonly kind: 'oltalama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1055,6 +1063,7 @@ export type NetworkTopic =
   | ArpZehirTopic
   | DosTopic
   | ZararliTopic
-  | FidyeTopic;
+  | FidyeTopic
+  | OltalamaTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
