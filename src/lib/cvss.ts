@@ -29,7 +29,7 @@ export const METRIC_VALUES: Readonly<Record<Metric, readonly string[]>> = { av: 
 const W_AV = { N: 0.85, A: 0.62, L: 0.55, P: 0.2 } as const;
 const W_AC = { L: 0.77, H: 0.44 } as const;
 const W_UI = { N: 0.85, R: 0.62 } as const;
-const W_CIA = { H: 0.56, L: 0.22, N: 0 } as const;
+export const W_CIA = { H: 0.56, L: 0.22, N: 0 } as const;
 // Gereken yetkinin ağırlığı kapsam değişince artar: saldırgan zaten kendi bileşeninin ötesine geçer.
 const prWeight = (v: Vector) => (v.pr === 'N' ? 0.85 : v.pr === 'L' ? (v.s === 'C' ? 0.68 : 0.62) : v.s === 'C' ? 0.5 : 0.27);
 

@@ -2,6 +2,7 @@
 import '@fontsource-variable/figtree';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@/styles/site.css';
+import { jsonLd, metaDescription, SITE_NAME } from '@/lib/seo.ts';
 
 interface Props {
   title: string;
@@ -9,9 +10,14 @@ interface Props {
   lang?: 'tr' | 'en';
   // Konu sayfaları tek ekranlık bir uygulama gibi açılır: sayfa kaymaz, her şey görüntüye yerleşir.
   app?: boolean;
+  // Sayfanın JSON-LD verisi; adresi bilen sayfa kendisi kurar.
+  data?: object;
 }
 
-const { title, description, lang = 'tr', app = false } = Astro.props;
+const { title, description, lang = 'tr', app = false, data } = Astro.props;
+const summary = metaDescription(description);
+const url = new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site).href;
+const image = new URL('/paylasim.png', Astro.site).href;
 ---
 
 <!doctype html>
@@ -19,12 +25,23 @@ const { title, description, lang = 'tr', app = false } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Site canlıda ama SEO adımına kadar arama motorlarına kapalı. -->
-    <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title}</title>
-    <meta name="description" content={description} />
+    <meta name="description" content={summary} />
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={summary} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Root 101'in ders ekranı: bir hub, ona bağlı bilgisayarlar ve hattaki paketler" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {data && <script type="application/ld+json" is:inline set:html={jsonLd(data)} />}
   </head>
   <body class={app ? 'uygulama' : undefined}>
     <slot />

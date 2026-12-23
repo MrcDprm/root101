@@ -10,6 +10,6 @@ export default defineTopic({
   slug: 'ortadaki-adam',
   textPath: 'sizma/23-somuru/ortadaki-adam',
   requires: ['pki', 'https'],
-  related: ['arp-zehirleme', 'diffie-hellman', 'mobil-guvenlik'],
+  related: ['arp-zehirleme', 'diffie-hellman'],
   timeline,
 });

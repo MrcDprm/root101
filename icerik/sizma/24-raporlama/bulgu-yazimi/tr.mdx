@@ -1,0 +1,82 @@
+---
+baslik: Bulgu yazımı
+terim: Writing findings
+karsilik: Bulgu raporlama, zafiyet kaydı
+tanim: Bir sızma testinin ürünü bulunan açıklar değil, onları anlatan rapordur. İyi yazılmayan bulgu düzeltilmez. Bir bulgu altı soruya cevap verir. Nerede, ne kadar önemli, neye yol açar, nasıl görülür, kanıtı nedir ve nasıl düzelir. Her okuyan bunların yalnız bir kısmını arar. Yönetici önem, etki ve önerinin ne istediğine bakar. Geliştirici yeri, adımları ve öneriyi arar. Düzeltmeden sonra açığı yeniden sınayacak kişiye yer, adımlar ve kanıt gerekir. Araçtan kopyalanan ham kayıt bu yüzden yetmez. Otomatik tarayıcının çıktısı da yetmez; tarayıcı açığın bu iş için ne demek olduğunu bilmez ve önerisi genel kalır. Etki teknik terimle değil, işin diliyle ve abartmadan yazılır; her üye bütün faturaları görebilir cümlesi, erişim denetimi eksik cümlesinden çok şey anlatır. Adımlar, testi hiç görmemiş birinin izleyebileceği kadar açık olur ve beklenen ile görülen cevabı yan yana koyar. Kanıtta gerçek kişilerin verisi karartılır, parola ve anahtar bırakılmaz. Öneri yapılacak işi söyler, yalnız bir bağlantı vermez. Doğrulanmamış şüpheler bulgu gibi değil, ayrı bir not olarak yazılır. Suçlayan bir dil kullanılmaz; amaç kimin hata yaptığını değil, neyin düzeleceğini göstermektir.
+zorluk: kolay
+sure: 10
+cozumluSoru:
+  soru: Bir raporda 24 bulgu var. 9 tanesinde etki, 6 tanesinde adımlar yazılmamış; 2 bulguda ikisi de eksik. Kaç bulgu eksiksizdir? Her eksik parça için ortalama 15 dakikalık bir yazışma yapılıyorsa toplam kaç dakika harcanır?
+  adimlar:
+    - En az bir parçası eksik bulgular 9 artı 6 eksi 2, yani 13 tanedir.
+    - Eksiksiz bulgular 24 eksi 13, yani 11 tanedir.
+    - Eksik parça sayısı 9 artı 6, yani 15; 15 çarpı 15, yani 225 dakika.
+  cevap: 11 bulgu eksiksizdir ve yazışmalar 225 dakika sürer. Parçalar baştan yazılsaydı bu yazışmalara gerek kalmazdı.
+sorular:
+  - soru: Etki bölümü neyi anlatmalıdır?
+    secenekler:
+      - Aracın sürümünü
+      - Açığın kime ne yapacağını
+      - Test edenin kaç saat çalıştığını
+      - Açığı bulmak için denenen ama sonuç vermeyen bütün yolların listesini
+    dogru: 1
+    aciklama: Karar veren kişi teknik ayrıntıya değil sonuca bakar; etki bu sonucu tek cümleyle söyler.
+  - soru: Bu derste teknik not kime yetti?
+    secenekler:
+      - Yöneticiye
+      - Üç okuyanın üçüne de
+      - Raporu hiç okumayan ama bulgu sayısını soran müşteri temsilcisine
+      - Düzeltmeyi sınayan kişiye
+    dogru: 3
+    aciklama: Yer, adımlar ve kanıt vardı; denetleyenin aradığı bu üç parçadır. Yönetici etkiyi, geliştirici öneriyi bulamadı.
+  - soru: Kanıt olarak konan ekran görüntüsünde müşteri adları varsa ne yapılır?
+    secenekler:
+      - Müşteri adları karartılır
+      - Görüntü daha büyük basılır
+      - Görüntü, okuyan herkes müşterileri tanıyabilsin diye telefon numaralarıyla tamamlanır
+      - Bulgu rapordan çıkarılır
+    dogru: 0
+    aciklama: Rapor çok kişinin elinden geçer. Kanıt açığı göstermeli, yeni bir sızıntı olmamalıdır.
+  - soru: Bir açık şüphesi var ama doğrulanamadı. Nasıl yazılır?
+    secenekler:
+      - Hiç yazılmaz
+      - Kritik bulgu olarak
+      - Doğrulanmadığı belirtilen ayrı bir not olarak
+      - Kesin bir bulgu gibi yazılıp önem derecesi okuyanın isteğine göre sonradan seçilir
+    dogru: 2
+    aciklama: Şüpheyi kesin gibi yazmak raporun bütününe olan güveni azaltır; hiç yazmamak da bilgiyi saklar.
+kaynaklar:
+  - eser: OWASP
+    baslik: Web Security Testing Guide, Reporting
+  - eser: PTES
+    baslik: Penetration Testing Execution Standard, Reporting
+cihazlar:
+  adres:
+    ad: Bulguyu okuyan
+    rol: Bulguyu kimin açtığı, o anda hangi parçayı aradığı ve bulup bulmadığı. Bulunan parça yeşil, yazılmamış parça sarıdır.
+  mmu:
+    ad: Okuyanın aradıkları
+    rol: Bu okuyanın işi için gereken üç parça ve durumları. Okuyan değişince liste de değişir; not, bulgunun nasıl yazıldığını söyler.
+  bellek:
+    ad: Bulguda yazanlar
+    rol: Aranan üç parçanın bulgudaki metni. Yazılmamışsa satırda yazmıyor görünür.
+  kayit:
+    ad: Okumanın kaydı
+    rol: Bulgunun açılması, üç parçanın aranması ve karar sırayla. İş durursa son kutu kırmızıdır.
+adimlar:
+  kurulum:
+    baslik: Bir bulgu, üç okuyan
+    metin: B-04 numaralı bulgu, araçtaki istek ile cevap yapıştırılarak yazılmış. Geliştirici onu açıp düzeltmeye başlayacak.
+  ham:
+    baslik: Ham kayıt
+    metin: Geliştirici yeri buldu, adımları ve öneriyi bulamadı. 2 parça eksik olduğu için işe başlayamadı.
+  teknik:
+    baslik: Teknik not
+    metin: Düzeltmeyi sınayacak kişi yeri, adımları ve kanıtı buldu. Aradığı 3 parçanın hepsi yazılıydı.
+  yonetici:
+    baslik: Aynı not, başka okuyan
+    metin: Yönetici önem derecesini gördü, etkiyi ve öneriyi göremedi. Aynı metin bu kez 2 parça eksik kaldı.
+  tam:
+    baslik: Tam bulgu
+    metin: Altı parça da yazılınca yönetici etkiyi tek cümlede okudu ve soru sormadan karar verdi.
+---

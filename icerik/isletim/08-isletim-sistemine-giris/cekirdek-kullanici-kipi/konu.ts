@@ -11,6 +11,6 @@ export default defineTopic({
   slug: 'cekirdek-kullanici-kipi',
   textPath: 'isletim/08-isletim-sistemine-giris/cekirdek-kullanici-kipi',
   requires: ['isletim-sistemi-nedir'],
-  related: ['sistem-cagrilari', 'kesmeler', 'bellek-korumasi', 'yetki-yukseltme', 'sinyaller'],
+  related: ['sistem-cagrilari', 'kesmeler', 'bellek-korumasi', 'sinyaller'],
   timeline,
 });

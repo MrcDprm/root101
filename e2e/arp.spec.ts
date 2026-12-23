@@ -6802,3 +6802,82 @@ test.describe('Ağ servislerine saldırılar', () => {
     await expect(page.locator('.aciklama p')).toContainText('SFTP kullanılmalı');
   });
 });
+
+// Raporlama ünitesi: her konuda adımlar oynatılır, sahnenin son durumu, sonuç tablosu, parça kartı ve iki kollu
+// deney denetlenir.
+test.describe('Bulgu yazımı', () => {
+  test('beş adım: ham kayıt, teknik not, yönetici, tam bulgu; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'bulgu-yazimi',
+      'bulgu-yazimi',
+      [
+        'Başlangıç: rapor henüz okunmadı.',
+        'Bitti: eksik parça sayısı 2, iş beklemede.',
+        'Bitti: okuyan işine soru sormadan başladı.',
+        'Bitti: eksik parça sayısı 2, iş beklemede.',
+        'Bitti: okuyan işine soru sormadan başladı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Okuyan işe başlayabildi mi', 3, 1, ['2 parça eksik', '1 parça eksik', 'başladı']);
+    await checkPart(page, 'bellek', 'Bulguda yazanlar');
+    await noViolations(page);
+  });
+
+  test('deney: teknik not, geliştirici', async ({ page }) => {
+    await tryLevers(page, 'bulgu-yazimi', 'mmu', [['Yazım', 'teknik not'], ['Okuyan', 'geliştirici']], 'Sonuç: 1 parça eksik.');
+    await expect(page.locator('.aciklama p')).toContainText('bir cümlelik öneri');
+  });
+});
+
+test.describe('Risk derecelendirme', () => {
+  test('dört adım: temel puan, canlı ortam, yalıtık sunucu, deneme verisi; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'risk-derecelendirme',
+      'risk-derecelendirme',
+      [
+        'Başlangıç: bulgular henüz puanlanmadı.',
+        'Bitti: ilk iş sunucuyu güncellemek, puanı 9,8.',
+        'Bitti: ilk iş fatura sayfası, puanı 8,3.',
+        'Bitti: ilk iş sunucuyu güncellemek, puanı 6,9.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Önce düzeltilecek bulgu', 2, 1, ['fatura, 8,3', 'sunucu, 6,9']);
+    await checkPart(page, 'bellek', 'Puan çubukları');
+    await noViolations(page);
+  });
+
+  test('deney: internete açık, deneme verisi', async ({ page }) => {
+    await tryLevers(page, 'risk-derecelendirme', 'kayit', [['Sunucunun yeri', 'internete açık'], ['Faturalar', 'deneme verisi']], 'İlk iş: sunucu, 9,8.');
+    await expect(page.locator('.aciklama p')).toContainText('acelesi az');
+  });
+});
+
+test.describe('Rapor yapısı', () => {
+  test('beş adım: bulgular önde, özet önde, geliştirici, içindekiler; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'rapor-yapisi',
+      'rapor-yapisi',
+      [
+        'Başlangıç: rapor henüz okunmadı.',
+        'Bitti: 5 sayfa okudu, aradığını bulamadı.',
+        'Bitti: aradığını 2 sayfada buldu.',
+        'Bitti: aradığını 45 sayfada buldu.',
+        'Bitti: aradığını 4 sayfada buldu.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Aradığını buldu mu', 3, 1, ['10 sayfada bıraktı', '5 sayfada buldu', '4 sayfada buldu']);
+    await checkPart(page, 'bellek', 'Bölümler');
+    await noViolations(page);
+  });
+
+  test('deney: denetçi, bulgular önde', async ({ page }) => {
+    await tryLevers(page, 'rapor-yapisi', 'adres', [['Okuyan', 'denetçi'], ['Düzen', 'bulgular önde']], 'Sonuç: 10 sayfada bıraktı.');
+    await expect(page.locator('.aciklama p')).toContainText('kapsama gelemedi');
+  });
+});

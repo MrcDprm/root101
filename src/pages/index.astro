@@ -2,19 +2,22 @@
 import Temel from '@/layouts/Temel.astro';
 import { catalogTopics, catalogUnits } from '../../icerik/katalog.ts';
 import { topics } from '../../icerik/index.ts';
+import { siteData } from '@/lib/seo.ts';
 
 const written = new Set(topics.map((t) => t.slug));
 const readyCount = catalogTopics.filter((t) => written.has(t.slug)).length;
 // İlk hazır konu, Başla bağlantısının hedefi: katalog sırasında öne gelen.
 const first = catalogTopics.find((t) => written.has(t.slug));
-// Sayfa açılınca konuları gösterilen ünite: hazır konusu olan son ünite, yani şu an yazılmakta olan.
-const openUnit = catalogUnits.reduce((last, unit, i) => (unit.topics.some((t) => written.has(t.slug)) ? i : last), 0);
+// Bütün konular yazılınca sayaçlar ve sıradaki konu açıklaması gereksizleşir.
+const complete = readyCount === catalogTopics.length;
+// Sayfa açılınca konuları gösterilen ünite: yol tamamsa ilk ünite, değilse o an yazılmakta olan.
+const openUnit = complete ? 0 : catalogUnits.reduce((last, unit, i) => (unit.topics.some((t) => written.has(t.slug)) ? i : last), 0);
 const no = (i: number) => String(i + 1).padStart(2, '0');
 const description =
   'Ağlar, işletim sistemleri, kriptografi ve sızma testleri tek bir öğrenme yolunda, adım adım ve animasyonlu sahnelerle. Sahnedeki parçaları kendin değiştirip ne olduğunu görürsün.';
 ---
 
-<Temel title="Root 101, adım adım ağlar, işletim sistemleri ve güvenlik" description={description}>
+<Temel title="Root 101, adım adım ağlar, işletim sistemleri ve güvenlik" description={description} data={siteData(new URL('/', Astro.site).href, description)}>
   <div class="giris">
     <header class="giris-baslik">
       <div class="marka">
@@ -33,7 +36,7 @@ const description =
     <main class="yol" aria-labelledby="yol-baslik">
       <div class="yol-ust">
         <h2 id="yol-baslik">Öğrenme yolu</h2>
-        <p class="yol-durum">{catalogUnits.length} ünite, {readyCount} / {catalogTopics.length} konu hazır</p>
+        <p class="yol-durum">{catalogUnits.length} ünite, {complete ? `${readyCount} konu` : `${readyCount} / ${catalogTopics.length} konu hazır`}</p>
       </div>
       {/* Her ünite bir kutu; seçilen ünitenin konuları yanda açılır. Seçimi radyo düğmeleri yapar, JavaScript gerekmez. */}
       <div class="yol-izgara">
@@ -46,12 +49,13 @@ const description =
                 <label class={ready ? 'unite-kutu basladi' : 'unite-kutu'} for={`u-${no(i)}`}>
                   <span class="unite-no">{no(i)}</span>
                   <span class="unite-adi">{unit.tr}</span>
-                  <span class="unite-ilerleme" aria-hidden="true">
-                    <span style={`width: ${Math.round((ready / unit.topics.length) * 100)}%`} />
-                  </span>
+                  {!complete && (
+                    <span class="unite-ilerleme" aria-hidden="true">
+                      <span style={`width: ${Math.round((ready / unit.topics.length) * 100)}%`} />
+                    </span>
+                  )}
                   <span class="unite-sayi">
-                    {ready} / {unit.topics.length}
-                    <span class="yazisiz"> konu hazır</span>
+                    {complete ? `${ready} konu` : <>{ready} / {unit.topics.length}<span class="yazisiz"> konu hazır</span></>}
                   </span>
                 </label>
                 <section class="unite-panel" aria-labelledby={`p-${no(i)}`}>
@@ -79,8 +83,10 @@ const description =
         }
       </div>
     </main>
-    <p class="lejant" aria-hidden="true">
-      <span class="nokta hazir"></span> Hazır, açmak için tıkla <span class="nokta bekliyor"></span> Sırada
-    </p>
+    {!complete && (
+      <p class="lejant" aria-hidden="true">
+        <span class="nokta hazir"></span> Hazır, açmak için tıkla <span class="nokta bekliyor"></span> Sırada
+      </p>
+    )}
   </div>
 </Temel>

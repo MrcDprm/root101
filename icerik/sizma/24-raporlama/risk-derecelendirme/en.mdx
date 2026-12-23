@@ -1,0 +1,79 @@
+---
+baslik: Risk rating
+terim: Risk rating
+karsilik: Risk puanlama, önceliklendirme
+tanim: A test brings up dozens of findings and they cannot all be fixed on the same day. Rating means saying which one is handled first, and why. The CVSS base score describes the finding itself; how easy the attack is and what is lost in the worst case. It does not know where the finding is. The same flaw gets the same base score on a payment server open to the internet and on an isolated test machine. The environmental metrics of CVSS fill this gap. Where the target can really be reached from is written down, and the requirement for the confidentiality, integrity and availability of the data there is set to high, medium or low. The same formula is computed again with these values. The result is specific to the organisation; so the tester gives the base score and picks the environmental values together with the client. A short reason is written next to the score too, because a reader can neither object to nor be convinced by a number alone. Whether a flaw is used in real attacks also changes the order; the list of known exploited vulnerabilities kept by CISA exists for this. Ratings become useful when tied to a time for fixing, for example seven days for critical and thirty days for high. Bargaining a rating down does not lower the risk; a risk that is accepted is recorded with the name of the person who accepts it.
+zorluk: orta
+sure: 11
+cozumluSoru:
+  soru: An organisation aims to fix critical findings in 7 days, high findings in 30 and medium findings in 90. The report has 3 critical, 8 high and 14 medium findings. With the environmental score, 2 critical findings fell to medium and 5 medium findings rose to high. How many findings must be fixed within the first 30 days?
+  adimlar:
+    - The number of critical findings is 3 minus 2, or 1.
+    - The number of high findings is 8 plus 5, or 13. The number of medium findings is 14 plus 2 minus 5, or 11.
+    - Critical and high findings end within the first 30 days; 1 plus 13 is 14.
+  cevap: 14 findings must be fixed in the first 30 days; 1 of them falls within the first 7 days. The total is still 25 findings, only the order has changed.
+sorular:
+  - soru: What does the CVSS base score not know?
+    secenekler:
+      - How easy the attack is
+      - The effect on confidentiality
+      - Which environment the finding is in
+      - Whether the attacker needs an account and whether someone has to click on something
+    dogru: 2
+    aciklama: The base score is the same everywhere. The environment is counted separately with the environmental metrics.
+  - soru: In this lesson, why did the invoice page become the first job once the server was isolated?
+    secenekler:
+      - It holds real data and can be reached
+      - The invoice page is newer
+      - The flaw of the server closed by itself and had to be taken out of the report
+      - The page is easy to fix
+    dogru: 0
+    aciklama: The flaw of the server is still there, but it is hard to reach and nothing important is on it. The invoice page shows the data of real customers.
+  - soru: Who should pick the environmental values?
+    secenekler:
+      - Only the automatic tool
+      - The company that made the software
+      - The last person to read the report, by a vote in a meeting and without writing a reason
+      - The tester and the client together
+    dogru: 3
+    aciklama: The tester knows the flaw, and the client knows how much the system and the data matter to the business.
+  - soru: What is done if it is decided that a finding will not be fixed?
+    secenekler:
+      - The finding is deleted
+      - The risk is recorded with the name of who accepts it
+      - Its score is set to zero
+      - Nobody is told until the next test and its page in the report is left empty for the time being
+    dogru: 1
+    aciklama: Accepting a risk is a valid decision, but who accepted it and why must be in writing.
+kaynaklar:
+  - eser: FIRST, CVSS 3.1
+    baslik: Specification Document, Environmental Metrics
+  - eser: NIST SP 800-30 Rev. 1
+    baslik: Guide for Conducting Risk Assessments
+cihazlar:
+  adres:
+    ad: Finding being rated
+    rol: Which finding is handled now and which rating it got with the environment. Low is green, medium is amber, high and critical are red.
+  mmu:
+    ad: Base and environmental score
+    rol: The two scores of the three findings side by side. The note gives the fact about the environment that changed the score.
+  bellek:
+    ad: Score bars
+    rol: Each bar is a score out of 10. As a finding is rated, its bar grows or shrinks to the environmental score; at the end the rows go into the order of fixing.
+  kayit:
+    ad: Log of the rating
+    rol: The base scores, the three findings rated again with the environment, and the ordering. The colour of a box is the rating of the finding.
+adimlar:
+  kurulum:
+    baslik: Three findings, three base scores
+    metin: The outdated server is 9.8, the invoice page 6.5 and the missing security header 3.1. This order does not count the environment.
+  canli:
+    baslik: Both in a real environment
+    metin: The server stayed at 9.8. The invoice page holds real customer data, so it rose to 8.3. The first job is still the server.
+  yalitik:
+    baslik: The server in an isolated network
+    metin: The server is reached only from the adjacent network and holds no data; its score fell to 6.9. The invoice page with 8.3 moved ahead.
+  deneme:
+    baslik: The invoices are test data too
+    metin: The score of the invoice page fell to 4.7 while the server stayed at 6.9. The first job is the server again, but neither is urgent.
+---

@@ -1,0 +1,79 @@
+---
+baslik: Risk derecelendirme
+terim: Risk rating
+karsilik: Risk puanlama, önceliklendirme
+tanim: Bir testte onlarca bulgu çıkar ve hepsi aynı gün düzeltilemez. Derecelendirme, hangisinin önce ele alınacağını gerekçesiyle söylemektir. CVSS temel puanı bulgunun kendisini anlatır; saldırının ne kadar kolay olduğunu ve en kötü durumda ne kaybedileceğini. Bulgunun nerede durduğunu ise bilmez. Aynı açık, internete açık bir ödeme sunucusunda da yalıtık bir deneme makinesinde de aynı temel puanı alır. CVSS'nin çevresel ölçütleri bu boşluğu doldurur. Hedefe gerçekte nereden ulaşılabildiği yazılır ve oradaki verinin gizliliği, bütünlüğü ve erişilebilirliği için gereksinim yüksek, orta ya da düşük seçilir. Aynı formül bu değerlerle yeniden hesaplanır. Sonuç kuruluşa özeldir; bu yüzden test eden temel puanı verir, çevresel değerleri müşteriyle birlikte seçer. Puanın yanına kısa bir gerekçe de yazılır, çünkü okuyan yalnız sayıya bakarak itiraz edemez ya da ikna olamaz. Bir açığın gerçek saldırılarda kullanılıp kullanılmadığı da sırayı değiştirir; CISA'nın bilinen sömürülen zafiyetler listesi bunun için vardır. Dereceler düzeltme süresine bağlanınca işe yarar, örneğin kritik için yedi gün, yüksek için otuz gün. Dereceyi pazarlıkla düşürmek riski azaltmaz; kabul edilen risk, kabul edenin adıyla kaydedilir.
+zorluk: orta
+sure: 11
+cozumluSoru:
+  soru: Bir kuruluş kritik bulguları 7, yüksek bulguları 30, orta bulguları 90 günde düzeltmeyi hedefliyor. Raporda 3 kritik, 8 yüksek ve 14 orta bulgu var. Çevresel puanla 2 kritik bulgu orta dereceye indi, 5 orta bulgu yüksek dereceye çıktı. İlk 30 gün içinde kaç bulgu düzeltilmelidir?
+  adimlar:
+    - Kritik bulgu sayısı 3 eksi 2, yani 1.
+    - Yüksek bulgu sayısı 8 artı 5, yani 13. Orta bulgu sayısı 14 artı 2 eksi 5, yani 11.
+    - İlk 30 günde kritik ve yüksek bulgular biter; 1 artı 13, yani 14.
+  cevap: 14 bulgu ilk 30 günde düzeltilmelidir; bunların 1 tanesi ilk 7 güne girer. Toplam yine 25 bulgudur, değişen yalnız sıradır.
+sorular:
+  - soru: CVSS temel puanı neyi bilmez?
+    secenekler:
+      - Saldırının ne kadar kolay olduğunu
+      - Açığın gizliliğe etkisini
+      - Bulgunun hangi ortamda durduğunu
+      - Saldırganın bir hesaba ihtiyaç duyup duymadığını ve birinin bir şeye tıklaması gerekip gerekmediğini
+    dogru: 2
+    aciklama: Temel puan her yerde aynıdır. Ortam, çevresel ölçütlerle ayrıca hesaba katılır.
+  - soru: Bu derste sunucu yalıtılınca ilk iş neden fatura sayfası oldu?
+    secenekler:
+      - Gerçek verisi olduğu ve ona ulaşılabildiği için
+      - Fatura sayfası daha yeni olduğu için
+      - Sunucunun açığı kendiliğinden kapandığı ve rapordan çıkarılması gerektiği için
+      - Sayfayı düzeltmek kolay olduğu için
+    dogru: 0
+    aciklama: Sunucunun açığı duruyor, ama ona ulaşmak zor ve üstünde önemli bir şey yok. Fatura sayfası gerçek müşterilerin verisini gösteriyor.
+  - soru: Çevresel değerleri kim seçmelidir?
+    secenekler:
+      - Yalnız otomatik araç
+      - Açığı bulan yazılım firması
+      - Raporu en son okuyan kişi, toplantıda oylama yaparak ve gerekçe yazmadan
+      - Test eden ve müşteri birlikte
+    dogru: 3
+    aciklama: Test eden açığı, müşteri ise sistemin ve verinin işi için ne kadar önemli olduğunu bilir.
+  - soru: Bir bulgunun düzeltilmeyeceğine karar verilirse ne yapılır?
+    secenekler:
+      - Bulgu silinir
+      - Risk, kabul edenin adıyla kaydedilir
+      - Puanı sıfır yapılır
+      - Bir sonraki teste kadar kimseye söylenmez ve rapordaki sayfası boş bırakılır
+    dogru: 1
+    aciklama: Riski kabul etmek geçerli bir karardır, ama kimin hangi gerekçeyle kabul ettiği yazılı olmalıdır.
+kaynaklar:
+  - eser: FIRST, CVSS 3.1
+    baslik: Specification Document, Environmental Metrics
+  - eser: NIST SP 800-30 Rev. 1
+    baslik: Guide for Conducting Risk Assessments
+cihazlar:
+  adres:
+    ad: Puanlanan bulgu
+    rol: O anda hangi bulgunun ele alındığı ve ortamla birlikte hangi dereceyi aldığı. Düşük yeşil, orta sarı, yüksek ve kritik kırmızıdır.
+  mmu:
+    ad: Temel ve çevresel puan
+    rol: Üç bulgunun iki puanı yan yana. Not, puanı değiştiren ortam bilgisini söyler.
+  bellek:
+    ad: Puan çubukları
+    rol: Her çubuk 10 üzerinden puandır. Bulgu puanlandıkça çubuk çevresel puana göre uzar ya da kısalır; en sonda satırlar düzeltme sırasına girer.
+  kayit:
+    ad: Puanlamanın kaydı
+    rol: Temel puanlar, üç bulgunun ortamla yeniden puanlanması ve sıralama. Kutunun rengi bulgunun derecesidir.
+adimlar:
+  kurulum:
+    baslik: Üç bulgu, üç temel puan
+    metin: Güncellenmemiş sunucu 9,8, fatura sayfası 6,5, eksik güvenlik başlığı 3,1. Bu sıra ortamı hesaba katmıyor.
+  canli:
+    baslik: İkisi de gerçek ortamda
+    metin: Sunucu 9,8'de kaldı. Fatura sayfası gerçek müşteri verisi tuttuğu için 8,3'e çıktı. İlk iş yine sunucu.
+  yalitik:
+    baslik: Sunucu yalıtık ağda
+    metin: Sunucuya yalnız komşu ağdan ulaşılıyor ve üstünde veri yok; puanı 6,9'a indi. 8,3 puanlı fatura sayfası öne geçti.
+  deneme:
+    baslik: Faturalar da deneme verisi
+    metin: Fatura sayfasının puanı 4,7'ye indi, sunucu 6,9'da kaldı. İlk iş yeniden sunucu, ama ikisi de acil değil.
+---

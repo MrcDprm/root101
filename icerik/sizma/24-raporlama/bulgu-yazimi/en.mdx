@@ -1,0 +1,82 @@
+---
+baslik: Writing findings
+terim: Writing findings
+karsilik: Bulgu raporlama, zafiyet kaydı
+tanim: The product of a penetration test is not the flaws that were found but the report that explains them. A finding that is not written well does not get fixed. A finding answers six questions. Where is it, how severe is it, what does it lead to, how can it be seen, what is the evidence and how is it fixed. Each reader looks for only some of them. A manager looks at the severity, the impact and what the advice asks for. A developer looks for the place, the steps and the advice. The person who will check the flaw again after the fix needs the place, the steps and the evidence. This is why a raw record copied from a tool is not enough. The output of an automatic scanner is not enough either; a scanner does not know what the flaw means for this business, and its advice stays general. The impact is written in the language of the business, not in technical terms, and without exaggeration; the sentence any member can see all invoices says far more than access control is missing. The steps are clear enough for someone who never saw the test, and put the expected and the seen answer side by side. In the evidence, data of real people is blacked out and no password or key is left. The advice says what to do and does not only give a link. Suspicions that were not confirmed are written as a separate note, not as a finding. Blaming language is not used; the aim is to show what will be fixed, not who made a mistake.
+zorluk: kolay
+sure: 10
+cozumluSoru:
+  soru: A report has 24 findings. The impact is missing in 9 of them and the steps in 6; in 2 findings both are missing. How many findings are complete? If each missing part costs 15 minutes of messages on average, how many minutes are spent in total?
+  adimlar:
+    - Findings with at least one missing part are 9 plus 6 minus 2, or 13.
+    - Complete findings are 24 minus 13, or 11.
+    - The number of missing parts is 9 plus 6, or 15; 15 times 15 is 225 minutes.
+  cevap: 11 findings are complete and the messages take 225 minutes. Had the parts been written in the first place, these messages would not be needed.
+sorular:
+  - soru: What should the impact section tell?
+    secenekler:
+      - The version of the tool
+      - What the flaw does and to whom
+      - How many hours the tester worked
+      - The list of all the ways that were tried to find the flaw but led nowhere
+    dogru: 1
+    aciklama: The person who decides looks at the result, not the technical detail; the impact gives that result in one sentence.
+  - soru: In this lesson, for whom was the technical note enough?
+    secenekler:
+      - The manager
+      - All three readers
+      - The account manager who never reads the report but asks for the number of findings
+      - The person who checks the fix
+    dogru: 3
+    aciklama: The place, the steps and the evidence were there; these are the three parts the retester looks for. The manager missed the impact and the developer the advice.
+  - soru: What is done if a screenshot used as evidence shows the names of customers?
+    secenekler:
+      - The names are blacked out
+      - The screenshot is printed larger
+      - The screenshot is completed with phone numbers so that every reader can recognise the customers
+      - The finding is taken out
+    dogru: 0
+    aciklama: A report passes through many hands. The evidence should show the flaw, not become a new leak.
+  - soru: A flaw is suspected but could not be confirmed. How is it written?
+    secenekler:
+      - Not at all
+      - As a critical finding
+      - As a separate note marked as not confirmed
+      - Like a certain finding, with the severity picked later according to what the reader wants
+    dogru: 2
+    aciklama: Writing a suspicion as certain lowers the trust in the whole report; leaving it out hides information.
+kaynaklar:
+  - eser: OWASP
+    baslik: Web Security Testing Guide, Reporting
+  - eser: PTES
+    baslik: Penetration Testing Execution Standard, Reporting
+cihazlar:
+  adres:
+    ad: Reader of the finding
+    rol: Who opened the finding, which part they are looking for now and whether it was found. A part that was found is green, one that was not written is amber.
+  mmu:
+    ad: What the reader looks for
+    rol: The three parts this reader needs for their job and their state. The list changes with the reader; the note says how the finding was written.
+  bellek:
+    ad: What the finding says
+    rol: The text of the three parts in the finding. If a part was left out, its row says not written.
+  kayit:
+    ad: Log of the reading
+    rol: Opening the finding, looking for three parts and the decision, in order. If the work stops, the last box is red.
+adimlar:
+  kurulum:
+    baslik: One finding, three readers
+    metin: Finding B-04 was written by pasting the request and the answer from the tool. The developer will open it and start the fix.
+  ham:
+    baslik: Raw record
+    metin: The developer found the place but not the steps or the advice. With 2 parts missing, the work could not start.
+  teknik:
+    baslik: Technical note
+    metin: The person who will check the fix found the place, the steps and the evidence. All 3 parts were written.
+  yonetici:
+    baslik: The same note, another reader
+    metin: The manager saw the severity but not the impact or the advice. This time the same text was 2 parts short.
+  tam:
+    baslik: Full finding
+    metin: With all six parts written, the manager read the impact in one sentence and decided without a question.
+---

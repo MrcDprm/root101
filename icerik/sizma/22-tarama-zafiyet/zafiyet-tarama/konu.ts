@@ -11,6 +11,6 @@ export default defineTopic({
   slug: 'zafiyet-tarama',
   textPath: 'sizma/22-tarama-zafiyet/zafiyet-tarama',
   requires: ['servis-surum-tespiti', 'tehdit-zafiyet-risk'],
-  related: ['cve-cvss', 'kapsam-izin', 'hizmet-engelleme', 'yetki-yukseltme', 'bulgu-yazimi'],
+  related: ['cve-cvss', 'kapsam-izin', 'hizmet-engelleme', 'bulgu-yazimi'],
   timeline,
 });
