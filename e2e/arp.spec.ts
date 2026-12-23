@@ -6695,3 +6695,30 @@ test.describe('Sömürü kavramları', () => {
     await expect(page.locator('.aciklama p')).toContainText('orada durdu');
   });
 });
+
+test.describe('Parola saldırıları', () => {
+  test('altı adım: kaba kuvvet, kilit, püskürtme, sızan çiftler, ikinci adım; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'parola-saldirilari',
+      'parola-saldirilari',
+      [
+        'Başlangıç: test henüz başlamadı.',
+        'Bitti: saldırgan 1 hesaba girdi.',
+        'Bitti: hesap kilitlendi, saldırgan giremedi.',
+        'Bitti: saldırgan 2 hesaba girdi.',
+        'Bitti: saldırgan 1 hesaba girdi.',
+        'Bitti: 1 parola bulundu, hiçbir hesaba girilemedi.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Saldırganın eline geçen', 3, 0, ['1 hesap', 'hiçbir şey', '1 parola, giriş yok']);
+    await checkPart(page, 'bellek', 'Şirketin hesapları');
+    await noViolations(page);
+  });
+
+  test('deney: püskürtme, ikinci adım', async ({ page }) => {
+    await tryLevers(page, 'parola-saldirilari', 'adres', [['Saldırı', 'püskürtme'], ['Savunma', 'ikinci adım']], 'Sonuç: 2 parola, giriş yok.');
+    await expect(page.locator('.aciklama p')).toContainText('kolay parolayı seçen');
+  });
+});

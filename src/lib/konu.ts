@@ -981,6 +981,14 @@ export interface SomuruTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Parola saldırılarını anlatan konu; adımlar ve deney src/lib/parolasaldiri.ts
+// benzetiminden gelir.
+export interface ParolaSaldiriTopic extends BaseTopic {
+  readonly kind: 'parolasaldiri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1100,6 +1108,7 @@ export type NetworkTopic =
   | TasmaTopic
   | WebZafiyetTopic
   | OlayTopic
-  | SomuruTopic;
+  | SomuruTopic
+  | ParolaSaldiriTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

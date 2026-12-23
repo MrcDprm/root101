@@ -1,0 +1,85 @@
+---
+baslik: Password attacks
+terim: Brute force, password spraying, credential stuffing
+karsilik: Kaba kuvvet, parola püskürtme, sızan bilgileri deneme
+tanim: Password attacks are made in two places. In an offline attack the password hashes are already stolen; the attacker checks many guesses a second on their own computer and is limited only by the slowness of the hash and the length of the password. In an online attack every guess is asked of the real login page; it is slow, leaves traces in the logs and can be limited. An online attack has three common forms. Brute force and dictionary attacks try many passwords on a single account. Password spraying turns this around; it tries one or two very common passwords on all accounts and never reaches the lock limit on any of them. Credential stuffing uses name and password pairs stolen from other sites as they are; it works because people use the same password in more than one place. An account lock helps only against the first one, and if set badly it lets an attacker keep users out. It is better to slow the attempts down, to look at the wrong attempts on all accounts together and to notice unusual volume from an address or a device. NIST asks for new passwords to be compared with lists of known leaks and forbids forcing users to change their passwords regularly; a change is asked for only when there are signs that the password was stolen. A second step protects the account even when the password is found. In a penetration test, the number, speed and hours of the attempts are agreed with the client in advance; otherwise the test can lock a whole company out of its own accounts.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: A login page locks an account after 5 wrong attempts within 30 minutes. To avoid the lock, the tester tries only 4 passwords on each account every 30 minutes. With 500 accounts over 8 hours, how many passwords per account and how many attempts in total are possible?
+  adimlar:
+    - 8 hours are 480 minutes; 480 divided by 30 is 16 time windows.
+    - Each window allows 4 passwords; 16 times 4 is 64 passwords per account.
+    - 500 accounts times 64 is 32,000 attempts.
+  cevap: 64 passwords per account and 32,000 attempts in total; no account is locked. This is why a rule that only counts per account is not enough.
+sorular:
+  - soru: What is password spraying?
+    secenekler:
+      - Trying millions of passwords on one account
+      - Installing a program that reads the password from the keyboard of the user
+      - Trying a few common passwords on many accounts
+      - Asking for the password by e-mail
+    dogru: 2
+    aciklama: The attacker walks over the accounts; the number of attempts on each stays low, so the lock does not act.
+  - soru: In this lesson, why did one of the leaked pairs match?
+    secenekler:
+      - The same password was used on two sites
+      - The password was very short
+      - The account lock was off
+      - The password hashes of the company leaked on the same day and were cracked too
+    dogru: 0
+    aciklama: The password was stolen from another site. A long and complex password used in two places leads to the same result.
+  - soru: What is the side effect of an account lock?
+    secenekler:
+      - It stores passwords in plaintext
+      - An attacker can keep the real user out
+      - It turns the second step off
+      - It changes the password of the user by itself after each wrong attempt without telling them
+    dogru: 1
+    aciklama: Typing a wrong password on purpose locks the account. So a short slowdown is preferred over a permanent lock.
+  - soru: What must the tester settle before starting the attempts?
+    secenekler:
+      - The favourite colours of the users
+      - The brand of the server
+      - Which employee is easiest to fool, by asking around among their friends
+      - The number, speed and hours of the attempts
+    dogru: 3
+    aciklama: Attempts made without knowing the lock rule can keep real users from their work.
+kaynaklar:
+  - eser: NIST SP 800-63B-4
+    baslik: Digital Identity Guidelines, Authentication and Authenticator Management
+  - eser: MITRE ATT&CK, T1110
+    baslik: Brute Force
+cihazlar:
+  adres:
+    ad: Login attempt
+    rol: The account or number of accounts tried now, the password and the result. An opened account is red, one whose password alone was found is amber, an attempt stopped by the lock is green.
+  mmu:
+    ad: Three password attacks
+    rol: On how many accounts and with which passwords each attack works. The current attack is marked; the note gives the defence of the login page.
+  bellek:
+    ad: Accounts of the company
+    rol: Six accounts with the number of wrong attempts gathered on each and their state. The lock looks at this number; with spraying the numbers stay low.
+  kayit:
+    ad: Log of attempts
+    rol: Each box is one step; it shows the password tried in brute force and spraying, and the name of the account for leaked pairs. Below, the total number of attempts.
+adimlar:
+  kurulum:
+    baslik: A login page
+    metin: There are 6 accounts. The tester will first try a list of 6 passwords only on the account deniz; the page has no limit.
+  kaba:
+    baslik: Brute force
+    metin: The first 5 passwords did not match; on attempt 6, kaplan99 opened the account.
+  kilit:
+    baslik: Account lock
+    metin: The account was locked at wrong attempt 5. The last word of the list, kaplan99, was right, but the locked account rejected it.
+  puskurtme:
+    baslik: Password spraying
+    metin: With the lock on, 2 passwords were tried on 6 accounts. No account was locked, and Yaz2026 opened 2 accounts.
+  sizan:
+    baslik: Leaked pairs
+    metin: The 4 pairs leaked from another site were tried once each. The account deniz uses the same password here too, so it opened at the first attempt.
+  ikinci:
+    baslik: Second step
+    metin: The leaked password was right again, but the code on the phone was asked for. The attacker learned the password and could not get in.
+---

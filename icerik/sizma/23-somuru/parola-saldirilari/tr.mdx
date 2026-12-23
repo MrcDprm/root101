@@ -1,0 +1,85 @@
+---
+baslik: Parola saldırıları
+terim: Brute force, password spraying, credential stuffing
+karsilik: Kaba kuvvet, parola püskürtme, sızan bilgileri deneme
+tanim: Parola saldırıları iki yerde yapılır. Çevrimdışı saldırıda parola özetleri zaten ele geçmiştir; saldırgan kendi bilgisayarında saniyede çok sayıda tahmin sınar ve onu yalnız özetin yavaşlığı ile parolanın uzunluğu sınırlar. Çevrimiçi saldırıda ise her tahmin gerçek giriş sayfasına sorulur; yavaştır, kayıtlarda iz bırakır ve sınırlanabilir. Çevrimiçi saldırının üç yaygın biçimi vardır. Kaba kuvvet ve sözlük saldırısı tek bir hesapta çok parola dener. Parola püskürtme bunu tersine çevirir; çok kullanılan bir iki parolayı bütün hesaplarda dener ve hiçbir hesapta kilit sınırına ulaşmaz. Sızan bilgileri deneme, başka sitelerden çalınmış ad ve parola çiftlerini olduğu gibi kullanır; insanlar aynı parolayı birden çok yerde kullandığı için işe yarar. Hesap kilidi yalnız birincisine karşı etkilidir ve kötü ayarlanırsa saldırganın kullanıcıları dışarıda bırakmasına yol açar. Daha iyisi denemeleri yavaşlatmak, bütün hesaplardaki yanlışlara birlikte bakmak ve bir adresten ya da cihazdan gelen olağan dışı yoğunluğu fark etmektir. NIST, yeni parolaların bilinen sızıntı listeleriyle karşılaştırılmasını ister ve kullanıcıların parolalarını düzenli olarak değiştirmeye zorlanmasını yasaklar; değişiklik yalnız parolanın ele geçtiğine dair bir belirti varsa istenir. İkinci adım, parola bulunduğunda bile hesabı korur. Sızma testinde deneme sayısı, hızı ve saatleri müşteriyle önceden kararlaştırılır; aksi halde test bütün şirketi kendi hesaplarından çıkarabilir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir giriş sayfası, 30 dakika içinde 5 yanlış denemede hesabı kilitliyor. Test eden kilide yakalanmamak için her 30 dakikada her hesapta yalnız 4 parola deniyor. 500 hesapta 8 saat boyunca hesap başına kaç parola, toplam kaç deneme yapabilir?
+  adimlar:
+    - 8 saat 480 dakikadır; 480 bölü 30, yani 16 zaman dilimi vardır.
+    - Her dilimde 4 parola denenir; hesap başına 16 çarpı 4, yani 64 parola.
+    - 500 hesap çarpı 64, yani 32.000 deneme.
+  cevap: Hesap başına 64 parola, toplam 32.000 deneme; hiçbir hesap kilitlenmez. Bu yüzden yalnız hesap başına sayan bir kural yetmez.
+sorular:
+  - soru: Parola püskürtme nedir?
+    secenekler:
+      - Tek hesapta milyonlarca parola denemek
+      - Parolayı kullanıcının klavyesinden okuyan bir program yerleştirmek
+      - Birkaç yaygın parolayı çok hesapta denemek
+      - Parolayı e-postayla istemek
+    dogru: 2
+    aciklama: Saldırgan hesapları gezer; her hesapta deneme sayısı düşük kaldığı için kilit devreye girmez.
+  - soru: Bu derste sızan çiftlerden biri neden tuttu?
+    secenekler:
+      - Aynı parola iki sitede kullanıldığı için
+      - Parola çok kısa olduğu için
+      - Hesap kilidi kapalı olduğu için
+      - Şirketin parola özetleri de aynı gün sızmış ve çözülmüş olduğu için
+    dogru: 0
+    aciklama: Parola başka bir siteden çalınmıştı. Uzun ve karmaşık bir parola da iki yerde kullanılırsa aynı sonuca götürür.
+  - soru: Hesap kilidinin yan etkisi nedir?
+    secenekler:
+      - Parolaları düz metin saklatması
+      - Saldırganın gerçek kullanıcıyı dışarıda bırakabilmesi
+      - İkinci adımı kapatması
+      - Kullanıcının parolasını her yanlış denemeden sonra kendiliğinden değiştirip ona bildirmemesi
+    dogru: 1
+    aciklama: Yanlış parolayı bilerek girmek hesabı kilitler. Bu yüzden kalıcı kilit yerine kısa süreli yavaşlatma tercih edilir.
+  - soru: Test eden denemelere başlamadan önce neyi netleştirmelidir?
+    secenekler:
+      - Kullanıcıların en sevdiği renkleri
+      - Sunucunun markasını
+      - Hangi çalışanın en kolay kandırılacağını bulup onu arkadaşlarına sormayı
+      - Deneme sayısını, hızını ve saatlerini
+    dogru: 3
+    aciklama: Kilit kuralı bilinmeden yapılan denemeler gerçek kullanıcıları işlerinden alıkoyabilir.
+kaynaklar:
+  - eser: NIST SP 800-63B-4
+    baslik: Digital Identity Guidelines, Authentication and Authenticator Management
+  - eser: MITRE ATT&CK, T1110
+    baslik: Brute Force
+cihazlar:
+  adres:
+    ad: Giriş denemesi
+    rol: O anda denenen hesap ya da hesap sayısı, parola ve sonucu. Açılan hesap kırmızı, yalnız parolası bulunan sarı, kilidin durdurduğu deneme yeşildir.
+  mmu:
+    ad: Üç parola saldırısı
+    rol: Her saldırının kaç hesapta ve hangi parolalarla çalıştığı. Şu anki saldırı işaretlenir; not, giriş sayfasının savunmasını söyler.
+  bellek:
+    ad: Şirketin hesapları
+    rol: Altı hesap, her birinde biriken yanlış deneme sayısı ve durumu. Kilit bu sayıya bakar; püskürtmede sayıların hep düşük kaldığı görülür.
+  kayit:
+    ad: Denemelerin kaydı
+    rol: Her kutu bir adımdır; kaba kuvvet ve püskürtmede denenen parola, sızan çiftlerde hesabın adı yazar. Altta toplam deneme sayısı.
+adimlar:
+  kurulum:
+    baslik: Bir giriş sayfası
+    metin: 6 hesap var. Test eden önce yalnız deniz hesabında 6 parolalık bir liste deneyecek; sayfada bir sınır yok.
+  kaba:
+    baslik: Kaba kuvvet
+    metin: İlk 5 parola tutmadı, 6. deneme kaplan99 hesabı açtı.
+  kilit:
+    baslik: Hesap kilidi
+    metin: 5. yanlışta hesap kilitlendi. Listenin sonundaki kaplan99 doğruydu, ama kilitli hesap onu reddetti.
+  puskurtme:
+    baslik: Parola püskürtme
+    metin: Kilit açıkken 2 parola 6 hesapta denendi. Hiçbir hesap kilitlenmedi ve Yaz2026 2 hesabı açtı.
+  sizan:
+    baslik: Sızan çiftler
+    metin: Başka siteden sızan 4 çift birer kez denendi. deniz aynı parolayı burada da kullandığı için hesabı ilk denemede açıldı.
+  ikinci:
+    baslik: İkinci adım
+    metin: Sızan parola yine doğruydu, ama telefondaki kod istendi. Saldırgan parolayı öğrendi, hesaba giremedi.
+---
