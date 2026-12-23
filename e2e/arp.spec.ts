@@ -6775,3 +6775,30 @@ test.describe('Ortadaki adam', () => {
     await expect(page.locator('.aciklama p')).toContainText('uygulamanın bildiği anahtar değildi');
   });
 });
+
+test.describe('Ağ servislerine saldırılar', () => {
+  test('altı adım: FTP, SNMP, Redis, parola, ağdan kısıtlı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'ag-servisleri',
+      'ag-servisleri',
+      [
+        'Başlangıç: test henüz başlamadı.',
+        'Bitti: FTP parola sormadan bilgi verdi.',
+        'Bitti: SNMP parola sormadan bilgi verdi.',
+        'Bitti: Redis parola sormadan bilgi verdi.',
+        'Bitti: Redis görünüyor, ama girilemedi.',
+        'Bitti: Redis test ağından hiç görünmedi.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Testin bulduğu', 3, 2, ['bilgi okundu', 'girilemedi', 'görünmedi']);
+    await checkPart(page, 'bellek', 'İstek, cevap ve bulunan');
+    await noViolations(page);
+  });
+
+  test('deney: FTP, parola konmuş', async ({ page }) => {
+    await tryLevers(page, 'ag-servisleri', 'bellek', [['Servis', 'FTP'], ['Ayar', 'parola konmuş']], 'Sonuç: girilemedi.');
+    await expect(page.locator('.aciklama p')).toContainText('SFTP kullanılmalı');
+  });
+});

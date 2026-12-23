@@ -1,0 +1,85 @@
+---
+baslik: Attacks on network services
+terim: Attacks on network services, misconfiguration
+karsilik: Ağ hizmetleri, yanlış yapılandırma
+tanim: A port scan shows which services listen; this topic is about how they can be taken over. Inside a network, the way that works most is often not a new software flaw but a forgotten setting. Examples are an admin panel whose password has not changed since the day it was installed, a file server open to anonymous login, a network device that answers to the community name public, or a database with its protection turned off and no password. The second group is old protocols. Telnet, FTP and the first versions of SNMP carry credentials over the network without encryption; however strong the password is, a listener reads it. The third group is services without their patches; in 2017 WannaCry spread with such a file sharing flaw. The tester first recognises the service, then tries the default setting and looks only at as much as is needed for proof. What is found is mostly a link in a chain; the password in a backup file leads to the database, and the records there lead to other accounts. The defence is simple but needs to be kept up. Services that are not needed are turned off, those that are needed are opened only to the network that needs them, default credentials are changed during installation, encrypted protocols such as SFTP, SSH and SNMP 3 take the place of the old ones, and the inside network is scanned regularly too. Being on the inside does not by itself mean being safe.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: An inside network has 256 addresses. The tester will try 3 ports at each address, and each attempt takes half a second. How many minutes does the scan take if the attempts are made one by one? How many seconds does it drop to if 8 attempts are made at the same time?
+  adimlar:
+    - 256 addresses times 3 ports is 768 attempts.
+    - 768 times half a second is 384 seconds; that is 6.4 minutes.
+    - With 8 attempts at the same time, 384 divided by 8 is 48 seconds.
+  cevap: 6.4 minutes one by one, 48 seconds with 8 attempts together. This is why a forgotten service does not stay hidden for long inside a network.
+sorular:
+  - soru: In this lesson, why did Redis give out information?
+    secenekler:
+      - A known software bug
+      - The tester had got the admin password from the client beforehand and used it in secret
+      - It was left without a password and open to all
+      - Its disk was full
+    dogru: 2
+    aciklama: The software worked as designed. Its default protection was turned off, no password was set and it was opened to the whole inside network.
+  - soru: Why is a strong password on FTP not enough?
+    secenekler:
+      - FTP accepts only short passwords
+      - The password travels without encryption
+      - FTP resets its password by itself every night and sends it to the users
+      - The files are large
+    dogru: 1
+    aciklama: Someone listening on the same network reads the password during login. SFTP encrypts the whole connection.
+  - soru: What is gained by opening a service only to the admin network?
+    secenekler:
+      - The service runs faster
+      - A password is not needed at all any more
+      - All patches of the service start being installed by the vendor from afar and by themselves
+      - It cannot be seen or tried from other networks
+    dogru: 3
+    aciklama: Neither a password nor an exploit can be tried on a service that cannot be reached. A password is still needed in case a machine in the admin network is taken over.
+  - soru: What should the tester do on seeing the session keys?
+    secenekler:
+      - Take one example as proof and stop
+      - Copy all of them
+      - Delete the keys
+      - Take the place of the users and write down one by one how much money their accounts hold
+    dogru: 0
+    aciklama: One example is enough to prove the risk. Looking at more than needed harms the users of the client.
+kaynaklar:
+  - eser: NIST SP 800-115
+    baslik: Technical Guide to Information Security Testing and Assessment
+  - eser: CIS Controls, 4
+    baslik: Secure Configuration of Enterprise Assets and Software
+cihazlar:
+  adres:
+    ad: Step of the test
+    rol: What is being done now and its result; the address and port of the target, the default login that is tried or the name of the service.
+  mmu:
+    ad: Three services inside
+    rol: The ports of the services and the login state of the one being tried. The other two are not tried in this attempt; the note gives the setting of the service.
+  bellek:
+    ad: Request, answer and what was found
+    rol: The request sent to the service, its answer and what was learned from it. An answer given without a password is red, a rejected login and a scan with no answer are green.
+  kayit:
+    ad: Log of the test
+    rol: Scan, default login, looking at the content and report, in order. A service with no way in has no reading step, and one that is not visible has no login step.
+adimlar:
+  kurulum:
+    baslik: A forgotten server
+    metin: At 10.0.0.30 there is an FTP service once set up for backups. Port 21 will be scanned and the anonymous login tried.
+  ftp:
+    baslik: Anonymous login
+    metin: FTP accepted the anonymous user. The password of the database was found in the file yedek.zip in the folder.
+  snmp:
+    baslik: Default community name
+    metin: The device on port 161 answered to the word public. The names and links of 12 devices were learned.
+  redis:
+    baslik: A database without a password
+    metin: Redis on port 6379 asked for nothing. It held the open session keys of 480 users.
+  parola:
+    baslik: With a password set
+    metin: The same Redis asked for an identity this time. The service showed up in the scan, but the default login was rejected.
+  kisitli:
+    baslik: Open only to the admin network
+    metin: No answer came from port 6379. The tester could not see that the service is there, and nothing was left to try.
+---

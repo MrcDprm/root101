@@ -1005,6 +1005,14 @@ export interface OrtaAdamTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Ağ servislerine saldırıları anlatan konu; adımlar ve deney src/lib/servissaldiri.ts
+// benzetiminden gelir.
+export interface ServisSaldiriTopic extends BaseTopic {
+  readonly kind: 'servissaldiri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1127,6 +1135,7 @@ export type NetworkTopic =
   | SomuruTopic
   | ParolaSaldiriTopic
   | WebTestTopic
-  | OrtaAdamTopic;
+  | OrtaAdamTopic
+  | ServisSaldiriTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
