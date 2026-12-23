@@ -1,0 +1,82 @@
+---
+baslik: Sosyal mühendislik ve oltalama
+terim: Social engineering, phishing
+karsilik: Toplum mühendisliği, yemleme
+tanim: Sosyal mühendislik, bir sistemin açığını değil insanın güvenini, acelesini ya da korkusunu kullanır. En yaygın biçimi oltalamadır; saldırgan banka, kargo ya da yönetici gibi görünen bir ileti yollar ve kurbanı sahte bir sayfaya yazmaya, bir eki açmaya ya da para göndermeye iter. İleti tek bir kişiye göre hazırlanmışsa hedefli oltalama, telefonla yapılırsa sesli oltalama denir. İşaretler çoğunlukla aynıdır. İleti acele ettirir, bir kayıptan söz eder ve link görünen addan başka bir alan adına gider. Alan adı sondan okunur; banka.com.giris.example adresinin sahibi banka değil, giris.example adını alan kişidir. Adres çubuğundaki kilit yalnız bağlantının şifreli olduğunu söyler, sitenin dürüst olduğunu değil; sahte sitelerin çoğunda da sertifika vardır. İkinci adım zararı azaltır, ama her ikinci adım aynı değildir. SMS ya da uygulama kodu kısa süre geçerlidir; yalnız kaydeden bir sahte site onu geç kaldığı için kullanamaz, araya girip anında ileten bir site kullanabilir. FIDO2 güvenlik anahtarları ve geçiş anahtarları ise alan adına bağlıdır. Tarayıcı anahtara bulunduğu sitenin adını verir, anahtar da yalnız kayıtlı ad için imza atar; bu yüzden sahte sitede işe yarar bir imza oluşmaz. Kurumlar SPF, DKIM ve DMARC ile kendi adlarından sahte e-posta yollanmasını zorlaştırır. Para ve parola istekleri ikinci bir kanaldan, bilinen numarayı arayarak doğrulanmalıdır. Kandırılan kişinin cezalandırılmadan hemen haber verebilmesi de en az araçlar kadar önemlidir.
+zorluk: kolay
+sure: 12
+cozumluSoru:
+  soru: Uygulama kodu 30 saniyede bir değişiyor ve banka yalnız o anki kodu kabul ediyor. Kurban kodu 14.00.05'te yazdı. Saldırgan kodu 2 saniye sonra ya da 10 dakika sonra denerse hangisinde kod geçerlidir?
+  adimlar:
+    - Kod, 14.00.00 ile 14.00.30 arasındaki dilime aittir.
+    - 2 saniye sonra saat 14.00.07; aynı dilimdedir, kod geçerlidir.
+    - 10 dakika 600 saniyedir; 600 bölü 30, yani 20 dilim geçmiştir ve kod 20 kez değişmiştir.
+  cevap: Yalnız 2 saniye sonra denenen kod geçerlidir. Anında ileten sahte site bu yüzden tehlikelidir.
+sorular:
+  - soru: Giriş sayfasının sahte olduğunu en güvenilir biçimde ne gösterir?
+    secenekler:
+      - Sayfadaki logonun bulanık olması
+      - Adres çubuğunda kilit işaretinin bulunması
+      - Sayfanın yavaş açılması ve yazı tipinin alışılmıştan farklı olması
+      - Alan adının gerçek siteninkinden farklı olması
+    dogru: 3
+    aciklama: Görüntü birebir kopyalanabilir ve sahte sitenin de sertifikası olabilir; aynı alan adını ise saldırgan kullanamaz, yalnız benzerini alabilir.
+  - soru: Bu derste araya giren site koda rağmen neden başarılı oldu?
+    secenekler:
+      - Kodu tahmin ettiği için
+      - Kodu geçerliyken ilettiği için
+      - Bankanın kod üreten anahtarını çalıp kendi kodlarını hesapladığı için
+      - Banka kodu hiç sormadığı için
+    dogru: 1
+    aciklama: Kod bir süre geçerlidir ve kimin yazdığını söylemez; aracı onu 2 saniye içinde bankaya yolladı.
+  - soru: Güvenlik anahtarı sahte sitede neden imza atmadı?
+    secenekler:
+      - Anahtarın pili bittiği için
+      - Kurban yanlış parola yazdığı için
+      - O alan adı için kaydı olmadığı için
+      - Sahte sitenin sertifikası olmadığı ve bağlantı şifrelenmediği için
+    dogru: 2
+    aciklama: Anahtar her site için ayrı kayıt tutar; tarayıcı sahte sitenin adını verince eşleşen kayıt bulunamaz.
+  - soru: Yöneticinden acil para göndermeni isteyen bir e-posta geldi. İlk ne yapmalısın?
+    secenekler:
+      - Bilinen numarasından arayıp doğrulamak
+      - E-postayı cevaplayıp sormak
+      - Tutar küçükse göndermek
+      - Linke tıklayıp sayfanın gerçekten şirkete ait olup olmadığına bakmak
+    dogru: 0
+    aciklama: E-postayı cevaplamak soruyu saldırgana sormak olabilir; doğrulama başka ve bilinen bir kanaldan yapılır.
+kaynaklar:
+  - eser: NIST SP 800-63B-4
+    baslik: Digital Identity Guidelines, Authentication and Authenticator Management
+  - eser: RFC 6238
+    baslik: 'TOTP: Time-Based One-Time Password Algorithm'
+cihazlar:
+  adres:
+    ad: Kurbanın gördüğü
+    rol: O anki adım, sayfanın alan adı ya da yazılan bilgi ve sonucu. Saldırganın denemesinde yazılan kod ile o an geçerli olan kod yan yana durur.
+  mmu:
+    ad: Adresler ve ikinci adım
+    rol: Gerçek sitenin adı, e-postadaki linkin gittiği ad ve girişin ikinci adımı. Not, sahte sitenin nasıl çalıştığını söyler.
+  bellek:
+    ad: Kim neyi gördü
+    rol: Kurbanın verdiği bilgiler, sahte sitenin eline geçenler ve bankanın kararı. Saldırganın içeri alınması kırmızı, reddedilmesi yeşildir.
+  kayit:
+    ad: Oltalamanın adımları
+    rol: E-postadan saldırganın giriş denemesine kadar adımlar sırayla ve denemenin ne kadar sonra yapıldığı.
+adimlar:
+  kurulum:
+    baslik: Bir e-posta geliyor
+    metin: Gerçek site banka.com, link ise banka-giris.example adresine gidiyor. Bankaya yalnız parolayla giriliyor.
+  parola:
+    baslik: Yalnız parola
+    metin: Kurban Deniz.2024 parolasını sahte sayfaya yazdı. Saldırgan 10 dakika sonra aynı parolayla hesaba girdi.
+  kod:
+    baslik: Parola ve kod
+    metin: Kurbanın yazdığı kod 174973 idi. 10 dakika sonra geçerli kod 691325 olduğu için saldırgan giremedi.
+  araci:
+    baslik: Araya giren site
+    metin: Sahte site 174973 kodunu 2 saniye içinde bankaya iletti. Kod geçerliydi ve saldırgan hesaba girdi.
+  anahtar:
+    baslik: Güvenlik anahtarı
+    metin: Anahtarda yalnız banka.com için kayıt var. Sahte sitede imza oluşmadı; parola çalınsa da saldırgan giremedi.
+---

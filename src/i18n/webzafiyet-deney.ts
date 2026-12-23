@@ -1,0 +1,71 @@
+// Web zafiyetleri deneyinin metinleri. Adım anahtarları src/lib/webzafiyet.ts'teki aşamalardan gelir.
+export const webZafiyetLabTexts = {
+  tr: {
+    and: 've',
+    hint: 'Girdiye, parçaların anlamına, kurulan metne ya da kayda tıklayıp saldırıyı ve sitenin savunmasını değiştir.',
+    names: {},
+    foot: {
+      hazir: 'İki saldırının kökü aynı: veri, kod metnine karışır.',
+      calisma: 'Kalıp aramak yetmez; veri koddan ayrı tutulmalıdır.',
+    },
+    controls: {
+      levers: {
+        saldiri: { label: 'Saldırı', options: { sql: 'SQL injection', xss: 'XSS' } },
+        savunma: { label: 'Savunma', options: { yok: 'yok', suzgec: 'kalıp süzgeci', dogru: 'parametre, kaçışlama' } },
+      },
+      now: 'Sonuç: {r}.',
+      table: 'Girdinin yaptığı',
+      cells: { girdi: 'parolasız giriş', giremedi: 'giriş reddedildi', cerez: 'çerez çalındı', yazi: 'yazı olarak kaldı' },
+    },
+    steps: {
+      'b-hazir': 'Hazırlık',
+      'b-calisma': 'Saldırı',
+      'hazir-sql': 'Bir sitenin giriş formu, yazılan adı ve parolayı veritabanında arıyor. Saldırgan ad kutusuna {i} yazacak, parola kutusuna da rastgele bir harf.',
+      'hazir-xss': 'Bir sitede herkes yorum yazabiliyor ve yönetici yorumları tarayıcısında okuyor. Saldırgan yorum olarak {i} yazacak; yolla, burada saldırganın betiğinin yerini tutan bir kısaltma.',
+      'hazir-yok': 'Site girdiyi kurduğu metne olduğu gibi ekliyor.',
+      'hazir-suzgec': 'Site girdiden OR 1=1 ve script etiketi kalıplarını siliyor, kalanını metne ekliyor.',
+      'hazir-dogru-sql': 'Site parametreli sorgu kullanıyor; sorgu metni ve girdi veritabanına ayrı ayrı gidiyor.',
+      'hazir-dogru-xss': 'Site yorumu sayfaya yazarken HTML için özel olan işaretleri kaçışlıyor.',
+      'sonuc-sql-yok': 'Kurulan sorgu {q} oldu. Tırnak ad metnini kapattı, iki çizgi de parola koşulunu yoruma çevirdi. Veritabanı yalnız ada baktı, ali üyesini döndü ve saldırgan parola bilmeden girdi.',
+      'sonuc-sql-suzgec': 'Süzgecin aradığı iki kalıp bu girdide yok, o yüzden hiçbir şey silinmedi ve saldırgan yine girdi. Aynı işi gören sayısız yazılış vardır; hepsini listelemek mümkün değildir.',
+      'sonuc-sql-dogru': 'Sorgu {q} olarak kaldı. Veritabanı girdiyi, içinde tırnak ve çizgi olan tek bir ad olarak aradı ve böyle bir üye bulamadı.',
+      'sonuc-xss-yok': 'Yorum sayfaya etiket olarak girdi. Yönetici sayfayı açınca tarayıcı olmayan resmi yükleyemedi, onerror içindeki betiği çalıştırdı ve {c} çerezi saldırgana gitti. Saldırgan bu çerezle yöneticinin oturumunu kullanabilir.',
+      'sonuc-xss-suzgec': 'Süzgeç yalnız script etiketini arıyordu; resim etiketi ona takılmadı ve çerez yine çalındı. Betik çalıştırmanın çok sayıda yolu vardır.',
+      'sonuc-xss-dogru': 'Sayfaya {q} yazıldı. Tarayıcı bunu etiket olarak değil yazı olarak okudu; yönetici saldırganın yazdığını olduğu gibi gördü, hiçbir betik çalışmadı.',
+    },
+  },
+  en: {
+    and: 'and',
+    hint: 'Click the input, the meaning of its parts, the text that is built or the log to change the attack and the defence of the site.',
+    names: {},
+    foot: {
+      hazir: 'Both attacks share one root: data mixes into code text.',
+      calisma: 'Searching for patterns fails; data must stay apart from code.',
+    },
+    controls: {
+      levers: {
+        saldiri: { label: 'Attack', options: { sql: 'SQL injection', xss: 'XSS' } },
+        savunma: { label: 'Defence', options: { yok: 'none', suzgec: 'pattern filter', dogru: 'parameters, escaping' } },
+      },
+      now: 'Result: {r}.',
+      table: 'What the input did',
+      cells: { girdi: 'login, no password', giremedi: 'login rejected', cerez: 'cookie stolen', yazi: 'stayed text' },
+    },
+    steps: {
+      'b-hazir': 'Setup',
+      'b-calisma': 'Attack',
+      'hazir-sql': 'The login form of a site looks up the typed name and password in the database. The attacker will type {i} in the name box and a random letter in the password box.',
+      'hazir-xss': 'On a site anyone can write a comment, and the admin reads the comments in a browser. The attacker will write {i} as a comment; yolla is a short stand-in here for the script of the attacker.',
+      'hazir-yok': 'The site adds the input to the text it builds as it is.',
+      'hazir-suzgec': 'The site removes the patterns OR 1=1 and the script tag from the input and adds the rest to the text.',
+      'hazir-dogru-sql': 'The site uses parameterised queries; the text of the query and the input go to the database separately.',
+      'hazir-dogru-xss': 'When writing the comment into the page, the site escapes the signs that are special in HTML.',
+      'sonuc-sql-yok': 'The query became {q}. The quote ended the text of the name, and the two dashes turned the password check into a comment. The database looked only at the name, returned ali, and the attacker got in without a password.',
+      'sonuc-sql-suzgec': 'Neither of the two patterns the filter looks for is in this input, so nothing was removed and the attacker got in again. Countless spellings do the same job; listing them all is not possible.',
+      'sonuc-sql-dogru': 'The query stayed {q}. The database looked for the input as a single name with a quote and dashes in it, and found no such member.',
+      'sonuc-xss-yok': 'The comment entered the page as a tag. When the admin opened the page, the browser could not load the missing image, ran the script in onerror, and the cookie {c} went to the attacker. With it the attacker can use the session of the admin.',
+      'sonuc-xss-suzgec': 'The filter looked only for the script tag; the image tag slipped past it and the cookie was stolen again. There are many ways to run a script.',
+      'sonuc-xss-dogru': 'The page got {q}. The browser read it as text, not as a tag; the admin saw exactly what the attacker wrote and no script ran.',
+    },
+  },
+} as const;

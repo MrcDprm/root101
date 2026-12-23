@@ -1,0 +1,82 @@
+---
+baslik: Buffer overflow
+terim: Buffer overflow
+karsilik: Arabellek taşması
+tanim: A buffer is an area of fixed size set aside in memory to hold an input. Languages such as C and C++ do not check the limit by themselves when writing to an array. If a program writes more than was set aside, the bytes go over the data next to it; this is called a buffer overflow. An overflow on the stack is especially serious, because the return address of the function sits near the local buffers. When this address is overwritten, the program jumps somewhere else as the function ends. Random bytes crash the program; carefully chosen bytes hand the flow to the attacker. This was one of the ways the Morris worm used in 1988. Defence comes in layers. The real fix is to check the length before writing, to avoid old functions that copy without a limit, or to choose languages such as Rust, Java and Go that check the limit themselves. The stack canary added by the compiler is a random value between the buffer and the return address; before the function returns, it is checked for changes. Not letting writable pages run as code, NX, stops data written to the stack from running. Shuffling the layout of addresses at every start, ASLR, makes it hard for the attacker to know the right address. These protections do not fix the mistake, they make it harder to use. If memory addresses leak through another flaw, they can be bypassed. So during development address checkers and tests that generate random input, fuzzing, are used to find overflows before they reach users.
+zorluk: zor
+sure: 13
+cozumluSoru:
+  soru: In a 32-bit program, right above a buffer of 24 bytes sits the old base address of 4 bytes, and above it the return address of 4 bytes; there is no canary. At least how many bytes must be written to overwrite the whole return address? What is overwritten if 26 bytes are written?
+  adimlar:
+    - The return address starts 24 plus 4, or 28 bytes after the start of the buffer.
+    - It is 4 bytes itself, so it is fully overwritten once 28 plus 4, or 32 bytes are written.
+    - With 26 bytes, 2 bytes run out of the buffer; only the first 2 bytes of the base address are overwritten.
+  cevap: At least 32 bytes are needed. With 26 bytes the return address stays intact and 2 bytes of the base address are damaged.
+sorular:
+  - soru: Why is an overflow on the stack especially dangerous?
+    secenekler:
+      - The return address of the function is nearby
+      - The stack is written to disk
+      - The stack is shared by all programs and can be read by everyone on the machine
+      - The stack is very slow
+    dogru: 0
+    aciklama: Once the return address is overwritten, the written bytes decide where the program goes when the function ends.
+  - soru: In this lesson, how did the canary reveal the overflow?
+    secenekler:
+      - By measuring the length of the input
+      - By counting the letters
+      - Its value was found changed before returning
+      - By checking for each written byte whether the address is inside the buffer
+    dogru: 2
+    aciklama: A canary does not stop the writing; it is compared with its first value before the function returns.
+  - soru: Which one is the real fix for an overflow?
+    secenekler:
+      - Adding memory to the computer
+      - Never writing more than the buffer holds
+      - Running the program as administrator
+      - Making the buffer 1024 bytes and assuming that nobody will type an input that long
+    dogru: 1
+    aciklama: A large buffer overflows too. The amount written must always be limited by the real size of the buffer.
+  - soru: How does ASLR make the work of the attacker harder?
+    secenekler:
+      - It encrypts the input
+      - It slows the program down
+      - It compares each byte written to the stack with a second copy and finds the difference
+      - It changes the addresses at every start
+    dogru: 3
+    aciklama: The attacker has to know what to write over the return address; when addresses change, an old guess does not hold.
+kaynaklar:
+  - eser: CWE-121
+    baslik: Stack-based Buffer Overflow
+  - eser: Aleph One, 1996
+    baslik: Smashing the Stack for Fun and Profit
+cihazlar:
+  adres:
+    ad: Reading the input
+    rol: The number of bytes that came and the read limit, then the place where each four letters are written. In the last step, the value of the canary or of the return address.
+  mmu:
+    ad: Values in the frame
+    rol: How full the buffer is, the canary if there is one, the old base address and the return address. An overwritten value turns into the numbers of the letters; the letter A is 41.
+  bellek:
+    ad: Stack frame
+    rol: Each box is four bytes and addresses grow from left to right. Written letters change colour; an overwritten return address is red.
+  kayit:
+    ad: Log of writes
+    rol: The call, the place where each four bytes are written, and the return or the canary check, in order.
+adimlar:
+  kurulum:
+    baslik: A buffer and a return address
+    metin: The buffer is 16 bytes. Above it sit the base address and the return address 080491f2. By mistake the read limit was set to 64 bytes.
+  kisa:
+    baslik: An input that fits
+    metin: The input of 8 letters stayed in the buffer. The mistake is still there with no sign of it; the function returned to the right place.
+  uzun:
+    baslik: An input that overflows
+    metin: 28 letters were written. The base and the return address were overwritten; the return address became 41414141 and the program crashed.
+  kanarya:
+    baslik: Canary
+    metin: The letters overwrote the canary before the return address. When e3f1a900 became 41414141, the program was stopped before returning.
+  sinir:
+    baslik: Bounds check
+    metin: Only 16 of the 28 letters were read. The base and the return address stayed intact; the function returned to the right place.
+---

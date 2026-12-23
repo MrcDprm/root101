@@ -925,6 +925,54 @@ export interface DosTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Zararlı yazılım türlerini anlatan konu; adımlar ve deney src/lib/zararli.ts
+// benzetiminden gelir.
+export interface ZararliTopic extends BaseTopic {
+  readonly kind: 'zararli';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Fidye yazılımını anlatan konu; adımlar ve deney src/lib/fidye.ts
+// benzetiminden gelir.
+export interface FidyeTopic extends BaseTopic {
+  readonly kind: 'fidye';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Sosyal mühendislik ve oltalamayı anlatan konu; adımlar ve deney src/lib/oltalama.ts
+// benzetiminden gelir.
+export interface OltalamaTopic extends BaseTopic {
+  readonly kind: 'oltalama';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Tampon taşmasını anlatan konu; adımlar ve deney src/lib/tasma.ts
+// benzetiminden gelir.
+export interface TasmaTopic extends BaseTopic {
+  readonly kind: 'tasma';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Web zafiyetlerini, XSS'i ve SQL injection'ı anlatan konu; adımlar ve deney src/lib/webzafiyet.ts
+// benzetiminden gelir.
+export interface WebZafiyetTopic extends BaseTopic {
+  readonly kind: 'webzafiyet';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Olay müdahalesini anlatan konu; adımlar ve deney src/lib/olay.ts
+// benzetiminden gelir.
+export interface OlayTopic extends BaseTopic {
+  readonly kind: 'olay';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1037,6 +1085,12 @@ export type NetworkTopic =
   | DmzTopic
   | WpaTopic
   | ArpZehirTopic
-  | DosTopic;
+  | DosTopic
+  | ZararliTopic
+  | FidyeTopic
+  | OltalamaTopic
+  | TasmaTopic
+  | WebZafiyetTopic
+  | OlayTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

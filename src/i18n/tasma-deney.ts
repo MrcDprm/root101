@@ -1,0 +1,71 @@
+// Tampon taşması deneyinin metinleri. Adım anahtarları src/lib/tasma.ts'teki aşamalardan gelir.
+export const tasmaLabTexts = {
+  tr: {
+    and: 've',
+    hint: 'Girdiye, değerler tablosuna, yığın çerçevesine ya da kayda tıklayıp korumayı ve girdinin boyunu değiştir.',
+    names: {},
+    foot: {
+      hazir: 'Tamponun biraz üstünde fonksiyonun dönüş adresi durur.',
+      calisma: 'Bellek, yazılan baytın tampona ait olup olmadığını bilmez.',
+    },
+    controls: {
+      levers: {
+        koruma: { label: 'Koruma', options: { yok: 'yok', kanarya: 'kanarya', sinir: 'sınır denetimi' } },
+        girdi: { label: 'Girdi', options: { kisa: '8 harf', uzun: '28 harf' } },
+      },
+      now: 'Sonuç: {r}.',
+      table: 'Programın sonu',
+      cells: { normal: 'normal', ezildi: 'dönüş adresi ezildi', durdu: 'program durduruldu', kesildi: 'fazlası okunmadı' },
+    },
+    steps: {
+      'b-hazir': 'Hazırlık',
+      'b-calisma': 'Okuma',
+      hazir: 'Bir fonksiyonun yığında {b} baytlık tamponu var. Tamponun üstünde eski taban adresi ve fonksiyon bitince gidilecek dönüş adresi, {r}, duruyor.',
+      'hazir-yok': 'Okuma çağrısına tamponun boyu yerine yanlışlıkla {m} bayt sınırı yazılmış.',
+      'hazir-kanarya': 'Okuma sınırı yine yanlış, {m} bayt. Derleyici tamponla dönüş adresi arasına {c} değerli bir kanarya koymuş; fonksiyon dönmeden önce ona bakacak.',
+      'hazir-sinir': 'Okuma çağrısı tamponun gerçek boyunu, {b} baytı sınır alıyor.',
+      'hazir-kisa': 'Girdi {n} harf; tampona sığıyor.',
+      'hazir-uzun': 'Girdi {n} tane A harfi; tampondan uzun.',
+      'sonuc-normal': '{n} baytlık girdi tamponun içinde kaldı. Dönüş adresi {r} olarak durdu ve program kaldığı yerden sürdü.',
+      'sonuc-normal-kanarya': 'Kanaryaya dokunulmadığı için denetim de sessizce geçti.',
+      'sonuc-normal-sinir': 'Sınır denetimi bu girdide bir şey değiştirmedi.',
+      'sonuc-ezildi': 'Tampon {b} baytta doldu, yazma sürdü. Dönüş adresi {y} oldu, yani dört tane A. Program bu adrese gitmeye çalışıp çöktü. Saldırgan harfler yerine geçerli bir adres yazarsa programın nereye gideceğini o seçer; açığı tehlikeli yapan budur.',
+      'sonuc-durdu': 'Dönüş adresine ulaşmak için önce kanaryanın ezilmesi gerekti ve değeri {z} oldu. Fonksiyon dönmeden önce farkı gördü ve program durduruldu; ezilen dönüş adresi hiç kullanılmadı. Hizmet yine de kesildi.',
+      'sonuc-kesildi': '{n} harfin yalnız {k} tanesi okundu. Tamponun dışına tek bayt yazılmadı. Asıl çözüm budur; kanarya yalnız hatanın zararını sınırlar.',
+    },
+  },
+  en: {
+    and: 'and',
+    hint: 'Click the input, the table of values, the stack frame or the log to change the protection and the length of the input.',
+    names: {},
+    foot: {
+      hazir: 'The return address of the function sits a little above it.',
+      calisma: 'Memory does not know if a written byte belongs to the buffer.',
+    },
+    controls: {
+      levers: {
+        koruma: { label: 'Protection', options: { yok: 'none', kanarya: 'canary', sinir: 'bounds check' } },
+        girdi: { label: 'Input', options: { kisa: '8 letters', uzun: '28 letters' } },
+      },
+      now: 'Result: {r}.',
+      table: 'Fate of the program',
+      cells: { normal: 'normal', ezildi: 'return overwritten', durdu: 'program stopped', kesildi: 'extra not read' },
+    },
+    steps: {
+      'b-hazir': 'Setup',
+      'b-calisma': 'Reading',
+      hazir: 'A function has a buffer of {b} bytes on the stack. Above the buffer sit the old base address and the return address where the function goes when it ends, {r}.',
+      'hazir-yok': 'By mistake the read call got a limit of {m} bytes instead of the size of the buffer.',
+      'hazir-kanarya': 'The read limit is wrong again, {m} bytes. The compiler put a canary with the value {c} between the buffer and the return address; the function will look at it before returning.',
+      'hazir-sinir': 'The read call uses the real size of the buffer, {b} bytes, as its limit.',
+      'hazir-kisa': 'The input is {n} letters; it fits in the buffer.',
+      'hazir-uzun': 'The input is {n} letters A; longer than the buffer.',
+      'sonuc-normal': 'The input of {n} bytes stayed inside the buffer. The return address was still {r} and the program went on from where it was.',
+      'sonuc-normal-kanarya': 'The canary was not touched, so the check passed silently too.',
+      'sonuc-normal-sinir': 'The bounds check changed nothing for this input.',
+      'sonuc-ezildi': 'The buffer was full at {b} bytes and the writing went on. The return address became {y}, which is four letters A. The program tried to go to that address and crashed. If an attacker writes a valid address instead of letters, the attacker chooses where the program goes; this is what makes the flaw dangerous.',
+      'sonuc-durdu': 'To reach the return address the canary had to be overwritten first, and its value became {z}. The function saw the difference before returning and the program was stopped; the overwritten return address was never used. The service was still interrupted.',
+      'sonuc-kesildi': 'Only {k} of the {n} letters were read. Not a single byte was written outside the buffer. This is the real fix; a canary only limits the harm of the mistake.',
+    },
+  },
+} as const;

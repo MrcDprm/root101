@@ -6508,3 +6508,162 @@ test.describe('Hizmet engelleme', () => {
     await expect(page.locator('.aciklama p')).toContainText('çerezli SYN-ACK yolladı');
   });
 });
+
+// Saldırılar ve savunma ünitesi: her konuda adımlar oynatılır, sahnenin son durumu, sonuç tablosu, parça kartı ve iki kollu
+// deney denetlenir.
+test.describe('Zararlı yazılım türleri', () => {
+  test('altı adım: üç tür, yama, izin listesi; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'zararli-yazilim',
+      'zararli',
+      [
+        'Başlangıç: saldırı henüz başlamadı.',
+        'Bitti: 6 makineden 4 tanesine bulaştı.',
+        'Bitti: 6 makineden 6 tanesine bulaştı.',
+        'Bitti: 6 makineden 2 tanesine bulaştı.',
+        'Bitti: 6 makineden 1 tanesine bulaştı.',
+        'Bitti: hiçbir makineye bulaşmadı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Bulaşan makineler', 3, 1, ['6 / 6 makine', '1 / 6 makine', 'hiçbiri']);
+    await checkPart(page, 'bellek', 'Ofisteki makineler');
+    await noViolations(page);
+  });
+
+  test('deney: virüs, izin listesi', async ({ page }) => {
+    await tryLevers(page, 'zararli-yazilim', 'mmu', [['Zararlının türü', 'virüs'], ['Önlem', 'izin listesi']], 'Sonuç: hiçbiri.');
+    await expect(page.locator('.aciklama p')).toContainText('özeti değişti');
+  });
+});
+
+test.describe('Fidye yazılımı', () => {
+  test('dört adım: bağlı yedek, ayrı yedek, çift şantaj; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'fidye-yazilimi',
+      'fidye',
+      [
+        'Başlangıç: saldırı henüz başlamadı.',
+        'Bitti: dosyalar kayıp, sağlam kopya yok.',
+        'Bitti: dosyalar yedekten geri geldi.',
+        'Bitti: dosyalar geri geldi, ama kopyaları saldırganda.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Dosyaların sonu', 3, 2, ['geri geldi', 'geldi, ama sızdı']);
+    await checkPart(page, 'bellek', 'Dosyaların ilk dört baytı');
+    await noViolations(page);
+  });
+
+  test('deney: yedek yok, önce sızdırma', async ({ page }) => {
+    await tryLevers(page, 'fidye-yazilimi', 'kayit', [['Yedek', 'yok'], ['Saldırı', 'önce sızdırma']], 'Sonuç: kayıp ve sızdı.');
+    await expect(page.locator('.aciklama p')).toContainText('tek kopyası şifrelendi');
+  });
+});
+
+test.describe('Sosyal mühendislik ve oltalama', () => {
+  test('beş adım: parola, kod, aracı, güvenlik anahtarı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'sosyal-muhendislik',
+      'oltalama',
+      [
+        'Başlangıç: saldırı henüz başlamadı.',
+        'Bitti: saldırgan hesaba girdi.',
+        'Bitti: parola çalındı, ama eski kod işe yaramadı.',
+        'Bitti: saldırgan hesaba girdi.',
+        'Bitti: parola çalındı, ama imza alınamadı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Saldırganın girişi', 3, 1, ['kod eskimiş', 'hesaba girdi']);
+    await checkPart(page, 'bellek', 'Kim neyi gördü');
+    await noViolations(page);
+  });
+
+  test('deney: güvenlik anahtarı, kaydeden form', async ({ page }) => {
+    await tryLevers(page, 'sosyal-muhendislik', 'adres', [['Giriş yöntemi', 'parola ve anahtar'], ['Sahte site', 'kaydeden form']], 'Sonuç: imza alamadı.');
+    await expect(page.locator('.aciklama p')).toContainText('imza oluşmadı');
+  });
+});
+
+test.describe('Tampon taşması', () => {
+  test('beş adım: kısa girdi, uzun girdi, kanarya, sınır denetimi; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'tampon-tasmasi',
+      'tasma',
+      [
+        'Başlangıç: saldırı henüz başlamadı.',
+        'Bitti: girdi tampona sığdı.',
+        'Bitti: dönüş adresi ezildi, program çöktü.',
+        'Bitti: taşma fark edildi, program durduruldu.',
+        'Bitti: yalnız sığan kısım okundu, taşma olmadı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Programın sonu', 3, 0, ['normal', 'dönüş adresi ezildi']);
+    await checkPart(page, 'bellek', 'Yığın çerçevesi');
+    await noViolations(page);
+  });
+
+  test('deney: kanarya, kısa girdi', async ({ page }) => {
+    await tryLevers(page, 'tampon-tasmasi', 'bellek', [['Koruma', 'kanarya'], ['Girdi', '8 harf']], 'Sonuç: normal.');
+    await expect(page.locator('.aciklama p')).toContainText('Kanaryaya dokunulmadığı');
+  });
+});
+
+test.describe('Web zafiyetleri, XSS ve SQL injection', () => {
+  test('altı adım: SQL injection, parametre, XSS, süzgeç, kaçışlama; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'web-zafiyetleri',
+      'web',
+      [
+        'Başlangıç: saldırı henüz başlamadı.',
+        'Bitti: saldırgan parola bilmeden giriş yaptı.',
+        'Bitti: girdi veri kaldı, giriş reddedildi.',
+        'Bitti: yöneticinin oturum çerezi çalındı.',
+        'Bitti: yöneticinin oturum çerezi çalındı.',
+        'Bitti: yorum yalnız yazı olarak göründü.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Girdinin yaptığı', 2, 1, ['çerez çalındı', 'çerez çalındı', 'yazı olarak kaldı']);
+    await checkPart(page, 'bellek', 'Girdiden metne');
+    await noViolations(page);
+  });
+
+  test('deney: SQL injection, kalıp süzgeci', async ({ page }) => {
+    await tryLevers(page, 'web-zafiyetleri', 'mmu', [['Saldırı', 'SQL injection'], ['Savunma', 'kalıp süzgeci']], 'Sonuç: parolasız giriş.');
+    await expect(page.locator('.aciklama p')).toContainText('iki kalıp bu girdide yok');
+  });
+});
+
+test.describe('Olay müdahalesi', () => {
+  test('beş adım: silmek, merkezi kayıt, yalıtmak, ikisi birden; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'olay-mudahalesi',
+      'olay',
+      [
+        'Başlangıç: saldırgan içeride, alarm henüz gelmedi.',
+        'Bitti: açık bulunamadı, saldırgan aynı yoldan döndü.',
+        'Bitti: açık kapandı, saldırgan gizli hesapla döndü.',
+        'Bitti: saldırgan çıkarıldı, giden veri bilinmiyor.',
+        'Bitti: saldırgan çıkarıldı, üç soru da cevaplandı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Olayın sonu', 2, 0, ['açıktan döndü', 'gizli hesapla döndü']);
+    await checkPart(page, 'bellek', 'Sunucular ve kanıtlar');
+    await noViolations(page);
+  });
+
+  test('deney: yalıtım, yerel kayıt', async ({ page }) => {
+    await tryLevers(page, 'olay-mudahalesi', 'kayit', [['İlk hamle', 'yalıt ve kopyala'], ['Kayıtlar', 'yalnız sunucuda']], 'Sonuç: giden veri belirsiz.');
+    await expect(page.locator('.aciklama p')).toContainText('ne kadar veri gittiği bilinmiyor');
+  });
+});

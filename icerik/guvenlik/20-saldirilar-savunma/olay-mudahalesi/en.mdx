@@ -1,0 +1,82 @@
+---
+baslik: Incident response
+terim: Incident response
+karsilik: Olaya müdahale, siber olay yönetimi
+tanim: No defence stops every attack; incident response means deciding in advance what to do when an attack succeeds. The long-used model of NIST counts four phases. In preparation the team, a contact list, backups and log collection are set up. In detection and analysis, the team checks whether the alarm is real and how far it reaches. In containment, eradication and recovery, the spread is stopped first, then what the attacker left is removed and the system is brought back safely. In the work after the incident, what went well and what will change is written down. The new revision of the guide, published in 2025, spreads the same work over the six functions of the cybersecurity framework. A common mistake is to wipe the compromised machine at once. Processes, connections and keys in memory are lost when the machine shuts down; once the disk is wiped, the way in becomes unknown too. First the machine is taken off the network, memory and disk are copied, a hash of the copy is taken, and the examination is done on the copy. Attackers can delete the logs on a machine they entered, so logs must also be sent to a central place at once. The investigation looks for answers to three questions; how did they get in, what did they leave behind, what did they take. Without the first two answers the cleaning is incomplete, and without the third nobody knows whom to tell what. Success is followed with two durations; how long it took to notice the attack, and how long it took to stop it after that.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: The attacker got in at 02.10 and started copying 5 MB of data a minute. The alarm came at 09.00 and the server was taken off the network at 09.20. How many minutes is the time to notice, and how many MB were taken in total? If the alarm had come 30 minutes after the entry and isolation had again taken 20 minutes, how many MB would have been taken?
+  adimlar:
+    - From 02.10 to 09.00 is 6 hours 50 minutes, or 410 minutes.
+    - With the isolation, 430 minutes; 430 times 5 is 2150 MB taken.
+    - With the early alarm, 30 plus 20 is 50 minutes; 50 times 5 is 250 MB.
+  cevap: The time to notice is 410 minutes and 2150 MB were taken. With the early alarm it would have been 250 MB; the time to notice decided most of the harm.
+sorular:
+  - soru: What should be done first after a compromised server is taken off the network?
+    secenekler:
+      - Restart the server
+      - Close the accounts of all users and announce the incident to the public at once
+      - Copy its memory and disk
+      - Format its disk
+    dogru: 2
+    aciklama: Evidence in memory is lost on a restart. Once the copy is taken, the server can safely be wiped and reinstalled.
+  - soru: Why are logs also sent to a central place?
+    secenekler:
+      - To make the disk of the server faster
+      - To make the website open sooner
+      - So that every user can open the logs on their own computer and edit them
+      - The attacker can delete them on an entered machine
+    dogru: 3
+    aciklama: The attacker can change the log on a machine they took over; reaching the copy at the center takes a separate attack.
+  - soru: In this lesson, how did the attacker come back although the logs were at the center?
+    secenekler:
+      - They deleted the logs at the center
+      - The disk showing the hidden account was not examined
+      - The plugin was not patched
+      - The team saw the alarm a week later and never reinstalled the server at all
+    dogru: 1
+    aciklama: The web and network logs did not show the new account. The disk of the database server was not examined, so the account went unnoticed.
+  - soru: What is the report written after an incident for?
+    secenekler:
+      - Improving the plan for the next incident
+      - Punishing the attacker
+      - Making the server faster
+      - Finding the members of the team who made mistakes and dismissing them
+    dogru: 0
+    aciklama: The aim is not to find someone to blame but to improve detection and response; a blamed team hides the next incident.
+kaynaklar:
+  - eser: NIST SP 800-61 Rev. 2
+    baslik: Computer Security Incident Handling Guide
+  - eser: NIST SP 800-61 Rev. 3
+    baslik: Incident Response Recommendations and Considerations for Cybersecurity Risk Management
+cihazlar:
+  adres:
+    ad: Step of the response
+    rol: The current phase, its time or count, and its result; the questions answered, the paths closed and whether the attacker came back.
+  mmu:
+    ad: Three questions of the investigation
+    rol: How the attacker got in, what they left behind and what they took; which evidence each answer comes from. A question with no evidence stays unknown.
+  bellek:
+    ad: Servers and evidence
+    rol: The state of the web and database servers, and whether the copy of memory and disk and the logs are at hand. A server held by the attacker has another colour; their comeback is red.
+  kayit:
+    ad: Log of the response
+    rol: Detection, the first move, examination, cleaning, watching and lessons learned, in order; below, the number of questions answered.
+adimlar:
+  kurulum:
+    baslik: An attacker in the night
+    metin: At 02.10 the attacker got in through the plugin flaw, created a hidden account, copied data and deleted the logs. The alarm will come at 09.00.
+  sil:
+    baslik: Wiping at once
+    metin: The server was wiped and reinstalled at 09.20. The evidence went too, none of the 3 questions was answered and the attacker came back through the same plugin.
+  merkezi:
+    baslik: Central logs
+    metin: The logs answered 2 of the 3 questions and the plugin was patched. The disks were not examined, so the hidden account was not found and the attacker came back with it.
+  yalit:
+    baslik: Isolating and copying
+    metin: The disk copies showed the plugin and the hidden account, and both were closed. With no network log, the data taken is unknown.
+  ikisi:
+    baslik: A copy and central logs
+    metin: The evidence answered all 3 questions. Both paths were closed, the attacker could not come back, and it is known which data was taken.
+---

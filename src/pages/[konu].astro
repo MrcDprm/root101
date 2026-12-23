@@ -28,6 +28,12 @@ import ModulasyonOynatici from '@/components/oynatici/ModulasyonOynatici.tsx';
 import IletimModOynatici from '@/components/oynatici/IletimModOynatici.tsx';
 import KapasiteOynatici from '@/components/oynatici/KapasiteOynatici.tsx';
 import UcluOynatici from '@/components/oynatici/UcluOynatici.tsx';
+import OlayOynatici from '@/components/oynatici/OlayOynatici.tsx';
+import WebZafiyetOynatici from '@/components/oynatici/WebZafiyetOynatici.tsx';
+import TasmaOynatici from '@/components/oynatici/TasmaOynatici.tsx';
+import OltalamaOynatici from '@/components/oynatici/OltalamaOynatici.tsx';
+import FidyeOynatici from '@/components/oynatici/FidyeOynatici.tsx';
+import ZararliOynatici from '@/components/oynatici/ZararliOynatici.tsx';
 import DosOynatici from '@/components/oynatici/DosOynatici.tsx';
 import ArpZehirOynatici from '@/components/oynatici/ArpZehirOynatici.tsx';
 import WpaOynatici from '@/components/oynatici/WpaOynatici.tsx';
@@ -502,6 +508,18 @@ const extras = {
         <ArpZehirOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'dos' ? (
         <DosOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'zararli' ? (
+        <ZararliOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'fidye' ? (
+        <FidyeOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'oltalama' ? (
+        <OltalamaOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'tasma' ? (
+        <TasmaOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'webzafiyet' ? (
+        <WebZafiyetOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'olay' ? (
+        <OlayOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load
