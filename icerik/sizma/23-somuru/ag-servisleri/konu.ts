@@ -10,6 +10,6 @@ export default defineTopic({
   slug: 'ag-servisleri',
   textPath: 'sizma/23-somuru/ag-servisleri',
   requires: ['servis-surum-tespiti', 'somuru-kavramlari'],
-  related: ['dmz', 'yanal-hareket'],
+  related: ['dmz'],
   timeline,
 });

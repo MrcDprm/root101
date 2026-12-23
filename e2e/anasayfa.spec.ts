@@ -10,7 +10,7 @@ test('ana sayfa: öğrenme yolu, her ünite seçilince konuları açılır, haz�
   await expect(page.locator('.unite-panel li')).toHaveCount(catalogTopics.length);
   const ready = topics.length;
   await expect(page.locator('.unite-panel li.hazir a')).toHaveCount(ready);
-  await expect(page.locator('.yol-durum')).toContainText(`${ready} / ${catalogTopics.length}`);
+  await expect(page.locator('.yol-durum')).toContainText(`${catalogUnits.length} ünite, ${ready} konu`);
   // Yalnızca seçilen ünitenin paneli görünür; başka bir ünite seçilince onunki açılır.
   await expect(page.locator('.unite-panel:visible')).toHaveCount(1);
   await page.locator('label[for="u-06"]').click();

@@ -331,19 +331,7 @@ export const catalogUnits: readonly CatalogUnit[] = [
     ],
   },
   {
-    slug: '24-somuru-sonrasi',
-    tr: 'Sömürü sonrası, mobil ve bulut',
-    en: 'Post-exploitation, mobile and cloud',
-    topics: [
-      t('yetki-yukseltme', 'Yetki yükseltme', 'Privilege escalation'),
-      t('kalicilik', 'Kalıcılık', 'Persistence'),
-      t('yanal-hareket', 'Yanal hareket', 'Lateral movement'),
-      t('mobil-guvenlik', 'Mobil uygulama güvenliği', 'Mobile application security'),
-      t('bulut-guvenligi', 'Bulut güvenliği', 'Cloud security'),
-    ],
-  },
-  {
-    slug: '25-raporlama',
+    slug: '24-raporlama',
     tr: 'Raporlama',
     en: 'Reporting',
     topics: [
@@ -376,7 +364,7 @@ export const COURSE_UNITS: Readonly<Record<Course, readonly [number, number]>> =
   ag: [1, 7],
   isletim: [8, 13],
   guvenlik: [14, 20],
-  sizma: [21, 25],
+  sizma: [21, 24],
 };
 export function courseOfUnit(unitNo: number): Course | undefined {
   return COURSES.find((c) => unitNo >= COURSE_UNITS[c][0] && unitNo <= COURSE_UNITS[c][1]);

@@ -313,6 +313,10 @@ Güvenlik ve yapay zeka iki ayrı site olur ve her birinin kendi tasarım dili v
 
 Site dört dersin tamamı bitince tek parça olarak açılır, adresi root101.miracdeprem.com. Geliştirme ders ders ilerler; ara durum yalnızca Vercel önizleme adreslerinde görünür. Sıra: son tarama, yayın, SEO, README, v1.0.0.
 
+## Kapsam değişikliği
+
+2026-12-23: Sömürü sonrası, mobil ve bulut ünitesi yol haritasından çıkarıldı. Raporlama 24. ve son ünite oldu; site 24 ünite ve 154 konuyla tamamlandı. Arama özelliği de yapılmadı; konu ağacı ve ders eşleştirme sayfası konuyu bulmaya yetiyor.
+
 ## Yapılış sırası
 
 1. Repo kurulumu

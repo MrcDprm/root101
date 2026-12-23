@@ -10,6 +10,6 @@ export default defineTopic({
   slug: 'erisim-kontrol-modelleri',
   textPath: 'guvenlik/14-guvenlik-temelleri/erisim-kontrol-modelleri',
   requires: ['kimlik-dogrulama'],
-  related: ['dosya-izinleri', 'kullanicilar-ayricaliklar', 'yetki-yukseltme', 'guvenlik-standartlari'],
+  related: ['dosya-izinleri', 'kullanicilar-ayricaliklar', 'guvenlik-standartlari'],
   timeline,
 });

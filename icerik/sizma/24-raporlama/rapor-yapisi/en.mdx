@@ -1,0 +1,82 @@
+---
+baslik: Report structure
+terim: Report structure
+karsilik: Sızma testi raporunun bölümleri
+tanim: A report is read not by one person but by several people with different jobs. A manager sets aside a few pages and looks for the risk, the main findings and what is asked of them. An auditor looks at what was tested, when and with which method, and at what was left out. A developer wants all the findings. This is why the common order is an executive summary, scope and method, findings in order of severity, and appendices. The summary is finished in a page or two without technical terms and starts with the most important result of the test. The scope section lists the systems tested, the dates, the permissions given and the limits; a system missing from the report is not shown to be safe, it may only mean that nobody looked. The findings are written in the same form, and raw output goes to the appendices. What went well is written too, because knowing which protection worked helps to keep it. A report is a full list of flaws, and in the wrong hands it turns into a road map; it is sent encrypted, who has seen it is known, and the data collected in the test is deleted within the agreed time. The work does not end with delivery. The findings are explained in a meeting, a retest is done after the fixes, and the updated report shows which findings are closed.
+zorluk: kolay
+sure: 10
+cozumluSoru:
+  soru: A report consists of 2 pages of summary, 4 pages of scope, 30 pages of findings and 12 pages of appendices. If the findings are printed first and the summary last, on which page does the summary end? On which page does it end when it is moved to the front? How many minutes does a manager who reads 1 page a minute save?
+  adimlar:
+    - The whole report is 2 plus 4 plus 30 plus 12, or 48 pages; a summary at the end finishes on page 48.
+    - Moved to the front, the summary ends on page 2.
+    - The difference is 48 minus 2, or 46 pages; at 1 page a minute, 46 minutes.
+  cevap: Printed last, the summary ends on page 48, printed first on page 2; the manager saves 46 minutes. In the first case, a manager who sets aside a few pages never reaches the summary.
+sorular:
+  - soru: How should an executive summary start?
+    secenekler:
+      - With the versions of the tools used
+      - With the history of the team
+      - With the technical steps and raw output of all findings, starting from the least important
+      - With the most important result
+    dogru: 3
+    aciklama: The time of the reader is limited; even if they stop after the first sentence, they should have learned the most important thing.
+  - soru: Why does the scope section also list what was not tested?
+    secenekler:
+      - To make the report look longer
+      - So that no unchecked place is taken as safe
+      - To raise the price of the next test
+      - So that the client shuts down all untested systems at once and buys new ones
+    dogru: 1
+    aciklama: No finding can mean two things; either there is no flaw or nobody looked there. The reader must be able to tell them apart.
+  - soru: How should the report be delivered?
+    secenekler:
+      - Encrypted and only to authorised people
+      - With a link open to everyone
+      - To the mailing list of all employees, with its password written in the same message
+      - Only by word of mouth
+    dogru: 0
+    aciklama: The report describes flaws that are not fixed yet. If it reaches the wrong person, it makes the work of an attacker easier.
+  - soru: What is done after the fixes?
+    secenekler:
+      - The old report is deleted
+      - Nothing is done
+      - A retest is done and added to the report
+      - All findings are counted as closed without being tried and a new report number is given
+    dogru: 2
+    aciklama: A fix may not have closed the flaw or may have opened a new problem; only trying again shows this.
+kaynaklar:
+  - eser: NIST SP 800-115
+    baslik: Technical Guide to Information Security Testing and Assessment, Reporting
+  - eser: PTES
+    baslik: Penetration Testing Execution Standard, Reporting
+cihazlar:
+  adres:
+    ad: Reader of the report
+    rol: Who is reading, which section they are in, how many pages they read and how many they set aside. Finding what is needed is green, running out of pages is red.
+  mmu:
+    ad: Who looks for what
+    rol: The section each of the three readers looks for and the pages they set aside. The note gives the layout of the report.
+  bellek:
+    ad: Sections
+    rol: The four sections of the report in printed order with their page counts; contents, if any, come first. The width of the boxes does not show the number of pages. The bottom row is how much of the limit was used.
+  kayit:
+    ad: Log of the reading
+    rol: The sections opened, in order, and the result. Below, how many pages of the whole report were read.
+adimlar:
+  kurulum:
+    baslik: A report of 60 pages
+    metin: The report starts with the findings and the summary is at the very end. The manager set aside 5 pages and looks for the summary.
+  bulgu:
+    baslik: Findings first
+    metin: The limit of 5 pages ran out in the first section. A summary of 2 pages was written, but the manager never reached it.
+  ozet:
+    baslik: Summary first
+    metin: The same pages in another order. The manager found what was needed in 2 pages.
+  gelistirici:
+    baslik: What the developer lost
+    metin: With the summary and the scope in front, the developer finished the findings on page 45 instead of 40. The limit of 60 pages was enough.
+  dizin:
+    baslik: Contents
+    metin: In this layout the findings are first again, but one page of contents was put at the start. The auditor finished the scope by reading 4 pages.
+---

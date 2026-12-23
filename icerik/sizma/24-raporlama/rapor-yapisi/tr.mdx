@@ -1,0 +1,82 @@
+---
+baslik: Rapor yapısı
+terim: Report structure
+karsilik: Sızma testi raporunun bölümleri
+tanim: Bir raporu tek kişi değil, birbirinden farklı işleri olan birkaç kişi okur. Yönetici birkaç sayfa ayırır ve riski, en önemli bulguları, kendisinden ne istendiğini arar. Denetçi neyin, ne zaman, hangi yöntemle sınandığına ve neyin dışarıda kaldığına bakar. Geliştirici bulguların tamamını ister. Yaygın sıra bu yüzden yönetici özeti, kapsam ve yöntem, önem sırasıyla bulgular ve eklerdir. Özet teknik terim kullanmadan bir iki sayfada bitirilir ve testin en önemli sonucuyla başlar. Kapsam bölümü sınanan sistemleri, tarihleri, verilen izinleri ve sınırlamaları yazar; bir sistemin raporda geçmemesi onun güvenli olduğunu göstermez, yalnız bakılmadığını gösterebilir. Bulgular aynı kalıpla yazılır, ham çıktılar eklere gider. İyi giden şeyler de yazılır, çünkü hangi önlemin işe yaradığını bilmek korunmasını sağlar. Rapor açıkların tam listesidir ve yanlış ele geçerse bir yol haritasına dönüşür; şifreli yollanır, kimlerin gördüğü bilinir ve testte toplanan veriler kararlaştırılan sürede silinir. İş teslimle bitmez. Bulgular bir toplantıda anlatılır, düzeltmelerden sonra yeniden test yapılır ve raporun güncel hali hangi bulgunun kapandığını gösterir.
+zorluk: kolay
+sure: 10
+cozumluSoru:
+  soru: Bir rapor 2 sayfa özet, 4 sayfa kapsam, 30 sayfa bulgular ve 12 sayfa eklerden oluşuyor. Bulgular en önde, özet en sonda basılırsa özetin son sayfası kaçıncı sayfadır? Özet en öne alınınca kaçıncı sayfa olur? Dakikada 1 sayfa okuyan bir yönetici kaç dakika kazanır?
+  adimlar:
+    - Bütün rapor 2 artı 4 artı 30 artı 12, yani 48 sayfadır; en sondaki özet 48. sayfada biter.
+    - En öne alınınca özet 2. sayfada biter.
+    - Fark 48 eksi 2, yani 46 sayfa; dakikada 1 sayfayla 46 dakika.
+  cevap: Özet sonda basılırsa 48. sayfada, önde basılırsa 2. sayfada biter; yönetici 46 dakika kazanır. Birkaç sayfa ayıran bir yönetici ilk durumda özete ulaşamaz.
+sorular:
+  - soru: Yönetici özeti nasıl başlamalıdır?
+    secenekler:
+      - Kullanılan araçların sürümleriyle
+      - Test ekibinin özgeçmişiyle
+      - Bütün bulguların teknik adımları ve ham çıktılarıyla, en düşük önemliden başlayarak
+      - Testin en önemli sonucuyla
+    dogru: 3
+    aciklama: Okuyanın vakti sınırlıdır; ilk cümleden sonra bıraksa bile en önemli şeyi öğrenmiş olmalıdır.
+  - soru: Kapsam bölümü neden sınanmayanları da yazar?
+    secenekler:
+      - Rapor daha uzun görünsün diye
+      - Bakılmayan yer güvenli sanılmasın diye
+      - Sonraki testin ücreti artsın diye
+      - Müşteri, sınanmayan sistemlerin hepsini hemen kapatıp yenilerini satın alsın diye
+    dogru: 1
+    aciklama: Bulgu olmaması iki anlama gelebilir; ya açık yoktur ya da oraya hiç bakılmamıştır. Okuyan bunu ayırt edebilmelidir.
+  - soru: Rapor nasıl teslim edilmelidir?
+    secenekler:
+      - Şifreli ve yalnız yetkili kişilere
+      - Herkese açık bir bağlantıyla
+      - Bütün çalışanların bulunduğu e-posta listesine, parolası aynı iletinin içinde yazılı olarak
+      - Yalnız sözlü olarak
+    dogru: 0
+    aciklama: Rapor henüz düzelmemiş açıkları anlatır. Yanlış kişiye ulaşırsa saldırganın işini kolaylaştırır.
+  - soru: Düzeltmelerden sonra ne yapılır?
+    secenekler:
+      - Eski rapor silinir
+      - Hiçbir şey yapılmaz
+      - Yeniden test yapılır ve sonuç rapora işlenir
+      - Bulguların hepsi, denenmeden kapandı sayılıp yeni bir rapor numarası verilir
+    dogru: 2
+    aciklama: Bir düzeltme açığı kapatmamış ya da yeni bir sorun açmış olabilir; bunu yalnız yeniden denemek gösterir.
+kaynaklar:
+  - eser: NIST SP 800-115
+    baslik: Technical Guide to Information Security Testing and Assessment, Reporting
+  - eser: PTES
+    baslik: Penetration Testing Execution Standard, Reporting
+cihazlar:
+  adres:
+    ad: Raporu okuyan
+    rol: Kimin okuduğu, o anda hangi bölümde olduğu, kaç sayfa okuduğu ve kaç sayfa ayırdığı. Aradığını bulması yeşil, payının bitmesi kırmızıdır.
+  mmu:
+    ad: Kim neyi arar
+    rol: Üç okuyanın aradığı bölüm ve ayırdığı sayfa sayısı. Not, raporun düzenini söyler.
+  bellek:
+    ad: Bölümler
+    rol: Raporun dört bölümü basıldıkları sırayla ve sayfa sayılarıyla; varsa içindekiler en baştadır. Kutuların genişliği sayfa sayısını göstermez. Alt satır, okuyanın payının ne kadarını kullandığıdır.
+  kayit:
+    ad: Okumanın kaydı
+    rol: Açılan bölümler sırayla ve sonuç. Altta bütün rapordan kaç sayfa okunduğu yazar.
+adimlar:
+  kurulum:
+    baslik: 60 sayfalık bir rapor
+    metin: Rapor bulgularla başlıyor, özet en sonda. Yönetici 5 sayfa ayırdı ve özeti arıyor.
+  bulgu:
+    baslik: Bulgular önde
+    metin: Yöneticinin 5 sayfalık payı ilk bölümde bitti. 2 sayfalık özet yazılmıştı, ama ona hiç ulaşamadı.
+  ozet:
+    baslik: Özet önde
+    metin: Aynı sayfalar, başka sıra. Yönetici 2 sayfada aradığını buldu.
+  gelistirici:
+    baslik: Geliştirici ne kaybetti
+    metin: Özet ve kapsam öne geçince geliştirici bulguları 40 yerine 45. sayfada bitirdi. 60 sayfalık payı buna yetti.
+  dizin:
+    baslik: İçindekiler
+    metin: Bu düzende bulgular yine önde, ama başa bir sayfalık içindekiler kondu. Denetçi 4 sayfa okuyarak kapsamı bitirdi.
+---

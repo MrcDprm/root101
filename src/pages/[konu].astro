@@ -28,6 +28,10 @@ import ModulasyonOynatici from '@/components/oynatici/ModulasyonOynatici.tsx';
 import IletimModOynatici from '@/components/oynatici/IletimModOynatici.tsx';
 import KapasiteOynatici from '@/components/oynatici/KapasiteOynatici.tsx';
 import UcluOynatici from '@/components/oynatici/UcluOynatici.tsx';
+import { metaDescription, topicData } from '@/lib/seo.ts';
+import RaporOynatici from '@/components/oynatici/RaporOynatici.tsx';
+import DereceOynatici from '@/components/oynatici/DereceOynatici.tsx';
+import BulguOynatici from '@/components/oynatici/BulguOynatici.tsx';
 import ServisSaldiriOynatici from '@/components/oynatici/ServisSaldiriOynatici.tsx';
 import OrtaAdamOynatici from '@/components/oynatici/OrtaAdamOynatici.tsx';
 import WebTestOynatici from '@/components/oynatici/WebTestOynatici.tsx';
@@ -194,6 +198,9 @@ const unitNo = catalogUnits.indexOf(self.unit) + 1;
 const inUnit = self.unit.topics.findIndex((x) => x.slug === topic.slug) + 1;
 const nextLink = next ? link(next.slug) : undefined;
 const readyCount = catalogTopics.filter((x) => written.has(x.slug)).length;
+const complete = readyCount === catalogTopics.length;
+const home = new URL('/', Astro.site).href;
+const data = topicData({ url: new URL(`/${topic.slug}/`, home).href, name: text.baslik, description: metaDescription(text.tanim), minutes: text.sure, home });
 const extras = {
   heading: {
     unit: `${String(unitNo).padStart(2, '0')}. ${self.unit.tr}`,
@@ -213,7 +220,7 @@ const extras = {
 };
 ---
 
-<Temel title={`${text.baslik}, adım adım | Root 101`} description={text.tanim} app>
+<Temel title={`${text.baslik}, adım adım | Root 101`} description={text.tanim} data={data} app>
   <header class="ust-serit">
     <button type="button" class="agac-ac" aria-controls="konu-agaci" aria-expanded="false">
       <span aria-hidden="true">☰</span> {t.topicTree}
@@ -236,7 +243,7 @@ const extras = {
                 <span class="unite-no">{String(u + 1).padStart(2, '0')}</span>
                 <span class="unite-adi">{unit.tr}</span>
                 <span class="unite-sayi">
-                  {unit.topics.filter((x) => written.has(x.slug)).length}/{unit.topics.length}
+                  {complete ? unit.topics.length : `${unit.topics.filter((x) => written.has(x.slug)).length}/${unit.topics.length}`}
                 </span>
               </summary>
               <ul>
@@ -265,7 +272,7 @@ const extras = {
       </div>
       <div class="agac-alt">
         <p class="ilerleme">
-          <span>Hazır konu</span> <strong>{readyCount} / {catalogTopics.length}</strong>
+          {complete ? <span>{catalogUnits.length} ünite, {readyCount} konu</span> : <><span>Hazır konu</span> <strong>{readyCount} / {catalogTopics.length}</strong></>}
         </p>
         <p class="alt-bilgi">© <span id="yil">2026</span> <a class="yazar" href="https://www.miracdeprem.com" target="_blank" rel="noopener">Miraç Deprem</a></p>
       </div>
@@ -535,6 +542,12 @@ const extras = {
         <OrtaAdamOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'servissaldiri' ? (
         <ServisSaldiriOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'bulgu' ? (
+        <BulguOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'derece' ? (
+        <DereceOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
+      ) : topic.kind === 'rapor' ? (
+        <RaporOynatici client:load timeline={topic.timeline} steps={steps} ui={t} sceneTitle={sceneTitle} parts={text.cihazlar} extras={extras} />
       ) : topic.kind === 'esleme' ? (
         <EslemeOynatici
           client:load

@@ -1013,6 +1013,30 @@ export interface ServisSaldiriTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Bulgu yazımını anlatan konu; adımlar ve deney src/lib/bulgu.ts
+// benzetiminden gelir.
+export interface BulguTopic extends BaseTopic {
+  readonly kind: 'bulgu';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Risk derecelendirmeyi anlatan konu; adımlar ve deney src/lib/derece.ts
+// benzetiminden gelir.
+export interface DereceTopic extends BaseTopic {
+  readonly kind: 'derece';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Rapor yapısını anlatan konu; adımlar ve deney src/lib/rapor.ts
+// benzetiminden gelir.
+export interface RaporTopic extends BaseTopic {
+  readonly kind: 'rapor';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1136,6 +1160,9 @@ export type NetworkTopic =
   | ParolaSaldiriTopic
   | WebTestTopic
   | OrtaAdamTopic
-  | ServisSaldiriTopic;
+  | ServisSaldiriTopic
+  | BulguTopic
+  | DereceTopic
+  | RaporTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;
