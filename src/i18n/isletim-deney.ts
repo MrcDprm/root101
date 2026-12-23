@@ -81,7 +81,7 @@ export const isletimLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click the apps, the operating system or the hardware to change which app asks, the request and whether there is an operating system.',
+    hint: 'Click the apps, the operating system or the hardware to change the app, its request and whether there is an OS.',
     names: {
       tarayici: 'The browser',
       muzik: 'The music player',

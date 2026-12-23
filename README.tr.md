@@ -2,7 +2,7 @@
 
 # Root 101
 
-Bilgisayar mühendisliğinin dört temel dersi için adım adım animasyonlu anlatım: bilgisayar ağları, bilgi güvenliği ve kriptografi, sızma testleri ve işletim sistemleri. Her konu bir sayfa; mekanizmanın nasıl çalıştığını adım adım izler, sonra kendin denersin. Ana dil Türkçe, İngilizce de var.
+Bilgisayar mühendisliğinin dört temel dersi için adım adım animasyonlu anlatım: bilgisayar ağları, bilgi güvenliği ve kriptografi, sızma testleri ve işletim sistemleri. Her konu bir sayfa; mekanizmanın nasıl çalıştığını adım adım izler, sonra kendin denersin. Her sayfa Türkçe ve İngilizce açılır.
 
 **[root101.miracdeprem.com](https://root101.miracdeprem.com)**
 

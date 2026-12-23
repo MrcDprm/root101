@@ -25,6 +25,10 @@ export const FAKE_KEY: Key = { n: 3599, e: 17, d: 1433 };
 export const ROOT = 'Kök CA';
 export const MID = 'Ara CA';
 export const FAKE = 'Sahte Kök';
+// Sertifikalardaki ad imzanın hesabına girer, bu yüzden dile göre değişmez; ekranda karşılığı yazılır.
+const SHOWN: Readonly<Record<string, string>> = { [ROOT]: 'kok', [MID]: 'ara', [FAKE]: 'sahte' };
+export const onScene = (name: string) => (SHOWN[name] ? `@pki.kim.${SHOWN[name]}` : name);
+const inText = (name: string) => (SHOWN[name] ? `@${SHOWN[name]}` : name);
 
 export interface Cert {
   readonly ad: string;
@@ -100,7 +104,7 @@ export const lesson = () => ({ stages: LESSON_STAGES, timeline: clockTimeline(LE
 
 const vars = (p: Params) => {
   const l = chainOf(p)[0]!;
-  return { s: SITE, a: l.ad, b: l.bitis, t: TODAY, v: l.veren, h: hashOf(l), x: sigOf(l), y: checkOf(l) };
+  return { s: SITE, a: l.ad, b: l.bitis, t: TODAY, v: inText(l.veren), h: hashOf(l), x: sigOf(l), y: checkOf(l) };
 };
 export function stageText(stage: Stage<Params>): LabText {
   const p = stage.p;
@@ -132,13 +136,13 @@ export function frame(stage: Stage<Params>, q: number): MemFrame {
     c === undefined
       ? [cell('', null), cell('', null), cell('', null)]
       : [
-          cell(c.ad, owner, i === 0 ? cellMark(stepOf('ad', 0)) : null),
+          cell(onScene(c.ad), owner, i === 0 ? cellMark(stepOf('ad', 0)) : null),
           cell(c.bitis, owner, i === 0 ? cellMark(stepOf('tarih', 0)) : null),
           cell(selfSigned(c) ? { key: 'pki.oz' } : `s = ${sigOf(c)}`, owner, cellMark(stepOf('imza', i))),
         ];
   const kokStep = stepOf('kok', chain.length - 1);
   const storeRow: MemCell[] = [ROOT, FAKE, ''].map((name) =>
-    name === '' || !store.includes(name) ? cell('', null) : cell(name, name === FAKE ? 3 : 1, kokStep && chain.at(-1)!.veren === name ? cellMark(kokStep) : null),
+    name === '' || !store.includes(name) ? cell('', null) : cell(onScene(name), name === FAKE ? 3 : 1, kokStep && chain.at(-1)!.veren === name ? cellMark(kokStep) : null),
   );
 
   const field = (name: Txt, value: string, tone: 0 | 1 | 2) => ({ name, value, tone });
@@ -150,23 +154,23 @@ export function frame(stage: Stage<Params>, q: number): MemFrame {
     const mark = markOf(cur);
     switch (cur.kind) {
       case 'ad':
-        return { title, op: { key: 'pki.opAd' }, fields: [field({ key: 'pki.adres' }, SITE, 0), field({ key: 'pki.sertifikada' }, c.ad, 2)], result, mark };
+        return { title, op: { key: 'pki.opAd' }, fields: [field({ key: 'pki.adres' }, SITE, 0), field({ key: 'pki.sertifikada' }, onScene(c.ad), 2)], result, mark };
       case 'tarih':
         return { title, op: { key: 'pki.opTarih' }, fields: [field({ key: 'pki.bugun' }, short(TODAY), 0), field({ key: 'pki.bitis' }, short(c.bitis), 2)], result, mark };
       case 'imza':
         return { title, op: `${sigOf(c)}^${c.issuerKey.e} mod ${c.issuerKey.n}`, fields: [field({ key: 'pki.imzadan' }, String(checkOf(c)), 0), field({ key: 'pki.ozetten' }, String(hashOf(c)), 2)], result, mark };
       case 'kok':
-        return { title, op: { key: 'pki.opKok' }, fields: [field({ key: 'pki.kok' }, c.veren, 0), field({ key: 'pki.depoda' }, cur.ok ? c.veren : '-', 2)], result, mark };
+        return { title, op: { key: 'pki.opKok' }, fields: [field({ key: 'pki.kok' }, onScene(c.veren), 0), field({ key: 'pki.depoda' }, cur.ok ? onScene(c.veren) : '-', 2)], result, mark };
     }
   };
-  const chainRows = chain.map((c): Txt[] => [c.ad, c.veren, String(c.issuerKey.n)]);
+  const chainRows = chain.map((c): Txt[] => [onScene(c.ad), onScene(c.veren), String(c.issuerKey.n)]);
   const hit = cur === null ? null : cur.i;
 
   const chip = (x: Step): { text: Txt; mark: Mark } => ({ text: { key: `pki.chip.${x.kind}` }, mark: markOf(x) });
   const event = (): Txt | null => {
     if (cur === null) return null;
     const c = chain[cur.i]!;
-    const vv = { a: c.ad, s: SITE, b: c.bitis, t: TODAY, v: c.veren, x: checkOf(c), h: hashOf(c) };
+    const vv = { a: onScene(c.ad), s: SITE, b: c.bitis, t: TODAY, v: onScene(c.veren), x: checkOf(c), h: hashOf(c) };
     return { key: `pki.ev.${cur.kind}.${cur.ok ? 'evet' : 'hayir'}`, vars: vv };
   };
 
@@ -196,7 +200,7 @@ export function frame(stage: Stage<Params>, q: number): MemFrame {
     },
     time: k,
     event: event(),
-    summary: done ? { key: `pki.bitti.${o}`, vars: vars(p) } : null,
+    summary: done ? { key: `pki.bitti.${o}` } : null,
     done,
   };
 }

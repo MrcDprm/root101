@@ -1,5 +1,6 @@
 import type { SceneState, Step, Timeline } from '@root101/cekirdek';
 import { parseBitPart, type InputEdit } from './duzenleme.ts';
+import { grouped } from './yazi.ts';
 
 // CIDR: adres ve önekten maske, ağ adresi, yayın adresi ve kullanılabilir aralık.
 // Adresler 32 bitlik işaretsiz tam sayı olarak tutulur; JavaScript'in bit işlemleri işaretli olduğu için >>> 0 ile düzeltilir.
@@ -61,7 +62,7 @@ export function cidrInfo({ ip, prefix }: CidrInput): CidrInfo {
 export function hostFormula(prefix: number, hosts: number): string {
   if (prefix === 32) return '/32 → 1';
   if (prefix === 31) return '/31 → 2';
-  return `2^(32 − ${prefix}) − 2 = 2^${32 - prefix} − 2 = ${hosts.toLocaleString('tr-TR')}`;
+  return `2^(32 − ${prefix}) − 2 = 2^${32 - prefix} − 2 = ${grouped(hosts)}`;
 }
 
 // Adımlar; aralik-ozel yalnızca /31 ve /32'de aralik'ın yerine geçer.
@@ -98,7 +99,7 @@ export function cidrTimeline(input: CidrInput): Timeline {
     yayin: toDotted(info.broadcast),
     ilk: toDotted(info.first),
     son: toDotted(info.last),
-    sayi: info.hosts.toLocaleString('tr-TR'),
+    sayi: grouped(info.hosts),
   };
   const terminal = (lines: string[], highlight: number) => ({ text: lines.join('\n'), highlight });
   const special = input.prefix >= 31;

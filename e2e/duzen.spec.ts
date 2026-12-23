@@ -60,10 +60,11 @@ for (const topic of topics) {
 
 // Şeridin altındaki adım adı, şeridin ipucu ve ileri düğmesindeki sıradaki adımın adı kısaltılmaz; kişi gizlenen bir
 // sözcüğü tahmin etmek zorunda kalmaz. İpucu en çok iki satırdır, ders adımları şeride sığar ve şerit yana kaymaz.
-// Bütün adımlar gezilir, çünkü ileri düğmesi ve şeridin altındaki satır her adımda başka bir ad yazar.
-for (const topic of topics) {
-  test(`${topic.slug} sayfasında adım adları ve ipuçları kesilmiyor`, async ({ page }, info) => {
-    await page.goto(`/${topic.slug}/`);
+// Bütün adımlar gezilir, çünkü ileri düğmesi ve şeridin altındaki satır her adımda başka bir ad yazar. İngilizce yazılar başka
+// uzunlukta olduğu için iki dil de denetlenir.
+for (const { topic, base } of topics.flatMap((topic) => [{ topic, base: '' }, { topic, base: '/en' }])) {
+  test(`${base}/${topic.slug} sayfasında adım adları ve ipuçları kesilmiyor`, async ({ page }, info) => {
+    await page.goto(`${base}/${topic.slug}/`);
     await page.waitForFunction(() => !document.querySelector('astro-island:has(.oynatici)')?.hasAttribute('ssr'));
     const clipped = () =>
       page.evaluate(() =>

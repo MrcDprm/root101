@@ -1,6 +1,7 @@
 import { resolveStates } from '@root101/cekirdek';
 import { describe, expect, it } from 'vitest';
 import { CIDR_STEP_IDS, cidrInfo, cidrTimeline, maskOf, parseCidr, toBits, toDotted, type CidrInput } from '../src/lib/hesap/cidr.ts';
+import { grouped } from '../src/lib/hesap/yazi.ts';
 
 const parse = (s: string): CidrInput => {
   const r = parseCidr(s);
@@ -85,6 +86,6 @@ describe('cidrTimeline', () => {
     expect(last['satir-ag']?.value).toBe('192.168.10.64');
     expect(last['satir-yayin']?.bits).toBe(toBits(cidrInfo(parse('192.168.10.77/26')).broadcast));
     expect(String(last.terminal?.text)).toContain('Hosts/Net: 62');
-    expect(last.degerler?.sayi).toBe('62');
+    expect(last.degerler?.sayi).toBe(grouped(62));
   });
 });

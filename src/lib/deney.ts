@@ -575,7 +575,8 @@ export function runLab(cfg: LabConfig, base: SceneState, action: LabAction, pref
 export function renderPart(part: TextPart, templates: Readonly<Record<string, string>>, names: Readonly<Record<string, string>>, and: string): string {
   const template = templates[part.key];
   if (template === undefined) throw new Error(`Deney metni yok: ${part.key}`);
-  const one = (v: string) => (v.startsWith('@') ? (names[v.slice(1)] ?? v.slice(1)) : v);
+  // Adın ardından değer de gelebilir: @kod 300 yazısında yalnız kod çevrilir.
+  const one = (v: string) => v.replace(/^@(\S+)/, (_, id: string) => names[id] ?? id);
   const values: Record<string, string> = {};
   for (const [k, raw] of Object.entries(part.vars ?? {})) {
     const items = String(raw).split('|').filter((x) => x !== '').map(one);

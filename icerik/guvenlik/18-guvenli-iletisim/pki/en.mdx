@@ -6,12 +6,12 @@ tanim: A public key infrastructure, PKI for short, is the system for proving who
 zorluk: orta
 sure: 14
 cozumluSoru:
-  soru: The signature of the intermediate certificate is s = 2609, the public key of Kök CA that signed it is n = 3233, e = 17, and the hash of the certificate is 3002. What does the browser compute, and is the signature valid?
+  soru: The signature of the intermediate certificate is s = 2609, the public key of Root CA that signed it is n = 3233, e = 17, and the hash of the certificate is 3002. What does the browser compute, and is the signature valid?
   adimlar:
     - The browser opens the signature with the root public key and computes 2609 to the 17 mod 3233.
     - The result is 3002.
-    - This equals the hash of the certificate, so the signature is valid; for the chain to be trusted, Kök CA must also be in the store.
-  cevap: 2609 to the 17 mod 3233 = 3002, equal to the hash; the signature is valid, and the chain is trusted if Kök CA is in the store.
+    - This equals the hash of the certificate, so the signature is valid; for the chain to be trusted, Root CA must also be in the store.
+  cevap: 2609 to the 17 mod 3233 = 3002, equal to the hash; the signature is valid, and the chain is trusted if Root CA is in the store.
 sorular:
   - soru: Why does a browser trust a certificate?
     secenekler:
@@ -67,16 +67,16 @@ cihazlar:
 adimlar:
   kurulum:
     baslik: Connection
-    metin: The browser connects to banka.com; the server sends its certificate and the Ara CA certificate that signed it. Today is 20.12.2026.
+    metin: The browser connects to banka.com; the server sends its certificate and the intermediate CA certificate that signed it. Today is 20.12.2026.
   zincir:
     baslik: Chain
-    metin: Name and date passed. The site signature 1836 gave 754 with the key of Ara CA, and the hash is 754 as well; the Ara CA signature 2609 gave 3002 with the key of Kök CA. Kök CA is in the store and the connection was made.
+    metin: Name and date passed. The site signature 1836 gave 754 with the key of the intermediate CA, and the hash is 754 as well; the intermediate CA signature 2609 gave 3002 with the key of Root CA. Root CA is in the store and the connection was made.
   sure:
     baslik: Expired
     metin: The certificate expired on 01.10.2026. The browser stopped before the signature and showed a warning.
   sahte:
     baslik: Attacker's certificate
-    metin: The attacker signed for banka.com with their own root, Sahte Kök, and sent the self-signed certificate of that root too. With the key in that certificate the signature 2942 gave 2000, and the hash is 2000 too; the signature is correct, but Sahte Kök is not in the store and the browser rejected it.
+    metin: The attacker signed for banka.com with their own root, Fake Root, and sent the self-signed certificate of that root too. With the key in that certificate the signature 2942 gave 2000, and the hash is 2000 too; the signature is correct, but Fake Root is not in the store and the browser rejected it.
   kok:
     baslik: Added root
     metin: Once the attacker got their root added to the store, the same certificate was accepted. That is why what is added to the root store matters.

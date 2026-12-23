@@ -11,33 +11,40 @@ export interface TourStep {
   readonly text: string;
 }
 
-export const TOUR: readonly TourStep[] = [
-  {
-    targets: ['.konu-agaci', '.agac-ac'],
-    title: 'Konular',
-    text: 'Dersin bütün konuları ünite ünite burada. Hazır olanlara tıklayıp istediğin konuya geçebilirsin.',
+// Hedef bölgeler iki dilde aynı, yazılar ayrıdır.
+const TARGETS: readonly (readonly string[])[] = [['.konu-agaci', '.agac-ac'], ['.ekran-sahne'], ['.adim-seridi', '.adim-karti .adim-cubugu'], ['.adim-karti'], ['.sekme-karti', '.sekmeler']];
+export const tourTexts = {
+  tr: {
+    skip: 'Turu geç',
+    back: 'Geri',
+    next: 'İleri',
+    finish: 'Bitir',
+    steps: [
+      { title: 'Konular', text: 'Bütün konular ünite ünite burada. Birine tıklayıp istediğin konuya geçebilirsin.' },
+      { title: 'Sahne', text: 'Konu burada adım adım canlanır. Cihazlara, oklara ya da başlık alanlarına tıklarsan ne olduklarını sağdaki kart anlatır.' },
+      { title: 'Adımlar', text: 'Numaralara tıklayarak istediğin adıma gidebilirsin. Oynat düğmesi bütün adımları sırayla oynatır.' },
+      { title: 'Adım kartı', text: 'O adımda ne olduğunu burada okursun. Geri ve Sıradaki düğmeleriyle ilerlersin; klavyede sol ve sağ ok tuşları da çalışır.' },
+      { title: 'Sekmeler', text: 'Kendin dene ile kendi değerlerini girip adımları yeniden hesaplatırsın. Çözümlü soru ve Kendini sına konuyu pekiştirir. Wireshark ve terminal sekmeleri gerçek araçların çıktısını gösterir.' },
+    ],
   },
-  {
-    targets: ['.ekran-sahne'],
-    title: 'Sahne',
-    text: 'Konu burada adım adım canlanır. Cihazlara, oklara ya da başlık alanlarına tıklarsan ne olduklarını sağdaki kart anlatır.',
+  en: {
+    skip: 'Skip the tour',
+    back: 'Back',
+    next: 'Next',
+    finish: 'Finish',
+    steps: [
+      { title: 'Topics', text: 'All topics are here, unit by unit. Click one to go to it.' },
+      { title: 'Scene', text: 'The topic comes alive here step by step. Click a device, an arrow or a header field and the card on the right says what it is.' },
+      { title: 'Steps', text: 'Click a number to go to any step. The play button plays all the steps in order.' },
+      { title: 'Step card', text: 'Read here what happens in the current step. Move with the buttons under the text; the left and right arrow keys work too.' },
+      { title: 'Tabs', text: 'In Try it you enter your own values and the steps are computed again. The worked question and Test yourself help you review the topic. The Wireshark and terminal tabs show the output of real tools.' },
+    ],
   },
-  {
-    targets: ['.adim-seridi', '.adim-karti .adim-cubugu'],
-    title: 'Adımlar',
-    text: 'Numaralara tıklayarak istediğin adıma gidebilirsin. Oynat düğmesi bütün adımları sırayla oynatır.',
-  },
-  {
-    targets: ['.adim-karti'],
-    title: 'Adım kartı',
-    text: 'O adımda ne olduğunu burada okursun. Geri ve Sıradaki düğmeleriyle ilerlersin; klavyede sol ve sağ ok tuşları da çalışır.',
-  },
-  {
-    targets: ['.sekme-karti', '.sekmeler'],
-    title: 'Sekmeler',
-    text: 'Kendin dene ile kendi değerlerini girip adımları yeniden hesaplatırsın. Çözümlü soru ve Kendini sına konuyu pekiştirir. Wireshark ve terminal sekmeleri gerçek araçların çıktısını gösterir.',
-  },
-];
+} as const;
+export type TourLang = keyof typeof tourTexts;
+export const tourOf = (lang: TourLang): readonly TourStep[] => tourTexts[lang].steps.map((s, i) => ({ ...s, targets: TARGETS[i] ?? [] }));
+// Sayfanın dili html etiketinden okunur.
+const pageLang = (): TourLang => (document.documentElement.lang === 'en' ? 'en' : 'tr');
 
 const visible = (el: Element | null): el is HTMLElement => {
   if (!(el instanceof HTMLElement)) return false;
@@ -93,6 +100,8 @@ function place(card: HTMLElement, rect: DOMRect) {
 
 export function startTour(opener?: HTMLElement | null) {
   if (document.querySelector('.tur')) return;
+  const words = tourTexts[pageLang()];
+  const tour = tourOf(pageLang());
   const root = document.createElement('div');
   root.className = 'tur';
   const hole = document.createElement('div');
@@ -120,10 +129,10 @@ export function startTour(opener?: HTMLElement | null) {
   const skip = document.createElement('button');
   skip.type = 'button';
   skip.className = 'tur-gec';
-  skip.textContent = 'Turu geç';
+  skip.textContent = words.skip;
   const back = document.createElement('button');
   back.type = 'button';
-  back.textContent = 'Geri';
+  back.textContent = words.back;
   const next = document.createElement('button');
   next.type = 'button';
   next.className = 'tur-ileri';
@@ -134,14 +143,14 @@ export function startTour(opener?: HTMLElement | null) {
 
   let index = 0;
   const show = () => {
-    const step = TOUR[index] as TourStep;
+    const step = tour[index] as TourStep;
     const target = targetOf(step);
-    counter.textContent = `${index + 1} / ${TOUR.length}`;
+    counter.textContent = `${index + 1} / ${tour.length}`;
     // Metinler sabittir, kullanıcı verisi değildir; yine de HTML olarak değil düz metin olarak yazılır.
     title.textContent = step.title;
     text.textContent = step.text;
     back.disabled = index === 0;
-    next.textContent = index === TOUR.length - 1 ? 'Bitir' : 'İleri';
+    next.textContent = index === tour.length - 1 ? words.finish : words.next;
     const rect = target?.getBoundingClientRect() ?? new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0);
     const pad = 6;
     const l = rect.left - pad;
@@ -172,7 +181,7 @@ export function startTour(opener?: HTMLElement | null) {
     show();
   });
   next.addEventListener('click', () => {
-    if (index === TOUR.length - 1) close();
+    if (index === tour.length - 1) close();
     else {
       index += 1;
       show();

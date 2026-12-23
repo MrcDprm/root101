@@ -1,3 +1,6 @@
+import { pageTexts } from '../i18n/sayfa.ts';
+import type { SiteLang } from './yol.ts';
+
 // Arama motorları ve paylaşım kartları için sayfa bilgileri. Site adresi astro.config.mjs'teki site değerinden gelir.
 export const SITE_NAME = 'Root 101';
 export const AUTHOR = { '@type': 'Person', name: 'Miraç Deprem', url: 'https://www.miracdeprem.com' } as const;
@@ -23,6 +26,7 @@ export function metaDescription(text: string, max = MAX_DESCRIPTION): string {
 export const jsonLd = (data: object) => JSON.stringify({ '@context': 'https://schema.org', ...data }).replace(/</g, '\\u003c');
 
 export interface TopicInfo {
+  readonly lang: SiteLang;
   readonly url: string;
   readonly name: string;
   readonly description: string;
@@ -37,9 +41,9 @@ export const topicData = (t: TopicInfo) => ({
       url: t.url,
       name: t.name,
       description: t.description,
-      inLanguage: 'tr',
-      learningResourceType: 'Etkileşimli ders',
-      educationalLevel: 'Lisans',
+      inLanguage: t.lang,
+      learningResourceType: pageTexts[t.lang].resourceType,
+      educationalLevel: pageTexts[t.lang].level,
       timeRequired: `PT${t.minutes}M`,
       isAccessibleForFree: true,
       license: 'https://creativecommons.org/licenses/by-sa/4.0/',
@@ -55,12 +59,12 @@ export const topicData = (t: TopicInfo) => ({
     },
   ],
 });
-export const siteData = (home: string, description: string) => ({
+export const siteData = (lang: SiteLang, home: string, description: string) => ({
   '@type': 'Course',
   name: SITE_NAME,
   url: home,
   description,
-  inLanguage: 'tr',
+  inLanguage: lang,
   isAccessibleForFree: true,
   license: 'https://creativecommons.org/licenses/by-sa/4.0/',
   provider: AUTHOR,

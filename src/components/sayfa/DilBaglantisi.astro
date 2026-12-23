@@ -1,0 +1,15 @@
+---
+import { pageTexts } from '@/i18n/sayfa.ts';
+import { otherLang, pathIn, type SiteLang } from '@/lib/yol.ts';
+
+// Aynı sayfanın öteki dildeki adresine giden bağlantı.
+interface Props {
+  lang: SiteLang;
+  path: string;
+}
+const { lang, path } = Astro.props;
+const other = otherLang(lang);
+const page = pageTexts[lang];
+---
+
+<a class="dil" href={pathIn(other, path)} lang={other} hreflang={other}>{page.otherShort}<span class="yazisiz">, {page.otherLong}</span></a>

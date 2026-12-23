@@ -16,8 +16,8 @@ export interface TopicHeading {
   readonly unit: string;
   readonly position: string;
   readonly title: string;
-  readonly term: string;
-  readonly meaning: string;
+  readonly term?: string | undefined;
+  readonly meaning?: string | undefined;
   readonly meta: readonly string[];
   readonly next?: TopicLink | undefined;
 }
@@ -247,9 +247,12 @@ export default function Duzen({ rootRef, className, label, onKeyDown, scene, car
               {heading.unit} <span aria-hidden="true">/</span> {heading.position}
             </p>
             <h1>{heading.title}</h1>
-            <p className="terim">
-              <span lang="en">{heading.term}</span>, {heading.meaning}
-            </p>
+            {heading.term && (
+              <p className="terim">
+                <span lang="en">{heading.term}</span>
+                {heading.meaning && `, ${heading.meaning}`}
+              </p>
+            )}
           </div>
           <ul className="kunye">
             {heading.meta.map((m) => (

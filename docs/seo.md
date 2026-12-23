@@ -1,6 +1,6 @@
 # SEO notları
 
-Amaç, bir konuyu arayan öğrencinin o konunun sayfasına ulaşması. Site Türkçe metinle dizine girer; İngilizce, sayfanın içinde dil düğmesiyle açıldığı için ayrı adresi ve hreflang etiketi yoktur.
+Amaç, bir konuyu arayan öğrencinin o konunun sayfasına ulaşması. Türkçe sayfalar kökte, İngilizce sayfalar `/en/` altındadır, örneğin `/arp/` ve `/en/arp/`. Konu adı adreste iki dilde aynıdır; İngilizce sayfayı arayan kişiye başlık ve açıklama yol gösterir.
 
 ## Hedef aramalar
 
@@ -26,8 +26,9 @@ Genel kelimeler çok rekabetli olduğu için konu adıyla birlikte aranan daha u
 ## Sayfada olanlar
 
 - Konu adını içeren tek `h1` ve `<title>`, 160 karaktere sığan açıklama: `src/lib/seo.ts`
-- `canonical`, Open Graph ve Twitter kartı: `src/layouts/Temel.astro`, görsel `public/paylasim.png`
+- `canonical`, Open Graph ve Twitter kartı: `src/layouts/Temel.astro`, görseller `public/paylasim.png` ve `public/paylasim-en.png`
 - JSON-LD: ana sayfada `Course`, konularda `LearningResource` ve `BreadcrumbList`
+- `hreflang`: her sayfa kendi dilini, öteki dili ve varsayılan olarak Türkçeyi bildirir; site haritası da aynı bilgiyi taşır
 - `sitemap.xml` ve `robots.txt`: `src/pages/`
 
 ## Yayından sonra

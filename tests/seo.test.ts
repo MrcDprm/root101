@@ -30,7 +30,7 @@ describe('arama motoru bilgileri', () => {
   });
 
   it('JSON-LD betik etiketini kapatamaz ve geri okunabilir', () => {
-    const data = topicData({ url: 'https://x.example/a/', name: '</script><b>', description: 'd', minutes: 10, home: 'https://x.example/' });
+    const data = topicData({ lang: 'tr', url: 'https://x.example/a/', name: '</script><b>', description: 'd', minutes: 10, home: 'https://x.example/' });
     const text = jsonLd(data);
     expect(text).not.toContain('<');
     expect(JSON.parse(text)['@graph'][0].name).toBe('</script><b>');

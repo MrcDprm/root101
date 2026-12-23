@@ -3,7 +3,7 @@
 export const labTexts = {
   tr: {
     and: 've',
-    labels: { cevap: 'cevap', cakisma: 'çakışma' },
+    labels: { cevap: 'cevap', cakisma: 'çakışma', Sunucu: 'Sunucu' },
     // Konunun dil dosyasında hub kaydı yoksa kasa hub olunca bilgi kartı bunu gösterir.
     hub: { ad: 'Hub', rol: 'Adreslere bakmaz. Bir porttan gelen sinyali diğer bütün portlara tekrarlar, bağlı cihazların hepsi tek bir çakışma alanındadır.' },
     steps: {
@@ -78,7 +78,7 @@ export const labTexts = {
   },
   en: {
     and: 'and',
-    labels: { cevap: 'reply', cakisma: 'collision' },
+    labels: { cevap: 'reply', cakisma: 'collision', Sunucu: 'Server' },
     hub: { ad: 'Hub', rol: 'It never looks at addresses. It repeats the signal from one port to every other port; all the devices plugged into it share one collision domain.' },
     steps: {
       'ping-baslik': '{kaynak} pings',

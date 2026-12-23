@@ -37,7 +37,7 @@ export const ortaAdamLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click the step in between, the questions of the phone, the transfer or the log to change the connection of the app and the certificate that is offered.',
+    hint: 'Click the step, the questions of the phone, the transfer or the log to change the connection and the certificate.',
     names: {},
     foot: {
       hazir: 'Being in between does not mean seeing the content.',

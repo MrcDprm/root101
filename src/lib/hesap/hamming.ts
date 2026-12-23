@@ -166,7 +166,7 @@ export function hammingTimeline(i: HammingInput): Timeline {
       },
     });
   } else {
-    steps.push({ id: 'dogru', patch: { 'satir-alinan': { marks: '' }, formul: { kind: 'formula', text: 'sendrom = 0' } } });
+    steps.push({ id: 'dogru', patch: { 'satir-alinan': { marks: '' }, formul: { kind: 'formula', text: '{sendrom} = 0' } } });
   }
   return { initial: {}, steps };
 }

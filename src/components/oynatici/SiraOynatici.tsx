@@ -61,12 +61,20 @@ export default function SiraOynatici({
 }: Props) {
   const [experiment, setExperiment] = useState<Experiment | null>(null);
   const [resume, setResume] = useState<{ step: number; play: boolean } | null>(null);
-  const sequence = experiment?.spec ?? lessonSequence;
   const timeline = experiment?.timeline ?? lesson;
   const steps = experiment?.texts ?? lessonSteps;
   const frames = experiment ? { ...lessonFrames, ...experiment.frames } : lessonFrames;
   const frameNames = experiment ? { ...lessonFrameNames, ...experiment.frameNames } : lessonFrameNames;
   const strings = seqLabTexts[ui.lang === 'en' ? 'en' : 'tr'];
+  // Veri bağı deneyinde başlıktaki pencere ve tampon yazısı ayara ve dile göre yazılır; diğerlerinde adresler aynen kalır.
+  const lanesFor = (p: SeqParams) =>
+    lessonSequence.lanes.map((lane) => {
+      if (!lab || lab.kind !== 'reliable' || lab.tcp) return lane;
+      const n = Number(p.window);
+      if (lane.id === lab.sender) return { ...lane, address: fill(strings.lanes.pencere, { n }) };
+      return { ...lane, address: p.mode === 'sr' ? fill(strings.lanes.tampon, { n }) : strings.lanes.siradaki };
+    }) as unknown as SequenceSpec['lanes'];
+  const sequence = experiment?.spec ?? (lab ? { ...lessonSequence, lanes: lanesFor(lab.lesson) } : lessonSequence);
   const { states, player, dispatch, frame, onKeyDown } = useStepPlayer(timeline, { resume });
   const rootRef = useRef<HTMLElement | null>(null);
   const narrow = useNarrow(rootRef);
@@ -79,14 +87,7 @@ export default function SiraOynatici({
   const start = (next: SeqParams, focus?: string) => {
     if (!lab) return;
     const count = (experiment?.count ?? 0) + 1;
-    const lanes = lessonSequence.lanes.map((lane) => {
-      // Veri bağı deneyinde başlıktaki pencere ve tampon yazısı ayarla değişir; diğerlerinde adresler aynen kalır.
-      if (lab.kind !== 'reliable' || lab.tcp) return lane;
-      const n = Number(next.window);
-      if (lane.id === lab.sender) return { ...lane, address: fill(strings.lanes.pencere, { n }) };
-      return { ...lane, address: next.mode === 'sr' ? fill(strings.lanes.tampon, { n }) : strings.lanes.siradaki };
-    }) as unknown as SequenceSpec['lanes'];
-    const run = runSeqLab(lab, next, { ...lessonSequence, lanes }, `deney${count}`);
+    const run = runSeqLab(lab, next, { ...lessonSequence, lanes: lanesFor(next) }, `deney${count}`);
     setExperiment({
       params: next,
       spec: run.spec,

@@ -36,7 +36,7 @@ export const dagitimLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click the server, the receivers or the chart to change the number of receivers and the upload rate of the peers; compare the times of the two ways.',
+    hint: 'Click the server, the receivers or the chart to change the number of receivers and the upload rate of the peers.',
     scene: {
       server: 'Server',
       file: 'File 750 MB',

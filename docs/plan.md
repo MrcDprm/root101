@@ -185,7 +185,7 @@ Dış çizgili izometrik SVG çizim.
 
 ## Teknoloji ve mimari
 
-Site sunucusuz ve statiktir. Hesap, veritabanı ya da gizli anahtar yoktur. Her konu derlemede üretilen kendi HTML sayfasına ve kendi adresine sahiptir: `/ag/arp`, `/en/networks/arp`. designed-to-scale'deki `#/konu` adresleri arama motorunda ayrı sayfa olarak görünmüyor, biz bunu yapmıyoruz.
+Site sunucusuz ve statiktir. Hesap, veritabanı ya da gizli anahtar yoktur. Her konu derlemede üretilen kendi HTML sayfasına ve kendi adresine sahiptir: `/arp/`, `/en/arp/`. designed-to-scale'deki `#/konu` adresleri arama motorunda ayrı sayfa olarak görünmüyor, biz bunu yapmıyoruz.
 
 | Parça | Seçim | Neden |
 |---|---|---|
@@ -315,7 +315,7 @@ Site dört dersin tamamı bitince tek parça olarak açılır, adresi root101.mi
 
 ## Kapsam değişikliği
 
-2026-12-23: Sömürü sonrası, mobil ve bulut ünitesi yol haritasından çıkarıldı. Raporlama 24. ve son ünite oldu; site 24 ünite ve 154 konuyla tamamlandı. Arama özelliği de yapılmadı; konu ağacı ve ders eşleştirme sayfası konuyu bulmaya yetiyor.
+2026-12-23: Sömürü sonrası, mobil ve bulut ünitesi yol haritasından çıkarıldı. Raporlama 24. ve son ünite oldu; site 24 ünite ve 154 konuyla tamamlandı. Arama özelliği de yapılmadı; konu ağacı ve ders eşleştirme sayfası konuyu bulmaya yetiyor. İngilizce sayfalar `/en/` altında açıldı, konu adı adreste iki dilde aynı kaldı.
 
 ## Yapılış sırası
 
