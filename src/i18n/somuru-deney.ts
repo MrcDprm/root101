@@ -1,0 +1,71 @@
+// Sömürü kavramları deneyinin metinleri. Adım anahtarları src/lib/somuru.ts'teki aşamalardan gelir.
+export const somuruLabTexts = {
+  tr: {
+    and: 've',
+    hint: 'Testin adımına, duvarın kurallarına, hedefe ya da kayda tıklayıp hedefin önlemini ve yükün türünü değiştir.',
+    names: {},
+    foot: {
+      hazir: 'Zafiyet, sömürü kodu ve yük üç ayrı şeydir.',
+      calisma: 'Bağlantının kurulmaması zafiyetin kapandığını göstermez.',
+    },
+    controls: {
+      levers: {
+        onlem: { label: 'Hedefin önlemi', options: { yok: 'yok', gelen: 'gelen süzülüyor', ikisi: 'gelen ve giden', yama: 'yama' } },
+        yuk: { label: 'Yük', options: { dinleyen: 'dinleyen', geri: 'geri bağlanan' } },
+      },
+      now: 'Sonuç: {r}.',
+      table: 'Testin sonucu',
+      cells: { baglandi: 'bağlantı kuruldu', engellendi: 'bağlantı kesildi', calismadi: 'kod çalışmadı' },
+    },
+    steps: {
+      'b-hazir': 'Hazırlık',
+      'b-calisma': 'Sömürü',
+      hazir: 'Kapsamdaki {t} adresinde, {w} portunda Depo adlı bir uygulama çalışıyor. Kendini {v} sürümü olarak tanıtıyor; bu sürümde uzaktan kod çalıştıran bilinen bir zafiyet var. Müşteri sömürüye yazılı izin verdi.',
+      'hazir-dinleyen': 'Test eden dinleyen yük kullanıyor: yük hedefte {d} portunu açacak, test eden ona bağlanacak.',
+      'hazir-geri': 'Test eden geri bağlanan yük kullanıyor: yük hedeften çıkıp {s} adresinin {g} portuna bağlanacak.',
+      'hazir-yok': 'Hedefin önündeki duvar hiçbir şeyi süzmüyor.',
+      'hazir-gelen': 'Duvar dışarıdan yalnız {w} portuna izin veriyor; içeriden dışarı giden trafiğe karışmıyor.',
+      'hazir-ikisi': 'Duvar dışarıdan yalnız {w} portuna izin veriyor ve sunucunun dışarıya kendi başına bağlanmasını da engelliyor.',
+      'hazir-yama': 'Duvar hiçbir şeyi süzmüyor, ama dağıtımın yaması uygulanmış; test eden bunu henüz bilmiyor. Dağıtım, yamayı sürüm yazısını değiştirmeden eklediği için servis yine {v} diyor.',
+      'sonuc-baglandi-dinleyen': 'Zafiyet tetiklendi, yük {k} portunu açtı ve duvar gelen trafiği süzmediği için bağlantı kuruldu. Test eden yalnız hangi kullanıcıyla çalıştığını sordu, cevabı rapora koydu ve orada durdu.',
+      'sonuc-baglandi-geri': 'Zafiyet tetiklendi ve yük hedeften dışarıya, {k} portuna bağlandı. Bağlantıyı hedef başlattığı için gelen trafiğe bakan bir duvar bunu durdurmaz. Test eden zararsız bir komutla kanıt aldı ve orada durdu.',
+      'sonuc-engellendi-dinleyen': 'Yük hedefte {k} portunu açtı, ama duvar dışarıdan gelen bağlantıyı düşürdü. Test eden bunu yalnız bağlantısızlık olarak gördü; müşterinin uygulama kaydı kodun çalıştığını gösterdi. Açık duruyor ve başka bir yükle kullanılabilir.',
+      'sonuc-engellendi-geri': 'Yük dışarı çıkmaya çalıştı, duvar giden bağlantıyı da düşürdü. Bu, saldırganın işini zorlaştıran iyi bir katmandır, ama müşterinin kaydı hedefin kodu çalıştırdığını gösterdi; asıl çözüm yamadır.',
+      'sonuc-calismadi': 'Kod hedefe ulaştı ama zafiyet tetiklenmedi, yük hiç çalışmadı. Bu tek başına açığın olmadığını göstermez; kod o kuruluma uymamış da olabilirdi. Test eden müşteriden kurulu paketin tam sürümünü istedi, yama orada görülünce bulguyu düştü.',
+    },
+  },
+  en: {
+    and: 'and',
+    hint: 'Click the step of the test, the rules of the firewall, the target or the log to change the protection of the target and the type of payload.',
+    names: {},
+    foot: {
+      hazir: 'A flaw, an exploit and a payload are three separate things.',
+      calisma: 'A missing connection does not show that the flaw is closed.',
+    },
+    controls: {
+      levers: {
+        onlem: { label: 'Protection of the target', options: { yok: 'none', gelen: 'inbound filtered', ikisi: 'both filtered', yama: 'patch' } },
+        yuk: { label: 'Payload', options: { dinleyen: 'bind', geri: 'reverse' } },
+      },
+      now: 'Result: {r}.',
+      table: 'Result of the test',
+      cells: { baglandi: 'connected', engellendi: 'connection cut', calismadi: 'code did not work' },
+    },
+    steps: {
+      'b-hazir': 'Setup',
+      'b-calisma': 'Exploitation',
+      hazir: 'At {t}, which is in scope, an app called Depo runs on port {w}. It introduces itself as version {v}; this version has a known flaw that lets code run remotely. The client gave written permission for exploitation.',
+      'hazir-dinleyen': 'The tester uses a bind payload: the payload will open port {d} on the target and the tester will connect to it.',
+      'hazir-geri': 'The tester uses a reverse payload: the payload will leave the target and connect to port {g} of {s}.',
+      'hazir-yok': 'The firewall in front of the target filters nothing.',
+      'hazir-gelen': 'The firewall allows only port {w} from outside; it does not touch traffic going out.',
+      'hazir-ikisi': 'The firewall allows only port {w} from outside and also stops the server from connecting out on its own.',
+      'hazir-yama': 'The firewall filters nothing, but the patch of the distribution is installed; the tester does not know this yet. The distribution added the patch without changing the version text, so the service still says {v}.',
+      'sonuc-baglandi-dinleyen': 'The flaw was triggered, the payload opened port {k}, and as the firewall does not filter inbound traffic, the connection was set up. The tester only asked which user it runs as, put the answer in the report and stopped there.',
+      'sonuc-baglandi-geri': 'The flaw was triggered and the payload connected from the target out to port {k}. The target started the connection, so a firewall that looks at inbound traffic does not stop it. The tester got proof with a harmless command and stopped there.',
+      'sonuc-engellendi-dinleyen': 'The payload opened port {k} on the target, but the firewall dropped the connection from outside. The tester only saw that there was no connection; the application log of the client showed that the code ran. The flaw remains and can be used with another payload.',
+      'sonuc-engellendi-geri': 'The payload tried to get out, and the firewall dropped the outbound connection too. This is a good layer that makes the work of an attacker harder, but the log of the client showed that the target ran the code; the real fix is the patch.',
+      'sonuc-calismadi': 'The code reached the target but the flaw was not triggered and the payload never ran. This alone does not show that there is no flaw; the code might not have fit that installation. The tester asked the client for the exact version of the installed package, saw the patch there and dropped the finding.',
+    },
+  },
+} as const;

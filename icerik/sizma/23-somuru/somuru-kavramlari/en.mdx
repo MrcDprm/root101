@@ -1,0 +1,82 @@
+---
+baslik: Exploitation concepts
+terim: Exploitation, exploit, payload
+karsilik: İstismar, sömürü kodu, yük
+tanim: Exploitation means showing that a flaw found by scanning can really be used. Three concepts are often mixed up. A vulnerability is the flaw in the system. An exploit is the input that triggers this flaw. A payload is the part that runs on the target after the flaw is triggered. The same exploit can be used with different payloads. A bind payload opens a port on the target and the tester connects to it; firewalls mostly drop connections coming from outside, so this path is often cut. A reverse payload starts the connection from inside the target to the outside and passes a firewall that looks only at inbound traffic. This is why the places a server may connect out to must be limited too. In a penetration test the aim is not to do harm but to prove the risk. The tester first checks the scope and the permission, does not try code that may crash a live system without asking the client, reads ready-made code of unknown origin before using it, picks a harmless command as proof and cleans up everything left behind. A failed exploitation does not show that there is no flaw. The firewall may have cut only one path, or the code may not fit that version. The opposite is true too; the version text may look old although the distribution has added the patch. When there is no connection, whether the code ran is checked in the logs of the client, and the patch in the exact version of the installed package. So the report states not only the result but also whether the flaw was triggered.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: The scanner says that 12 of 40 servers use the affected version. On 5 of these the patch was installed without changing the version text. On 3 of the rest, the firewall cuts inbound and outbound connections. On how many servers is a connection set up, and how many servers should the report list as vulnerable?
+  adimlar:
+    - Of the 12 servers, the 5 patched ones drop out; 7 servers are really vulnerable.
+    - On 3 of the 7 servers the firewall cuts the connection; on 4 servers it is set up.
+    - A firewall does not close the flaw; the 3 servers without a connection go into the report too.
+  cevap: A connection is set up on 4 servers, and the report lists 7 servers as vulnerable. The 5 patched servers are false alarms.
+sorular:
+  - soru: What is a payload?
+    secenekler:
+      - The flaw in the system itself
+      - The part that runs once the flaw is triggered
+      - The report made by the scanner
+      - The notice sent to the vendor by whoever found the flaw and kept secret for months
+    dogru: 1
+    aciklama: The vulnerability is the flaw, the exploit triggers it, and the payload does the work after that.
+  - soru: In this lesson, why did the reverse payload pass the firewall that filters inbound traffic?
+    secenekler:
+      - The firewall was off
+      - The payload was encrypted
+      - The firewall worked only in the morning and the test was done in the evening
+      - The target itself started the connection
+    dogru: 3
+    aciklama: The firewall looked at connections from outside; this one was opened from the inside out.
+  - soru: What should the tester do when the firewall cuts the connection?
+    secenekler:
+      - Delete the finding
+      - Try to turn the firewall off
+      - Still write the flaw in the report
+      - Attack the same target again from servers out of scope without asking the client
+    dogru: 2
+    aciklama: The log of the client shows that the target ran the code. If the firewall settings change or another payload is used, the same flaw works.
+  - soru: What is suitable as proof on a live system?
+    secenekler:
+      - A harmless command asking for the user
+      - Deleting a table
+      - Downloading customer data and keeping it
+      - Shutting the server down and writing in the report how long it took to be noticed
+    dogru: 0
+    aciklama: The proof must be enough to show the access and must not change the system.
+kaynaklar:
+  - eser: NIST SP 800-115
+    baslik: Technical Guide to Information Security Testing and Assessment
+  - eser: PTES
+    baslik: Penetration Testing Execution Standard, Exploitation
+cihazlar:
+  adres:
+    ad: Step of the test
+    rol: What is being done now, the address, version or port of the target, and the result. A triggered flaw and a connection that was set up are red, a step that was stopped is green.
+  mmu:
+    ad: Firewall in front of the target
+    rol: The decisions of the firewall for inbound and outbound traffic. The row that decides on the current connection is marked; the note gives the protection of the target.
+  bellek:
+    ad: What happens on the target
+    rol: Whether the flaw was triggered, what the payload did and whether the connection was set up are on separate rows; one can happen without the next.
+  kayit:
+    ad: Log of the test
+    rol: Reading the version, exploit, payload, connection and report, in order. On a patched target the payload and connection steps never happen.
+adimlar:
+  kurulum:
+    baslik: An affected version
+    metin: The target 203.0.113.10 says version Depo 2.3.1. The firewall in front allows only port 80 from outside.
+  dinleyen:
+    baslik: Bind payload
+    metin: The flaw was triggered and the payload opened port 4444. The firewall dropped the connection from outside; the flaw still goes into the report.
+  geri:
+    baslik: Reverse payload
+    metin: The same flaw, the same firewall. This time the payload connected from the inside out, to port 443, and the connection was set up.
+  ikisi:
+    baslik: With outbound traffic filtered too
+    metin: The firewall dropped the outbound connection as well. The log of the client showed that the code ran, but the tester could not reach the target.
+  yama:
+    baslik: Patch
+    metin: The service still says 2.3.1. The flaw was not triggered and the payload never ran; the package list of the client showed that the patch is installed.
+---

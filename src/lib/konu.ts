@@ -973,6 +973,14 @@ export interface OlayTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sömürü kavramlarını anlatan konu; adımlar ve deney src/lib/somuru.ts
+// benzetiminden gelir.
+export interface SomuruTopic extends BaseTopic {
+  readonly kind: 'somuru';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1091,6 +1099,7 @@ export type NetworkTopic =
   | OltalamaTopic
   | TasmaTopic
   | WebZafiyetTopic
-  | OlayTopic;
+  | OlayTopic
+  | SomuruTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -6667,3 +6667,31 @@ test.describe('Olay müdahalesi', () => {
     await expect(page.locator('.aciklama p')).toContainText('ne kadar veri gittiği bilinmiyor');
   });
 });
+
+// Sömürü ünitesi: her konuda adımlar oynatılır, sahnenin son durumu, sonuç tablosu, parça kartı ve iki kollu
+// deney denetlenir.
+test.describe('Sömürü kavramları', () => {
+  test('beş adım: dinleyen yük, geri bağlanan yük, iki yönlü duvar, yama; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'somuru-kavramlari',
+      'somuru',
+      [
+        'Başlangıç: test henüz başlamadı.',
+        'Bitti: duvar bağlantıyı kesti, açık yerinde duruyor.',
+        'Bitti: açık kanıtlandı, hedefle bağlantı kuruldu.',
+        'Bitti: duvar bağlantıyı kesti, açık yerinde duruyor.',
+        'Bitti: kod tutmadı, yamanın kurulu olduğu doğrulandı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Testin sonucu', 4, 1, ['bağlantı kesildi', 'bağlantı kuruldu']);
+    await checkPart(page, 'bellek', 'Hedefte olanlar');
+    await noViolations(page);
+  });
+
+  test('deney: duvar yok, dinleyen yük', async ({ page }) => {
+    await tryLevers(page, 'somuru-kavramlari', 'mmu', [['Hedefin önlemi', 'yok'], ['Yük', 'dinleyen']], 'Sonuç: bağlantı kuruldu.');
+    await expect(page.locator('.aciklama p')).toContainText('orada durdu');
+  });
+});
