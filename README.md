@@ -2,7 +2,7 @@ English | [Türkçe](README.tr.md)
 
 # Root 101
 
-Step-by-step animated lessons for four core computer engineering courses: computer networks, information security and cryptography, penetration testing, and operating systems. Every topic is a page where you watch the mechanism work one step at a time, then try it yourself. Turkish is the main language and English is included.
+Step-by-step animated lessons for four core computer engineering courses: computer networks, information security and cryptography, penetration testing, and operating systems. Every topic is a page where you watch the mechanism work one step at a time, then try it yourself. Every page is available in Turkish and English.
 
 **[root101.miracdeprem.com](https://root101.miracdeprem.com)**
 
@@ -25,19 +25,19 @@ The learning path has 24 units and 154 topics, from how two computers exchange a
 
 The learning path:
 
-![Home page with 24 units and their topics](docs/goruntuler/ana-sayfa.png)
+![Home page with 24 units and their topics](docs/goruntuler/en/ana-sayfa.png)
 
 A desk scene, where every device can be clicked and changed:
 
-![Hub and switch lesson with an isometric desk and a Wireshark panel](docs/goruntuler/hub-switch.png)
+![Hub and switch lesson with an isometric desk and a Wireshark panel](docs/goruntuler/en/hub-switch.png)
 
 A sequence diagram:
 
-![TCP connection lesson](docs/goruntuler/tcp-baglanti.png)
+![TCP connection lesson](docs/goruntuler/en/tcp-baglanti.png)
 
 A topic that computes its own steps:
 
-![AES lesson](docs/goruntuler/aes.png)
+![AES lesson](docs/goruntuler/en/aes.png)
 
 ## Tech Stack
 

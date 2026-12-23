@@ -13,6 +13,7 @@ import { calcEditTexts } from '@/i18n/hesap-deney.ts';
 import { focusStep, type InputEdit } from '@/lib/hesap/duzenleme.ts';
 import { buildTimeline, editsFor, generators, hasEdits, textKeyOf, type GeneratorId, type NumberField } from '@/lib/hesap/index.ts';
 import { barOf, headerOf } from '@/lib/hesap/parcalama.ts';
+import { calcText } from '@/lib/hesap/yazi.ts';
 import { signalOf } from '@/lib/hesap/hatkodlama.ts';
 import { SIGNAL_NARROW, SIGNAL_WIDE } from '@/lib/sinyal.ts';
 import { chartOf } from '@/lib/hesap/tikaniklik.ts';
@@ -67,10 +68,11 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   const rootRef = useRef<HTMLElement | null>(null);
   const narrow = useNarrow(rootRef);
 
+  const lang = ui.lang === 'en' ? 'en' : 'tr';
   const steps: StepText[] = built.timeline.steps.map((s, i) => {
     const vars = varsOf(states[i] ?? {});
     const text = stepTexts[textKeyOf(s.id)];
-    return { id: s.id, baslik: fill(text?.baslik ?? s.id, vars), metin: fill(text?.metin ?? '', vars) };
+    return { id: s.id, baslik: calcText(fill(text?.baslik ?? s.id, vars), lang), metin: calcText(fill(text?.metin ?? '', vars), lang) };
   });
   const current = steps[player.step];
   const range = Object.values(frame).find((e) => e.kind === 'range');
@@ -116,7 +118,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
   const pickedBitRow = pickedBit ? rows.find((r) => r.key === pickedRowKey && r.opacity >= 0.5) : undefined;
   const bitEdits = pickedBit && pickedBitRow ? editsFor(generator, box.committed, pickedBit) : [];
   // Düğme metinleri değerleri olduğu gibi yazar; checksum'da harf | ya da @ olabilir, ayrıca işlenmez.
-  const edit: Readonly<Record<string, string>> = calcEditTexts[ui.lang === 'en' ? 'en' : 'tr'];
+  const edit: Readonly<Record<string, string>> = calcEditTexts[lang];
   const rowName = (row: string) => rowLabels[row] ?? row;
   // IPv6 adresinde ızgaranın hücreleri onaltılık hanedir.
   const digits = 'unit' in config && config.unit === 'digit';
@@ -482,7 +484,7 @@ export default function HesapOynatici({ generator, input, stepTexts, rowLabels, 
             node: formula ? (
               <div className="panel formul">
                 <h3>{ui.formula}</h3>
-                <p className="mono">{String(formula.text)}</p>
+                <p className="mono">{calcText(String(formula.text), lang)}</p>
               </div>
             ) : (
               <p className="bos">{ui.notYet}</p>

@@ -503,6 +503,7 @@ export const kriptoSceneTexts = {
     },
     pki: {
       baslik: 'Sertifika denetimi',
+      kim: { kok: 'Kök CA', ara: 'Ara CA', sahte: 'Sahte Kök' },
       bekliyor: 'tarayıcı bağlanacak',
       adres: 'adres',
       bugun: 'bugün',
@@ -1306,6 +1307,7 @@ export const kriptoSceneTexts = {
     },
     pki: {
       baslik: 'Certificate check',
+      kim: { kok: 'Root CA', ara: 'Interm. CA', sahte: 'Fake Root' },
       bekliyor: 'browser will connect',
       adres: 'address',
       bugun: 'today',

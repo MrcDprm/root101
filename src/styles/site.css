@@ -1868,6 +1868,36 @@ body.uygulama .alt-bilgi {
   color: var(--text);
 }
 
+/* Öteki dile giden bağlantı; üst şeritte tur düğmesinin, ana sayfada eylemlerin yanında durur. */
+.dil {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dil:hover {
+  border-color: var(--ink);
+}
+
+.giris-eylemler .dil {
+  min-height: 44px;
+}
+
+/* Dar ekranda orta bağlantılar gizlenince boşluğu dil bağlantısı açar; geniş ekranda onlar ortalar. */
+.ust-serit .dil + .tur-ac {
+  margin-left: 0;
+}
+
 .agac-ac {
   display: none;
   align-items: center;
@@ -2409,6 +2439,10 @@ body.uygulama .alt-bilgi {
 
   .ust-baglantilar {
     display: none;
+  }
+
+  .ust-serit .dil {
+    margin-left: auto;
   }
 
   .ekran-govde {

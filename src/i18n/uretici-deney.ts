@@ -66,7 +66,7 @@ export const ureticiLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click the producer, the buffer, the consumer or the chart to change the buffer size, which side is faster and the wait order of the producer.',
+    hint: 'Click the producer, the buffer, the consumer or the chart to change the buffer size, the faster side and the wait order.',
     names: {},
     scene: {
       producer: 'Producer',

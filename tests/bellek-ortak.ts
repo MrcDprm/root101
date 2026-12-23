@@ -13,6 +13,10 @@ import { MEM_PARTS, sayMem } from '../src/components/sahneler/BellekSahnesi.tsx'
 // dosyasındadır.
 export const STYLE = /[()"“”«»âÂîÎûÛ]/;
 export const LANGS = ['tr', 'en'] as const;
+// İngilizce yazıda Türkçe harf kalmamalı; Ayşe gibi kişi adları, Türkiye ve UTF-8 örneği olarak verilen harf ayrı tutulur.
+// Harfi Türkçeye özgü olmayan sözcükler ayrıca aranır; {hedef} gibi yer tutucular ve adreslerin parçaları sayılmaz.
+const TURKISH_WORDS = /(?<![\w./={-])(sendrom|yigin|cevap|istek|sunucu|bilgisayar|pencere|tampon|kaynak|hedef|adres|paket|mesaj|veri|imza|sonra|konu|ders)(?![\w./=}-])/i;
+export const turkishLeft = (text: string) => TURKISH_WORDS.test(text) || /[çğıöşüÇĞİÖŞÜ]/.test(text.replace(/Ayşe|Türkiye|Ylönen|(?<=letters such as )[ğş]/gi, ''));
 // Sayı metinde tek başına geçmeli: P2 gibi adlardaki rakam sayılmaz. Ondalık sayı Türkçede virgülle yazılır.
 export const num = (n: number, lang: 'tr' | 'en' = 'en') => {
   const s = (lang === 'tr' ? `${n}`.replace('.', ',') : `${n}`).replace(/[.]/g, '\\.');
@@ -164,7 +168,7 @@ export function memTopicTests<P extends Record<string, ParamValue>>(c: MemTopicC
           const s = c.texts[lang];
           for (const x of lab.texts) {
             const r = renderText(x, s.steps, s.names, s.and);
-            for (const out of [r.baslik, localNumbers(r.metin, lang)]) if (bad(out)) problems.push(`${lang} ${key(p)}: ${out}`);
+            for (const out of [r.baslik, localNumbers(r.metin, lang)]) if (bad(out) || (lang === 'en' && turkishLeft(out))) problems.push(`${lang} ${key(p)}: ${out}`);
           }
           const cell = c.def.cell(p);
           const t = s.controls.cells[cell.key]!.replace(/\{(\w+)\}/g, (_, k: string) => String(cell.vars?.[k]));
@@ -177,12 +181,15 @@ export function memTopicTests<P extends Record<string, ParamValue>>(c: MemTopicC
     it('sahnedeki her yazının anahtarı iki dilde var ve yazım kurallarına uyuyor', () => {
       const problems: string[] = [];
       // Anahtar sahne yazılarında bir metne varmalı; bulunamayan anahtar sahneye olduğu gibi çıkar.
-      const missing = (t: Txt, lang: 'tr' | 'en') => typeof t !== 'string' && typeof t.key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], scene[lang]) !== 'string';
+      const missing = (t: Txt, lang: 'tr' | 'en'): boolean =>
+        typeof t === 'string'
+          ? t.startsWith('@') && missing({ key: t.slice(1) }, lang)
+          : typeof t.key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], scene[lang]) !== 'string' || Object.values(t.vars ?? {}).some((v) => typeof v === 'string' && missing(v, lang));
       for (const { p, f } of allFrames())
         for (const lang of LANGS)
           for (const raw of frameTxts(f)) {
             const t = sayMem(scene[lang], raw);
-            if (/\{\w+\}|undefined|NaN/.test(t) || missing(raw, lang) || STYLE.test(t)) problems.push(`${lang} ${key(p)} t${f.time}: ${t}`);
+            if (/\{\w+\}|undefined|NaN/.test(t) || missing(raw, lang) || STYLE.test(t) || (lang === 'en' && turkishLeft(t))) problems.push(`${lang} ${key(p)} t${f.time}: ${t}`);
           }
       for (const lang of LANGS) {
         const s = c.texts[lang];
@@ -209,12 +216,12 @@ export function memTopicTests<P extends Record<string, ParamValue>>(c: MemTopicC
               if (textWidth(t, size) > room) problems.push(`${at} ${what}: ${t}`);
             };
             // Adres kutusu.
-            const ag = addrGeometry(v, f.addr.fields.map((x) => x.value));
+            const ag = addrGeometry(v, f.addr.fields.map((x) => s(x.value)));
             fit('adres başlığı', s(f.addr.title), fs - 1, ag.w);
             if (f.addr.op) fit('işlem', s(f.addr.op), fs - 2, ag.w);
             f.addr.fields.forEach((x, k) => {
               fit('alan adı', s(x.name), fs - 4, ag.fieldW(k) - 6);
-              fit('alan değeri', x.value, fs - 1, ag.fieldW(k) - 6);
+              fit('alan değeri', s(x.value), fs - 1, ag.fieldW(k) - 6);
             });
             if (f.addr.result) fit('sonuç', s(f.addr.result), fs - 2, ag.w);
             if (ag.resultY > v.addr[3] - 3) problems.push(`${at} adres kutusu taşıyor`);

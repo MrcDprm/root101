@@ -36,7 +36,7 @@ export const somuruLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click the step of the test, the rules of the firewall, the target or the log to change the protection of the target and the type of payload.',
+    hint: 'Click the step, the firewall rules, the target or the log to change the protection of the target and the payload.',
     names: {},
     foot: {
       hazir: 'A flaw, an exploit and a payload are three separate things.',

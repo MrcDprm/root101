@@ -1,0 +1,102 @@
+---
+import Temel from '@/layouts/Temel.astro';
+import { fill } from '@/i18n/ui.ts';
+import { pageTexts } from '@/i18n/sayfa.ts';
+import { pathIn, type SiteLang } from '@/lib/yol.ts';
+import DilBaglantisi from './DilBaglantisi.astro';
+import { catalogTopics, catalogUnits } from '../../../icerik/katalog.ts';
+import { topics } from '../../../icerik/index.ts';
+import { siteData } from '@/lib/seo.ts';
+
+interface Props {
+  lang: SiteLang;
+}
+const { lang } = Astro.props;
+const page = pageTexts[lang];
+const description = page.homeDescription;
+
+const written = new Set(topics.map((t) => t.slug));
+const readyCount = catalogTopics.filter((t) => written.has(t.slug)).length;
+// İlk hazır konu, Başla bağlantısının hedefi: katalog sırasında öne gelen.
+const first = catalogTopics.find((t) => written.has(t.slug));
+// Bütün konular yazılınca sayaçlar ve sıradaki konu açıklaması gereksizleşir.
+const complete = readyCount === catalogTopics.length;
+// Sayfa açılınca konuları gösterilen ünite: yol tamamsa ilk ünite, değilse o an yazılmakta olan.
+const openUnit = complete ? 0 : catalogUnits.reduce((last, unit, i) => (unit.topics.some((t) => written.has(t.slug)) ? i : last), 0);
+const no = (i: number) => String(i + 1).padStart(2, '0');
+---
+
+<Temel title={page.homeTitle} lang={lang} path="/" description={description} data={siteData(lang, new URL(pathIn(lang, '/'), Astro.site).href, description)}>
+  <div class="giris">
+    <header class="giris-baslik">
+      <div class="marka">
+        <img src="/favicon.svg" alt="" width="48" height="48" />
+        <div>
+          <h1>Root 101</h1>
+          <p class="slogan">{description}</p>
+        </div>
+      </div>
+      <div class="giris-eylemler">
+        <DilBaglantisi lang={lang} path="/" />
+        <a class="ikincil" href={pathIn(lang, '/dersler/')}>{page.courses}</a>
+        {first && <a class="basla" href={pathIn(lang, `/${first.slug}/`)}>{page.start}</a>}
+      </div>
+    </header>
+
+    <main class="yol" aria-labelledby="yol-baslik">
+      <div class="yol-ust">
+        <h2 id="yol-baslik">{page.path}</h2>
+        <p class="yol-durum">{fill(complete ? page.summary : page.summaryReady, { u: catalogUnits.length, n: readyCount, t: catalogTopics.length })}</p>
+      </div>
+      {/* Her ünite bir kutu; seçilen ünitenin konuları yanda açılır. Seçimi radyo düğmeleri yapar, JavaScript gerekmez. */}
+      <div class="yol-izgara">
+        {
+          catalogUnits.map((unit, i) => {
+            const ready = unit.topics.filter((t) => written.has(t.slug)).length;
+            return (
+              <>
+                <input class="unite-secim" type="radio" name="unite" id={`u-${no(i)}`} checked={i === openUnit} />
+                <label class={ready ? 'unite-kutu basladi' : 'unite-kutu'} for={`u-${no(i)}`}>
+                  <span class="unite-no">{no(i)}</span>
+                  <span class="unite-adi">{unit[lang]}</span>
+                  {!complete && (
+                    <span class="unite-ilerleme" aria-hidden="true">
+                      <span style={`width: ${Math.round((ready / unit.topics.length) * 100)}%`} />
+                    </span>
+                  )}
+                  <span class="unite-sayi">
+                    {complete ? fill(page.unitCount, { n: ready }) : <>{ready} / {unit.topics.length}<span class="yazisiz">{page.ready}</span></>}
+                  </span>
+                </label>
+                <section class="unite-panel" aria-labelledby={`p-${no(i)}`}>
+                  <h3 id={`p-${no(i)}`}>
+                    <span class="unite-no">{no(i)}</span> {unit[lang]}
+                  </h3>
+                  <ul>
+                    {unit.topics.map((t) =>
+                      written.has(t.slug) ? (
+                        <li class="hazir">
+                          <a href={pathIn(lang, `/${t.slug}/`)}>{t[lang]}</a>
+                        </li>
+                      ) : (
+                        <li class="bekliyor">
+                          {t[lang]}
+                          <span class="yazisiz">{page.notReady}</span>
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </section>
+              </>
+            );
+          })
+        }
+      </div>
+    </main>
+    {!complete && (
+      <p class="lejant" aria-hidden="true">
+        <span class="nokta hazir"></span> {page.legendReady} <span class="nokta bekliyor"></span> {page.legendNext}
+      </p>
+    )}
+  </div>
+</Temel>

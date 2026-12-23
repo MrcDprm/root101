@@ -29,10 +29,12 @@ export const MARK_COLOR: Readonly<Record<Exclude<Mark, null>, { line: string; fi
 };
 
 // Anahtarı sahne yazılarında bulur: adres.baslik gibi noktalı yol. Ondalık sayılar Türkçede virgülle yazılır.
+// @ ile başlayan düz metin bir sahne yazısının yoludur; dile göre değişen adlar, örneğin kök sertifikasının adı, hesapta
+// olduğu gibi kalıp yalnız burada çevrilir.
 export function sayMem(labels: SceneLabels, t: Txt): string {
-  if (typeof t === 'string') return t;
+  if (typeof t === 'string') return t.startsWith('@') ? sayMem(labels, { key: t.slice(1) }) : t;
   const value = t.key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], labels);
-  return typeof value === 'string' ? localNumbers(fill(value, t.vars ?? {}), labels.lang) : t.key;
+  return typeof value === 'string' ? localNumbers(fill(value, Object.fromEntries(Object.entries(t.vars ?? {}).map(([k, v]) => [k, typeof v === 'string' ? sayMem(labels, v) : v]))), labels.lang) : t.key;
 }
 
 // Bellek yönetimi ünitesinin ortak sahnesi. Solda üstte işlemcinin ürettiği adres ve alanları, sağda üstte çeviri
@@ -79,7 +81,7 @@ export default function BellekSahnesi({
 
   // Adres.
   const A = v.addr;
-  const ag = addrGeometry(v, f.addr.fields.map((x) => x.value));
+  const ag = addrGeometry(v, f.addr.fields.map((x) => say(x.value)));
   const fieldTone = ['#2f6f8f', '#2d7a4b', INK] as const;
   const resultColor = markColor(f.addr.mark)?.line ?? INK;
   const addr = (
@@ -96,7 +98,7 @@ export default function BellekSahnesi({
             <g key={k}>
               <rect x={x} y={ag.fieldTop} width={fw} height={ag.fieldH} rx={5} fill="#fff" stroke={tone} strokeWidth={1.3} />
               {text(x + 4, ag.fieldTop + fs - 3, say(fl.name), { size: fs - 4, color: tone, weight: 700 })}
-              {text(x + fw / 2, ag.fieldTop + ag.fieldH - 5, fl.value, { size: fs - 1, color: tone, mono: true, anchor: 'middle', weight: 800 })}
+              {text(x + fw / 2, ag.fieldTop + ag.fieldH - 5, say(fl.value), { size: fs - 1, color: tone, mono: true, anchor: 'middle', weight: 800 })}
             </g>
           );
         })}

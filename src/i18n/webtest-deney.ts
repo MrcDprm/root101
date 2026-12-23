@@ -36,7 +36,7 @@ export const webTestLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click the intercepted request, the questions of the server, the answers or the log to change what is altered and where the check is made.',
+    hint: 'Click the request, the questions of the server, the answers or the log to change what is altered and who checks it.',
     names: {},
     foot: {
       hazir: 'Everything coming from a browser can be changed on the way.',

@@ -93,7 +93,12 @@ export function frameToScene(base: SceneSpec, frame: SceneState): SceneSpec {
 
 // Paket etiketleri konu dosyasında anahtar olarak yazılır, örneğin cevap; dil dosyasında karşılığı varsa o gösterilir.
 export function translateLabels(spec: SceneSpec, labels: Readonly<Record<string, string>>): SceneSpec {
-  return { ...spec, packets: spec.packets.map((p) => (p.label && labels[p.label] ? { ...p, label: labels[p.label] } : p)) };
+  return {
+    ...spec,
+    packets: spec.packets.map((p) => (p.label && labels[p.label] ? { ...p, label: labels[p.label] } : p)),
+    // Cihaz etiketleri de çevrilir; karşılığı yazılmamış ad, örneğin A ya da Router, olduğu gibi kalır.
+    tags: spec.tags.map((g) => (labels[g.name] ? { ...g, name: labels[g.name] as string } : g)),
+  };
 }
 
 export interface TableView {

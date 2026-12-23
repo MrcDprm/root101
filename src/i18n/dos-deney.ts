@@ -36,7 +36,7 @@ export const dosLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click the incoming SYN, the half-open connections, the backlog or the steps to change the defence of the server and the source of the flood.',
+    hint: 'Click the incoming SYN, the backlog or the steps to change the defence of the server and the source of the flood.',
     names: {},
     foot: {
       hazir: 'The attacker sends SYNs and never sends the ACK.',

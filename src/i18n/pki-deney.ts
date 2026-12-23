@@ -3,7 +3,7 @@ export const pkiLabTexts = {
   tr: {
     and: 've',
     hint: 'Denetime, zincire, sertifikalara ya da kayda tıklayıp sertifikayı ve kök deposunu değiştir.',
-    names: {},
+    names: { kok: 'Kök CA', ara: 'Ara CA', sahte: 'Sahte Kök' },
     foot: {
       hazir: 'Tarayıcı sertifikayı ad, tarih, imza ve kök sırasıyla denetler.',
       calisma: 'Zincir, tarayıcının kök deposundaki bir köke ulaşmalıdır.',
@@ -39,7 +39,7 @@ export const pkiLabTexts = {
   en: {
     and: 'and',
     hint: 'Click the check, the chain, the certificates or the log to change the certificate and the root store.',
-    names: {},
+    names: { kok: 'Root CA', ara: 'Intermediate CA', sahte: 'Fake Root' },
     foot: {
       hazir: 'The browser checks name, date, signature and root, in order.',
       calisma: 'The chain must end at a root in the browser root store.',
@@ -61,9 +61,9 @@ export const pkiLabTexts = {
       'hazir-suresi': 'The certificate expired on {b}.',
       'hazir-ad': 'The certificate was issued for {a}.',
       'hazir-sahte': 'An attacker is in the middle and sends a certificate for {s} signed by their own root, {v}, together with the self-signed {v} certificate.',
-      'hazir-temiz': 'The root store holds only the real root, Kök CA.',
+      'hazir-temiz': 'The root store holds only the real root, Root CA.',
       'hazir-ekli': 'The attacker also got their own root added to the store, for example with software they had installed.',
-      'sonuc-kabul': 'Name and date passed; the site signature gave {y} and its hash {h}, and the intermediate signature passed too. The chain ended at Kök CA in the store and the connection was made.',
+      'sonuc-kabul': 'Name and date passed; the site signature gave {y} and its hash {h}, and the intermediate signature passed too. The chain ended at Root CA in the store and the connection was made.',
       'sonuc-red-tarih': 'The certificate expired on {b} and today is {t}. The browser stopped before the signature and showed a warning.',
       'sonuc-red-ad': 'The certificate is for {a} but the address is {s}. The name failed and the browser stopped; a valid certificate of another site is of no use here.',
       'sonuc-red-kok': 'Name and date passed; opened with the key in the {v} certificate the server sent, the signature gave {y}, and the hash is {h}. The signature is mathematically correct. But its issuer {v} is not in the root store, and the browser rejected it.',

@@ -59,8 +59,8 @@ describe('Sertifikalar ve PKI değerleri', () => {
     expect(end(P('sahte', 'ekli'))).toEqual(['trap', 'trap']);
     // Depo satırında saldırganın kökü yalnız eklendiyse görünür.
     const store = (p: Params) => frame({ id: 'x', show: 'calisma', p }, 1).memory.rows[2]!.cells.map((c) => c.text);
-    expect(store(P('sahte', 'temiz'))).toEqual(['Kök CA', '', '']);
-    expect(store(P('sahte', 'ekli'))).toEqual(['Kök CA', 'Sahte Kök', '']);
+    expect(store(P('sahte', 'temiz'))).toEqual(['@pki.kim.kok', '', '']);
+    expect(store(P('sahte', 'ekli'))).toEqual(['@pki.kim.kok', '@pki.kim.sahte', '']);
   });
 
   it('adım metinleri ve çözümlü soru benzetimle uyumlu', () => {

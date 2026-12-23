@@ -37,7 +37,7 @@ export const diskLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click the head, the queue, the chart or the log to change the algorithm and the starting direction. The direction matters only for SCAN, C-SCAN and LOOK.',
+    hint: 'Click the head, the queue or the chart to change the algorithm and the direction, used by SCAN, C-SCAN and LOOK.',
     names: {},
     foot: {
       hazir: 'The order of the requests sets the path of the head.',

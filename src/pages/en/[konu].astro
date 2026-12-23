@@ -1,0 +1,10 @@
+---
+import KonuSayfa from '@/components/sayfa/KonuSayfa.astro';
+import { topics } from '../../../icerik/index.ts';
+
+export function getStaticPaths() {
+  return topics.map((topic) => ({ params: { konu: topic.slug }, props: { topic } }));
+}
+---
+
+<KonuSayfa topic={Astro.props.topic} lang="en" />

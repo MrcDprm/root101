@@ -69,7 +69,7 @@ export const cagriLabTexts = {
   },
   en: {
     and: 'and',
-    hint: 'Click the program, the registers, the descriptors, the table or the kernel function to change the call and the user running the program.',
+    hint: 'Click the program, the registers, the table or the kernel function to change the call and the user of the program.',
     names: {
       'c-write': 'writing to the terminal',
       'c-getpid': 'asking for the process ID',
