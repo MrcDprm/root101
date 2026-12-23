@@ -1,0 +1,85 @@
+---
+baslik: Man in the middle
+terim: Man in the middle, adversary in the middle
+karsilik: Aradaki adam, aradaki saldırgan
+tanim: A man in the middle is someone who passes the conversation of two sides through themselves. There are many ways to get in between. ARP caches can be poisoned on a LAN, a fake access point with a familiar name can be set up, the victim can be sent to another address with a fake DNS answer, or a compromised router can be used. The result is the same for all; the packets pass through the hands of someone else. How much harm this does depends on how the connection is protected. An open connection is read and changed on the way. With TLS, the person in between has to offer their own certificate to see the content, and it is rejected if it does not lead to a root that the phone or the browser trusts. In penetration testing this method is mostly used to see what an app sends over the network. The tester installs their own root only on the test device and opens the traffic in a program in between. Apps that target Android 7 and later do not by themselves trust roots added later by the user; this is why a separate build that allows that root is mostly prepared for the test. Certificate pinning goes a step further; on top of the root check, the app wants the key to be the one it knows. An app that accepts any certificate is a serious finding, and comes from checks that were turned off during development and forgotten. The test is done only on permitted devices and in a closed network; opening a fake access point in a shared place also collects the traffic of people who are out of scope.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: A client has 3 apps. Each app will be tried in 3 cases; only passing on, an unknown certificate, and a certificate with its root installed. Each attempt takes 10 minutes. How many attempts are made, and how many hours is that in total? What does it show if 1 app accepts the unknown certificate?
+  adimlar:
+    - 3 apps times 3 cases is 9 attempts.
+    - 9 times 10 is 90 minutes; that is 1.5 hours.
+    - An app that accepts an unknown certificate uses TLS but does not check who is on the other side.
+  cevap: 9 attempts, 1.5 hours in total. The 1 app that accepts an unknown certificate is a serious finding; anyone on the network can get in between and read the content.
+sorular:
+  - soru: What does someone in between have to do to see the content of a TLS connection?
+    secenekler:
+      - Turn off the screen of the phone
+      - Rename the access point
+      - Shut down all servers of the bank at once and set up new ones in their place
+      - Offer a certificate that the phone accepts
+    dogru: 3
+    aciklama: The traffic passes through them but is encrypted. To set up TLS separately with both sides, the phone has to trust their certificate.
+  - soru: In this lesson, why did the app with the pinned key cut the connection although the root was installed?
+    secenekler:
+      - The battery of the phone was low
+      - It accepts only the key it knows
+      - The bank was under maintenance
+      - The root certificate was made in the wrong country and the phone was used in another language
+    dogru: 1
+    aciklama: An app with pinning does not stop at the root check; it also compares the key it gets with the one written into it.
+  - soru: What does someone who only passes on the traffic see in an encrypted connection?
+    secenekler:
+      - The name of the site and the data size
+      - The password of the user
+      - The recipient and the amount of the transfer, but only in the first connection and for a short time
+      - Nothing at all
+    dogru: 0
+    aciklama: The site name shows in the SNI field, and size and time show in the packets themselves; the content does not.
+  - soru: Where should a fake access point for a test be set up?
+    secenekler:
+      - In a crowded cafe
+      - In the office of a rival of the client
+      - In a closed place with permitted devices
+      - At a bus stop where many people pass and nobody would notice it at all
+    dogru: 2
+    aciklama: People who are out of scope also join an access point set up in the open; collecting their traffic is a crime.
+kaynaklar:
+  - eser: OWASP MASVS
+    baslik: Mobile Application Security Verification Standard, Network Communication
+  - eser: RFC 9325
+    baslik: Recommendations for Secure Use of TLS and DTLS
+cihazlar:
+  adres:
+    ad: Step in between
+    rol: The current step and its value; the name of the network, the site, the offered key, the data seen in between and the transfer that reached the bank.
+  mmu:
+    ad: Questions the phone asks
+    rol: Is the link encrypted, is the root of the certificate in the store, is the key the one the app knows. An ordinary app never looks at the third; the note says what is offered in between.
+  bellek:
+    ad: How the transfer passed
+    rol: The transfer sent by the phone, seen in between and received by the bank. Data that was read and changed is red, data that passed encrypted or was never sent is green.
+  kayit:
+    ad: Log of the test
+    rol: Getting in between, connecting, the certificate check, the data and the bank, in order. An unencrypted link has no check step, and a cut connection has no data steps.
+adimlar:
+  kurulum:
+    baslik: A familiar network name
+    metin: The test phone will join an access point called KafeWifi and send a transfer of 900 TL to banka.com. The app connects without encryption.
+  http:
+    baslik: Unencrypted link
+    metin: The transfer was read in the clear in between. The recipient was changed from TR12 to TR66 and the bank got the changed version.
+  https:
+    baslik: HTTPS, only passed on
+    metin: The certificate of the bank passed unchanged. Only the name banka.com and encrypted data were seen in between.
+  sahte:
+    baslik: Unknown certificate
+    metin: No known root had signed the certificate offered in between. The phone cut the connection and the transfer was not sent.
+  kok:
+    baslik: A certificate with its root installed
+    metin: The test root is installed on the phone, so the certificate was accepted. The transfer was opened in between and its recipient became TR66.
+  sabit:
+    baslik: Pinned key
+    metin: The root was installed again, but on top of the root the app also looks for the key of the bank. It cut the connection and did not send the transfer.
+---

@@ -6667,3 +6667,138 @@ test.describe('Olay müdahalesi', () => {
     await expect(page.locator('.aciklama p')).toContainText('ne kadar veri gittiği bilinmiyor');
   });
 });
+
+// Sömürü ünitesi: her konuda adımlar oynatılır, sahnenin son durumu, sonuç tablosu, parça kartı ve iki kollu
+// deney denetlenir.
+test.describe('Sömürü kavramları', () => {
+  test('beş adım: dinleyen yük, geri bağlanan yük, iki yönlü duvar, yama; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'somuru-kavramlari',
+      'somuru',
+      [
+        'Başlangıç: test henüz başlamadı.',
+        'Bitti: duvar bağlantıyı kesti, açık yerinde duruyor.',
+        'Bitti: açık kanıtlandı, hedefle bağlantı kuruldu.',
+        'Bitti: duvar bağlantıyı kesti, açık yerinde duruyor.',
+        'Bitti: kod tutmadı, yamanın kurulu olduğu doğrulandı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Testin sonucu', 4, 1, ['bağlantı kesildi', 'bağlantı kuruldu']);
+    await checkPart(page, 'bellek', 'Hedefte olanlar');
+    await noViolations(page);
+  });
+
+  test('deney: duvar yok, dinleyen yük', async ({ page }) => {
+    await tryLevers(page, 'somuru-kavramlari', 'mmu', [['Hedefin önlemi', 'yok'], ['Yük', 'dinleyen']], 'Sonuç: bağlantı kuruldu.');
+    await expect(page.locator('.aciklama p')).toContainText('orada durdu');
+  });
+});
+
+test.describe('Parola saldırıları', () => {
+  test('altı adım: kaba kuvvet, kilit, püskürtme, sızan çiftler, ikinci adım; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'parola-saldirilari',
+      'parola-saldirilari',
+      [
+        'Başlangıç: test henüz başlamadı.',
+        'Bitti: saldırgan 1 hesaba girdi.',
+        'Bitti: hesap kilitlendi, saldırgan giremedi.',
+        'Bitti: saldırgan 2 hesaba girdi.',
+        'Bitti: saldırgan 1 hesaba girdi.',
+        'Bitti: 1 parola bulundu, hiçbir hesaba girilemedi.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Saldırganın eline geçen', 3, 0, ['1 hesap', 'hiçbir şey', '1 parola, giriş yok']);
+    await checkPart(page, 'bellek', 'Şirketin hesapları');
+    await noViolations(page);
+  });
+
+  test('deney: püskürtme, ikinci adım', async ({ page }) => {
+    await tryLevers(page, 'parola-saldirilari', 'adres', [['Saldırı', 'püskürtme'], ['Savunma', 'ikinci adım']], 'Sonuç: 2 parola, giriş yok.');
+    await expect(page.locator('.aciklama p')).toContainText('kolay parolayı seçen');
+  });
+});
+
+test.describe('Web uygulama testi', () => {
+  test('beş adım: fatura numarası, fiyat, gizli sayfa, sunucuda denetim; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'web-uygulama-testi',
+      'web-testi',
+      [
+        'Başlangıç: test henüz başlamadı.',
+        'Bitti: numara değişince başkasının faturası geldi.',
+        'Bitti: 900 TL ürün 1 TL ödenerek alındı.',
+        'Bitti: gizli yönetim sayfası üyeye açıldı.',
+        'Bitti: sunucu yetkisiz isteği reddetti.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Sunucunun cevabı', 3, 1, ['1 TL ödeme', '900 TL ödeme']);
+    await checkPart(page, 'bellek', 'İstek ve cevap');
+    await noViolations(page);
+  });
+
+  test('deney: fiyat, sunucuda denetim', async ({ page }) => {
+    await tryLevers(page, 'web-uygulama-testi', 'kayit', [['Değiştirilen', 'fiyat'], ['Denetim', 'sunucuda']], 'Sonuç: 900 TL ödeme.');
+    await expect(page.locator('.aciklama p')).toContainText('kendi kaydından okudu');
+  });
+});
+
+test.describe('Ortadaki adam', () => {
+  test('altı adım: HTTP, HTTPS, tanınmayan sertifika, yüklü kök, sabit anahtar; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'ortadaki-adam',
+      'ortadaki-adam',
+      [
+        'Başlangıç: test henüz başlamadı.',
+        'Bitti: havale okundu ve alıcısı değiştirildi.',
+        'Bitti: arada yalnız sitenin adı görüldü.',
+        'Bitti: uygulama bağlantıyı kesti, havale yollanmadı.',
+        'Bitti: havale okundu ve alıcısı değiştirildi.',
+        'Bitti: uygulama bağlantıyı kesti, havale yollanmadı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Havalenin sonu', 3, 1, ['yalnız ad görüldü', 'bağlantı kesildi', 'okundu, değişti']);
+    await checkPart(page, 'bellek', 'Havale nasıl geçti');
+    await noViolations(page);
+  });
+
+  test('deney: sabit anahtar, tanınmayan sertifika', async ({ page }) => {
+    await tryLevers(page, 'ortadaki-adam', 'mmu', [['Uygulama', 'HTTPS, sabit anahtar'], ['Arada sunulan', 'tanınmayan sertifika']], 'Sonuç: bağlantı kesildi.');
+    await expect(page.locator('.aciklama p')).toContainText('uygulamanın bildiği anahtar değildi');
+  });
+});
+
+test.describe('Ağ servislerine saldırılar', () => {
+  test('altı adım: FTP, SNMP, Redis, parola, ağdan kısıtlı; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'ag-servisleri',
+      'ag-servisleri',
+      [
+        'Başlangıç: test henüz başlamadı.',
+        'Bitti: FTP parola sormadan bilgi verdi.',
+        'Bitti: SNMP parola sormadan bilgi verdi.',
+        'Bitti: Redis parola sormadan bilgi verdi.',
+        'Bitti: Redis görünüyor, ama girilemedi.',
+        'Bitti: Redis test ağından hiç görünmedi.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Testin bulduğu', 3, 2, ['bilgi okundu', 'girilemedi', 'görünmedi']);
+    await checkPart(page, 'bellek', 'İstek, cevap ve bulunan');
+    await noViolations(page);
+  });
+
+  test('deney: FTP, parola konmuş', async ({ page }) => {
+    await tryLevers(page, 'ag-servisleri', 'bellek', [['Servis', 'FTP'], ['Ayar', 'parola konmuş']], 'Sonuç: girilemedi.');
+    await expect(page.locator('.aciklama p')).toContainText('SFTP kullanılmalı');
+  });
+});

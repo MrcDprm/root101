@@ -1,0 +1,85 @@
+---
+baslik: Ortadaki adam
+terim: Man in the middle, adversary in the middle
+karsilik: Aradaki adam, aradaki saldırgan
+tanim: Ortadaki adam, iki tarafın konuşmasını kendi üzerinden geçiren kişidir. Araya girmenin birçok yolu vardır. Yerel ağda ARP önbellekleri zehirlenebilir, tanıdık adlı sahte bir erişim noktası kurulabilir, sahte bir DNS cevabıyla kurban başka bir adrese gönderilebilir ya da ele geçmiş bir yönlendirici kullanılabilir. Hepsinin sonucu aynıdır; paketler başkasının elinden geçer. Bunun ne kadar zarar vereceğini ise bağlantının nasıl korunduğu belirler. Açık bir bağlantı okunur ve yolda değiştirilir. TLS'te araya giren kişi içeriği görmek için kendi sertifikasını sunmak zorundadır ve bu sertifika, telefonun ya da tarayıcının güvendiği bir köke bağlanmıyorsa reddedilir. Sızma testinde bu yöntem çoğunlukla bir uygulamanın ağda ne yolladığını görmek için kullanılır. Test eden kendi kökünü yalnız test cihazına yükler ve trafiği aradaki bir programda açar. Android 7 ve sonrasını hedefleyen uygulamalar, kullanıcının sonradan eklediği köklere kendiliğinden güvenmez; bu yüzden test için çoğunlukla o köke izin veren ayrı bir derleme hazırlanır. Sertifika sabitleme bir adım ileri gider; uygulama kök denetimine ek olarak, gelen anahtarın bildiği anahtar olmasını da ister. Bir uygulamanın herhangi bir sertifikayı kabul etmesi ise ciddi bir bulgudur ve geliştirme sırasında kapatılıp unutulan denetimlerden çıkar. Test yalnız izinli cihazlarda ve kapalı bir ağda yapılır; ortak bir ağda sahte erişim noktası açmak, kapsam dışındaki insanların trafiğini de toplar.
+zorluk: orta
+sure: 13
+cozumluSoru:
+  soru: Bir müşterinin 3 uygulaması var. Her uygulama 3 durumda denenecek; arada yalnız iletme, tanınmayan sertifika ve kökü yüklü sertifika. Her deneme 10 dakika sürüyor. Kaç deneme yapılır ve toplam kaç saat eder? Tanınmayan sertifikayı kabul eden 1 uygulama çıkarsa bu neyi gösterir?
+  adimlar:
+    - 3 uygulama çarpı 3 durum, yani 9 deneme.
+    - 9 çarpı 10, yani 90 dakika; bu 1,5 saattir.
+    - Tanınmayan sertifikayı kabul eden uygulama, TLS kullansa da karşısındakinin kim olduğunu denetlemiyordur.
+  cevap: 9 deneme, toplam 1,5 saat. Tanınmayan sertifikayı kabul eden 1 uygulama ciddi bir bulgudur; ağdaki herkes araya girip içeriği okuyabilir.
+sorular:
+  - soru: Araya giren biri TLS bağlantısının içeriğini görmek için ne yapmak zorundadır?
+    secenekler:
+      - Telefonun ekranını kapatmak
+      - Erişim noktasının adını değiştirmek
+      - Bankanın bütün sunucularını aynı anda kapatıp yerlerine yenilerini kurmak
+      - Telefona kabul edilecek bir sertifika sunmak
+    dogru: 3
+    aciklama: Trafik ondan geçse de şifrelidir. İki tarafla ayrı ayrı TLS kurabilmesi için telefonun onun sertifikasına güvenmesi gerekir.
+  - soru: Bu derste kök yüklü olduğu halde sabit anahtarlı uygulama neden bağlantıyı kesti?
+    secenekler:
+      - Telefonun pili azaldığı için
+      - Yalnız bildiği anahtarı kabul ettiği için
+      - Banka o sırada bakımda olduğu için
+      - Kök sertifika yanlış ülkede üretildiği ve telefon başka bir dilde kullanıldığı için
+    dogru: 1
+    aciklama: Sabitleyen uygulama kök denetimiyle yetinmez; gelen anahtarı içine yazılmış olanla da karşılaştırır.
+  - soru: Arada yalnız ileten biri, şifreli bağlantıda neyi görür?
+    secenekler:
+      - Sitenin adını ve verinin boyutunu
+      - Kullanıcının parolasını
+      - Havalenin alıcısını ve tutarını, ama yalnız ilk bağlantıda ve kısa bir süre
+      - Hiçbir şeyi
+    dogru: 0
+    aciklama: Site adı SNI alanında, boyut ve zaman ise paketlerin kendisinde görünür; içerik görünmez.
+  - soru: Test için sahte erişim noktası nerede kurulmalıdır?
+    secenekler:
+      - Kalabalık bir kafede
+      - Müşterinin rakibinin ofisinde
+      - İzinli cihazların bulunduğu kapalı bir ortamda
+      - Çok sayıda insanın geçtiği ve kimsenin fark etmeyeceği bir otobüs durağında
+    dogru: 2
+    aciklama: Açık alanda kurulan bir erişim noktasına kapsam dışındaki insanlar da bağlanır; onların trafiğini toplamak suçtur.
+kaynaklar:
+  - eser: OWASP MASVS
+    baslik: Mobile Application Security Verification Standard, Network Communication
+  - eser: RFC 9325
+    baslik: Recommendations for Secure Use of TLS and DTLS
+cihazlar:
+  adres:
+    ad: Aradaki adım
+    rol: O anki adım ve onunla ilgili değer; ağın adı, gidilen site, sunulan anahtar, arada görülen veri ve bankaya gelen havale.
+  mmu:
+    ad: Telefonun sorduğu sorular
+    rol: Bağlantı şifreli mi, sertifikanın kökü depoda mı, anahtar uygulamanın bildiği anahtar mı. Sıradan uygulama üçüncüsüne hiç bakmaz; not, arada ne sunulduğunu söyler.
+  bellek:
+    ad: Havale nasıl geçti
+    rol: Telefonun yolladığı, arada görülen ve bankaya ulaşan havale. Okunan ve değiştirilen veri kırmızı, şifreli geçen ya da hiç yollanmayan yeşildir.
+  kayit:
+    ad: Testin kaydı
+    rol: Araya girme, bağlantı, sertifika denetimi, veri ve banka sırayla. Şifresiz bağlantıda denetim adımı, kesilen bağlantıda veri adımları olmaz.
+adimlar:
+  kurulum:
+    baslik: Tanıdık bir ağ adı
+    metin: Test telefonu KafeWifi adlı erişim noktasına bağlanacak ve banka.com sitesine 900 TL havale yollayacak. Uygulama şifresiz bağlanıyor.
+  http:
+    baslik: Şifresiz bağlantı
+    metin: Havale arada açık okundu. Alıcı TR12 yerine TR66 yapıldı ve banka değişmiş halini aldı.
+  https:
+    baslik: HTTPS, yalnız iletme
+    metin: Bankanın sertifikası değişmeden geçti. Arada yalnız banka.com adı ve şifreli veri görüldü.
+  sahte:
+    baslik: Tanınmayan sertifika
+    metin: Arada sunulan sertifikayı tanınan bir kök imzalamamıştı. Telefon bağlantıyı kesti, havale yollanmadı.
+  kok:
+    baslik: Kökü yüklü sertifika
+    metin: Test kökü telefona yüklü olduğu için sertifika kabul edildi. Havale arada açıldı ve alıcısı TR66 oldu.
+  sabit:
+    baslik: Sabit anahtar
+    metin: Kök yine yüklüydü, ama uygulama köke ek olarak bankanın anahtarını da arıyor. Bağlantıyı kesti ve havaleyi yollamadı.
+---

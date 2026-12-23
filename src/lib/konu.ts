@@ -973,6 +973,46 @@ export interface OlayTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Sömürü kavramlarını anlatan konu; adımlar ve deney src/lib/somuru.ts
+// benzetiminden gelir.
+export interface SomuruTopic extends BaseTopic {
+  readonly kind: 'somuru';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Parola saldırılarını anlatan konu; adımlar ve deney src/lib/parolasaldiri.ts
+// benzetiminden gelir.
+export interface ParolaSaldiriTopic extends BaseTopic {
+  readonly kind: 'parolasaldiri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Web uygulama testini anlatan konu; adımlar ve deney src/lib/webtest.ts
+// benzetiminden gelir.
+export interface WebTestTopic extends BaseTopic {
+  readonly kind: 'webtest';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Ortadaki adam testini anlatan konu; adımlar ve deney src/lib/ortaadam.ts
+// benzetiminden gelir.
+export interface OrtaAdamTopic extends BaseTopic {
+  readonly kind: 'ortaadam';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
+// Ağ servislerine saldırıları anlatan konu; adımlar ve deney src/lib/servissaldiri.ts
+// benzetiminden gelir.
+export interface ServisSaldiriTopic extends BaseTopic {
+  readonly kind: 'servissaldiri';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1091,6 +1131,11 @@ export type NetworkTopic =
   | OltalamaTopic
   | TasmaTopic
   | WebZafiyetTopic
-  | OlayTopic;
+  | OlayTopic
+  | SomuruTopic
+  | ParolaSaldiriTopic
+  | WebTestTopic
+  | OrtaAdamTopic
+  | ServisSaldiriTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

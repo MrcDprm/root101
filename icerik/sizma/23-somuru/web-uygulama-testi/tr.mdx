@@ -1,0 +1,82 @@
+---
+baslik: Web uygulama testi
+terim: Web application testing, broken access control
+karsilik: Web uygulaması güvenlik testi, bozuk erişim denetimi
+tanim: Web uygulama testi, bir sitenin yalnız bilinen açıklarına değil kendi iş kurallarına da bakar. Otomatik tarayıcılar sürüm ve kalıp bulmakta iyidir, ama bir faturanın kime ait olduğunu ya da bir indirimin kaç kez kullanılabileceğini bilemez; bunu insan sınar. Temel araç, tarayıcı ile sunucu arasına konan bir aracı programdır. Test eden önce uygulamayı sıradan bir kullanıcı gibi gezer ve istekleri kaydeder, sonra bir isteğin tek bir yerini değiştirip sunucunun ne yaptığına bakar. En çok aranan kusur erişim denetimidir; OWASP Top 10'un 2021 ve 2025 listelerinde ilk sıradadır. İki yaygın biçimi vardır. Adresteki numarayı değiştirince başkasının kaydının gelmesine IDOR denir. Menüde görünmeyen bir sayfanın adresi yazılınca açılması ise yasağın yalnız arayüzde olduğunu gösterir. Yakın ama ayrı bir kusur, sunucunun tarayıcıdan gelen değere güvenmesidir; gizli form alanındaki fiyat değiştirilince ürün ucuza alınabilir. Hepsinin çözümü aynıdır; karar sunucuda, her istekte ve sunucunun kendi kaydına göre verilir, varsayılan cevap ise reddir. Sayfadaki gizleme ve kilitleme yalnız kullanım kolaylığıdır. Test sırasında müşteriden her rol için ayrı test hesapları istenir, böylece başka kullanıcının kayıtları da test verisi olur. Gerçek bir kişinin verisi görünürse orada durulur, veri saklanmaz ve müşteriye haber verilir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir uygulamada 25 sayfa ve 4 rol var; girişsiz ziyaretçi de bir rol sayılıyor. Tasarıma göre 40 sayfa ve rol eşleşmesi izinli. Bütün eşleşmeler kaç tanedir, reddedilmesi gereken kaç tane vardır? Her birini denemek yarım dakika sürerse yalnız yasak olanlar kaç dakikada denenir?
+  adimlar:
+    - 25 sayfa çarpı 4 rol, yani 100 eşleşme.
+    - 100 eksi 40, yani 60 eşleşme reddedilmelidir.
+    - 60 çarpı yarım dakika, yani 30 dakika.
+  cevap: 100 eşleşmenin 60 tanesi reddedilmelidir ve bunları denemek 30 dakika sürer. Böyle bir tablo, tek tek akla gelen denemelerden daha az şey kaçırır.
+sorular:
+  - soru: Test eden aracı programı ne için kullanır?
+    secenekler:
+      - İstekleri yolda durdurup değiştirmek için
+      - Sayfaları daha hızlı açmak için
+      - Sunucunun parolasını tahmin etmek için
+      - Sitenin bütün dosyalarını silip yedekten ne kadar sürede döndüğünü ölçmek için
+    dogru: 0
+    aciklama: Tarayıcının yolladığı her alan aracıda görünür ve değiştirilebilir; sunucunun buna nasıl karşılık verdiği sınanır.
+  - soru: Adresteki fatura numarası değişince başkasının faturası geliyor. Asıl eksik nedir?
+    secenekler:
+      - Bağlantının şifrelenmesi
+      - Numaraların yeterince büyük olması
+      - Faturanın yazı tipinin ve sayfa düzeninin her kullanıcı için ayrı ayrı hazırlanması
+      - Sunucunun faturanın sahibini denetlemesi
+    dogru: 3
+    aciklama: Oturumun açık olması yetmez. İstenen kaydın bu kişiye ait olup olmadığına her istekte bakılmalıdır.
+  - soru: Fiyat sunucuda nereden okunmalıdır?
+    secenekler:
+      - Gizli form alanından
+      - Sunucunun kendi kaydından
+      - Tarayıcının çerezinden
+      - Sayfadaki betiğin hesaplayıp şifresiz olarak yolladığı toplam tutardan
+    dogru: 1
+    aciklama: Tarayıcıdan gelen değer değiştirilebilir; yalnız hangi üründen kaç tane istendiği alınır.
+  - soru: Otomatik tarayıcı bu kusurları neden çoğunlukla kaçırır?
+    secenekler:
+      - Çok yavaş olduğu için
+      - Yalnız geceleri çalıştığı için
+      - Hangi verinin kime ait olduğunu bilmediği için
+      - Web sayfalarını açamadığı ve yalnız ağ cihazlarına bağlanabildiği için
+    dogru: 2
+    aciklama: Dönen cevap teknik olarak başarılıdır. Yanlış kişiye gittiğini anlamak için iş kuralını bilmek gerekir.
+kaynaklar:
+  - eser: OWASP
+    baslik: Web Security Testing Guide, Authorization Testing
+  - eser: OWASP Top 10, 2025
+    baslik: A01 Broken Access Control
+cihazlar:
+  adres:
+    ad: Araya alınan istek
+    rol: O anki adım ve isteğin değiştirilen kısmı; fatura numarası, fiyat ya da sayfa. İlk ve son adımda sunucunun cevap kodu.
+  mmu:
+    ad: Sunucunun sorduğu sorular
+    rol: Sunucunun karar vermeden önce neye baktığı. Yalnız oturuma bakıyorsa ikinci soru sorulmadı görünür; not, denetimin nerede olduğunu söyler.
+  bellek:
+    ad: İstek ve cevap
+    rol: Tarayıcının yolladığı istek, aracıda değiştirilmiş hali ve sunucunun cevabı. Hakkı olmayan bir cevap kırmızı, reddedilen ya da düzeltilen istek yeşildir.
+  kayit:
+    ad: Denemenin adımları
+    rol: Normal davranışın kaydı, isteğin tutulması, değiştirilmesi, sunucunun denetimi ve cevap sırayla.
+adimlar:
+  kurulum:
+    baslik: Sıradan bir üye
+    metin: Test eden deniz hesabıyla giriş yaptı ve kendi faturasını açacak. Fatura numarası 1042, adresin içinde görünüyor.
+  numara:
+    baslik: Numarayı değiştirmek
+    metin: 1042 yerine 1043 istendi. Sunucu yalnız oturuma baktı ve bora adlı kişinin faturasını verdi.
+  fiyat:
+    baslik: Fiyatı değiştirmek
+    metin: Formdaki gizli fiyat 900 yerine 1 yapıldı. Sunucu tarayıcıya güvendi ve 1 TL ödeme aldı.
+  sayfa:
+    baslik: Gizli sayfayı açmak
+    metin: Yönetim bağlantısı menüde yoktu. Adresi yazılınca sunucu 200 döndü ve sayfayı üyeye açtı.
+  sunucu:
+    baslik: Denetim sunucuda
+    metin: Aynı 1043 isteği yeniden yollandı. Sunucu faturanın sahibine baktı ve 403 ile reddetti.
+---

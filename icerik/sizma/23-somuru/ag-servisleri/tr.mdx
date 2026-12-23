@@ -1,0 +1,85 @@
+---
+baslik: Ağ servislerine saldırılar
+terim: Attacks on network services, misconfiguration
+karsilik: Ağ hizmetleri, yanlış yapılandırma
+tanim: Port taraması hangi servislerin dinlediğini gösterir; bu konu, onların nasıl ele geçirilebildiğiyle ilgilenir. İç ağlarda en çok işe yarayan yol çoğu zaman yeni bir yazılım açığı değil, unutulmuş bir ayardır. Kurulduğu günkü parolası değişmemiş bir yönetim paneli, isimsiz girişe açık bir dosya sunucusu, public topluluk adıyla cevap veren bir ağ cihazı ya da koruması kapatılıp parolasız bırakılmış bir veritabanı buna örnektir. İkinci grup eski protokollerdir. Telnet, FTP ve SNMP'nin ilk sürümleri kimlik bilgisini ağda şifresiz taşır; parola ne kadar güçlü olursa olsun dinleyen onu okur. Üçüncü grup, yaması yapılmamış servislerdir; 2017'de WannaCry böyle bir dosya paylaşımı açığıyla yayılmıştı. Test eden önce servisi tanır, sonra varsayılan ayarı dener ve yalnız kanıt olacak kadarına bakar. Bulunan bilgi çoğunlukla bir zincirin halkasıdır; bir yedek dosyasındaki parola veritabanına, oradaki kayıtlar başka hesaplara götürür. Savunma basit ama süreklilik ister. Gerekmeyen servis kapatılır, gereken servis yalnız ihtiyacı olan ağa açılır, varsayılan kimlik bilgileri kurulum sırasında değiştirilir, eski protokollerin yerine SFTP, SSH ve SNMP 3 gibi şifreli olanlar geçer ve iç ağ da düzenli taranır. İç ağda olmak tek başına güvende olmak demek değildir.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Bir iç ağda 256 adres var. Test eden her adreste 3 port deneyecek ve her deneme yarım saniye sürüyor. Denemeler tek tek yapılırsa tarama kaç dakika sürer? Aynı anda 8 deneme yapılırsa kaç saniyeye iner?
+  adimlar:
+    - 256 adres çarpı 3 port, yani 768 deneme.
+    - 768 çarpı yarım saniye, yani 384 saniye; bu 6,4 dakikadır.
+    - 8 deneme aynı anda yapılınca 384 bölü 8, yani 48 saniye.
+  cevap: Tek tek 6,4 dakika, 8 deneme birlikte 48 saniye. Unutulmuş bir servis bu yüzden iç ağda uzun süre gizli kalmaz.
+sorular:
+  - soru: Bu derste Redis'in bilgi vermesinin nedeni neydi?
+    secenekler:
+      - Bilinen bir yazılım hatası
+      - Test edenin yönetici parolasını önceden müşteriden almış ve gizlice kullanmış olması
+      - Parolasız ve herkese açık bırakılması
+      - Diskinin dolması
+    dogru: 2
+    aciklama: Yazılım tasarlandığı gibi çalıştı. Varsayılan koruması kapatılmış, parola konmamış ve servis bütün iç ağa açılmıştı.
+  - soru: FTP'ye güçlü bir parola koymak neden yetmez?
+    secenekler:
+      - FTP yalnız kısa parolaları kabul ettiği için
+      - Parola ağda şifresiz gittiği için
+      - FTP her gece parolasını kendiliğinden eski haline döndürüp kullanıcılara yolladığı için
+      - Dosyalar büyük olduğu için
+    dogru: 1
+    aciklama: Aynı ağı dinleyen biri parolayı giriş sırasında okur. SFTP bağlantının tamamını şifreler.
+  - soru: Bir servisi yalnız yönetim ağına açmanın kazancı nedir?
+    secenekler:
+      - Servisin daha hızlı çalışması
+      - Parolaya artık hiç gerek kalmaması
+      - Servisin bütün yamalarının üretici tarafından uzaktan ve kendiliğinden kurulmaya başlaması
+      - Başka ağlardan görülememesi ve denenememesi
+    dogru: 3
+    aciklama: Ulaşılamayan servise ne parola ne de sömürü kodu denenebilir. Yönetim ağındaki bir makine ele geçerse diye parola yine gerekir.
+  - soru: Test eden oturum anahtarlarını gördüğünde ne yapmalıdır?
+    secenekler:
+      - Bir örneği kanıt olarak alıp durmak
+      - Hepsini kopyalamak
+      - Anahtarları silmek
+      - Kullanıcıların yerine geçip hesaplarında ne kadar para olduğunu tek tek not etmek
+    dogru: 0
+    aciklama: Riskin kanıtı için bir örnek yeter. Gereğinden fazlasına bakmak, müşterinin kullanıcılarına zarar verir.
+kaynaklar:
+  - eser: NIST SP 800-115
+    baslik: Technical Guide to Information Security Testing and Assessment
+  - eser: CIS Controls, 4
+    baslik: Secure Configuration of Enterprise Assets and Software
+cihazlar:
+  adres:
+    ad: Testin adımı
+    rol: O anda ne yapıldığı ve sonucu; hedefin adresi ve portu, denenen varsayılan giriş ya da servisin adı.
+  mmu:
+    ad: İç ağdaki üç servis
+    rol: Servislerin portları ve denenen servisin giriş durumu. Diğer ikisi bu denemede denenmez; not, servisin ayarını söyler.
+  bellek:
+    ad: İstek, cevap ve bulunan
+    rol: Servise yollanan istek, onun cevabı ve buradan öğrenilen bilgi. Parolasız verilen cevap kırmızı, reddedilen giriş ve cevapsız kalan tarama yeşildir.
+  kayit:
+    ad: Testin kaydı
+    rol: Tarama, varsayılan giriş, içeriğe bakma ve rapor sırayla. Girilemeyen serviste okuma, görünmeyen serviste deneme adımı olmaz.
+adimlar:
+  kurulum:
+    baslik: Unutulmuş bir sunucu
+    metin: 10.0.0.30 adresinde bir zamanlar yedek için kurulmuş bir FTP servisi var. 21 portu taranıp isimsiz giriş denenecek.
+  ftp:
+    baslik: İsimsiz giriş
+    metin: FTP isimsiz kullanıcıyı kabul etti. Klasördeki yedek.zip dosyasında veritabanının parolası bulundu.
+  snmp:
+    baslik: Varsayılan topluluk adı
+    metin: 161 portundaki cihaz public sözcüğüne cevap verdi. 12 cihazın adı ve bağlantıları öğrenildi.
+  redis:
+    baslik: Parolasız veritabanı
+    metin: 6379 portundaki Redis hiçbir şey sormadı. İçinde 480 kullanıcının açık oturum anahtarı vardı.
+  parola:
+    baslik: Parola konunca
+    metin: Aynı Redis bu kez kimlik istedi. Servis taramada göründü, ama varsayılan giriş reddedildi.
+  kisitli:
+    baslik: Yalnız yönetim ağına açık
+    metin: 6379 portundan cevap gelmedi. Test eden servisin orada olduğunu göremedi, deneyecek bir şey kalmadı.
+---

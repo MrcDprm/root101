@@ -1,0 +1,82 @@
+---
+baslik: Sömürü kavramları
+terim: Exploitation, exploit, payload
+karsilik: İstismar, sömürü kodu, yük
+tanim: Sömürü, taramada bulunan bir zafiyetin gerçekten kullanılabildiğini göstermektir. Üç kavram sık karışır. Zafiyet sistemdeki kusurdur. Sömürü kodu, exploit, bu kusuru tetikleyen girdidir. Yük, payload, kusur tetiklendikten sonra hedefte çalışan parçadır. Aynı sömürü kodu farklı yüklerle kullanılabilir. Dinleyen yük, bind, hedefte bir port açar ve test eden ona bağlanır; güvenlik duvarları dışarıdan gelen bağlantıyı çoğunlukla düşürdüğü için bu yol sık kesilir. Geri bağlanan yük, reverse, bağlantıyı hedefin içinden dışarıya başlatır ve yalnız gelen trafiğe bakan duvardan geçer. Bu yüzden sunucuların dışarıya nereye bağlanabileceği de sınırlanmalıdır. Sızma testinde amaç zarar vermek değil, riski kanıtlamaktır. Test eden önce kapsamı ve izni denetler, canlı sistemi çökertebilecek kodu müşteriye sormadan denemez, kaynağını bilmediği hazır kodu kullanmadan önce okur, kanıt için zararsız bir komut seçer ve bıraktığı her şeyi temizler. Sömürünün başarısız olması zafiyetin olmadığını göstermez. Duvar yalnız bir yolu kesmiş olabilir ya da kod o sürüme uymuyordur. Tersi de doğrudur; sürüm yazısı eski görünse de dağıtım yamayı eklemiş olabilir. Bağlantı kurulamadığında kodun çalışıp çalışmadığı müşterinin kayıtlarından, yama ise kurulu paketin tam sürümünden doğrulanır. Rapora bu yüzden yalnız sonuç değil, zafiyetin tetiklenip tetiklenmediği de yazılır.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: Tarayıcı 40 sunucudan 12 tanesinin etkilenen sürümü kullandığını söylüyor. Bunların 5 tanesinde yama sürüm yazısı değişmeden uygulanmış. Kalanların 3 tanesinde duvar gelen ve giden bağlantıyı kesiyor. Kaç sunucuda bağlantı kurulur, raporda kaç sunucu zafiyetli yazılmalıdır?
+  adimlar:
+    - 12 sunucudan yamalı 5 tanesi çıkar; gerçekten zafiyetli 7 sunucu kalır.
+    - 7 sunucunun 3 tanesinde duvar bağlantıyı keser; 4 sunucuda bağlantı kurulur.
+    - Duvar zafiyeti kapatmaz; bağlantı kurulamayan 3 sunucu da rapora girer.
+  cevap: 4 sunucuda bağlantı kurulur, raporda 7 sunucu zafiyetli yazılır. Yamalı 5 sunucu yanlış alarmdır.
+sorular:
+  - soru: Yük, payload, nedir?
+    secenekler:
+      - Sistemdeki kusurun kendisi
+      - Kusur tetiklenince hedefte çalışan parça
+      - Tarayıcının ürettiği rapor
+      - Kusuru bulan kişinin üreticiye yolladığı ve aylarca gizli tutulan bildirim
+    dogru: 1
+    aciklama: Zafiyet kusurdur, sömürü kodu onu tetikler, yük ise tetiklendikten sonra yapılacak işi yapar.
+  - soru: Bu derste geri bağlanan yük, gelen trafiği süzen duvardan neden geçti?
+    secenekler:
+      - Duvar o sırada kapalı olduğu için
+      - Yük şifreli olduğu için
+      - Duvar yalnız sabah saatlerinde çalıştığı ve test akşam yapıldığı için
+      - Bağlantıyı hedefin kendisi başlattığı için
+    dogru: 3
+    aciklama: Duvar dışarıdan gelen bağlantılara bakıyordu; bu bağlantı içeriden dışarıya açıldı.
+  - soru: Duvar bağlantıyı kestiğinde test eden ne yapmalıdır?
+    secenekler:
+      - Bulguyu silmek
+      - Duvarı kapatmaya çalışmak
+      - Zafiyeti yine de rapora yazmak
+      - Müşteriye sormadan kapsam dışındaki sunuculardan aynı hedefe yeniden saldırmak
+    dogru: 2
+    aciklama: Müşterinin kaydı hedefin kodu çalıştırdığını gösteriyor. Duvarın ayarı değişirse ya da başka bir yük kullanılırsa aynı zafiyet işe yarar.
+  - soru: Canlı bir sistemde kanıt için ne uygundur?
+    secenekler:
+      - Çalışan kullanıcıyı soran zararsız komut
+      - Bir tabloyu silmek
+      - Müşteri verilerini indirip saklamak
+      - Sunucuyu kapatıp ne kadar sürede fark edildiğini ölçerek süreyi rapora yazmak
+    dogru: 0
+    aciklama: Kanıt, erişimi göstermeye yetmeli ve sistemi değiştirmemelidir.
+kaynaklar:
+  - eser: NIST SP 800-115
+    baslik: Technical Guide to Information Security Testing and Assessment
+  - eser: PTES
+    baslik: Penetration Testing Execution Standard, Exploitation
+cihazlar:
+  adres:
+    ad: Testin adımı
+    rol: O anda ne yapıldığı, hedefin adresi, sürümü ya da portu ve sonucu. Zafiyetin tetiklenmesi ve kurulan bağlantı kırmızı, durdurulan adım yeşildir.
+  mmu:
+    ad: Hedefin önündeki duvar
+    rol: Gelen ve giden trafik için duvarın kararları. Şu anki bağlantıya karar veren satır işaretlenir; not, hedefin önlemini söyler.
+  bellek:
+    ad: Hedefte olanlar
+    rol: Zafiyetin tetiklenip tetiklenmediği, yükün ne yaptığı ve bağlantının kurulup kurulmadığı ayrı satırlardadır; biri olmadan da öteki olabilir.
+  kayit:
+    ad: Testin kaydı
+    rol: Sürüm okuma, sömürü, yük, bağlantı ve rapor sırayla. Yamalı hedefte yük ve bağlantı adımları hiç olmaz.
+adimlar:
+  kurulum:
+    baslik: Etkilenen bir sürüm
+    metin: Hedef 203.0.113.10, Depo 2.3.1 sürümünü söylüyor. Önündeki duvar dışarıdan yalnız 80 portuna izin veriyor.
+  dinleyen:
+    baslik: Dinleyen yük
+    metin: Zafiyet tetiklendi ve yük 4444 portunu açtı. Duvar dışarıdan gelen bağlantıyı düşürdü; açık yine de rapora girer.
+  geri:
+    baslik: Geri bağlanan yük
+    metin: Aynı zafiyet, aynı duvar. Yük bu kez içeriden dışarıya, 443 portuna bağlandı ve bağlantı kuruldu.
+  ikisi:
+    baslik: Giden trafik de süzülünce
+    metin: Duvar dışarı giden bağlantıyı da düşürdü. Müşterinin kaydı kodun çalıştığını gösterdi, ama test eden hedefe ulaşamadı.
+  yama:
+    baslik: Yama
+    metin: Servis yine 2.3.1 diyor. Zafiyet tetiklenmedi, yük hiç çalışmadı; müşterinin paket listesi yamanın kurulu olduğunu gösterdi.
+---
