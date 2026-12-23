@@ -989,6 +989,14 @@ export interface ParolaSaldiriTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Web uygulama testini anlatan konu; adımlar ve deney src/lib/webtest.ts
+// benzetiminden gelir.
+export interface WebTestTopic extends BaseTopic {
+  readonly kind: 'webtest';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1109,6 +1117,7 @@ export type NetworkTopic =
   | WebZafiyetTopic
   | OlayTopic
   | SomuruTopic
-  | ParolaSaldiriTopic;
+  | ParolaSaldiriTopic
+  | WebTestTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

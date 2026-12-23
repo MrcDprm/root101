@@ -1,0 +1,71 @@
+// Web uygulama testi deneyinin metinleri. Adım anahtarları src/lib/webtest.ts'teki aşamalardan gelir.
+export const webTestLabTexts = {
+  tr: {
+    and: 've',
+    hint: 'Araya alınan isteğe, sunucunun sorularına, cevaplara ya da kayda tıklayıp neyin değiştirildiğini ve denetimin yerini değiştir.',
+    names: {},
+    foot: {
+      hazir: 'Tarayıcıdan gelen her şey yolda değiştirilebilir.',
+      calisma: 'Sayfada gizlemek yetki denetimi değildir.',
+    },
+    controls: {
+      levers: {
+        deneme: { label: 'Değiştirilen', options: { numara: 'fatura numarası', fiyat: 'fiyat', sayfa: 'sayfa adresi' } },
+        denetim: { label: 'Denetim', options: { arayuz: 'yalnız sayfada', sunucu: 'sunucuda' } },
+      },
+      now: 'Sonuç: {r}.',
+      table: 'Sunucunun cevabı',
+      cells: { numara: 'başkasının faturası', fiyat: '{x} TL ödeme', sayfa: 'yönetim sayfası', yasak: '{c}, reddedildi', tutar: '{f} TL ödeme' },
+    },
+    steps: {
+      'b-hazir': 'Hazırlık',
+      'b-calisma': 'Deneme',
+      hazir: 'Test eden, müşterinin verdiği sıradan bir üye hesabıyla, {u} olarak giriş yaptı. Tarayıcı ile sunucu arasında, istekleri yolda durdurup değiştirebilen bir aracı program çalışıyor.',
+      'hazir-numara': 'Fatura sayfasının adresinde faturanın numarası yazıyor. Numara değiştirilip {o} adlı ikinci test hesabının faturası istenecek.',
+      'hazir-fiyat': 'Ödeme formu ürünün fiyatını da gizli bir alanda yolluyor. Bu alan değiştirilecek.',
+      'hazir-sayfa': 'Yönetim sayfasının bağlantısı üyelerin menüsünde görünmüyor. Adresi doğrudan yazılacak.',
+      'hazir-arayuz': 'Kurallar yalnız sayfada uygulanıyor; sunucu oturumun açık olmasını yeterli sayıyor.',
+      'hazir-sunucu': 'Sunucu her istekte istenen şeyin bu kişiye açık olup olmadığını kendi kaydından denetliyor.',
+      'sonuc-numara-arayuz': '{d} isteğine sunucu {c} ile cevap verdi ve {o} adlı kişinin faturasını yolladı. Oturum geçerliydi, ama faturanın sahibine bakılmadı. Numaralar sırayla gittiği için bütün faturalar tek tek okunabilir.',
+      'sonuc-numara-sunucu': 'Sunucu faturanın {o} adlı kişiye ait olduğunu gördü ve {c} ile reddetti. Tahmin edilemeyen numaralar kullanmak işi zorlaştırır, ama asıl çözüm bu sahiplik denetimidir.',
+      'sonuc-fiyat-arayuz': 'Sunucu tarayıcının yolladığı fiyata güvendi; {f} TL olan ürün için {x} TL alındı. Sayfadaki alanın gizli olması onu değiştirilemez yapmaz.',
+      'sonuc-fiyat-sunucu': 'Sunucu gelen fiyatı yok saydı, ürünün fiyatını kendi kaydından okudu ve {x} TL aldı. Tarayıcıdan yalnız hangi ürünün istendiği alınmalıdır.',
+      'sonuc-sayfa-arayuz': 'Bağlantıyı menüden kaldırmak sayfayı kapatmamış; adresi bilen her üye {c} cevabı ve yönetim sayfasını aldı.',
+      'sonuc-sayfa-sunucu': 'Sunucu üyenin rolüne baktı ve {c} döndü. Bağlantının menüde görünmemesi yalnız bir kolaylık, asıl kapı sunucudaki denetim.',
+    },
+  },
+  en: {
+    and: 'and',
+    hint: 'Click the intercepted request, the questions of the server, the answers or the log to change what is altered and where the check is made.',
+    names: {},
+    foot: {
+      hazir: 'Everything coming from a browser can be changed on the way.',
+      calisma: 'Hiding something on the page is not an access check.',
+    },
+    controls: {
+      levers: {
+        deneme: { label: 'What is changed', options: { numara: 'invoice number', fiyat: 'price', sayfa: 'page address' } },
+        denetim: { label: 'Check', options: { arayuz: 'only on the page', sunucu: 'on the server' } },
+      },
+      now: 'Result: {r}.',
+      table: 'Answer of the server',
+      cells: { numara: 'invoice of another', fiyat: 'payment of {x} TL', sayfa: 'admin page', yasak: '{c}, rejected', tutar: 'payment of {f} TL' },
+    },
+    steps: {
+      'b-hazir': 'Setup',
+      'b-calisma': 'Attempt',
+      hazir: 'The tester logged in as {u}, with an ordinary member account given by the client. Between the browser and the server runs a proxy program that can stop requests on the way and change them.',
+      'hazir-numara': 'The address of the invoice page holds the number of the invoice. The number will be changed to ask for the invoice of {o}, a second test account.',
+      'hazir-fiyat': 'The payment form also sends the price of the product in a hidden field. This field will be changed.',
+      'hazir-sayfa': 'The link to the admin page is not shown in the menu of members. Its address will be typed directly.',
+      'hazir-arayuz': 'The rules are applied only on the page; for the server an open session is enough.',
+      'hazir-sunucu': 'On every request the server checks in its own records whether this person may have what was asked for.',
+      'sonuc-numara-arayuz': 'The server answered {d} with {c} and sent the invoice of {o}. The session was valid, but the owner of the invoice was not checked. The numbers are in order, so all invoices can be read one by one.',
+      'sonuc-numara-sunucu': 'The server saw that the invoice belongs to {o} and rejected the request with {c}. Numbers that cannot be guessed make it harder, but the real fix is this ownership check.',
+      'sonuc-fiyat-arayuz': 'The server trusted the price sent by the browser; {x} TL was charged for a product of {f} TL. A field being hidden on the page does not make it unchangeable.',
+      'sonuc-fiyat-sunucu': 'The server ignored the sent price, read the price of the product from its own records and charged {x} TL. Only which product is wanted should be taken from the browser.',
+      'sonuc-sayfa-arayuz': 'Removing the link from the menu did not close the page; any member who knows the address gets {c} and the admin page.',
+      'sonuc-sayfa-sunucu': 'The server looked at the role of the member and returned {c}. A link missing from the menu is only a convenience, the real gate is the check on the server.',
+    },
+  },
+} as const;

@@ -1,0 +1,82 @@
+---
+baslik: Web application testing
+terim: Web application testing, broken access control
+karsilik: Web uygulaması güvenlik testi, bozuk erişim denetimi
+tanim: Web application testing looks not only at the known flaws of a site but also at its own business rules. Automatic scanners are good at finding versions and patterns, but they cannot know whose invoice it is or how many times a discount may be used; a person tests that. The basic tool is a proxy program placed between the browser and the server. The tester first walks through the app like an ordinary user and records the requests, then changes a single spot of one request and looks at what the server does. The flaw looked for the most is access control, which is first in the 2021 and 2025 lists of the OWASP Top 10. It has two common forms. When changing the number in the address returns the record of someone else, it is called IDOR. A page that is not in the menu but opens when its address is typed shows that the limit is only in the interface. A close but separate flaw is the server trusting a value sent by the browser; when the price in a hidden form field is changed, the product can be bought cheaply. The fix is the same for all; the decision is made on the server, on every request and by the records of the server, and the default answer is a refusal. Hiding and disabling things on the page is only a convenience. During a test, separate test accounts are asked from the client for each role, so that the records of the other user are test data too. If the data of a real person appears, the tester stops there, does not keep the data and informs the client.
+zorluk: orta
+sure: 12
+cozumluSoru:
+  soru: An app has 25 pages and 4 roles; a visitor who is not logged in counts as a role too. By design, 40 pairs of page and role are allowed. How many pairs are there in all, and how many must be rejected? If trying each takes half a minute, how many minutes does it take to try only the forbidden ones?
+  adimlar:
+    - 25 pages times 4 roles is 100 pairs.
+    - 100 minus 40 is 60 pairs that must be rejected.
+    - 60 times half a minute is 30 minutes.
+  cevap: 60 of the 100 pairs must be rejected, and trying them takes 30 minutes. A table like this misses less than trying whatever comes to mind.
+sorular:
+  - soru: What does the tester use the proxy program for?
+    secenekler:
+      - To stop requests on the way and change them
+      - To open pages faster
+      - To guess the password of the server
+      - To delete all files of the site and measure how long it takes to come back from backup
+    dogru: 0
+    aciklama: Every field the browser sends can be seen and changed in the proxy; how the server responds to that is tested.
+  - soru: Changing the invoice number in the address returns the invoice of someone else. What is really missing?
+    secenekler:
+      - Encryption of the connection
+      - Numbers that are large enough
+      - Preparing the font and the page layout of the invoice separately for each user
+      - The server checking who owns the invoice
+    dogru: 3
+    aciklama: An open session is not enough. Whether the requested record belongs to this person must be checked on every request.
+  - soru: Where should the server read the price from?
+    secenekler:
+      - The hidden form field
+      - Its own records on the server
+      - The cookie of the browser
+      - The total that the script on the page computes and sends without encryption
+    dogru: 1
+    aciklama: A value that comes from the browser can be changed; only which product and how many are taken from it.
+  - soru: Why does an automatic scanner mostly miss these flaws?
+    secenekler:
+      - It is very slow
+      - It works only at night
+      - It does not know which data belongs to whom
+      - It cannot open web pages and can connect only to network devices
+    dogru: 2
+    aciklama: The answer is technically a success. Seeing that it went to the wrong person takes knowing the business rule.
+kaynaklar:
+  - eser: OWASP
+    baslik: Web Security Testing Guide, Authorization Testing
+  - eser: OWASP Top 10, 2025
+    baslik: A01 Broken Access Control
+cihazlar:
+  adres:
+    ad: Intercepted request
+    rol: The current step and the part of the request that is changed; the invoice number, the price or the page. In the first and last step, the status code of the server.
+  mmu:
+    ad: Questions the server asks
+    rol: What the server looks at before deciding. If it looks only at the session, the second question shows as not asked; the note says where the check is.
+  bellek:
+    ad: Request and answer
+    rol: The request sent by the browser, its changed form in the proxy and the answer of the server. An answer the user has no right to is red, a rejected or corrected request is green.
+  kayit:
+    ad: Steps of the attempt
+    rol: Recording the normal behaviour, holding the request, changing it, the check of the server and the answer, in order.
+adimlar:
+  kurulum:
+    baslik: An ordinary member
+    metin: The tester logged in with the account deniz and will open their own invoice. The invoice number 1042 is visible in the address.
+  numara:
+    baslik: Changing the number
+    metin: 1043 was asked for instead of 1042. The server looked only at the session and gave out the invoice of bora.
+  fiyat:
+    baslik: Changing the price
+    metin: The hidden price in the form was changed from 900 to 1. The server trusted the browser and took a payment of 1 TL.
+  sayfa:
+    baslik: Opening the hidden page
+    metin: The admin link was not in the menu. When its address was typed, the server returned 200 and opened the page to a member.
+  sunucu:
+    baslik: The check on the server
+    metin: The same request for 1043 was sent again. The server looked at the owner of the invoice and rejected it with 403.
+---

@@ -6722,3 +6722,29 @@ test.describe('Parola saldırıları', () => {
     await expect(page.locator('.aciklama p')).toContainText('kolay parolayı seçen');
   });
 });
+
+test.describe('Web uygulama testi', () => {
+  test('beş adım: fatura numarası, fiyat, gizli sayfa, sunucuda denetim; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'web-uygulama-testi',
+      'web-testi',
+      [
+        'Başlangıç: test henüz başlamadı.',
+        'Bitti: numara değişince başkasının faturası geldi.',
+        'Bitti: 900 TL ürün 1 TL ödenerek alındı.',
+        'Bitti: gizli yönetim sayfası üyeye açıldı.',
+        'Bitti: sunucu yetkisiz isteği reddetti.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Sunucunun cevabı', 3, 1, ['1 TL ödeme', '900 TL ödeme']);
+    await checkPart(page, 'bellek', 'İstek ve cevap');
+    await noViolations(page);
+  });
+
+  test('deney: fiyat, sunucuda denetim', async ({ page }) => {
+    await tryLevers(page, 'web-uygulama-testi', 'kayit', [['Değiştirilen', 'fiyat'], ['Denetim', 'sunucuda']], 'Sonuç: 900 TL ödeme.');
+    await expect(page.locator('.aciklama p')).toContainText('kendi kaydından okudu');
+  });
+});
