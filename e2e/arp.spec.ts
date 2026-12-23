@@ -6748,3 +6748,30 @@ test.describe('Web uygulama testi', () => {
     await expect(page.locator('.aciklama p')).toContainText('kendi kaydından okudu');
   });
 });
+
+test.describe('Ortadaki adam', () => {
+  test('altı adım: HTTP, HTTPS, tanınmayan sertifika, yüklü kök, sabit anahtar; tablo dolu, parça seçilir', async ({ page }, info) => {
+    await playSteps(
+      page,
+      'ortadaki-adam',
+      'ortadaki-adam',
+      [
+        'Başlangıç: test henüz başlamadı.',
+        'Bitti: havale okundu ve alıcısı değiştirildi.',
+        'Bitti: arada yalnız sitenin adı görüldü.',
+        'Bitti: uygulama bağlantıyı kesti, havale yollanmadı.',
+        'Bitti: havale okundu ve alıcısı değiştirildi.',
+        'Bitti: uygulama bağlantıyı kesti, havale yollanmadı.',
+      ],
+      info,
+    );
+    await checkTable(page, 'Havalenin sonu', 3, 1, ['yalnız ad görüldü', 'bağlantı kesildi', 'okundu, değişti']);
+    await checkPart(page, 'bellek', 'Havale nasıl geçti');
+    await noViolations(page);
+  });
+
+  test('deney: sabit anahtar, tanınmayan sertifika', async ({ page }) => {
+    await tryLevers(page, 'ortadaki-adam', 'mmu', [['Uygulama', 'HTTPS, sabit anahtar'], ['Arada sunulan', 'tanınmayan sertifika']], 'Sonuç: bağlantı kesildi.');
+    await expect(page.locator('.aciklama p')).toContainText('uygulamanın bildiği anahtar değildi');
+  });
+});

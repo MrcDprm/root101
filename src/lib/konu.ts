@@ -997,6 +997,14 @@ export interface WebTestTopic extends BaseTopic {
   readonly frames?: undefined;
 }
 
+// Ortadaki adam testini anlatan konu; adımlar ve deney src/lib/ortaadam.ts
+// benzetiminden gelir.
+export interface OrtaAdamTopic extends BaseTopic {
+  readonly kind: 'ortaadam';
+  readonly timeline: Timeline;
+  readonly frames?: undefined;
+}
+
 export type NetworkTopic =
   | SceneTopic
   | ComputedTopic
@@ -1118,6 +1126,7 @@ export type NetworkTopic =
   | OlayTopic
   | SomuruTopic
   | ParolaSaldiriTopic
-  | WebTestTopic;
+  | WebTestTopic
+  | OrtaAdamTopic;
 
 export const defineTopic = <T extends NetworkTopic>(topic: T): T => topic;

@@ -1,0 +1,73 @@
+// Ortadaki adam deneyinin metinleri. Adım anahtarları src/lib/ortaadam.ts'teki aşamalardan gelir.
+export const ortaAdamLabTexts = {
+  tr: {
+    and: 've',
+    hint: 'Aradaki adıma, telefonun sorularına, havaleye ya da kayda tıklayıp uygulamanın bağlantısını ve sunulan sertifikayı değiştir.',
+    names: {},
+    foot: {
+      hazir: 'Araya girmek, içeriği görmek demek değildir.',
+      calisma: 'Belirleyici olan, telefonun hangi sertifikayı kabul ettiğidir.',
+    },
+    controls: {
+      levers: {
+        baglanti: { label: 'Uygulama', options: { http: 'HTTP', https: 'HTTPS', sabit: 'HTTPS, sabit anahtar' } },
+        sertifika: { label: 'Arada sunulan', options: { yok: 'hiçbir şey', sahte: 'tanınmayan sertifika', kok: 'kökü yüklü sertifika' } },
+      },
+      now: 'Sonuç: {r}.',
+      table: 'Havalenin sonu',
+      cells: { okudu: 'okundu, değişti', sifreli: 'yalnız ad görüldü', kesildi: 'bağlantı kesildi' },
+    },
+    steps: {
+      'b-hazir': 'Hazırlık',
+      'b-calisma': 'Araya girme',
+      hazir: 'Müşteri, mobil bankacılık uygulamasının test edilmesini istedi. Test eden kendi laboratuvarında tanıdık adlı bir erişim noktası kurdu; test telefonu ona bağlanınca bütün trafik aradan geçiyor. Telefondan {m} içerikli bir havale yollanacak.',
+      'hazir-http': 'Uygulama siteye şifresiz bağlanıyor.',
+      'hazir-https': 'Uygulamanın test için hazırlanmış bir derlemesi kullanılıyor. Siteye TLS ile bağlanıyor ve telefonun kök deposunun tanıdığı her sertifikayı kabul ediyor; depoya sonradan eklenen kökler de buna dahil.',
+      'hazir-sabit': 'Uygulama siteye TLS ile bağlanıyor. Kök denetimine ek olarak, gelen anahtarın içine yazılmış banka anahtarı olmasını istiyor.',
+      'hazir-yok': 'Arada telefona hiçbir sertifika sunulmuyor.',
+      'hazir-sahte': 'Arada, banka.com adına üretilmiş ama hiçbir tanınan kökün imzalamadığı bir sertifika sunuluyor.',
+      'hazir-kok': 'Test eden kendi kök sertifikasını önceden test telefonuna yükledi; arada sunulan sertifikayı o kök imzalıyor.',
+      'sonuc-http': 'Şifreleme olmadığı için havale arada okundu ve alıcısı değiştirildi; bankaya {f} geldi. Telefon {m} yolladığını sanıyor, banka da farkı göremiyor. Sunulan sertifikanın burada bir önemi yok, çünkü uygulama hiç sertifika sormuyor.',
+      'sonuc-sifreli': 'Havale aradan şifreli geçti. Arada görülen yalnız gidilen sitenin adı, zamanı ve verinin boyutu; içerik okunamadı ve değiştirilemedi.',
+      'sonuc-https-sahte': 'Telefon sertifikayı imzalayan kökü deposunda bulamadı ve bağlantıyı kesti. Tarayıcıda bu bir uyarı sayfası olarak görünür; kullanıcı uyarıyı geçerse koruma ortadan kalkar.',
+      'sonuc-https-kok': 'Kök depoda olduğu için telefon sertifikayı kabul etti; havale arada açıldı, alıcısı değiştirildi ve yeniden şifrelenip bankaya yollandı. Test bu yolla uygulamanın sunucuya ne yolladığını görür. Aynı şeyi yapabilmek için saldırganın da telefona kök yüklemesi gerekir.',
+      'sonuc-sabit-sahte': 'Sertifikayı tanınan bir kök imzalamamıştı, sunulan anahtar da uygulamanın bildiği anahtar değildi. Bağlantı kesildi ve havale yollanmadı.',
+      'sonuc-sabit-kok': 'Kök depoda olduğu için ilk denetim geçti, ama uygulama bununla yetinmedi; anahtar bildiği anahtar olmadığı için bağlantıyı kesti. Havale yollanmadı. Bunun bedeli, banka anahtarını değiştireceği zaman uygulamanın da önceden güncellenmesidir.',
+    },
+  },
+  en: {
+    and: 'and',
+    hint: 'Click the step in between, the questions of the phone, the transfer or the log to change the connection of the app and the certificate that is offered.',
+    names: {},
+    foot: {
+      hazir: 'Being in between does not mean seeing the content.',
+      calisma: 'What decides is which certificate the phone accepts.',
+    },
+    controls: {
+      levers: {
+        baglanti: { label: 'App', options: { http: 'HTTP', https: 'HTTPS', sabit: 'HTTPS, pinned key' } },
+        sertifika: { label: 'Offered in between', options: { yok: 'nothing', sahte: 'unknown certificate', kok: 'root installed' } },
+      },
+      now: 'Result: {r}.',
+      table: 'Fate of the transfer',
+      cells: { okudu: 'read and changed', sifreli: 'only the name seen', kesildi: 'connection cut' },
+    },
+    steps: {
+      'b-hazir': 'Setup',
+      'b-calisma': 'In between',
+      hazir: 'The client asked for a test of the mobile banking app. In their own lab the tester set up an access point with a familiar name; once the test phone joins it, all traffic passes through. A transfer with the content {m} will be sent from the phone.',
+      'hazir-http': 'The app connects to the site without encryption.',
+      'hazir-https': 'A build of the app prepared for testing is used. It connects to the site with TLS and accepts any certificate known by the root store of the phone, including roots added later.',
+      'hazir-sabit': 'The app connects to the site with TLS. On top of the root check, it wants the key to be the key of the bank written into it.',
+      'hazir-yok': 'In between, no certificate is offered to the phone.',
+      'hazir-sahte': 'In between, a certificate made for banka.com is offered, but no known root signed it.',
+      'hazir-kok': 'The tester installed their own root certificate on the test phone beforehand; that root signs the certificate offered in between.',
+      'sonuc-http': 'With no encryption, the transfer was read in between and its recipient changed; {f} reached the bank. The phone thinks it sent {m}, and the bank cannot see the difference either. The offered certificate does not matter here, because the app never asks for one.',
+      'sonuc-sifreli': 'The transfer passed encrypted. Only the name of the site, the time and the size of the data were seen in between; the content could be neither read nor changed.',
+      'sonuc-https-sahte': 'The phone did not find the root that signed the certificate in its store and cut the connection. In a browser this shows as a warning page; if the user clicks through the warning, the protection is gone.',
+      'sonuc-https-kok': 'The root is in the store, so the phone accepted the certificate; the transfer was opened in between, its recipient was changed, and it was encrypted again and sent to the bank. This is how a test sees what the app sends to the server. To do the same, an attacker would also have to install a root on the phone.',
+      'sonuc-sabit-sahte': 'No known root had signed the certificate, and the offered key was not the key the app knows either. The connection was cut and the transfer was not sent.',
+      'sonuc-sabit-kok': 'The root is in the store, so the first check passed, but the app did not stop there; the key was not the one it knows, so it cut the connection. The transfer was not sent. The cost is that before the bank changes its key, the app has to be updated too.',
+    },
+  },
+} as const;
